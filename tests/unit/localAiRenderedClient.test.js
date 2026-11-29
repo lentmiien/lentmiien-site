@@ -39,6 +39,7 @@ async function chat({ conversationId = id, source = 'conversation5', settings = 
   window.io = () => ({ on: () => {}, emit: () => {} });
   window.toastui = { Editor: class { on() {} getMarkdown() { return this.prompt ?? 'synthetic prompt'; } reset() { this.prompt = ''; } } };
   window.bootstrap = { Modal: class {} };
+  script('chat5-upload-image.js');
   script('chat5_5.js'); // Real collectChatSettings and rendered select controls.
   script('local-ai-client.js'); script('local-ai-integrations.js');
   window.dispatchEvent(new window.Event('load')); await flush();
@@ -173,6 +174,23 @@ test('real rendered upload handler blocks batch through FileReader and server ac
   window.chat5UploadBarrier.failed = true;
   window.dispatchEvent(new window.Event('chat5-upload-state'));
   expect(button.disabled).toBe(true);
+});
+
+test.each([true, false])('upload rejection clears recovery metadata only for a definitive image rejection (%s)', async rejectedImage => {
+  const { window, status } = await chat({ mediaEnabled: true });
+  Object.defineProperty(window.crypto, 'subtle', { value: require('crypto').webcrypto.subtle });
+  const input = window.document.getElementById('fileInput');
+  Object.defineProperty(input, 'files', { value: [new window.File(['synthetic'], 'test.gif')] });
+  const message = rejectedImage ? 'Image exceeds 16 megapixels.' : 'Retry the same file.';
+  const finished = new Promise(resolve => window.addEventListener('chat5-upload-state', () => {
+    if (!window.chat5UploadBarrier.pending) resolve();
+  }));
+  window.socket.emit = (_event, _data, ack) => ack({ ok: false, message, rejectedImage });
+  input.dispatchEvent(new window.Event('change'));
+  await finished;
+  expect(status.textContent).toBe(message);
+  expect(input.disabled).toBe(false);
+  expect(Object.keys(window.sessionStorage).some(k => k.startsWith('chat5-upload-pending:'))).toBe(!rejectedImage);
 });
 
 test('rendered controls preserve immediate/batch parity, boolean branches, random controls and negative seed sentinels', async () => {

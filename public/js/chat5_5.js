@@ -2,7 +2,6 @@
 const socket = io();
 window.socket = socket;
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const VOICE_MAX_BYTES = 12 * 1024 * 1024;
 const VOICE_MAX_DURATION_MS = 120000;
 const DEFAULT_CHAT5_MESSAGE_BATCH_SIZE = 25;
@@ -1009,23 +1008,21 @@ const announceUploadState = () => window.dispatchEvent(new Event('chat5-upload-s
 document.getElementById('fileInput').addEventListener('change', async () => {
   const input = document.getElementById('fileInput');
   const files = Array.from(input.files || []);
-  if (!files.length) return;
+  if (!files.length || input.disabled) return;
+  input.disabled = true;
   window.chat5UploadBarrier.pending += files.length;
   window.chat5UploadBarrier.failed = false;
   announceUploadState();
+  let resized = false;
   for (const file of files) {
     try {
-      if (file.size > MAX_FILE_SIZE) throw new Error('Image exceeds upload limit.');
-      const arrayBuffer = await new Promise((resolve, reject) => {
-        const reader = new FileReader(); reader.onload = event => resolve(event.target.result);
-        reader.onerror = () => reject(new Error('Unable to read image.')); reader.readAsArrayBuffer(file);
-      });
+      const { original, buffer, name } = await prepareChat5Image(file);
       const conversation_id = document.getElementById('id').textContent.trim();
       let config;
       try { config = await window.localAiBatch?.load(); } catch (_) { /* legacy immediate upload remains available */ }
-      // Only opaque recovery metadata, never file/base64 bytes, is stored here.
+      // Key retries by the selected file, including pending uploads from before browser resizing.
       const hash = config?.mediaEnabled
-        ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', arrayBuffer))).map(n => n.toString(16).padStart(2, '0')).join('')
+        ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', original))).map(n => n.toString(16).padStart(2, '0')).join('')
         : Array.from(crypto.getRandomValues(new Uint8Array(16))).map(n => n.toString(16).padStart(2, '0')).join('');
       const recoveryKey = `chat5-upload:${config?.ownerId || 'session'}:${conversation_id}:${hash}`;
       let uploadKey = sessionStorage.getItem(recoveryKey);
@@ -1036,12 +1033,18 @@ document.getElementById('fileInput').addEventListener('change', async () => {
       sessionStorage.setItem(pendingKey, conversation_id);
       const response = await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('Upload acknowledgement uncertain. Retry the same file.')), 65000);
-        socket.emit('chat5-uploadImage', { conversation_id, name: file.name, buffer: arrayBuffer, uploadKey, csrfToken: config?.csrfToken }, reply => {
-          clearTimeout(timer); reply?.ok ? resolve(reply) : reject(new Error(reply?.message || 'Upload failed.'));
+        socket.emit('chat5-uploadImage', { conversation_id, name, buffer, uploadKey, csrfToken: config?.csrfToken }, reply => {
+          clearTimeout(timer);
+          resolve(reply);
         });
       });
+      if (!response?.ok) {
+        if (response?.rejectedImage) sessionStorage.removeItem(pendingKey);
+        throw new Error(response?.message || 'Upload failed.');
+      }
       if (config?.mediaEnabled && !response.artifact) throw new Error('Image lacks immutable provenance; reupload before batching.');
       sessionStorage.removeItem(pendingKey);
+      resized ||= buffer !== original;
     } catch (error) {
       window.chat5UploadBarrier.failed = true;
       const status = document.getElementById('localAiBatchStatus');
@@ -1049,9 +1052,10 @@ document.getElementById('fileInput').addEventListener('change', async () => {
     } finally { window.chat5UploadBarrier.pending -= 1; announceUploadState(); }
   }
   window.chat5UploadBarrier.failed ||= hasUnacknowledgedUploads();
+  input.value = '';
+  input.disabled = false;
   if (!window.chat5UploadBarrier.failed) {
-    input.value = '';
-    document.getElementById('localAiBatchStatus').textContent = 'Image added.';
+    document.getElementById('localAiBatchStatus').textContent = resized ? 'Image resized and added.' : 'Image added.';
   }
   announceUploadState();
 });

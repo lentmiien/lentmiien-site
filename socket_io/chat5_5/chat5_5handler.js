@@ -1374,7 +1374,8 @@ module.exports = async function registerChat5_5Handlers({
       emitAdjustments(eventName, adjustments, { conversationId, createdNewConversation, fileName });
       completeUpload({ ok: true, conversationId, messageId: String(userMessage._id), artifact: null });
     } catch (error) {
-      logger.error('Failed to upload image in Chat5; retry the same upload key', { category: 'local_ai', metadata: require('../../services/localAi/diagnostics').errorDiagnostic(error, 'chat5.upload') });
+      const diagnostic = require('../../services/localAi/diagnostics').errorDiagnostic(error, 'chat5.upload');
+      logger.error('Failed to upload image in Chat5; retry the same upload key', { category: 'local_ai', metadata: diagnostic });
       if (tempFilePath) {
         try {
           await fs.promises.unlink(tempFilePath);
@@ -1389,8 +1390,19 @@ module.exports = async function registerChat5_5Handlers({
           logger.error('Failed to clean up conversation after upload error', cleanupError);
         }
       }
-      completeUpload({ ok: false, message: error.status === 507 ? 'Private input storage quota is full. Contact the operator, then retry the same file.' : 'Upload was not acknowledged; retry the same file before batching.' });
-      respondWithError(eventName, 'Failed to upload image.', { adjustments });
+      const validationMessages = {
+        image_dimensions: 'Image exceeds 16 megapixels or 8,192 pixels per side. Choose a smaller copy.',
+        invalid_image: 'The image could not be decoded. Export a new JPEG or PNG copy.',
+        unsupported_image: 'Unsupported image format. Choose a JPEG, PNG, WebP or still GIF.',
+        animated_image: 'Animated images are unsupported. Choose a still image.',
+        input_too_large: 'Image exceeds the upload size limit. Choose a smaller copy.',
+      };
+      const rejection = diagnostic.operation === 'chat5.upload.validate' && validationMessages[diagnostic.reasonCode];
+      const message = rejection || (error.status === 507
+        ? 'Private input storage quota is full. Contact the operator, then retry the same file.'
+        : 'Upload was not acknowledged; retry the same file before batching.');
+      completeUpload({ ok: false, message, rejectedImage: Boolean(rejection) });
+      respondWithError(eventName, message, { adjustments });
     } finally {
       if (!acknowledged) completeUpload({ ok: false, message: 'Upload was not acknowledged; retry the same file before batching.' });
     }

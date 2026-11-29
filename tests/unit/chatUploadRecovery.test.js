@@ -1,3 +1,11 @@
+jest.mock('../../socket_io/chat5_5/chat5_5context', () => ({
+  models: {}, services: {}, helpers: {}, TEMP_DIR: require('node:os').tmpdir(),
+}));
+jest.mock('../../services/asrApiService', () => jest.fn());
+jest.mock('../../services/localAi/gateway', () => ({ config: () => ({ media: true }) }));
+jest.mock('../../services/localAi', () => ({ service: {} }));
+jest.mock('../../utils/logger', () => ({ warning: jest.fn(), error: jest.fn() }));
+
 jest.mock('../../models/chat5', () => ({ updateOne: jest.fn(), findById: jest.fn() }));
 jest.mock('../../models/conversation5', () => ({ updateOne: jest.fn() }));
 const Message = require('../../models/chat5');
@@ -56,4 +64,20 @@ test.each(['invalid_image', 'unsupported_image', 'image_dimensions', 'input_deco
     operation: 'chat5.upload.validate', reasonClass: 'application_error', reasonCode: code, applicationStatus: 413,
   });
   expect(f.messages.size).toBe(0); expect(f.published.size).toBe(0);
+});
+
+test('Chat5 acknowledges a dimension rejection with the limits and permits replacing the file', async () => {
+  const { service } = fixture();
+  Object.assign(require('../../services/localAi').service, service);
+  jest.spyOn(storage, 'validateRaster').mockRejectedValue(problem('image_dimensions', 413));
+  const csrfToken = 'a'.repeat(43);
+  const socket = { on: jest.fn(), emit: jest.fn(), request: { session: { csrfToken } } };
+  const register = require('../../socket_io/chat5_5/chat5_5handler');
+  await register({ io: { conversationRoom: id => id }, socket, userName: 'fixture', principal: { _id: 'owner' } });
+  const [, uploadImage] = socket.on.mock.calls.find(([name]) => name === 'chat5-uploadImage');
+  const ack = jest.fn();
+  await uploadImage({ name: 'photo.jpg', conversation_id: 'conversation', csrfToken,
+    uploadKey: 'upload-key', buffer: Buffer.from('fixture') }, ack);
+  expect(ack).toHaveBeenCalledWith({ ok: false, rejectedImage: true, message: expect.stringMatching(/16 megapixels.*8,192 pixels/) });
+  expect(ack).toHaveBeenCalledTimes(1);
 });
