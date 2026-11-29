@@ -719,6 +719,8 @@ exports.view_chat5 = async (req, res) => {
   res.render("chat5_chat", {
     conversation: conversation || DEFAULT_CONVERSATION,
     canEditChatMessages,
+    uploadOwnerId: String(req.user._id),
+    uploadMediaEnabled: require('../services/localAi/gateway').config().media,
     messages,
     chat_models: models,
     templates,

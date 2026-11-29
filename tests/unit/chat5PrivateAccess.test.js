@@ -21,11 +21,15 @@ describe('Chat5 scoped reads used by durable publication', () => {
     await messagePage({ user: principal, params: { id } }, res, next); expect(next).not.toHaveBeenCalled();
     Conversation.exists.mockResolvedValue({ _id: id }); await page({ user: principal, params: { id } }, res, next); expect(next).toHaveBeenCalledTimes(1); expect(res.locals.gtag).toBe(false);
   });
-  test.each(['chat5-joinConversation', 'chat5-load-messages', 'chat5_6-fetchConversation', 'fetchConversation'])('%s rejects foreign sources and leaves rooms', async event => {
+  test.each(['chat5-joinConversation', 'chat5-uploadImage', 'chat5-load-messages', 'chat5_6-fetchConversation', 'fetchConversation'])('%s rejects foreign sources and leaves rooms', async event => {
     const socket = { request: { session: { passport: { user: id }, twoFactor: verificationReceipt(principal), cookie: { expires: new Date(Date.now() + 60000) } } }, data: { userName: 'owner' }, rooms: ['conversation:secret'], leave: jest.fn(), emit: jest.fn() };
     const next = jest.fn(); const ack = jest.fn();
     await socketGuard(socket)([event, /fetchConversation/.test(event) ? id : { conversationId: id }, ack], next);
-    expect(next).not.toHaveBeenCalled(); expect(socket.leave).toHaveBeenCalledWith('conversation:secret'); expect(ack).toHaveBeenCalledWith({ ok: false, message: 'Access denied' });
+    expect(next).not.toHaveBeenCalled();
+    expect(socket.leave).toHaveBeenCalledWith('conversation:secret');
+    expect(ack).toHaveBeenCalledWith(event === 'chat5-uploadImage'
+      ? { ok: false, rejectedBeforeUpload: true, message: expect.stringMatching(/permission/) }
+      : { ok: false, message: 'Access denied' });
   });
   test('valid membership cannot bypass required factor proof on events or private delivery', async () => {
     const socket = { request: { session: { passport: { user: id }, cookie: { expires: new Date(Date.now() + 60000) } } }, data: { userName: 'owner' }, emit: jest.fn() };

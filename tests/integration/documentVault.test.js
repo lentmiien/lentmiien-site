@@ -368,6 +368,24 @@ suite('Document vault with standalone MongoDB', () => {
     }
   });
 
+  test('Insurance 503 logs identify the registered operation without exposing the requested record', async () => {
+    const log = jest.spyOn(require('../../utils/logger'), 'error').mockImplementation(() => {});
+    const read = jest.spyOn(require('../../services/insuranceBatches'), 'getBatch')
+      .mockRejectedValueOnce(new TypeError('private fixture detail'));
+    try {
+      const id = new mongoose.Types.ObjectId().toString();
+      const response = await request('admin', '/insurance/finalize/' + id);
+      expect(response.status).toBe(503);
+      expect(log).toHaveBeenCalledWith(expect.any(String), {
+        category: 'insurance', metadata: { errorName: 'TypeError', operation: 'GET /finalize/:id' },
+      });
+      expect(JSON.stringify(log.mock.calls)).not.toContain(id);
+    } finally {
+      read.mockRestore();
+      log.mockRestore();
+    }
+  });
+
   test('Insurance monthly totals cover all visible invoices across results pages', async () => {
     const group = { ownerId: users.owner._id, uploaderId: users.clerk._id, viewerIds: [users.reader._id], state: 'ready' };
     const invoice = { ...answer, tags: ['invoice'], state: 'stored', filename: 'receipt.png', totalAmount: 0.1, currency: 'USD' };

@@ -66,18 +66,36 @@ test.each(['invalid_image', 'unsupported_image', 'image_dimensions', 'input_deco
   expect(f.messages.size).toBe(0); expect(f.published.size).toBe(0);
 });
 
-test('Chat5 acknowledges a dimension rejection with the limits and permits replacing the file', async () => {
-  const { service } = fixture();
+async function socketUpload(service, suppliedToken) {
   Object.assign(require('../../services/localAi').service, service);
-  jest.spyOn(storage, 'validateRaster').mockRejectedValue(problem('image_dimensions', 413));
   const csrfToken = 'a'.repeat(43);
   const socket = { on: jest.fn(), emit: jest.fn(), request: { session: { csrfToken } } };
   const register = require('../../socket_io/chat5_5/chat5_5handler');
   await register({ io: { conversationRoom: id => id }, socket, userName: 'fixture', principal: { _id: 'owner' } });
   const [, uploadImage] = socket.on.mock.calls.find(([name]) => name === 'chat5-uploadImage');
   const ack = jest.fn();
-  await uploadImage({ name: 'photo.jpg', conversation_id: 'conversation', csrfToken,
+  await uploadImage({ name: 'photo.jpg', conversation_id: 'conversation', csrfToken: suppliedToken,
     uploadKey: 'upload-key', buffer: Buffer.from('fixture') }, ack);
-  expect(ack).toHaveBeenCalledWith({ ok: false, rejectedImage: true, message: expect.stringMatching(/16 megapixels.*8,192 pixels/) });
   expect(ack).toHaveBeenCalledTimes(1);
+  return ack.mock.calls[0][0];
+}
+test.each([
+  ['image_dimensions', 413, /16 megapixels.*8,192 pixels/],
+  ['invalid_image', 422, /Export a new JPEG or PNG/],
+])('Chat5 gives specific replacement advice for %s', async (code, status, message) => {
+  const { service } = fixture();
+  storage.validateRaster.mockRejectedValue(problem(code, status));
+  expect(await socketUpload(service, 'a'.repeat(43))).toEqual({ ok: false, rejectedImage: true, message: expect.stringMatching(message) });
+});
+test.each([
+  ['stale token', 'b'.repeat(43), /refresh.*sign in/i, 0],
+  ['missing capability', 'a'.repeat(43), /permission/i, 1],
+])('Chat5 rejects %s before staging and gives actionable advice', async (_reason, token, message, authChecks) => {
+  const { service } = fixture();
+  service.sourceAccess.mockRejectedValue(problem('forbidden', 403));
+  const stage = jest.spyOn(require('node:fs/promises'), 'writeFile');
+  expect(await socketUpload(service, token)).toMatchObject({ ok: false, rejectedBeforeUpload: true, message: expect.stringMatching(message) });
+  expect(service.sourceAccess).toHaveBeenCalledTimes(authChecks);
+  expect(stage).not.toHaveBeenCalled();
+  expect(service.inputs.capture).not.toHaveBeenCalled();
 });

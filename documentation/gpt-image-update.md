@@ -68,6 +68,15 @@ Edit references are supplied through the installed OpenAI SDK's multipart `image
 6. Exclude `/gpt-image` and descendants from proxy/CDN caching, honoring `private, no-store`. The media endpoint returns inline raster MIME, opaque filename, nosniff and no-referrer, and does not use ETags, public immutable caching or range responses. Legacy `/img/...` content and caching remain unchanged. Sharing a new image URL externally requires the recipient to log in; existing public links remain public.
 7. `CSRF_ALLOWED_ORIGINS` follows the existing shared CSRF configuration. Studio uploads and likes send the session token in `X-CSRF-Token`; upload checks happen before multipart parsing. Browser limits are 5 generation requests/minute and 30 likes/minute per user. Per process, at most two generations and one generation per principal run concurrently. Multiply these bounds when sizing multiple workers/instances; these are not distributed budget controls.
 
+### Correcting the GPT Image 2.5 catalog entries
+
+If the model-card audit reports `in_modalities:missing_image` for Sunburst or Flare, run
+`node --env-file=.env scripts/repair-gpt-image-input-modalities.js` on the deployment.
+The command adds `image` to the input modalities of each uniquely matched OpenAI 2.5
+image card that already accepts text and produces images. It prints the updated IDs and
+the full audit result. Use `node --env-file=.env scripts/check-gpt-image-model-cards.js`
+for a read-only check.
+
 ### Startup and per-provider storage readiness
 
 On Windows, POSIX `stat.mode` bits do not describe NTFS permissions. Storage

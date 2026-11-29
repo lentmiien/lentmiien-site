@@ -82,8 +82,11 @@ function socketGuard(socket) {
       next();
     } catch (_) {
       for (const room of socket.rooms || []) if (room.startsWith('conversation:')) socket.leave(room);
-      if (typeof ack === 'function') ack({ ok: false, message: 'Access denied' });
-      socket.emit(`${event}:error`, { message: 'Access denied' });
+      const denial = event === 'chat5-uploadImage'
+        ? { ok: false, rejectedBeforeUpload: true, message: 'Refresh the conversation and check that your account has upload permission.' }
+        : { ok: false, message: 'Access denied' };
+      if (typeof ack === 'function') ack(denial);
+      socket.emit(`${event}:error`, { message: denial.message });
     }
   };
 }

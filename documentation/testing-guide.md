@@ -78,6 +78,7 @@ An ordinary `npm test` run includes unit tests and any integration tests whose p
 
 - Local AI Mongo suites use `LOCAL_AI_TEST_MONGO_URI` with a disposable loopback `local_ai_test` database. They clear collections and drop the database. Run them with `--maxWorkers=1` because multiple files share that database. This also applies to full runs when the variable is set. See [Local AI session checks](local-ai-exclusive-sessions.md#isolated-checks) for Gateway/Python prerequisites; use the current Node pin and the worker-based commands above instead of historical release commands.
 - TARIC Mongo suites use `TARIC_TEST_MONGO_URL` with an explicitly named disposable loopback test database. Inspect each suite's prerequisites and teardown before enabling it; never substitute production connection settings.
+- The GPT Image catalog repair test accepts `GPT_IMAGE_TEST_MONGO_URI=mongodb://127.0.0.1:PORT/gpt_image_test`. It creates and drops a uniquely named fixture database and runs both the repair and the read-only audit.
 - Browser scripts have their own harnesses and Playwright/Chromium prerequisites. Check the relevant script/feature documentation before running them; they are not included by `npm test`, and Playwright is not a declared development dependency.
 - The standalone TARIC converter check is `python3 -B -m unittest discover -s tests/python -p 'test_taric_dataset_converter.py'`. Its Jest wrapper skips when Python is unavailable; see [the dataset guide](taric-dataset-guide.md).
 

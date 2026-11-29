@@ -1,4 +1,5 @@
 const { Room, CHECKPOINT_MS } = require('../../../services/emberwake/room');
+const D = require('../../../multiplayer/emberwake/js/data');
 const S = require('../../../services/emberwake/state');
 const { problem } = require('../../../services/emberwake/repository');
 
@@ -126,6 +127,59 @@ test('admin pause evicts everyone, checkpoints once, rejects late actions and st
   expect((await r.maintenance(false)).paused).toBe(false);
   expect((await r.join(B, sailor(4))).state.inventory.pearl).toBe(7);
 });
+test('a creature can nudge a sailor and take a hit against open air while the harbor keeps playing and saving', async () => {
+  const { room, repo, advance, create, read } = fixture();
+  const a = sailor(1), b = sailor(2);
+  await room.join(A, a);
+  await room.join(B, b);
+  const sea = room.sea;
+  const g = sea.online.get(A);
+  const island = D.islands.find(i => i.id === 'amber');
+  const x = island.x, z = island.z - 10;
+  // Put the mite on a ledge one block above the sailor's feet.
+  sea.world.set(x, 60, z, D.ids.sand);
+  sea.world.set(x, 59, z + 1, D.ids.sand);
+  Object.assign(g.state.player, { x: x + 0.5, y: 60.01, z: z + 1.5, yaw: 0, pitch: 0 });
+  room.tick();
+  expect(g.state.player.health).toBeCloseTo(98.01);
+  const actor = g.encounters.target();
+  expect(actor.id).toBe('amber:1');
+  expect(g.target()).toBeNull();
+  room.input(A, a, { seq: 1, keys: 128, yaw: 0, pitch: 0 });
+  advance(100);
+  room.tick();
+  expect(room.blocked).toBe(false);
+  expect(g.state.base).toBeNull();
+  expect(g.state.inventory.baseMarker).toBe(1);
+  expect(sea.shared.expedition.creatures[actor.id].health).toBe(2);
+  expect(b.send.mock.lastCall[0].peers).toHaveLength(1);
+  room.nextSave = advance(CHECKPOINT_MS);
+  room.tick();
+  await room.tail;
+  expect(repo.writes).toBe(1);
+  expect(read().expedition.creatures[actor.id].health).toBe(2);
+  await room.leave(A, a);
+  expect(room.members.get(B)).toBe(b);
+  await room.join(A, sailor(3));
+  await room.shutdown();
+  const restored = await create().join(A, sailor(4));
+  expect(restored.state.expedition.creatures[actor.id].health).toBe(2);
+  expect(restored.state.inventory.baseMarker).toBe(1);
+});
+test.each([
+  ['tick', 'simulation'], ['frame', 'frame_delivery'], ['checkpoint', 'checkpoint_encode']
+])('a failure in %s identifies the stage and recovery logs the acknowledged revision', async (method, stage) => {
+  const { room, log } = fixture();
+  await room.join(A, sailor(1));
+  jest.spyOn(room.sea, method).mockImplementationOnce(() => { throw new TypeError('private detail'); });
+  if (method === 'checkpoint') await expect(room.flush(false)).rejects.toThrow('SAVE_UNAVAILABLE');
+  else room.tick();
+  expect(room.blocked).toBe(true);
+  expect(log.error.mock.calls[0][1].metadata).toEqual({ stage, cause: 'TypeError', revision: 0 });
+  await room.recover();
+  expect(room.blocked).toBe(false);
+  expect(log.notice.mock.lastCall[1].metadata.revision).toBe(1);
+});
 test.each(['fail', 'lostReply'])(
   'an interrupted checkpoint (%s) freezes admissions and retries without duplicate awards or losing the pause',
   async mode => {
@@ -135,7 +189,7 @@ test.each(['fail', 'lostReply'])(
     room.sea.online.get(A).state.inventory.shell = 7;
     repo[mode] = true;
     await expect(room.maintenance(true)).rejects.toThrow('SAVE_UNAVAILABLE');
-    expect(log.error).toHaveBeenCalled();
+    expect(log.error.mock.calls[0][1].metadata).toMatchObject({ stage: 'checkpoint_save', revision: 0 });
     expect(room.blocked).toBe(true);
     await expect(room.join(B, sailor(2))).rejects.toThrow('SAVE_UNAVAILABLE');
     repo.fail = false;
@@ -143,6 +197,7 @@ test.each(['fail', 'lostReply'])(
     expect(room.blocked).toBe(false);
     expect(read().crew[0].data.inventory.shell).toBe(7);
     expect(repo.writes).toBe(1);
+    expect(log.notice.mock.lastCall[1].metadata).toEqual({ revision: 1, paused: true });
     expect((await create().status()).paused).toBe(true);
   }
 );

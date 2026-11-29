@@ -1016,33 +1016,35 @@ document.getElementById('fileInput').addEventListener('change', async () => {
   let resized = false;
   for (const file of files) {
     try {
+      const { csrf: csrfToken, uploadOwner, uploadMedia } = workspace.dataset;
+      if (!csrfToken || !uploadOwner) throw new Error('Refresh this conversation and sign in again if prompted before uploading.');
       const { original, buffer, name } = await prepareChat5Image(file);
       const conversation_id = document.getElementById('id').textContent.trim();
-      let config;
-      try { config = await window.localAiBatch?.load(); } catch (_) { /* legacy immediate upload remains available */ }
       // Key retries by the selected file, including pending uploads from before browser resizing.
-      const hash = config?.mediaEnabled
+      const hash = uploadMedia === 'true'
         ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', original))).map(n => n.toString(16).padStart(2, '0')).join('')
         : Array.from(crypto.getRandomValues(new Uint8Array(16))).map(n => n.toString(16).padStart(2, '0')).join('');
-      const recoveryKey = `chat5-upload:${config?.ownerId || 'session'}:${conversation_id}:${hash}`;
+      if (socket.connected === false) throw new Error('Reconnect to this conversation and sign in again if prompted before uploading.');
+      const recoveryKey = `chat5-upload:${uploadOwner}:${conversation_id}:${hash}`;
       let uploadKey = sessionStorage.getItem(recoveryKey);
-      const newConversationKey = sessionStorage.getItem(`chat5-upload:${config?.ownerId || 'session'}:NEW:${hash}`);
+      const newConversationKey = sessionStorage.getItem(`chat5-upload:${uploadOwner}:NEW:${hash}`);
       if (!uploadKey && newConversationKey && sessionStorage.getItem(`chat5-upload-pending:${newConversationKey}`)) uploadKey = newConversationKey;
       if (!uploadKey) { uploadKey = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(n => n.toString(16).padStart(2, '0')).join(''); sessionStorage.setItem(recoveryKey, uploadKey); }
       const pendingKey = `chat5-upload-pending:${uploadKey}`;
+      const previouslyPending = sessionStorage.getItem(pendingKey) !== null;
       sessionStorage.setItem(pendingKey, conversation_id);
       const response = await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('Upload acknowledgement uncertain. Retry the same file.')), 65000);
-        socket.emit('chat5-uploadImage', { conversation_id, name, buffer, uploadKey, csrfToken: config?.csrfToken }, reply => {
+        socket.emit('chat5-uploadImage', { conversation_id, name, buffer, uploadKey, csrfToken }, reply => {
           clearTimeout(timer);
           resolve(reply);
         });
       });
       if (!response?.ok) {
-        if (response?.rejectedImage) sessionStorage.removeItem(pendingKey);
+        if (response?.rejectedImage || (response?.rejectedBeforeUpload && !previouslyPending)) sessionStorage.removeItem(pendingKey);
         throw new Error(response?.message || 'Upload failed.');
       }
-      if (config?.mediaEnabled && !response.artifact) throw new Error('Image lacks immutable provenance; reupload before batching.');
+      if (uploadMedia === 'true' && !response.artifact) throw new Error('Image lacks immutable provenance; reupload before batching.');
       sessionStorage.removeItem(pendingKey);
       resized ||= buffer !== original;
     } catch (error) {

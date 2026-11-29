@@ -363,7 +363,7 @@ block content
               button.btn.btn-outline-secondary(type='button', data-bs-dismiss='modal') Close
               button.btn.btn-primary(type='button', id=saveId, disabled=disabled)= saveLabel
 
-  .chat5-workspace(data-can-edit=canEditChatMessages === true ? 'true' : 'false', data-csrf=csrfToken)
+  .chat5-workspace(data-can-edit=canEditChatMessages === true ? 'true' : 'false', data-csrf=csrfToken, data-upload-owner=uploadOwnerId, data-upload-media=uploadMediaEnabled === true ? 'true' : 'false')
     header.chat5-topline
       .chat5-header-text
         h1#conversation_title= conversationSource === 'unsaved' && conversation.title === 'NEW' ? 'New conversation' : conversation.title

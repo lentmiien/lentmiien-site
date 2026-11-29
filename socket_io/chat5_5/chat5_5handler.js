@@ -1375,7 +1375,7 @@ module.exports = async function registerChat5_5Handlers({
       completeUpload({ ok: true, conversationId, messageId: String(userMessage._id), artifact: null });
     } catch (error) {
       const diagnostic = require('../../services/localAi/diagnostics').errorDiagnostic(error, 'chat5.upload');
-      logger.error('Failed to upload image in Chat5; retry the same upload key', { category: 'local_ai', metadata: diagnostic });
+      logger.error('Failed to upload image in Chat5', { category: 'local_ai', metadata: diagnostic });
       if (tempFilePath) {
         try {
           await fs.promises.unlink(tempFilePath);
@@ -1398,10 +1398,19 @@ module.exports = async function registerChat5_5Handlers({
         input_too_large: 'Image exceeds the upload size limit. Choose a smaller copy.',
       };
       const rejection = diagnostic.operation === 'chat5.upload.validate' && validationMessages[diagnostic.reasonCode];
-      const message = rejection || (error.status === 507
+      let accessMessage;
+      if (error.code === 'csrf_rejected' || error.status === 401) {
+        accessMessage = 'Refresh this conversation and sign in again if prompted before uploading.';
+      } else if (error.status === 403) {
+        accessMessage = 'Your account does not have permission to upload images to this conversation.';
+      }
+      const message = accessMessage || rejection || (error.status === 507
         ? 'Private input storage quota is full. Contact the operator, then retry the same file.'
         : 'Upload was not acknowledged; retry the same file before batching.');
-      completeUpload({ ok: false, message, rejectedImage: Boolean(rejection) });
+      const rejectedBeforeUpload = error.code === 'csrf_rejected' || (accessMessage &&
+        ['chat5.upload.authorize', 'chat5.upload.conversation'].includes(diagnostic.operation));
+      completeUpload({ ok: false, message, rejectedImage: Boolean(rejection),
+        ...(rejectedBeforeUpload ? { rejectedBeforeUpload: true } : {}) });
       respondWithError(eventName, message, { adjustments });
     } finally {
       if (!acknowledged) completeUpload({ ok: false, message: 'Upload was not acknowledged; retry the same file before batching.' });

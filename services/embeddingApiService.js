@@ -1,4 +1,5 @@
 const { randomUUID } = require('crypto');
+const axios = require('axios');
 
 const logger = require('../utils/logger');
 const { VectorEmbedding, VectorEmbeddingHighQuality } = require('../database');
@@ -49,10 +50,6 @@ class EmbeddingApiService {
     highQualityEmbedPath = DEFAULT_HQ_EMBED_PATH,
     timeoutMs = DEFAULT_TIMEOUT_MS,
   } = {}) {
-    if (typeof fetch !== 'function') {
-      throw new Error('Global fetch API is unavailable. Upgrade to Node 18+ or polyfill fetch.');
-    }
-
     this.apiBase = typeof apiBase === 'string' ? apiBase.replace(/\/+$/, '') : DEFAULT_API_BASE;
     this.highQualityApiBase = typeof highQualityApiBase === 'string' ? highQualityApiBase.replace(/\/+$/, '') : DEFAULT_HQ_API_BASE;
     this.embedPath = normalizeEmbedPath(embedPath, DEFAULT_EMBED_PATH);
@@ -918,15 +915,19 @@ class EmbeddingApiService {
   async fetchJson(url, options = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-    const fetchOptions = { ...options, signal: controller.signal };
-
     try {
-      const response = await fetch(url, fetchOptions);
-      const rawBody = await response.text().catch(() => '');
-      const responseHeaders = response.headers ? Object.fromEntries(response.headers.entries()) : null;
+      // The queue can wait longer for the first header than Node fetch's five-minute limit.
+      // Apply one deadline across connection, headers and the complete response body.
+      const response = await axios.request({
+        adapter: 'http', url, method: options.method, headers: options.headers, data: options.body,
+        signal: controller.signal, timeout: 0, proxy: false, maxRedirects: 20,
+        responseType: 'text', validateStatus: () => true,
+      });
+      const rawBody = response.data;
+      const responseHeaders = response.headers.toJSON();
       const parsed = rawBody ? safeJsonParse(rawBody) : null;
 
-      if (!response.ok) {
+      if (response.status < 200 || response.status >= 300) {
         const error = new Error(`Embedding API error: ${response.status} ${response.statusText}${rawBody ? ` - ${rawBody.slice(0, 200)}` : ''}`);
         error.status = response.status;
         error.statusText = response.statusText;
@@ -942,12 +943,16 @@ class EmbeddingApiService {
         responseHeaders,
       };
     } catch (error) {
-      if (error.name === 'AbortError') {
+      if (controller.signal.aborted) {
         const abortError = new Error(`Embedding API request timed out after ${this.timeoutMs}ms`);
         abortError.code = 'ETIMEOUT';
         abortError.responseHeaders = null;
         abortError.responseBody = null;
         throw abortError;
+      }
+      if (axios.isAxiosError(error)) {
+        // Axios errors carry the request config, including the texts being embedded.
+        throw Object.assign(new Error('Embedding API transport failed.'), { code: error.code });
       }
       throw error;
     } finally {

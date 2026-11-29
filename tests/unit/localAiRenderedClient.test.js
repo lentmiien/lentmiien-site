@@ -32,6 +32,7 @@ async function render(page, locals, enabled = true, mediaEnabled = false) {
 function script(name) { dom.window.eval(fs.readFileSync('public/js/' + name, 'utf8')); }
 async function chat({ conversationId = id, source = 'conversation5', settings = {}, enabled = true, mediaEnabled = false } = {}) {
   const window = await render('views/chat5_chat.pug', {
+    csrfToken: 'chat-page-token', uploadOwnerId: 'synthetic-owner', uploadMediaEnabled: mediaEnabled,
     conversation: { _id: conversationId, title: 'Synthetic conversation', summary: '', category: 'test', tags: [], members: ['test'], messages: [], metadata: { ...metadata, ...settings } },
     conversationSource: source, messages: [], chat_models: models, templates: [], personalities: [], responseTypes: [], ttsVoices: {},
   }, enabled, mediaEnabled);
@@ -158,7 +159,7 @@ test('real rendered upload handler blocks batch through FileReader and server ac
   Object.defineProperty(input, 'value', { configurable: true, set: value => { if (value === '') selected = []; } });
   let acknowledge;
   window.socket.emit = jest.fn((event, payload, ack) => {
-    if (event === 'chat5-uploadImage') { expect(payload.csrfToken).toBe('test-csrf'); expect(payload.uploadKey).toBeTruthy(); acknowledge = ack; }
+    if (event === 'chat5-uploadImage') { expect(payload.csrfToken).toBe('chat-page-token'); expect(payload.uploadKey).toBeTruthy(); acknowledge = ack; }
   });
   input.dispatchEvent(new window.Event('change'));
   expect(button.disabled).toBe(true); button.dispatchEvent(new window.Event('click')); await flush(); expect(requests).toHaveLength(0);
@@ -176,21 +177,59 @@ test('real rendered upload handler blocks batch through FileReader and server ac
   expect(button.disabled).toBe(true);
 });
 
-test.each([true, false])('upload rejection clears recovery metadata only for a definitive image rejection (%s)', async rejectedImage => {
+test.each([
+  [{ rejectedImage: true, message: 'Choose a smaller image.' }, false],
+  [{ rejectedBeforeUpload: true, message: 'Refresh this conversation.' }, false],
+  [{ message: 'Retry the same file.' }, true],
+])('upload reports the rejection and retains only uncertain uploads: %p', async (rejection, pending) => {
   const { window, status } = await chat({ mediaEnabled: true });
+  // Upload recovery and CSRF still work when the protected batch configuration is unavailable.
+  window.localAiBatch.load = jest.fn().mockRejectedValue(new Error('Access denied'));
   Object.defineProperty(window.crypto, 'subtle', { value: require('crypto').webcrypto.subtle });
   const input = window.document.getElementById('fileInput');
   Object.defineProperty(input, 'files', { value: [new window.File(['synthetic'], 'test.gif')] });
-  const message = rejectedImage ? 'Image exceeds 16 megapixels.' : 'Retry the same file.';
+  const send = async reply => {
+    const finished = new Promise(resolve => {
+      const onState = () => {
+        if (window.chat5UploadBarrier.pending) return;
+        window.removeEventListener('chat5-upload-state', onState);
+        resolve();
+      };
+      window.addEventListener('chat5-upload-state', onState);
+    });
+    window.socket.emit = jest.fn((_event, _data, ack) => ack({ ok: false, ...reply }));
+    input.dispatchEvent(new window.Event('change'));
+    await finished;
+    expect(window.socket.emit.mock.calls[0][1].csrfToken).toBe('chat-page-token');
+    return window.socket.emit.mock.calls[0][1].uploadKey;
+  };
+  const key = await send(rejection);
+  expect(status.textContent).toBe(rejection.message);
+  expect(input.disabled).toBe(false);
+  expect(window.sessionStorage.getItem('chat5-upload-pending:' + key)).toBe(pending ? id : null);
+  if (pending) {
+    // A rejected retry cannot resolve an earlier, uncertain acknowledgement.
+    expect(await send({ rejectedBeforeUpload: true, message: 'Refresh this conversation.' })).toBe(key);
+    expect(window.sessionStorage.getItem('chat5-upload-pending:' + key)).toBe(id);
+  }
+  expect(window.localAiBatch.load).not.toHaveBeenCalled();
+});
+
+test.each(['missing page token', 'disconnected socket'])('an upload with a %s stops before dispatch', async reason => {
+  const { window, status } = await chat();
+  if (reason === 'missing page token') delete window.document.querySelector('.chat5-workspace').dataset.csrf;
+  else window.socket.connected = false;
+  window.socket.emit = jest.fn();
+  const input = window.document.getElementById('fileInput');
+  Object.defineProperty(input, 'files', { value: [new window.File(['synthetic'], 'test.gif')] });
   const finished = new Promise(resolve => window.addEventListener('chat5-upload-state', () => {
     if (!window.chat5UploadBarrier.pending) resolve();
   }));
-  window.socket.emit = (_event, _data, ack) => ack({ ok: false, message, rejectedImage });
   input.dispatchEvent(new window.Event('change'));
   await finished;
-  expect(status.textContent).toBe(message);
-  expect(input.disabled).toBe(false);
-  expect(Object.keys(window.sessionStorage).some(k => k.startsWith('chat5-upload-pending:'))).toBe(!rejectedImage);
+  expect(window.socket.emit).not.toHaveBeenCalled();
+  expect(status.textContent).toMatch(/sign in/i);
+  expect(Object.keys(window.sessionStorage).some(k => k.startsWith('chat5-upload-pending:'))).toBe(false);
 });
 
 test('rendered controls preserve immediate/batch parity, boolean branches, random controls and negative seed sentinels', async () => {

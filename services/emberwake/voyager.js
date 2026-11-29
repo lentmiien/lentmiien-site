@@ -26,9 +26,8 @@ class Voyager extends Game {
       if (this.message !== 'Protected base · viewing only.') this.notify('Protected base · viewing only.');
       return false;
     }
-    const marker = hit && key(hit.x, hit.y, hit.z);
     const ok = super.mine(dt);
-    if (ok && marker === this.state.base && !this.world.get(hit.x, hit.y, hit.z)) {
+    if (ok && hit && key(hit.x, hit.y, hit.z) === this.state.base && !this.world.get(hit.x, hit.y, hit.z)) {
       this.state.base = null;
       this.state.camp = this.world.spawn();
       this.notify('Pennant recovered. The land is shared again.');

@@ -138,9 +138,10 @@ class Room {
     if (!this.members.size || this.blocked || this.stopping || this.pausing) return;
     const now = this.now();
     if (now >= this.until) {
-      this.fail(problem('LEASE_EXPIRED'));
+      this.fail(problem('LEASE_EXPIRED'), 'lease');
       return;
     }
+    let stage = 'simulation';
     try {
       for (const [id, c] of this.members)
         if (c.validUntil <= now || !c.alive()) {
@@ -152,6 +153,7 @@ class Room {
       this.previous = now;
       this.sea.tick(dt, now);
       if (!this.lastFrame || now - this.lastFrame >= 95) {
+        stage = 'frame_delivery';
         this.lastFrame = now;
         const delta = this.sea.takeDelta();
         for (const [id, c] of this.members) {
@@ -173,7 +175,7 @@ class Room {
           });
       }
     } catch (error) {
-      this.fail(error);
+      this.fail(error, stage);
     }
   }
   async finishWrite() {
@@ -186,6 +188,7 @@ class Room {
     if (op.release) this.sea = null;
   }
   async flush(release) {
+    let stage = 'checkpoint_encode';
     try {
       this.pending = {
         raw: this.sea.checkpoint(),
@@ -194,18 +197,25 @@ class Room {
         release,
         id: randomUUID()
       };
+      stage = 'checkpoint_save';
       await this.finishWrite();
     } catch (error) {
-      this.fail(error);
+      this.fail(error, stage);
       throw problem('SAVE_UNAVAILABLE');
     }
   }
-  fail(error) {
-    if (!this.blocked)
+  fail(error, stage) {
+    if (!this.blocked) {
+      const cause = error?.code || error?.name;
       this.log.error('Emberwake closed the harbor after a checkpoint or simulation failure', {
         category: 'emberwake.persistence',
-        metadata: { cause: error.code || error.name }
+        metadata: {
+          stage, revision: this.revision,
+          cause: Number.isSafeInteger(cause) || (typeof cause === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(cause))
+            ? cause : 'unknown'
+        }
       });
+    }
     this.blocked = true;
     this.closeAll('SAVE_UNAVAILABLE');
     if (this.automatic && !this.retry && !this.stopping) {
@@ -223,6 +233,9 @@ class Room {
         if (this.pending) await this.finishWrite();
         if (this.sea) await this.flush(true);
         this.blocked = false;
+        this.log.notice('Emberwake recovered its checkpoint after closing the harbor', {
+          category: 'emberwake.persistence', metadata: { revision: this.revision, paused: this.pausing }
+        });
       } catch (error) {
         if (error.code === 'LEASE_LOST') {
           // A different writer advanced. Its durable revision wins.
@@ -233,7 +246,7 @@ class Room {
           this.sea = null;
           this.blocked = false;
         } else {
-          this.fail(error);
+          this.fail(error, 'checkpoint_save');
           throw error;
         }
       }

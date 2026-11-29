@@ -112,9 +112,13 @@ function createRouter() {
     }
     if (error.code === 11000 || error.name === 'VersionError') error = new VaultError(409, 'Another reviewer changed this selection. Refresh to continue.');
     const status = error instanceof VaultError ? error.status : error.status === 413 ? 413 : 503;
-    if (status === 503) logger.error('Insurance request failed; check vault and claim storage', {
-      category: 'insurance', metadata: { errorName: error.name },
-    });
+    if (status === 503) {
+      // Registered route patterns keep invoice identifiers and query values out of the log.
+      const operation = req.route ? [req.method].concat(req.route.path).join(' ') : 'access';
+      logger.error('Insurance request failed; check vault and claim storage', {
+        category: 'insurance', metadata: { operation, errorName: error.name },
+      });
+    }
     res.status(status).render('insurance', { view: 'error', message: error instanceof VaultError ? error.message : 'Insurance request could not be completed.' });
   });
   return router;
