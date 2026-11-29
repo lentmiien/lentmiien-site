@@ -391,16 +391,23 @@ export class Renderer {
     return g;
   }
   updateBoats() {
-    const t = this.game.state.time;
-    for (const boat of this.game.state.boats) {
+    const { time, player, boats } = this.game.state;
+    for (const boat of boats) {
       let mesh = this.boats.get(boat.id);
       if (!mesh) {
         mesh = this.makeBoat(boat.type);
         this.boats.set(boat.id, mesh);
         this.scene.add(mesh);
       }
-      mesh.position.set(boat.x, D.C.sea + .08 + Math.sin(t * 1.8) * .045, boat.z);
-      mesh.rotation.set(0, boat.yaw, Math.sin(t * 1.4) * .012);
+      if (boat.id === player.boat) {
+        // The helm is .25 above sea level and the hull origin is .08 above it.
+        // Use the same interpolated position and immediate yaw as the pilot's camera.
+        mesh.position.set(player.x, player.y - .17, player.z);
+        mesh.rotation.set(0, player.yaw, 0);
+      } else {
+        mesh.position.set(boat.x, D.C.sea + .08 + Math.sin(time * 1.8) * .045, boat.z);
+        mesh.rotation.set(0, boat.yaw, Math.sin(time * 1.4) * .012);
+      }
     }
   }
   updateCrops() {

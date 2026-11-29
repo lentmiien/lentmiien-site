@@ -1,0 +1,90 @@
+// Measure the boat's silhouette in the pilot's forward view across network updates.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const express = require('express');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+
+async function run() {
+  const app = express();
+  const modules = ['expansions', 'spectrum', 'sky-isles', 'data', 'sky-terrain', 'soundings', 'world', 'cartography', 'mesher', 'actors', 'game'];
+  app.get('/', (_req, res) => res.send('<canvas></canvas>' + modules.map(m => '<script src="/js/' + m + '.js"></script>').join('')));
+  app.use(express.static(path.resolve(__dirname, '../../../multiplayer/emberwake')));
+  const server = await new Promise(resolve => {
+    const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
+  });
+  let browser;
+  try {
+    browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH,
+      args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
+    const page = await browser.newPage({viewport: {width: 320, height: 200}});
+    await page.goto('http://127.0.0.1:' + server.address().port);
+    const results = await page.evaluate(async () => {
+      const { Renderer } = await import('/js/renderer.js');
+      const THREE = await import('/vendor/three.module.min.js');
+      const game = new EWGame.Game(), p = game.state.player;
+      Object.assign(p, {x: 650, y: EWData.C.sea + .25, z: 100, yaw: 0, pitch: 0});
+      const view = new Renderer(document.querySelector('canvas'), game);
+      await view.ready;
+      const ink = new THREE.MeshBasicMaterial({color: 0xffffff});
+      const target = new THREE.WebGLRenderTarget(96, 64);
+      const pixels = new Uint8Array(4 * 24 * 16);
+      function centerCovered(boat) {
+        // Render just this boat through the actual game camera. Count any geometry
+        // covering the central quarter of the viewport, independently of daylight.
+        boat.traverse(o => o.layers.enable(31));
+        view.camera.layers.set(31);
+        view.scene.overrideMaterial = ink;
+        view.renderer.setRenderTarget(target);
+        view.renderer.clear();
+        view.renderer.render(view.scene, view.camera);
+        view.renderer.readRenderTargetPixels(target, 36, 24, 24, 16, pixels);
+        view.renderer.setRenderTarget(null);
+        view.scene.overrideMaterial = null;
+        view.camera.layers.set(0);
+        boat.traverse(o => o.layers.disable(31));
+        return pixels.some((v, i) => i % 4 === 0 && v > 128);
+      }
+      const report = {};
+      for (const [i,type] of ['raft','cutter'].entries()) {
+        const boat = {id: i+1, x: p.x, z: p.z, yaw: 0, type};
+        game.state.boats.push(boat);
+        p.boat = boat.id;
+        let obscured = 0;
+        // 10 Hz poses, 60 Hz rendering; include turning, reversing and strafing.
+        for (let tick = 0; tick < 12; tick++) {
+          boat.yaw = tick < 4 ? 0 : tick * .45;
+          const speed = EWData.items[type].boat * .1;
+          const course = boat.yaw + (tick < 8 ? 0 : tick < 10 ? Math.PI : Math.PI / 2);
+          boat.x -= Math.sin(course) * speed;
+          boat.z -= Math.cos(course) * speed;
+          game.state.time += .1;
+          for (let frame = 0; frame < 6; frame++) {
+            p.x += (boat.x - p.x) * (1 - Math.exp(-25/60));
+            p.z += (boat.z - p.z) * (1 - Math.exp(-25/60));
+            p.yaw = boat.yaw + (tick >= 4 ? frame * .07 : 0);
+            view.render(1/60);
+            if (centerCovered(view.boats.get(boat.id))) obscured++;
+          }
+        }
+        // From shore, the rig should occupy the center at sail height.
+        p.boat = null;
+        Object.assign(p, {x: boat.x, z: boat.z + 5, y: EWData.C.sea + .3, yaw: 0});
+        boat.yaw = 0;
+        view.render();
+        report[type] = {obscured, frames: 72, visibleFromShore: centerCovered(view.boats.get(boat.id))};
+        p.y = EWData.C.sea + .25;
+      }
+      target.dispose(); ink.dispose(); view.dispose();
+      return report;
+    });
+    console.log(results);
+    for (const result of Object.values(results)) {
+      assert.equal(result.obscured, 0);
+      assert.equal(result.visibleFromShore, true);
+    }
+  } finally {
+    await browser?.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+run().catch(error => { console.error(error); process.exitCode = 1; });
