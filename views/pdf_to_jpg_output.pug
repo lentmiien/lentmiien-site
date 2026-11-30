@@ -89,6 +89,48 @@ block content
                 button.chat-hand-off__submit(type='submit') Start Chat5 conversation
               else
                 button.chat-hand-off__submit(type='submit', disabled) Start Chat5 conversation
+          if handoff && handoff.ocr
+            form.chat-hand-off.pdf-handoff(action='/ocr/jobs/from-pdf', method='post', data-handoff='ocr', data-page-limit=handoff.ocr.maxPages)
+              h3 Hand off to OCR
+              p Choose up to #{handoff.ocr.maxPages} pages above for one OCR job. Default-model jobs appear in the shared OCR workspace.
+              input(type='hidden', name='_csrf', value=csrfToken)
+              input(type='hidden', name='jobId', value=pdfJob.jobId)
+              label(for='pdfOcrModel') Model
+              select#pdfOcrModel(name='model')
+                each model in handoff.ocr.models
+                  option(value=model.id, selected=model.id === handoff.ocr.defaultModel, data-token-key=model.tokenKey, data-min=model.min, data-max=model.max, data-prompt-limit=model.promptLimit, data-warning=model.warning)= model.label
+              if handoff.ocr.warning
+                p= handoff.ocr.warning
+              p(data-model-warning, hidden)
+              label(for='pdfOcrTokens') Max tokens
+              input#pdfOcrTokens(type='number', name='max_new_tokens', value='2048', required)
+              label(for='pdfOcrPrompt') Prompt
+              textarea#pdfOcrPrompt(name='prompt', rows='3', maxlength='4096')= handoff.ocr.prompt
+              button.chat-hand-off__submit(type='submit') Queue OCR job
+              span(role='status')
+          else
+            p OCR hand off not available
+          if handoff && handoff.vault
+            form.chat-hand-off.pdf-handoff(action='/document-vault/upload/from-pdf', method='post', data-handoff='vault', data-page-limit='12')
+              h3 Hand off to Document vault
+              p Choose up to 12 pages above. They will stay together in one batch.
+              input(type='hidden', name='_csrf', value=csrfToken)
+              input(type='hidden', name='jobId', value=pdfJob.jobId)
+              input(type='hidden', name='uploadKey', value=handoff.vault.uploadKey)
+              label(for='pdfVaultOwner') Document owner
+              select#pdfVaultOwner(name='ownerId', required)
+                each account in handoff.vault.accounts
+                  option(value=String(account._id), selected=String(account._id) === handoff.vault.userId)= account.name
+              fieldset
+                legend Additional viewers after filing
+                each account in handoff.vault.accounts
+                  label
+                    input(type='checkbox', name='viewerIds', value=String(account._id))
+                    |  #{account.name}
+              button.chat-hand-off__submit(type='submit') Queue vault pages
+              span(role='status')
+          else
+            p Document vault hand off not available
         else
           .empty-state
             strong No images to show yet

@@ -1,7 +1,7 @@
 jest.mock('axios');
-jest.mock('fs/promises', () => ({ mkdir: jest.fn(), unlink: jest.fn(), lstat: jest.fn() }));
+jest.mock('fs/promises', () => ({ mkdir: jest.fn(), open: jest.fn(), readFile: jest.fn(), unlink: jest.fn(), lstat: jest.fn() }));
 jest.mock('sharp', () => jest.fn(() => {
-  const chain = { rotate: jest.fn(), resize: jest.fn(), jpeg: jest.fn(), toFile: jest.fn().mockResolvedValue() };
+  const chain = { metadata: jest.fn().mockResolvedValue({ format: 'jpeg' }), rotate: jest.fn(), resize: jest.fn(), jpeg: jest.fn(), toFile: jest.fn().mockResolvedValue() };
   for (const key of ['rotate', 'resize', 'jpeg']) chain[key].mockReturnValue(chain);
   return chain;
 }));
@@ -31,9 +31,9 @@ beforeEach(() => {
   RoleModel.findOne.mockResolvedValue(null);
 });
 afterEach(() => jest.restoreAllMocks());
-async function run(body, data) {
+async function run(body, data, overrides = {}) {
   axios.post.mockResolvedValue({ data });
-  const req = { body, user: admin, ocrCanTestModels: true, files: [{ buffer: Buffer.from('synthetic image'), size: 15, mimetype: 'image/png', originalname: 'test.png' }] };
+  const req = { body, user: admin, ocrCanTestModels: true, files: [{ buffer: Buffer.from('synthetic image'), size: 15, mimetype: 'image/png', originalname: 'test.png' }], ...overrides };
   const res = response();
   await controller.enqueueJob(req, res);
   for (let i = 0; i < 20 && saved?.status !== 'completed' && saved?.status !== 'failed'; i++) await new Promise(setImmediate);
@@ -49,6 +49,26 @@ test('unchanged submission sends legacy settings, parses coordinates, and queues
   expect(saved.files[0].result.overlayBoxes).toHaveLength(1);
   expect(saved.files[0].embeddingStatus).toBe('pending');
   expect(saved.files[0].previewPath).toMatch(/^ocr\//);
+});
+test('PDF handoff keeps the original bytes in private OCR storage and starts extraction', async () => {
+  RoleModel.findOne.mockResolvedValue({ permissions: ['ocr'] });
+  const storage = require('fs/promises');
+  const writer = { writeFile: jest.fn(), close: jest.fn() };
+  storage.open.mockResolvedValue(writer);
+  storage.readFile.mockResolvedValue(Buffer.from('synthetic image'));
+  const res = await run({}, { text: 'Page one' }, { ocrFromPdf: true });
+  expect(res.status).toHaveBeenCalledWith(202);
+  expect(storage.open).toHaveBeenCalledWith(expect.stringContaining('/private_data/ocr/'), 'wx', 0o600);
+  expect(writer.writeFile).toHaveBeenCalledWith(Buffer.from('synthetic image'));
+  expect(storage.readFile).toHaveBeenCalledWith(storage.open.mock.calls[0][0]);
+  expect(saved.files[0].previewPath).toBe(`/ocr/jobs/${saved.id}/files/${saved.files[0].id}/source`);
+  expect(saved.status).toBe('completed');
+});
+test('revoked OCR permission stops a PDF handoff before sending the page to the gateway', async () => {
+  require('fs/promises').open.mockResolvedValue({ writeFile: jest.fn(), close: jest.fn() });
+  await run({}, {}, { ocrFromPdf: true });
+  expect(saved.status).toBe('failed');
+  expect(axios.post).not.toHaveBeenCalled();
 });
 test.each(['teleocr', 'lightonocr-2', 'unlimited-ocr'])('%s preserves every response field without Hunyuan parsing or embeddings', async model => {
   const payload = { text: '<script>alert(1)</script>(10,10),(40,40)', model_id: 'native/model', raw_text: '<native>', boxes: [{ points: [[1, 2]] }], stats: { empty: {}, tokens: 123 }, finish_reason: 'length' };

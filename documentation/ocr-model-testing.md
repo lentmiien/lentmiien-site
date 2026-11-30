@@ -69,3 +69,9 @@ Deployment uses the existing gateway configuration and private-data backup polic
 No new secrets or dependencies are required. Do not edge-cache `/ocr` responses.
 Rollback must retain private previews and new job fields; older code does not know
 how to display alternative jobs safely, so disable OCR access before rolling back.
+
+## PDF converter handoff
+
+The logged-in converter sends selected page numbers and a job ID to the OCR workspace through a CSRF-protected POST. The server checks the conversion owner, loads the JPGs in page order and applies the OCR submission, model, queue and file limits. Workers recheck the initiating account's OCR permission before each page. Default-model results use the shared OCR workspace. Alternate-model results use the model-testing grant and owner scope above.
+
+Each handoff keeps a full-resolution JPEG per page under `private_data/ocr/`. The worker reads these copies, and the workspace serves them using the job's access rules until deletion. Back up this directory with the OCR job records. Temporary converter cleanup can run independently.

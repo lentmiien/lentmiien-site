@@ -64,6 +64,7 @@ const FileSchema = new Schema({
 const OcrJobSchema = new Schema({
   _id: { type: String, default: () => randomUUID() },
   model: { type: String, default: 'hunyuanocr' },
+  fromPdf: { type: Boolean, default: false },
   options: { type: Schema.Types.Mixed, default: null },
   prompt: { type: String, default: '' },
   maxNewTokens: { type: Number, default: null },

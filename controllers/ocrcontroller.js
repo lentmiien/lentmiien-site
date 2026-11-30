@@ -8,8 +8,9 @@ const { runFileOcr, buildLayoutResult, enrichBoxesForOverlay, normalizeDirection
 const EmbeddingApiService = require('../services/embeddingApiService');
 const ocrEmbeddingService = require('../services/ocrEmbeddingService');
 const { buildOcrEmbeddingMetadata } = ocrEmbeddingService;
-const { OcrJob, UseraccountModel } = require('../database');
+const { OcrJob, UseraccountModel, RoleModel } = require('../database');
 const { API_BASE_URL, DEFAULT_MODEL, DEFAULT_PROMPT, getCatalog, validateOptions } = require('../services/ocrModelService');
+const { hasPermission } = require('../utils/authorization');
 const { canTestModels, isAlternativeJob, visibleJobs } = require('../utils/ocrAuthorization');
 
 const DEFAULT_MAX_NEW_TOKENS = 2048;
@@ -224,13 +225,30 @@ const savePreviewImage = async (buffer, jobId, index, originalname, privatePrevi
   return privatePreview ? `/ocr/jobs/${jobId}/files/${jobId}-file-${index + 1}/preview` : path.join('ocr', filename);
 };
 
+async function savePdfPage(file, jobId, index, testingModel) {
+  const image = await sharp(file.buffer, { limitInputPixels: testingModel ? 24000000 : true }).metadata();
+  if (image.format !== 'jpeg') throw new Error('Invalid converted page.');
+  await fs.mkdir(PRIVATE_PREVIEW_DIR, { recursive: true });
+  const target = path.join(PRIVATE_PREVIEW_DIR, `${jobId}-${index + 1}.jpg`);
+  const handle = await fs.open(target, 'wx', 0o600);
+  try {
+    await handle.writeFile(file.buffer);
+  } catch (error) {
+    await fs.unlink(target);
+    throw error;
+  } finally {
+    await handle.close();
+  }
+  return `/ocr/jobs/${jobId}/files/${jobId}-file-${index + 1}/source`;
+}
+
 const previewDiskPath = (job, file) => {
-  if (!isAlternativeJob(job)) return path.join(__dirname, '..', 'public', file.previewPath);
+  if (!job.fromPdf && !isAlternativeJob(job)) return path.join(__dirname, '..', 'public', file.previewPath);
   const index = job.files.findIndex(entry => entry.id === file.id);
   return path.join(PRIVATE_PREVIEW_DIR, `${job._id}-${index + 1}.jpg`);
 };
 
-const createJobRecord = async (files, model, options, user) => {
+const createJobRecord = async (files, model, options, user, fromPdf) => {
   const privatePreview = model !== DEFAULT_MODEL;
   const prompt = options.prompt || '';
   const maxNewTokens = options.max_new_tokens ?? null;
@@ -242,7 +260,9 @@ const createJobRecord = async (files, model, options, user) => {
   try {
     for (let index = 0; index < files.length; index++) {
       const file = files[index];
-      const previewPath = await savePreviewImage(file.buffer, jobId, index, file.originalname, privatePreview);
+      const previewPath = fromPdf
+        ? await savePdfPage(file, jobId, index, privatePreview)
+        : await savePreviewImage(file.buffer, jobId, index, file.originalname, privatePreview);
 
       preparedFiles.push({
         id: `${jobId}-file-${index + 1}`,
@@ -267,7 +287,7 @@ const createJobRecord = async (files, model, options, user) => {
 
       queueFiles.push({
         id: preparedFiles[index].id,
-        buffer: Buffer.from(file.buffer),
+        buffer: fromPdf ? undefined : Buffer.from(file.buffer),
         mimetype: file.mimetype,
         size: file.size,
         originalname: file.originalname || `upload-${index + 1}`,
@@ -276,6 +296,7 @@ const createJobRecord = async (files, model, options, user) => {
 
     const job = new OcrJob({
       _id: jobId,
+      fromPdf,
       model,
       options,
       prompt,
@@ -296,7 +317,7 @@ const createJobRecord = async (files, model, options, user) => {
     await Promise.all(preparedFiles.map(async (file) => {
       if (!file.previewPath) return;
       try {
-        await fs.unlink(previewDiskPath({ _id: jobId, model, files: preparedFiles }, file));
+        await fs.unlink(previewDiskPath({ _id: jobId, model, fromPdf, files: preparedFiles }, file));
       } catch (cleanupError) {
         if (cleanupError.code !== 'ENOENT') logger.warning('Failed to clean up OCR preview after queue failure', {
           category: 'ocr', metadata: { jobId, code: cleanupError.code || 'CLEANUP_FAILED' },
@@ -361,11 +382,15 @@ const executeJob = async (queueItem) => {
     await job.save();
 
     try {
-      if (isAlternativeJob(job)) {
+      if (job.fromPdf || isAlternativeJob(job)) {
         const principal = job.owner?.id ? await UseraccountModel.findById(job.owner.id) : null;
-        if (!principal || !await canTestModels(principal)) throw new Error('Model-testing access is no longer available.');
+        if (job.fromPdf && !await hasPermission(principal, 'ocr', { roleModel: RoleModel })) throw new Error('OCR access is no longer available.');
+        if (isAlternativeJob(job) && !await canTestModels(principal)) throw new Error('Model-testing access is no longer available.');
       }
-      const result = await runFileOcr(job, file, payload);
+      const source = job.fromPdf
+        ? { ...payload, buffer: await fs.readFile(previewDiskPath(job, file)) }
+        : payload;
+      const result = await runFileOcr(job, file, source);
       file.result = { ...result, imagePath: file.previewPath };
       file.status = 'completed';
       file.completedAt = new Date();
@@ -573,7 +598,7 @@ exports.enqueueJob = async (req, res) => {
   }
   preparingJobs += 1;
   try {
-    const { job, queueFiles } = await createJobRecord(req.files, model, options, req.user);
+    const { job, queueFiles } = await createJobRecord(req.files, model, options, req.user, req.ocrFromPdf === true);
     ocrEmbeddingService.noteOcrActivity();
     jobQueue.push({ jobId: job.id, files: queueFiles });
     processQueue();
@@ -756,7 +781,7 @@ exports.servePreview = async (req, res) => {
   try {
     const job = await OcrJob.findOne({ _id: req.params.jobId, ...visibleJobs(req) });
     const file = job?.files.find(entry => entry.id === req.params.fileId);
-    if (!job || !isAlternativeJob(job) || !file?.previewPath) return res.sendStatus(404);
+    if (!file?.previewPath || (!job.fromPdf && !isAlternativeJob(job))) return res.sendStatus(404);
     const target = previewDiskPath(job, file);
     const stat = await fs.lstat(target);
     if (!stat.isFile() || stat.isSymbolicLink()) return res.sendStatus(404);

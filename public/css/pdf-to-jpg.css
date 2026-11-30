@@ -654,3 +654,20 @@ body.viewer-open {
   }
 }
 
+
+.pdf-handoff {
+  margin-top: 1.5rem;
+}
+
+.pdf-handoff select,
+.pdf-handoff input[type='number'] {
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+}
+
+.pdf-handoff fieldset label {
+  display: block;
+}

@@ -2,6 +2,7 @@ const axios = require('axios');
 const logger = require('../utils/logger');
 
 const API_BASE_URL = (process.env.OCR_API_BASE_URL || 'http://192.168.0.20:8080').replace(/\/+$/, '');
+const MAX_FILES_PER_JOB = Math.min(5, Math.max(1, Math.floor(Number(process.env.OCR_JOB_MAX_FILES) || 5)));
 const DEFAULT_MODEL = 'hunyuanocr';
 const DEFAULT_PROMPT = 'Detect and recognize text in the image, and output the text coordinates in a formatted manner.';
 const integer = (defaultValue, minimum, maximum) => ({ type: 'integer', default: defaultValue, minimum, maximum });
@@ -111,4 +112,4 @@ function validateOptions(body, catalog) {
   return { model, options };
 }
 
-module.exports = { API_BASE_URL, DEFAULT_MODEL, DEFAULT_PROMPT, MODEL_DEFINITIONS, getCatalog, validateOptions };
+module.exports = { MAX_FILES_PER_JOB, API_BASE_URL, DEFAULT_MODEL, DEFAULT_PROMPT, MODEL_DEFINITIONS, getCatalog, validateOptions };

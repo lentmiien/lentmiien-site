@@ -13,6 +13,7 @@ const queue = require('../services/documentVault/worker');
 const workflow = require('../services/documentVault/workflow');
 const { reviewFields, isInvoiceTag, physicalLocation, archiveFilters } = require('../services/documentVault/content');
 
+const { readSelectedPages, PdfSelectionError } = require('../services/pdfHandoff');
 const duplicates = require('../services/documentVault/duplicates');
 
 const base = '/document-vault';
@@ -92,20 +93,31 @@ function createRouter({ repository = repo, queueService = queue, roleModel = Rol
   router.get('/upload', requireCap(INTAKE), async (req, res) => res.render('document_vault/upload', {
     section: 'upload', uploadKey: randomUUID(), accounts: await repository.directory(), userId: String(req.user._id),
   }));
-  router.post('/upload', requireCap(INTAKE), csrf.requireToken, throttle(12), async (req, res) => {
-    if (!req.is('multipart/form-data')) throw new VaultError(415, 'Choose image files to upload.');
-    const size = Number(req.get('content-length'));
-    if (!Number.isSafeInteger(size) || size < 1) throw new VaultError(411, 'Send the batch with its content length.');
-    if (size > MAX_BATCH + 64 * 1024) throw new VaultError(413, 'The batch exceeds 32 MiB.');
+  const pdfForm = express.urlencoded({ extended: false, limit: '8kb', parameterLimit: 120 });
+  router.post(['/upload', '/upload/from-pdf'], requireCap(INTAKE), pdfForm, csrf.requireToken, throttle(12), async (req, res) => {
+    const fromPdf = req.path.toLowerCase().replace(/\/$/, '') === '/upload/from-pdf';
+    if (!fromPdf) {
+      if (!req.is('multipart/form-data')) throw new VaultError(415, 'Choose image files to upload.');
+      const size = Number(req.get('content-length'));
+      if (!Number.isSafeInteger(size) || size < 1) throw new VaultError(411, 'Send the batch with its content length.');
+      if (size > MAX_BATCH + 64 * 1024) throw new VaultError(413, 'The batch exceeds 32 MiB.');
+    }
     const actor = String(req.user._id);
     if (admitting.has(actor) || admitting.size >= 2) throw new VaultError(429, 'Another upload is being received. Try again shortly.');
     admitting.add(actor);
     try {
-      await new Promise((resolve, reject) => uploadForm(req, res, error => error ? reject(error) : resolve()));
-      allowFields(req.body, ['ownerId', 'viewerIds', 'uploadKey']);
+      if (fromPdf) {
+        allowFields(req.body, ['ownerId', 'viewerIds', 'uploadKey', 'pages', 'jobId']);
+        req.files = await readSelectedPages(req.body, req.user.name, { maxPages: MAX_PAGES, maxFile: MAX_FILE, maxBatch: MAX_BATCH });
+      } else {
+        await new Promise((resolve, reject) => uploadForm(req, res, error => error ? reject(error) : resolve()));
+        allowFields(req.body, ['ownerId', 'viewerIds', 'uploadKey']);
+      }
       const viewers = req.body.viewerIds || [];
       await repository.upload(actor, req.body.ownerId, Array.isArray(viewers) ? viewers : [viewers], req.files, req.body.uploadKey);
-      res.status(201).json({ location: base + (res.locals.review ? '/queue' : '/') + '?notice=uploaded' });
+      res.status(201).json({ location: base + (res.locals.review ? '/queue' : '/') + '?notice=uploaded',
+        ...(fromPdf ? { nextUploadKey: randomUUID() } : {}),
+      });
     } finally {
       admitting.delete(actor);
     }
@@ -190,6 +202,10 @@ function createRouter({ repository = repo, queueService = queue, roleModel = Rol
     if (res.headersSent) return next(error);
     let status = error instanceof VaultError ? error.status : 503;
     let message = error instanceof VaultError ? error.message : 'Document vault is temporarily unavailable.';
+    if (error instanceof PdfSelectionError) {
+      status = 422;
+      message = error.message;
+    }
     if (error instanceof multer.MulterError || error.type === 'entity.too.large' || error.type === 'parameters.too.many') {
       status = 413;
       message = 'Upload up to 12 images, 8 MiB each and 32 MiB per batch. Check the number and size of form fields.';
@@ -197,7 +213,7 @@ function createRouter({ repository = repo, queueService = queue, roleModel = Rol
     if (status >= 500) logger.error('Document vault request failed; check storage and database availability', {
       category: 'document_vault', metadata: { operation: req.route?.path || 'vault', errorName: error.name },
     });
-    if (req.path === '/upload' && req.method === 'POST') return res.status(status).json({ error: message });
+    if (req.path.startsWith('/upload') && req.method === 'POST') return res.status(status).json({ error: message });
     res.status(status).render('document_vault/error', { section: '', message });
   });
   return router;

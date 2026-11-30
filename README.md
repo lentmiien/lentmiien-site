@@ -188,7 +188,7 @@ Validation on Node 26.13.0: full Jest coverage run (`npm test -- --maxWorkers=2 
 | `OCR_API_BASE_URL`, `OCR_API_TIMEOUT_MS` | OCR/OCR-to-speech backend endpoint and timeout. |
 | `OCR_JOB_MAX_FILES`, `OCR_JOB_PAGE_SIZE`, `OCR_JOB_RECENT_DAYS` | Upload limit and list filtering controls for OCR jobs. |
 | `BIN_PACKING_API_URL` | External bin-packing service endpoint used by `/api/binpacking`. |
-| `CHAT_PDF_MAX_PAGES` | Maximum pages accepted by Chat5 PDF conversion/import. |
+| `CHAT_PDF_MAX_PAGES` | Page limit for the PDF to JPG converter and Chat5 PDF conversion/import. Defaults to 12. |
 | `CHAT_PDF_MAX_AGE_HOURS` | Retention window (hours) before stale PDF conversion jobs are cleaned up. |
 | `EMBED_API_BASE` | Base URL for the standard embedding API backend. |
 | `EMBED_API_BASE_HQ` (`EMBED_HQ_API_BASE`) | Optional high-quality embedding backend URL (falls back to `EMBED_API_BASE`). |

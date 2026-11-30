@@ -56,7 +56,7 @@ router.post('/speektome', controller.speektome_post);
 router.get('/showtome', controller.showtome);
 router.post('/showtome', controller.showtome_post);
 
-router.get('/pdf_to_jpg', controller.pdf_to_jpg);
+router.get('/pdf_to_jpg', createSessionCsrf().issueToken, controller.pdf_to_jpg);
 router.post('/convert_pdf_to_jpg', upload.single('pdf'), controller.convert_pdf_to_jpg)
 router.post('/pdf_to_chat', controller.pdf_to_chat)
 

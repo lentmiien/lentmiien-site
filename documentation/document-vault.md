@@ -2,6 +2,8 @@
 
 The logged-in tool at `/document-vault/` files one scan per page. Upload a batch in page order, choose its owner and viewers, then use Review to check the English transcription and metadata against the scan and original-language OCR. Each page has its own paper disposition. A kept page needs a year label, folder ID and group label. Marking paper for disposal retains the digital scan. A single page supplies its own group description. For a batch, Chat5 combines the page descriptions in order. Reviewers can correct the English group description. Changing a page description queues a fresh summary unless the reviewer supplies a group correction in the same review.
 
+The PDF to JPG converter can submit selected pages directly to vault intake. It requires vault read and intake access and a CSRF-protected POST. The server verifies the conversion owner and preserves PDF page order. The vault validates the selected accounts and copies the original JPGs into its scan collection before making the batch available to its background worker. The same upload limits, access rules and retention apply to these pages.
+
 ## Security and operation
 
 In the archive, **Date and storage filters** can combine a text search with an inclusive document date range and any combination of year label, folder ID and group label. Each location field matches a whole label, ignoring case. On a filed page kept in storage, the owner and any named viewer with vault read access can use **Edit storage location** to correct its labels. Saving checks the page revision and takes effect immediately in search.

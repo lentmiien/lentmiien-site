@@ -27,6 +27,10 @@ function generateJobId(prefix = 'pdfjob') {
   return `${prefix}-${crypto.randomUUID()}`;
 }
 
+function validJobId(jobId) {
+  return typeof jobId === 'string' && /^pdfjob-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(jobId);
+}
+
 function getJobDir(jobId) {
   return path.join(PDF_TEMP_ROOT, jobId);
 }
@@ -129,7 +133,7 @@ async function convertPdfToImages({ sourcePath, originalName, owner, maxPages })
 }
 
 async function loadJobManifest(jobId) {
-  if (!jobId) return null;
+  if (!validJobId(jobId)) return null;
   const manifestPath = getManifestPath(jobId);
   try {
     const raw = await fsp.readFile(manifestPath, 'utf-8');
@@ -181,7 +185,7 @@ async function promoteJobPages(jobId, pageNumbers = [], owner) {
 }
 
 async function deleteJob(jobId) {
-  if (!jobId) return;
+  if (!validJobId(jobId)) return;
   const dir = getJobDir(jobId);
   try {
     await fsp.rm(dir, { recursive: true, force: true });
@@ -194,6 +198,7 @@ async function deleteJob(jobId) {
 
 module.exports = {
   PDF_TEMP_ROOT,
+  validJobId,
   convertPdfToImages,
   loadJobManifest,
   promoteJobPages,

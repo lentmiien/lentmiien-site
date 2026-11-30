@@ -98,6 +98,57 @@
       mq.addListener(sync);
     }
 
+    document.querySelectorAll('[data-handoff]').forEach(function (form) {
+      const model = form.elements.model;
+      if (model) {
+        const tokens = form.querySelector('input[type="number"]');
+        const syncTokens = function () {
+          const option = model.selectedOptions[0];
+          tokens.disabled = !option.dataset.tokenKey;
+          tokens.name = option.dataset.tokenKey || '';
+          form.elements.prompt.disabled = !option.dataset.promptLimit;
+          form.elements.prompt.maxLength = Number(option.dataset.promptLimit) || 4096;
+          const warning = form.querySelector('[data-model-warning]');
+          warning.textContent = option.dataset.warning || '';
+          warning.hidden = !option.dataset.warning;
+          tokens.min = option.dataset.min || '';
+          tokens.max = option.dataset.max || '';
+        };
+        syncTokens();
+        model.addEventListener('change', syncTokens);
+      }
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        const button = form.querySelector('button[type="submit"]');
+        if (button.disabled) return;
+        const status = form.querySelector('[role="status"]');
+        const pages = document.querySelectorAll('.page-gallery input[name="pages"]:checked');
+        const limit = Number(form.dataset.pageLimit);
+        if (!pages.length || pages.length > limit) {
+          status.textContent = 'Select between 1 and ' + limit + ' pages above.';
+          return;
+        }
+        const body = new URLSearchParams(new FormData(form));
+        pages.forEach(page => body.append('pages', page.value));
+        button.disabled = true;
+        status.textContent = 'Queueing selected pages…';
+        try {
+          const response = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body });
+          if (response.redirected) throw new Error('Your session has expired. Sign in and try again.');
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || 'Unable to queue these pages.');
+          if (data.nextUploadKey) form.elements.uploadKey.value = data.nextUploadKey;
+          button.disabled = false;
+          status.textContent = 'Selected pages queued.';
+          window.location.assign(form.dataset.handoff === 'ocr'
+            ? '/ocr/jobs/' + encodeURIComponent(data.job.id) + '/view' : data.location);
+        } catch (error) {
+          status.textContent = error instanceof SyntaxError ? 'Unable to queue these pages.' : error.message;
+          button.disabled = false;
+        }
+      });
+    });
+
     var viewer = document.querySelector('[data-image-viewer]');
     if (!viewer) {
       return;

@@ -5,6 +5,7 @@ const SoundDataFolder = './public/mp3';
 const ImageDataFolder = './public/img';
 const { ArticleModel, Chat4Model, Conversation4Model, Chat4KnowledgeModel, FileMetaModel } = require('../database');
 const { tts, ig } = require('../utils/ChatGPT');
+const pdfHandoffForms = require('../services/pdfHandoffForms');
 const pdfUtils = require('../utils/pdf');
 const EmbeddingApiService = require('../services/embeddingApiService');
 const MessageService = require('../services/messageService');
@@ -317,6 +318,18 @@ exports.pdf_to_jpg = (req, res) => {
   res.render("pdf_to_jpg", { pageLimit: pdfUtils.getPageLimit() });
 };
 
+async function renderPdfResults(req, res, manifest, extras = {}) {
+  res.set('Cache-Control', 'private, no-store');
+  return res.render('pdf_to_jpg_output', {
+    imageUrls: manifest.images.map(image => image.previewUrl),
+    pdfJob: manifest,
+    pageLimit: pdfUtils.getPageLimit(),
+    handoff: await pdfHandoffForms(req.user),
+    csrfToken: req.session.csrfToken,
+    ...extras,
+  });
+}
+
 exports.convert_pdf_to_jpg = async (req, res) => {
   if (!req.file) {
     return res.status(400).render('pdf_to_jpg', { pageLimit: pdfUtils.getPageLimit(), error: 'Please provide a PDF file.' });
@@ -330,15 +343,7 @@ exports.convert_pdf_to_jpg = async (req, res) => {
       owner: req.user ? req.user.name : null,
     });
 
-    const imageUrls = manifest.images.map((img) => img.previewUrl);
-    res.render("pdf_to_jpg_output", {
-      imageUrls,
-      pdfJob: manifest,
-      pageLimit: pdfUtils.getPageLimit(),
-      error: null,
-      selectedPages: null,
-      promptDraft: '',
-    });
+    await renderPdfResults(req, res, manifest);
   } catch (error) {
     logger.error('Failed to convert PDF to JPG', { error: error.message });
     res.status(500).render('pdf_to_jpg', {
@@ -364,26 +369,17 @@ exports.pdf_to_chat = async (req, res) => {
     return res.status(400).render('pdf_to_jpg', { pageLimit: pdfUtils.getPageLimit(), error: 'Missing PDF conversion job. Please upload your PDF again.' });
   }
 
-  let manifest = null;
+  const manifest = await pdfUtils.loadJobManifest(jobId);
+  if (!manifest || manifest.owner !== userId) {
+    return res.status(404).render('pdf_to_jpg', { pageLimit: pdfUtils.getPageLimit(), error: 'Conversion unavailable. Please convert the PDF again.' });
+  }
   let promotedFiles = [];
-
   if (selectedPages.length === 0) {
-    manifest = await pdfUtils.loadJobManifest(jobId);
-    const pageLimit = pdfUtils.getPageLimit();
-    const imageUrls = manifest && manifest.images ? manifest.images.map((img) => img.previewUrl) : [];
-    return res.status(400).render('pdf_to_jpg_output', {
-      imageUrls,
-      pdfJob: manifest,
-      pageLimit,
-      error: 'Select at least one page to continue.',
-      selectedPages,
-      promptDraft,
-    });
+    return renderPdfResults(req, res.status(400), manifest, { error: 'Select at least one page to continue.', selectedPages, promptDraft });
   }
 
   try {
     const promotion = await pdfUtils.promoteJobPages(jobId, selectedPages, userId);
-    manifest = promotion.manifest;
     promotedFiles = promotion.moved || [];
     if (!promotedFiles.length) {
       throw new Error('Select at least one page to continue.');
@@ -437,16 +433,7 @@ exports.pdf_to_chat = async (req, res) => {
   } catch (error) {
     await cleanupPromotedFiles(promotedFiles);
     logger.error('Failed to seed PDF pages into Chat5', { error: error.message });
-    if (!manifest) {
-      manifest = await pdfUtils.loadJobManifest(jobId);
-    }
-    const pageLimit = pdfUtils.getPageLimit();
-    const imageUrls = manifest && manifest.images ? manifest.images.map((img) => img.previewUrl) : [];
-
-    return res.status(400).render('pdf_to_jpg_output', {
-      imageUrls,
-      pdfJob: manifest,
-      pageLimit,
+    return renderPdfResults(req, res.status(400), manifest, {
       error: error.message || 'Unable to create a conversation from this PDF.',
       selectedPages,
       promptDraft,
