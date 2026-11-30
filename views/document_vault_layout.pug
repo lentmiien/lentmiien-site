@@ -8,6 +8,8 @@ html(lang='en')
     link(rel='stylesheet', href='/css/color-theme.css')
     link(rel='stylesheet', href='/css/document-vault.css')
     include includes/navigation_assets
+    script(src='/js/document-vault-storage.js', defer)
+    script(src='/js/document-vault-recommendations.js', defer)
     script(src='/js/document-vault.js', defer)
   body
     include includes/navigation
@@ -17,7 +19,7 @@ html(lang='en')
           span.drawer-icon(aria-hidden='true')
           | Document vault
         nav.tabs(aria-label='Document vault')
-          each tab in [{key:'archive', text:'Archive', href:'/', show:true}, {key:'upload', text:'Upload', href:'/upload', show:intake}, {key:'queue', text:'Work queue', href:'/queue', show:review}, {key:'review', text:'Review', href:'/review', show:review}, {key:'duplicates', text:'Duplicate review', href:'/duplicates', show:review}]
+          each tab in [{key:'archive', text:'Archive', href:'/', show:true}, {key:'upload', text:'Upload', href:'/upload', show:intake}, {key:'queue', text:'Work queue', href:'/queue', show:review}, {key:'review', text:'Review', href:'/review', show:review}, {key:'duplicates', text:'Duplicate review', href:'/duplicates', show:review}, {key:'special-tags', text:'Special tags', href:'/special-tags', show:manageTags}]
             if tab.show
               a(href=base + tab.href, aria-current=tab.key === section ? 'page' : null)= tab.text
       if notice

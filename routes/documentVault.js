@@ -7,17 +7,20 @@ const logger = require('../utils/logger');
 const { hasCapabilities } = require('../utils/authorization');
 const { createRequireCapabilities } = require('../middleware/requireCapabilities');
 const { createSessionCsrf, PRIVATE_NO_STORE } = require('../middleware/sessionCsrf');
-const { READ, INTAKE, REVIEW, RESUME, BUNDLES, MAX_BATCH, MAX_FILE, MAX_PAGES, PAGE_SIZE, validId, VaultError } = require('../services/documentVault/policy');
+const { READ, INTAKE, REVIEW, RESUME, MANAGE_TAGS, BUNDLES, MAX_BATCH, MAX_FILE, MAX_PAGES, PAGE_SIZE, validId, VaultError } = require('../services/documentVault/policy');
 const repo = require('../services/documentVault/repository');
 const queue = require('../services/documentVault/worker');
 const workflow = require('../services/documentVault/workflow');
-const { reviewFields, isInvoiceTag, physicalLocation, archiveFilters } = require('../services/documentVault/content');
+const { reviewFields, physicalLocation, archiveFilters } = require('../services/documentVault/content');
 
 const { readSelectedPages, PdfSelectionError } = require('../services/pdfHandoff');
+const recommendations = require('../public/js/document-vault-recommendations');
+const suggestVaultStorage = require('../public/js/document-vault-storage');
+const specialTags = require('../services/documentVault/specialTags');
 const duplicates = require('../services/documentVault/duplicates');
 
 const base = '/document-vault';
-const mutationForm = express.urlencoded({ extended: false, limit: '420kb', parameterLimit: 18 });
+const mutationForm = express.urlencoded({ extended: false, limit: '420kb', parameterLimit: 36 });
 const smallForm = express.urlencoded({ extended: false, limit: '2kb', parameterLimit: 4 });
 const uploadForm = multer({ storage: multer.memoryStorage(), limits: {
   files: MAX_PAGES, fileSize: MAX_FILE + 1, fields: 102, fieldSize: 100, fieldNameSize: 40, parts: MAX_PAGES + 103,
@@ -63,8 +66,8 @@ function createRouter({ repository = repo, queueService = queue, roleModel = Rol
   });
   router.use(requireCap(READ), csrf.issueToken);
   router.use(async (req, res, next) => {
-    const [intake, review, resume] = await Promise.all([INTAKE, REVIEW, RESUME].map(cap => hasCapabilities(req.user, [cap], auth)));
-    Object.assign(res.locals, { base, intake, review, resume, stateLabel, notice: Object.hasOwn(noticeText, req.query.notice) ? noticeText[req.query.notice] : null });
+    const [intake, review, resume, manageTags] = await Promise.all([INTAKE, REVIEW, RESUME, MANAGE_TAGS].map(cap => hasCapabilities(req.user, [cap], auth)));
+    Object.assign(res.locals, { base, intake, review, resume, manageTags, stateLabel, notice: Object.hasOwn(noticeText, req.query.notice) ? noticeText[req.query.notice] : null });
     next();
   });
   function listing(section) {
@@ -122,9 +125,41 @@ function createRouter({ repository = repo, queueService = queue, roleModel = Rol
       admitting.delete(actor);
     }
   });
+  router.use('/special-tags', requireCap(MANAGE_TAGS), throttle(60));
+  router.get('/special-tags', async (_req, res) => {
+    const catalog = await specialTags.catalog();
+    res.render('document_vault/special_tags', { section: 'special-tags', ...catalog, today: specialTags.today(),
+      preset: specialTags.invoicePreset, fieldLabels: specialTags.requiredFieldLabels });
+  });
+  const tagForm = express.urlencoded({ extended: false, limit: '16kb', parameterLimit: 12 });
+  router.post(['/special-tags', '/special-tags/:id'], tagForm, csrf.requireToken, async (req, res) => {
+    const id = req.params.id;
+    if (id && !validId(id)) throw new VaultError(404, 'Special tag period not found.');
+    allowFields(req.body, ['revision', 'end', 'keywords', 'requiredFields', 'yearLabel', 'folderId', 'groupLabel', ...(id ? [] : ['label', 'start'])]);
+    const { yearLabel, folderId, groupLabel } = req.body;
+    if (req.body.keywords !== undefined && (typeof req.body.keywords !== 'string' || req.body.keywords.length > 1100)) {
+      throw new VaultError(422, 'Enter up to 16 keywords, one per line and at most 60 characters each.');
+    }
+    const keywords = req.body.keywords?.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    await specialTags.saveEntry(id, { ...req.body, keywords, storage: { yearLabel, folderId, groupLabel } }, integer(req.body.revision));
+    res.redirect(303, base + '/special-tags');
+  });
   router.get('/pages/:id', async (req, res) => {
     const detail = await repository.detail(req.params.id, req.user._id, res.locals.review);
-    res.render('document_vault/page', { ...detail, isInvoiceTag, section: detail.filed ? 'archive' : detail.page.state === 'review' ? 'review' : 'queue' });
+    let periods;
+    let catalogRevision;
+    if (res.locals.review && detail.manage && !detail.locked && detail.page.state === 'review') {
+      const catalog = await specialTags.catalog();
+      catalogRevision = catalog.revision;
+      periods = specialTags.reviewPeriods(catalog.entries, detail.uploaded, detail.previousTags);
+      const ocr = recommendations.normalize(detail.page.ocrText);
+      const transcript = recommendations.normalize(detail.page.englishText);
+      for (const entry of periods.active) {
+        entry.ocrMatch = recommendations.match(entry.keywords, ocr);
+        entry.transcriptMatch = recommendations.match(entry.keywords, transcript);
+      }
+    }
+    res.render('document_vault/page', { ...detail, periods, catalogRevision, suggestVaultStorage, tagKey: specialTags.tagKey, recommendationMessage: recommendations.message, section: detail.filed ? 'archive' : detail.page.state === 'review' ? 'review' : 'queue' });
   });
   router.get(['/pages/:id/image', '/pages/:id/preview'], async (req, res) => {
     const scan = await repository.image(req.params.id, req.user._id, req.path.endsWith('/preview'));
@@ -169,11 +204,15 @@ function createRouter({ repository = repo, queueService = queue, roleModel = Rol
     return repository.mutate(repository.pageScope(id, actor, true), group => change(group, group.pages.id(id), actor));
   }
   router.post('/pages/:id/review', mutationForm, csrf.requireToken, async (req, res) => {
-    allowFields(req.body, ['revision', 'title', 'englishText', 'tags', 'invoice', 'description', 'documentDate', 'totalAmount', 'currency', 'decision', 'yearLabel', 'folderId', 'groupLabel', 'groupDescription', 'groupRevision']);
-    const fields = reviewFields(req.body);
+    allowFields(req.body, ['revision', 'title', 'englishText', 'tags', 'specialTags', 'catalogRevision', 'description', 'documentDate', 'totalAmount', 'currency', 'decision', 'yearLabel', 'folderId', 'groupLabel', 'groupDescription', 'groupRevision']);
+    const catalog = await specialTags.catalog();
+    if (String(catalog.revision) !== req.body.catalogRevision) throw new VaultError(409, 'Special tags have changed. Reload this page.');
     const summaryEdit = req.body.groupDescription
       ? { text: req.body.groupDescription, revision: integer(req.body.groupRevision) } : null;
-    const saved = await changePage(req, (group, page, actor) => workflow.reviewPage(group, page, actor, integer(req.body.revision), fields, summaryEdit));
+    const saved = await changePage(req, (group, page, actor) => {
+      const periods = specialTags.reviewPeriods(catalog.entries, group.createdAt || group._id.getTimestamp(), page.beforeRedo?.tags);
+      workflow.reviewPage(group, page, actor, integer(req.body.revision), reviewFields(req.body, periods), summaryEdit);
+    });
     try { await duplicates.check(saved, saved.pages.id(req.params.id)); }
     catch (error) {
       logger.warning('Document vault review saved; duplicate check deferred to worker recovery', {

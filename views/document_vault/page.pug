@@ -55,12 +55,14 @@ block content
     section.panel.metadata
       if editing
         - const tags = page.tags || []
-        - const invoice = tags.some(isInvoiceTag)
-        - const invoiceInOcr = /invoice|領\s*収\s*[書証]/i.test(page.ocrText || '')
+        - const controlled = new Set([...periods.active, ...periods.expired].map(entry => tagKey(entry.label)))
+        - const checked = entry => tags.some(tag => tagKey(tag) === tagKey(entry.label))
+        - const required = [...periods.active.filter(checked), ...periods.retained].flatMap(entry => entry.requiredFields)
         h2 Review this page
         form#page-review(method='post', action=target + '/review')
           input(type='hidden', name='_csrf', value=csrfToken)
           input(type='hidden', name='revision', value=page.revision)
+          input(type='hidden', name='catalogRevision', value=catalogRevision)
           .fields
             label(for='title') Document title
             input#title(type='text', name='title', value=page.title, required, maxlength='200')
@@ -69,12 +71,20 @@ block content
             input#date(type='date', name='documentDate', value=page.documentDate)
           .fields
             label(for='tags') Tags
-            .tags-and-invoice
-              input#tags(type='text', name='tags', value=tags.filter(tag => !isInvoiceTag(tag)).join(', '), maxlength='1000', placeholder='Comma-separated tags')
-              label.invoice-switch
-                input#invoice(type='checkbox', role='switch', name='invoice', checked=invoice, data-ocr-match=String(invoiceInOcr), aria-describedby=invoice !== invoiceInOcr ? 'invoice-warning' : null)
-                | Invoice
-            small#invoice-warning(role='status', hidden=invoice === invoiceInOcr)= invoiceInOcr ? 'OCR contains “invoice”, “領収書”, or “領収証”. Check whether this page should be tagged Invoice.' : 'OCR found no match for “invoice”, “領収書”, or “領収証”. Check that the Invoice tag fits this page.'
+            input#tags(type='text', name='tags', value=tags.filter(tag => !controlled.has(tagKey(tag))).join(', '), maxlength='1000', placeholder='Comma-separated tags')
+            if periods.active.length
+              .special-switches
+                each entry in periods.active
+                  - const hintId = 'recommendation-' + entry._id
+                  - const hint = entry.keywords.length && recommendationMessage(checked(entry), entry.ocrMatch, entry.transcriptMatch)
+                  div
+                    label.special-switch
+                      input(type='checkbox', role='switch', id='tag-' + entry._id, name='specialTags', value=String(entry._id), checked=checked(entry), data-storage=JSON.stringify(entry.storage || {}), data-requires=entry.requiredFields.join(' '), data-keywords=entry.keywords.length ? JSON.stringify(entry.keywords) : null, data-ocr-match=entry.ocrMatch, aria-describedby=hint ? hintId : null)
+                      = entry.label
+                    if entry.keywords.length
+                      small.tag-recommendation(id=hintId, role='status', hidden=!hint)= hint
+            if periods.retained.length
+              small Retained from ended periods · #{periods.retained.map(entry => entry.label).join(', ')}
           .fields
             label(for='description') Page description
             textarea#description(name='description', rows='3', required, maxlength='2000')= page.description
@@ -84,7 +94,7 @@ block content
           .field-pair
             .fields
               label(for='total') Receipt total
-              input#total(type='number', name='totalAmount', step='any', value=page.totalAmount == null ? '' : page.totalAmount)
+              input#total(type='number', name='totalAmount', step='any', required=required.includes('totalAmount'), data-tag-field='totalAmount', data-retained-required=periods.retained.some(entry => entry.requiredFields.includes('totalAmount')) ? 'true' : null, value=page.totalAmount == null ? '' : page.totalAmount)
             .fields
               label(for='currency') Currency
               input#currency(type='text', name='currency', value=page.currency, maxlength='3', placeholder='e.g. JPY')
@@ -95,10 +105,10 @@ block content
               option(value='') Choose a disposition
               option(value='keep', selected=paper.decision === 'keep') Keep in storage
               option(value='dispose', selected=paper.decision === 'dispose') Dispose of paper copy
-          #storage-location(data-saved-group=paper.groupLabel || null)
-            - const month = Number((page.documentDate || '').slice(5, 7))
-            - const quarter = month ? 'Q' + Math.ceil(month / 3) : ''
-            +storageFields({ yearLabel: paper.yearLabel || (page.documentDate || '').slice(0, 4), folderId: paper.folderId || (ownerName === 'Unavailable account' ? '' : ownerName.toUpperCase()).slice(0, 80), groupLabel: paper.groupLabel || (invoice ? quarter : 'Other') }, false)
+          - const ownerFolder = (ownerName === 'Unavailable account' ? '' : ownerName.toUpperCase()).slice(0, 80)
+          - const suggestions = suggestVaultStorage(periods.active.filter(checked).map(entry => entry.storage), page.documentDate, ownerFolder)
+          #storage-location(data-owner-folder=ownerFolder, data-saved=Object.keys(suggestions).filter(key => paper[key]).join(' '))
+            +storageFields({ ...suggestions, ...paper }, false)
             button.secondary#group-other(type='button') Use Other
           button.primary(type='submit') Save review and continue
       else

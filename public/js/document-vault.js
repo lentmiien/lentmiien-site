@@ -58,43 +58,62 @@
     });
   }
 
-  const invoice = document.querySelector('#invoice');
-  if (invoice) {
-    const total = document.querySelector('#total');
-    const warning = document.querySelector('#invoice-warning');
-    function displayInvoiceState() {
-      total.required = invoice.checked;
-      total.placeholder = invoice.checked ? 'Required' : 'Optional';
-      warning.hidden = invoice.checked === (invoice.dataset.ocrMatch === 'true');
-      if (warning.hidden) invoice.removeAttribute('aria-describedby');
-      else invoice.setAttribute('aria-describedby', warning.id);
+  const switches = Array.from(document.querySelectorAll('[name="specialTags"]'));
+  function updateRequirements() {
+    const required = new Set(switches.filter(input => input.checked).flatMap(input => input.dataset.requires.split(' ')));
+    for (const input of document.querySelectorAll('[data-tag-field]')) {
+      input.required = Boolean(input.dataset.retainedRequired) || required.has(input.dataset.tagField);
+      input.placeholder = input.required ? 'Required' : 'Optional';
     }
-    invoice.addEventListener('change', displayInvoiceState);
-    displayInvoiceState();
+  }
+  switches.forEach(input => input.addEventListener('change', updateRequirements));
+  updateRequirements();
+
+  const transcript = document.querySelector('#transcript');
+  if (transcript) {
+    const rules = switches.filter(input => input.dataset.keywords).map(input => ({
+      input, keywords: JSON.parse(input.dataset.keywords), hint: document.getElementById('recommendation-' + input.value),
+    }));
+    let normalizedText = vaultRecommendations.normalize(transcript.value);
+    function updateHint({ input, keywords, hint }) {
+      const ocrMatch = input.dataset.ocrMatch;
+      const match = !ocrMatch && vaultRecommendations.match(keywords, normalizedText);
+      const message = vaultRecommendations.message(input.checked, ocrMatch, match);
+      if (hint.textContent !== message) hint.textContent = message;
+      hint.hidden = !message;
+      if (message) input.setAttribute('aria-describedby', hint.id);
+      else input.removeAttribute('aria-describedby');
+    }
+    for (const rule of rules) {
+      rule.input.addEventListener('change', () => updateHint(rule));
+      updateHint(rule);
+    }
+    transcript.addEventListener('input', () => {
+      normalizedText = vaultRecommendations.normalize(transcript.value);
+      rules.forEach(updateHint);
+    });
   }
 
   const decision = document.querySelector('#decision');
   if (decision) {
     const location = document.querySelector('#storage-location');
     const date = document.querySelector('#date');
-    const year = location.querySelector('#yearLabel');
-    const group = location.querySelector('#groupLabel');
-    let yearEdited = year.value !== date.value.slice(0, 4);
-    const quarter = () => date.value ? 'Q' + Math.ceil(Number(date.value.slice(5, 7)) / 3) : '';
-    let groupEdited = Boolean(location.dataset.savedGroup);
-    function suggestGroup() {
-      if (!groupEdited) group.value = invoice.checked ? quarter() : 'Other';
+    const edited = new Set(location.dataset.saved.split(' '));
+    const rules = switches.map(input => ({ input, storage: JSON.parse(input.dataset.storage) }));
+    const inputs = Array.from(location.querySelectorAll('input'));
+    function suggestLocation() {
+      const selected = rules.filter(rule => rule.input.checked).map(rule => rule.storage);
+      const values = suggestVaultStorage(selected, date.value, location.dataset.ownerFolder);
+      for (const input of inputs) {
+        if (!edited.has(input.name)) input.value = values[input.name];
+      }
     }
-    invoice.addEventListener('change', suggestGroup);
-    year.addEventListener('input', () => { yearEdited = true; });
-    group.addEventListener('input', () => { groupEdited = true; });
-    date.addEventListener('input', () => {
-      if (!yearEdited) year.value = date.value.slice(0, 4);
-      suggestGroup();
-    });
+    for (const input of inputs) input.addEventListener('input', () => edited.add(input.name));
+    switches.forEach(input => input.addEventListener('change', suggestLocation));
+    date.addEventListener('input', suggestLocation);
     document.querySelector('#group-other').addEventListener('click', () => {
-      groupEdited = true;
-      group.value = 'Other';
+      edited.add('groupLabel');
+      location.querySelector('#groupLabel').value = 'Other';
     });
     function displayLocation() {
       const keep = decision.value === 'keep';

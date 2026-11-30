@@ -1,0 +1,61 @@
+extends ../document_vault_layout
+
+block content
+  mixin periodSettings(entry)
+    .fields
+      label End date (optional)
+        input(type='date', name='end', min=entry._id ? entry.start : null, value=entry.end)
+    .fields
+      label Recommendation keywords
+        textarea(name='keywords', rows='3', maxlength='1100')= (entry.keywords || []).join('\n')
+      small Enter up to 16 words or phrases, one per line, up to 60 characters each. A match in the OCR or English transcript recommends the tag. Leave blank to disable recommendations.
+    fieldset.fields
+      legend Required document fields
+      each label, key in fieldLabels
+        label.inline-check
+          input(type='checkbox', name='requiredFields', value=key, checked=entry.requiredFields.includes(key))
+          = label
+    fieldset.fields
+      legend Suggested storage location
+      p.hint Enter fixed text or use {YYYY}, {MM}, {DD}, and {Q} from the document date. For example, Receipts-{YYYY}-Q{Q} gives Receipts-2026-Q3 for August 2026.
+      p.hint Leave a field empty to use its usual suggestion. If selected tags suggest different values for a field, the first configured tag with a value takes priority.
+      each field in [{key:'yearLabel', label:'Year label', max:32}, {key:'folderId', label:'Folder ID', max:80}, {key:'groupLabel', label:'Group label', max:80}]
+        label= field.label
+          input(type='text', name=field.key, maxlength=field.max, value=entry.storage && entry.storage[field.key])
+  header.section-head
+    h1 Special tags
+    p A tag switch appears during review for documents uploaded within its period. Dates include the entire day in UTC.
+  .lower-layout
+    section.panel
+      h2 Create a period
+      if !entries.length
+        p Save the invoice preset to enable the Invoice switch and require a receipt total.
+      - const initial = entries.length ? { label: '', start: today, end: '', requiredFields: [] } : preset
+      form(method='post', action=base + '/special-tags')
+        input(type='hidden', name='_csrf', value=csrfToken)
+        input(type='hidden', name='revision', value=revision)
+        .fields
+          label Tag label
+            input(type='text', name='label', required, maxlength='60', value=initial.label)
+        .fields
+          label Start date
+            input(type='date', name='start', required, value=initial.start)
+        +periodSettings(initial)
+        button.primary(type='submit') Create special tag
+    if entries.length
+      section.panel
+        h2 Configured periods
+        p.hint After the end date passes, the period is locked. Create another period to reuse its label.
+        each entry in entries
+          details.source
+            summary #{entry.label} · #{entry.start} – #{entry.end || 'open'}#{entry.end && entry.end < today ? ' (ended)' : ''}
+            p.hint Period ID · #{entry._id}
+            if entry.end && entry.end < today
+              p Keywords · #{entry.keywords.join(', ') || 'None'}
+              p Required fields · #{entry.requiredFields.map(key => fieldLabels[key]).join(', ') || 'None'}
+            else
+              form(method='post', action=base + '/special-tags/' + entry._id)
+                input(type='hidden', name='_csrf', value=csrfToken)
+                input(type='hidden', name='revision', value=revision)
+                +periodSettings(entry)
+                button.secondary(type='submit') Save period

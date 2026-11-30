@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const { MAX_TEXT, VaultError } = require('./policy');
+const { tagKey, requiredFieldLabels } = require('./specialTags');
 
 const line = max => z.string().trim().min(1).max(max);
 const fields = {
@@ -136,18 +137,18 @@ function archiveFilters(query) {
 }
 const isInvoiceTag = tag => typeof tag === 'string' && tag.trim().toLowerCase() === 'invoice';
 
-function reviewFields(body) {
+function reviewFields(body, { active = [], expired = [], retained = [] } = {}) {
   const optional = value => value === '' || value === undefined ? null : value;
   const amount = optional(body.totalAmount);
   const currency = optional(body.currency);
-  if (body.invoice !== undefined && body.invoice !== 'on') throw new VaultError(422, 'Invalid Invoice switch value.');
-  const invoice = body.invoice === 'on';
-  if (invoice && amount === null) throw new VaultError(422, 'Enter a receipt total for this invoice.');
-  let tags = typeof body.tags === 'string' ? body.tags.split(',').map(t => t.trim()).filter(Boolean) : body.tags;
-  if (Array.isArray(tags)) {
-    tags = tags.filter(tag => !isInvoiceTag(tag));
-    if (invoice) tags.push('invoice');
-  }
+  const ids = [].concat(body.specialTags ?? []);
+  const selected = active.filter(entry => ids.includes(String(entry._id)));
+  if (selected.length !== ids.length) throw new VaultError(409, 'A selected special tag is unavailable. Reload this page.');
+  const controlled = new Set([...active, ...expired].map(entry => tagKey(entry.label)));
+  if (typeof body.tags !== 'string' || body.tags.length > 1000) throw new VaultError(422, 'Enter up to 1000 characters of comma-separated tags.');
+  const tags = body.tags.split(',').map(tag => tag.trim()).filter(tag => tag && !controlled.has(tagKey(tag)));
+  const included = [...selected, ...retained];
+  tags.push(...included.map(entry => entry.label));
   const result = pageSchema.safeParse({
     englishText: body.englishText, documentDate: optional(body.documentDate), title: body.title,
     tags,
@@ -155,6 +156,11 @@ function reviewFields(body) {
     totalAmount: typeof amount === 'string' && /^-?\d+(\.\d+)?$/.test(amount) ? Number(amount) : amount,
   });
   if (!result.success) throw new VaultError(422, 'Check the transcript, date, title, tags, description, receipt total and currency.');
+  for (const entry of included) {
+    for (const field of entry.requiredFields) {
+      if (result.data[field] == null) throw new VaultError(422, 'Enter a value for ' + requiredFieldLabels[field] + ' to file this page with the ' + entry.label + ' tag.');
+    }
+  }
   return { ...receiptCurrency(result.data), physical: physicalLocation(body) };
 }
 

@@ -2,8 +2,9 @@ const READ = 'vault.documents.read';
 const INTAKE = 'vault.documents.intake';
 const REVIEW = 'vault.documents.review';
 const RESUME = 'vault.queue.resume';
+const MANAGE_TAGS = 'vault.tags.manage';
 const common = [READ, INTAKE, REVIEW];
-const BUNDLES = { admin: [...common, RESUME], family: common, user: common };
+const BUNDLES = { admin: [...common, RESUME, MANAGE_TAGS], family: common, user: common };
 
 const MAX_PAGES = 12;
 const MAX_FILE = 8 * 1024 * 1024;
@@ -22,6 +23,6 @@ class VaultError extends Error {
 }
 
 module.exports = {
-  READ, INTAKE, REVIEW, RESUME, BUNDLES, MAX_PAGES, MAX_FILE, MAX_BATCH, MAX_PIXELS,
+  READ, INTAKE, REVIEW, RESUME, MANAGE_TAGS, BUNDLES, MAX_PAGES, MAX_FILE, MAX_BATCH, MAX_PIXELS,
   MAX_TEXT, PAGE_SIZE, validId, sameId, VaultError,
 };

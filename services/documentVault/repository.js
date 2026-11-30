@@ -186,12 +186,14 @@ async function detail(pageId, userId, review = false) {
   if (!group) throw missing();
   const page = group.pages.find(p => sameId(p._id, pageId));
   const manage = canManage(group, page, userId);
+  const previousTags = page.beforeRedo?.tags || [];
   delete page.beforeRedo;
   if (!manage || !review) delete page.failedReply;
   const accounts = await User.find({ _id: { $in: manage ? [group.ownerId, ...group.viewerIds] : [group.ownerId] } }).select('_id name').lean();
   const name = id => accounts.find(u => sameId(u._id, id))?.name || 'Unavailable account';
   return {
     locked: filingLocked(group, page), groupLocked: group.pages.some(p => filingLocked(group, p)),
+    uploaded: group.createdAt || group._id.getTimestamp(), previousTags,
     page, manage, filed: isFiled(page), ownerName: name(group.ownerId),
     viewers: manage ? group.viewerIds.map(name) : [],
     summary: group.description, summaryState: group.summaryState, summaryIssue: group.summaryIssue,

@@ -95,6 +95,12 @@ const queue = new Schema({
 }, { versionKey: false });
 
 module.exports = {
+  TagCatalog: mongoose.model('DocumentVaultTagCatalog', new Schema({
+    _id: String,
+    revision: { type: Number, required: true },
+    entries: [{ label: String, start: String, end: String, keywords: [String], requiredFields: [String],
+      storage: { yearLabel: String, folderId: String, groupLabel: String } }],
+  }, { collection: 'documentvaulttagcatalogs', versionKey: false })),
   DuplicateFeedback: mongoose.model('DocumentVaultDuplicateFeedback', new Schema({
     overlap: { type: Number, required: true }, outcome: { type: String, enum: ['unique', 'duplicate'], required: true },
   }, { collection: 'documentvaultduplicatefeedback', versionKey: false })),

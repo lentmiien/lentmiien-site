@@ -24,9 +24,16 @@ function close(server) {
   server.closeAllConnections();
   return new Promise(resolve => server.close(resolve));
 }
+function runReviewScripts(dom) {
+  const sources = ['document-vault-storage.js', 'document-vault-recommendations.js', 'document-vault.js'].map(script =>
+    require('fs').readFileSync(path.resolve(__dirname, '../../public/js', script), 'utf8'));
+  dom.window.eval(sources.join('\n'));
+}
 const urlOf = server => 'http://127.0.0.1:' + server.address().port;
 
 suite('Document vault with standalone MongoDB', () => {
+  const specialTags = require('../../services/documentVault/specialTags');
+  let TagCatalog, invoiceId;
   let Group, Scan, Queue, User, worker, repo, library, AppSetting;
   let users, scan, site, gateway, calls, responseMode;
   const oldOcr = process.env.OCR_API_BASE_URL;
@@ -54,7 +61,7 @@ suite('Document vault with standalone MongoDB', () => {
     gateway = await listen(api);
     process.env.OCR_API_BASE_URL = urlOf(gateway);
     process.env.OLLAMA_BASE_URL = urlOf(gateway);
-    ({ Group, Scan, Queue } = require('../../models/document_vault'));
+    ({ Group, Scan, Queue, TagCatalog } = require('../../models/document_vault'));
     User = require('../../models/useraccount');
     AppSetting = require('../../models/app_setting');
     repo = require('../../services/documentVault/repository');
@@ -81,6 +88,9 @@ suite('Document vault with standalone MongoDB', () => {
     await Promise.all([Group.init(), Scan.init(), Queue.init()]);
   });
   beforeEach(async () => {
+    await TagCatalog.deleteMany({});
+    await specialTags.saveEntry(null, specialTags.invoicePreset, 0);
+    invoiceId = String((await specialTags.catalog()).entries[0]._id);
     calls = [];
     responseMode = 'ok';
     await Promise.all([require('../../models/insurance_batch').Batch.deleteMany({}), require('../../models/insurance_batch').Plan.deleteMany({}), require('../../models/document_vault').DuplicateFeedback.deleteMany({}), Group.deleteMany({}), Scan.deleteMany({}), Queue.deleteMany({}), AppSetting.deleteMany({}), require('../../models/insurance_claim').deleteMany({})]);
@@ -116,9 +126,187 @@ suite('Document vault with standalone MongoDB', () => {
   function filePage(page, changes = {}, user = 'clerk') {
     const { tags, ...fields } = answer;
     return request(user, '/pages/' + page._id + '/review', new URLSearchParams({
-      ...fields, tags: tags.join(', '), decision: 'dispose', revision: page.revision, ...changes,
+      ...fields, tags: tags.join(', '), catalogRevision: '1', decision: 'dispose', revision: page.revision, ...changes,
     }));
   }
+  test('configures separate tag periods and locks ended periods against reopening', async () => {
+    await TagCatalog.deleteMany({});
+    const route = '/special-tags';
+    const create = new URLSearchParams({ revision: '0', label: 'Invoice', start: '1900-01-01', end: '', requiredFields: 'totalAmount' });
+    expect((await request(null, route)).status).toBe(401);
+    expect((await request('owner', route, create)).status).toBe(403);
+    expect((await request('admin', route, create, false)).status).toBe(403);
+    expect(await (await request('admin', route)).text()).toContain('1900-01-01');
+    expect((await specialTags.catalog()).revision).toBe(0);
+    expect((await request('admin', route, create)).status).toBe(303);
+    const catalog = await specialTags.catalog();
+    const update = route + '/' + catalog.entries[0]._id;
+    const edit = (revision, end) => request('admin', update, new URLSearchParams({ revision, end }));
+    expect((await edit(1, '2099-02-01')).status).toBe(303);
+    expect((await edit(2, '2099-03-01')).status).toBe(303);
+    expect((await edit(3, '')).status).toBe(303);
+    expect((await edit(4, '2000-02-29')).status).toBe(303);
+    expect((await edit(5, '')).status).toBe(409);
+    create.set('revision', '5');
+    create.set('label', 'invoice');
+    create.set('start', '2000-02-29');
+    expect((await request('admin', route, create)).status).toBe(409);
+    create.set('start', '2000-03-01');
+    expect((await request('admin', route, create)).status).toBe(303);
+    const entries = (await specialTags.catalog()).entries;
+    expect(entries).toHaveLength(2);
+    expect(entries[0]._id).not.toEqual(entries[1]._id);
+    expect(specialTags.reviewPeriods(entries, new Date('1999-01-01')).active).toEqual([]);
+    expect(specialTags.reviewPeriods(entries, new Date()).active).toEqual([entries[1]]);
+  });
+
+  test('a custom switch combines required fields and storage suggestions with invoice and preserves manual edits', async () => {
+    const route = '/special-tags';
+    const form = new URLSearchParams({ revision: 1, label: 'Travel', start: '2000-01-01', end: '',
+      requiredFields: 'totalAmount', yearLabel: 'FY{YYYY}', folderId: 'Travel receipts', groupLabel: '{MM}-{DD}' });
+    form.set('groupLabel', '{BAD}');
+    expect((await request('admin', route, form)).status).toBe(422);
+    form.set('groupLabel', '{MM}-{DD}');
+    expect((await request('admin', route, form)).status).toBe(303);
+    const travel = (await specialTags.catalog()).entries[1];
+    const group = await Group.create({ ownerId: users.owner._id, uploaderId: users.clerk._id, state: 'ready',
+      pages: [{ ...answer, tags: ['travel'], state: 'review', filename: 'scan.png' }] });
+    const page = group.pages[0];
+    const dom = new (require('jsdom').JSDOM)(await (await request('clerk', '/pages/' + page._id)).text(), { runScripts: 'outside-only' });
+    try {
+      const doc = dom.window.document;
+      const field = id => doc.getElementById(id);
+      const travelSwitch = doc.querySelector('[value="' + travel._id + '"]');
+      expect(travelSwitch.checked).toBe(true);
+      expect(field('tags').value).toBe('');
+      expect(field('yearLabel').value).toBe('FY2026');
+      expect(field('folderId').value).toBe('Travel receipts');
+      expect(field('groupLabel').value).toBe('08-14');
+      runReviewScripts(dom);
+      field('tag-' + invoiceId).click();
+      expect(field('groupLabel').value).toBe('Q3');
+      field('folderId').value = 'My folder';
+      field('folderId').dispatchEvent(new dom.window.Event('input'));
+      field('date').value = '2025-03-02';
+      field('date').dispatchEvent(new dom.window.Event('input'));
+      expect(field('yearLabel').value).toBe('FY2025');
+      expect(field('groupLabel').value).toBe('Q1');
+      field('tag-' + invoiceId).click();
+      expect(field('groupLabel').value).toBe('03-02');
+      expect(field('total').required).toBe(true);
+      travelSwitch.click();
+      expect(field('groupLabel').value).toBe('Other');
+      expect(field('total').required).toBe(false);
+      expect(field('folderId').value).toBe('My folder');
+    } finally { dom.window.close(); }
+    const selection = { specialTags: String(travel._id), totalAmount: '' };
+    expect((await filePage(page, selection)).status).toBe(409);
+    expect((await filePage(page, { ...selection, catalogRevision: '2' })).status).toBe(422);
+    expect((await filePage(page, { ...selection, catalogRevision: '2', totalAmount: '0' })).status).toBe(303);
+    expect((await Group.findById(group._id)).pages[0].tags).toContain('Travel');
+  });
+
+  test('custom keyword advice follows transcript edits independently of the review decision', async () => {
+    const route = '/special-tags';
+    const form = new URLSearchParams({ revision: '1', label: 'Travel', start: '2000-01-01', end: '',
+      keywords: 'boarding pass\r\nC++\r\n<img src=x>' });
+    const submit = keywords => {
+      const body = new URLSearchParams(form);
+      body.set('keywords', keywords);
+      return request('admin', route, body);
+    };
+    expect((await submit('x'.repeat(61))).status).toBe(422);
+    expect((await submit(Array(17).fill('word').join('\n'))).status).toBe(422);
+    expect((await request('admin', route, form)).status).toBe(303);
+    const travel = (await specialTags.catalog()).entries[1];
+    expect(travel.keywords).toEqual(['boarding pass', 'C++', '<img src=x>']);
+    const group = await Group.create({ ownerId: users.owner._id, uploaderId: users.clerk._id, state: 'ready',
+      summaryState: 'ready', pages: [{ ...answer, englishText: 'My BOARDING\nPASS', state: 'review', filename: 'scan.png' }] });
+    const page = group.pages[0];
+    const html = await (await request('clerk', '/pages/' + page._id)).text();
+    const dom = new (require('jsdom').JSDOM)(html, { runScripts: 'outside-only' });
+    try {
+      const doc = dom.window.document;
+      const toggle = doc.getElementById('tag-' + travel._id);
+      const hint = doc.getElementById('recommendation-' + travel._id);
+      const transcript = doc.getElementById('transcript');
+      const edit = text => {
+        transcript.value = text;
+        transcript.dispatchEvent(new dom.window.Event('input'));
+      };
+      expect(toggle.checked).toBe(false);
+      expect(hint.hidden).toBe(false);
+      expect(hint.textContent).toContain('English transcript contains “boarding pass”');
+      expect(toggle.getAttribute('aria-describedby')).toBe(hint.id);
+      runReviewScripts(dom);
+      edit('Plain C');
+      expect(hint.hidden).toBe(true);
+      toggle.click();
+      expect(hint.textContent).toContain('Not recommended');
+      edit('Paid for a C++ course');
+      expect(hint.hidden).toBe(true);
+      expect(toggle.checked).toBe(true);
+      expect(toggle.hasAttribute('aria-describedby')).toBe(false);
+      edit('<img src=x>');
+      toggle.click();
+      expect(hint.textContent).toContain('<img src=x>');
+      expect(hint.children.length).toBe(0);
+      expect(toggle.checked).toBe(false);
+    } finally { dom.window.close(); }
+    expect((await filePage(page, { catalogRevision: '2', specialTags: String(travel._id), englishText: 'No matches' })).status).toBe(303);
+    expect((await Group.findById(group._id)).pages[0].tags).toContain('Travel');
+  });
+
+  test('legacy invoice advice is editable and clearing the keywords disables it', async () => {
+    await TagCatalog.collection.updateOne({ _id: 'vault' }, { $unset: { 'entries.0.keywords': '' } });
+    expect((await specialTags.catalog()).entries[0].keywords).toEqual(['invoice', '領収書', '領収証']);
+    const route = '/special-tags/' + invoiceId;
+    expect((await request('admin', route, new URLSearchParams({ revision: 1, end: '', keywords: 'billing' }))).status).toBe(303);
+    expect((await specialTags.catalog()).entries[0].keywords).toEqual(['billing']);
+    expect((await request('admin', route, new URLSearchParams({ revision: 2, end: '', keywords: '' }))).status).toBe(303);
+    expect((await specialTags.catalog()).entries[0].keywords).toEqual([]);
+    const group = await Group.create({ ownerId: users.owner._id, uploaderId: users.clerk._id, state: 'ready',
+      pages: [{ ...answer, tags: ['invoice'], ocrText: 'Invoice', state: 'review', filename: 'scan.png' }] });
+    const html = await (await request('clerk', '/pages/' + group.pages[0]._id)).text();
+    expect(html).toContain('tag-' + invoiceId);
+    expect(html).not.toContain('recommendation-' + invoiceId);
+  });
+
+  test('a late review preserves earlier membership and cannot join a closed period from classifier text', async () => {
+    const { today } = specialTags;
+    const yesterday = new Date(new Date(today()).getTime() - 86400000);
+    await specialTags.saveEntry(null, { label: 'Travel', start: '2000-01-01', end: yesterday.toISOString().slice(0, 10) }, 1);
+    const period = (await specialTags.catalog()).entries[1];
+    const group = await Group.create({ ownerId: users.owner._id, uploaderId: users.owner._id,
+      state: 'ready', createdAt: yesterday, summaryState: 'ready', pages: [
+        { ...answer, state: 'review', filename: 'new.png', tags: ['Travel'] },
+        { ...answer, state: 'review', filename: 'redo.png', filedAt: yesterday, beforeRedo: { tags: ['Travel'] } },
+      ] });
+    const [first, second] = group.pages;
+    const html = await (await request('owner', '/pages/' + first._id)).text();
+    expect(html).not.toContain('value="' + period._id + '"');
+    const changes = { catalogRevision: '2', tags: 'travel, other' };
+    expect((await filePage(first, { ...changes, specialTags: String(period._id) }, 'owner')).status).toBe(409);
+    expect((await filePage(first, changes, 'owner')).status).toBe(303);
+    expect((await filePage(second, { ...changes, tags: 'other' }, 'owner')).status).toBe(303);
+    const saved = await Group.findById(group._id);
+    expect(saved.pages[0].tags).toEqual(['other']);
+    expect(saved.pages[1].tags).toEqual(['other', 'Travel']);
+  });
+
+  test('period lookup returns only matching filed pages uploaded in range and visible to its reader', async () => {
+    await specialTags.saveEntry(null, { label: 'A+B', start: '2020-03-01', end: '2020-03-31' }, 1);
+    const id = (await specialTags.catalog()).entries[1]._id;
+    const base = { state: 'ready', ownerId: users.owner._id, uploaderId: users.clerk._id, viewerIds: [users.reader._id] };
+    const page = { ...answer, state: 'stored', tags: ['a+b'], filename: 'doc.png' };
+    for (const time of ['2020-02-29T23:59:59Z', '2020-03-01T00:00:00Z', '2020-03-31T23:59:59Z', '2020-04-01T00:00:00Z']) {
+      await Group.create({ ...base, createdAt: new Date(time), pages: [page, { ...page, state: 'review' }, { ...page, tags: ['aaab'] }] });
+    }
+    const matches = async user => Group.aggregate([{ $unwind: '$pages' }, { $match: await specialTags.filedPageMatch(id, user._id) }]);
+    expect(await matches(users.reader)).toHaveLength(2);
+    expect(await matches(users.admin)).toHaveLength(0);
+  });
+
   test.each([
     ['Tax INVOICE', true, false],
     ['店名：領収書', false, true],
@@ -137,11 +325,11 @@ suite('Document vault with standalone MongoDB', () => {
     const { JSDOM } = require('jsdom');
     const dom = new JSDOM(html, { runScripts: 'outside-only' });
     try {
-      dom.window.eval(require('fs').readFileSync(path.resolve(__dirname, '../../public/js/document-vault.js'), 'utf8'));
+      runReviewScripts(dom);
       const doc = dom.window.document;
-      const toggle = doc.querySelector('#invoice');
+      const toggle = doc.getElementById('tag-' + invoiceId);
       const total = doc.querySelector('#total');
-      const warning = doc.querySelector('#invoice-warning');
+      const warning = doc.getElementById('recommendation-' + invoiceId);
       expect(doc.querySelector('#tags').value).toBe('museum');
       expect(toggle.checked).toBe(tagged);
       expect(doc.querySelector('#groupLabel').value).toBe(tagged ? 'Q3' : 'Other');
@@ -153,10 +341,10 @@ suite('Document vault with standalone MongoDB', () => {
       expect(warning.hidden).toBe(mismatch);
       expect(total.value).toBe('500');
     } finally { dom.window.close(); }
-    expect((await filePage(page, { invoice: 'on', totalAmount: '' })).status).toBe(422);
+    expect((await filePage(page, { specialTags: invoiceId, totalAmount: '' })).status).toBe(422);
     // Both OCR disagreement directions are advisory at save time.
     const invoice = ocrText === 'Admission';
-    expect((await filePage(page, { tags: 'museum', ...(invoice ? { invoice: 'on' } : {}) })).status).toBe(303);
+    expect((await filePage(page, { tags: 'museum', ...(invoice ? { specialTags: invoiceId } : {}) })).status).toBe(303);
     const saved = (await Group.findById(group._id)).pages[0];
     expect(saved.tags).toEqual(invoice ? ['museum', 'invoice'] : ['museum']);
     expect(saved.totalAmount).toBe(500);
@@ -228,13 +416,13 @@ suite('Document vault with standalone MongoDB', () => {
       pages: [{ ...answer, state: 'review', filename: 'scan.png' }] });
     const dom = new (require('jsdom').JSDOM)(await (await request('clerk', '/pages/' + group.pages[0]._id)).text(), { runScripts: 'outside-only' });
     try {
-      dom.window.eval(require('fs').readFileSync(path.resolve(__dirname, '../../public/js/document-vault.js'), 'utf8'));
+      runReviewScripts(dom);
       const field = id => dom.window.document.getElementById(id);
       const set = (id, value) => { field(id).value = value; field(id).dispatchEvent(new dom.window.Event('input')); };
       expect(field('yearLabel').value).toBe('2026');
       expect(field('folderId').value).toBe('OWNER');
       expect(field('groupLabel').value).toBe('Other');
-      field('invoice').click();
+      field('tag-' + invoiceId).click();
       expect(field('groupLabel').value).toBe('Q3');
       set('date', '2025-03-31');
       expect(field('yearLabel').value).toBe('2025');
@@ -247,7 +435,7 @@ suite('Document vault with standalone MongoDB', () => {
       expect(field('yearLabel').value).toBe('FY25');
       expect(field('folderId').value).toBe('OWNER2');
       set('groupLabel', 'Personal');
-      field('invoice').click();
+      field('tag-' + invoiceId).click();
       expect(field('groupLabel').value).toBe('Personal');
     } finally { dom.window.close(); }
   });
@@ -334,7 +522,7 @@ suite('Document vault with standalone MongoDB', () => {
     const id = fresh.pages[0]._id;
     const path = '/duplicates/' + id;
     await Scan.create({ _id: id, groupId: fresh._id, mime: 'image/png', bytes: scan });
-    expect((await filePage(fresh.pages[0], invoice ? { invoice: 'on' } : {})).status).toBe(303);
+    expect((await filePage(fresh.pages[0], invoice ? { specialTags: invoiceId } : {})).status).toBe(303);
     const flagged = (await Group.findById(fresh._id)).pages[0];
     expect(flagged.duplicateStatus).toBe('possible_duplicate');
     expect((await request('admin', path)).status).toBe(404);

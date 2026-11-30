@@ -99,14 +99,18 @@ test('classifies only validated structured output and accepts zero or unknown re
 });
 
 test('the Invoice switch owns the reserved tag and requires a numeric total, including zero', () => {
+  const periods = { active: [{ _id: '1', label: 'invoice', requiredFields: ['totalAmount'] },
+    { _id: '2', label: 'rail', requiredFields: [] }] };
   const fields = { ...receipt, decision: 'dispose', tags: 'rail, INVOICE, Invoice, invoice copy', totalAmount: '' };
-  expect(reviewFields(fields)).toMatchObject({ tags: ['rail', 'invoice copy'], totalAmount: null });
-  expect(() => reviewFields({ ...fields, invoice: 'on' })).toThrow('receipt total');
-  expect(() => reviewFields({ ...fields, invoice: 'on', totalAmount: 'NaN' })).toThrow();
-  expect(reviewFields({ ...fields, invoice: 'on', totalAmount: '0' })).toMatchObject({
-    tags: ['rail', 'invoice copy', 'invoice'], totalAmount: 0,
+  const review = changes => reviewFields({ ...fields, ...changes }, periods);
+  expect(review({})).toMatchObject({ tags: ['invoice copy'], totalAmount: null });
+  expect(() => review({ specialTags: '1' })).toThrow('Receipt total');
+  expect(() => review({ specialTags: '1', totalAmount: 'NaN' })).toThrow();
+  expect(review({ specialTags: ['1', '2'], totalAmount: '0' })).toMatchObject({
+    tags: ['invoice copy', 'invoice', 'rail'], totalAmount: 0,
   });
-  expect(reviewFields({ ...fields, totalAmount: '500' })).toMatchObject({ tags: ['rail', 'invoice copy'], totalAmount: 500 });
+  expect(review({ specialTags: '2' })).toMatchObject({ tags: ['invoice copy', 'rail'] });
+  expect(() => review({ specialTags: 'expired-id' })).toThrow('unavailable');
 });
 
 test('accepts one validated object inside a fence or explanatory text', () => {
