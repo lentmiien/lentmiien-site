@@ -52,6 +52,15 @@ function createTaricRouter(service) {
       await service.rate(req.taricPrincipal); next();
     } catch (e) { next(e); }
   });
+  router.post('/batches', jsonBody('256kb'), async (req, res) => {
+    const job = await service.batches.submit(req.taricPrincipal, uniqueHeader(req, 'idempotency-key'), req.body);
+    res.status(202).location(job.poll_url).set('Retry-After', '5').json(job);
+  });
+  router.get('/batches/:id', async (req, res) => {
+    const job = await service.batches.retrieve(req.taricPrincipal, req.params.id);
+    if (job.state !== 'complete') res.status(202).set('Retry-After', '5');
+    res.json(job);
+  });
   router.post('/requests', jsonBody('4kb'), async (req, res) => {
     const result = await service.submit(req.taricPrincipal, uniqueHeader(req, 'idempotency-key'), req.body);
     res.status(result.state === 'queued' || result.state === 'running' ? 202 : 200).set('Location', result.poll_url).json(result);

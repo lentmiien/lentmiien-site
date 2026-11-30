@@ -77,9 +77,9 @@ function createTaricAdminRouter(service, { roleModel = Role } = {}) {
   router.get('/state', async (_req, res) => res.json(await service.readiness()));
   router.get('/adapters', async (_req, res) => { await service.warmSessions.preflight?.(); res.json(await service.transport.adapters()); });
   router.post('/credential/rotate', async (req, res) => {
-    const secret = await service.rotate(String(req.user._id));
+    const credential = await service.rotateCredential(String(req.user._id));
     // One response only. Never session flash, query parameter, log, or persistent UI state.
-    res.json({ secret, expires_in_days: 90 });
+    res.json(credential);
   });
   router.post('/credential/revoke', async (_req, res) => { await service.revoke(); res.json({ ok: true }); });
   router.post('/config', jsonBody('256kb'), async (req, res) => { await service.saveConfig(req.body); res.json({ ok: true }); });

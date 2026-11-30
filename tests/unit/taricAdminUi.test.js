@@ -211,3 +211,31 @@ test('unheld current state clears stale recovery controls and 67 errors are not 
   expect(dom.window.fetch.mock.calls.some(([url]) => /\/model|\/adapters/.test(url))).toBe(false);
   dom.window.close();
 });
+
+test('credential section shows the stored expiry on load and updates after rotation and revocation', async () => {
+  const { JSDOM } = await import('jsdom');
+  const dom = new JSDOM(pug.renderFile(path.join(__dirname, '../../views/admin_taric.pug'), { csrfToken: 'synthetic' }),
+    { url: 'http://localhost/admin/taric', runScripts: 'outside-only' });
+  const doc = dom.window.document;
+  let credential = { active: true, expiresAt: '2020-01-02T03:04:05Z' };
+  dom.window.fetch = jest.fn(async url => {
+    let data = [];
+    if (url.endsWith('/state')) data = { credential, settings: { testAdapters: { names: [], default: '' } } };
+    if (url.endsWith('/credential/rotate')) data = { secret: 'synthetic', expires_at: '2099-06-01T12:00:00Z' };
+    if (url.endsWith('/credential/revoke')) credential = { active: false };
+    return { ok: true, json: async () => data };
+  });
+  try {
+    dom.window.eval(fs.readFileSync(path.join(__dirname, '../../public/js/taric-admin.js'), 'utf8'));
+    await new Promise(setImmediate);
+    const expiry = doc.querySelector('#credential-expiry');
+    expect(expiry.textContent).toContain('expired Thu, 02 Jan 2020 03:04:05 GMT');
+    doc.querySelector('#rotate').click();
+    await new Promise(setImmediate);
+    expect(expiry.textContent).toContain('expires Mon, 01 Jun 2099 12:00:00 GMT');
+    expect(doc.querySelector('#secret').textContent).toBe('synthetic');
+    doc.querySelector('#revoke').click();
+    await new Promise(setImmediate);
+    expect(expiry.textContent).toBe('No active key.');
+  } finally { dom.window.close(); }
+});

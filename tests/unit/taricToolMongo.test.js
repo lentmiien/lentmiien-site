@@ -63,6 +63,86 @@ run('TARIC durable pipeline with real Mongo indexes', () => {
       results: [{}, {}], score: 1, passed: true, cancelRequested: false });
     return b;
   }
+  test('batch HTTP polling delivers each terminal entry while the next JAN waits', async () => {
+    await normalReady();
+    const item = { jan: '00123456', descriptive_name: 'Toy', input_hs_code: '950300' };
+    const app = express();
+    app.use('/api/taric/v1', createTaricRouter(service));
+    const server = http.createServer(app);
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const headers = { authorization: `Bearer ${secret}`, 'content-type': 'application/json', 'idempotency-key': 'synthetic-batch-0001' };
+    const submit = items => fetch(origin + '/api/taric/v1/batches', { method: 'POST', headers, body: JSON.stringify({ items }) });
+    try {
+      expect((await fetch(origin + '/api/taric/v1/batches', { method: 'POST' })).status).toBe(401);
+      expect((await submit([{ ...item, owner: 'foreign' }])).status).toBe(400);
+      const second = { ...item, jan: '00123457' };
+      const [a, b] = await Promise.all([submit([item, second]), submit([item, second])]);
+      expect([a.status, b.status]).toEqual([202, 202]);
+      const job = await a.json();
+      expect(await b.json()).toEqual(job);
+      expect(a.headers.get('location')).toBe(job.poll_url);
+      expect(a.headers.get('cache-control')).toContain('no-store');
+      expect((await submit([item])).status).toBe(409);
+      const poll = () => fetch(origin + job.poll_url, { headers });
+      expect(await (await poll()).json()).toMatchObject({ total: 2, completed: 0, entries: [] });
+      const { TaricError } = require('../../utils/taricContracts');
+      evidence.resolve.mockRejectedValueOnce(new TaricError('EVIDENCE_NOT_FOUND'));
+      await worker.tick(); await worker.tick();
+      const partial = await poll();
+      expect(partial.status).toBe(202);
+      const progress = await partial.json();
+      expect(progress).toMatchObject({ completed: 1, entries: [{ index: 0, jan: item.jan, result: null, error: 'EVIDENCE_NOT_FOUND' }] });
+      // Simulate a restart after the child write, before the parent cursor advance.
+      await models.Batch.updateOne({ _id: job.id }, { $set: { next: 0 } });
+      await worker.tick(); await worker.tick(); await worker.tick();
+      const done = await poll();
+      expect(done.status).toBe(200);
+      expect(await done.json()).toMatchObject({ completed: 2, entries: [progress.entries[0],
+        { index: 1, jan: second.jan, state: 'complete', result: { taric_code: '0000000001' } }] });
+      expect(evidence.resolve).toHaveBeenCalledTimes(2);
+      await models.Settings.updateOne({ _id: 'tool' }, { $set: { enabled: false } });
+      expect((await poll()).status).toBe(503);
+      headers.authorization = `Bearer ${await service.rotate('synthetic-admin')}`;
+      expect((await poll()).status).toBe(404);
+    } finally {
+      server.closeAllConnections();
+      await new Promise(resolve => server.close(resolve));
+    }
+  });
+  test('batch capacity, read scope, key rotation and explicit recovery cancellation apply to pending work', async () => {
+    const item = { jan: '00123456', descriptive_name: 'Toy', input_hs_code: '950300' };
+    const body = { test: true, items: [item, item] };
+    const submit = i => service.batches.submit(principal, 'synthetic-batch-key-' + i, body);
+    const jobs = await Promise.all([1, 2, 3, 4].map(submit));
+    await expect(submit(5)).rejects.toThrow('QUEUE_FULL');
+    await models.Credential.updateOne({ _id: 'integration' }, { $pull: { scopes: 'taric.requests.read' } });
+    await expect(service.batches.retrieve(principal, jobs[0].id)).rejects.toThrow('FORBIDDEN');
+    await models.Credential.updateOne({ _id: 'integration' }, { $addToSet: { scopes: 'taric.requests.read' } });
+    await worker.tick(); await worker.tick();
+    await models.Control.updateOne({ _id: 'inference' }, { $set: { blocked: true, epoch: 3 } });
+    await service.cancelPending(3);
+    const snapshots = await Promise.all(jobs.map(job => service.batches.retrieve(principal, job.id)));
+    expect(snapshots.every(job => job.completed === 2 && job.state === 'complete')).toBe(true);
+    const entries = snapshots.flatMap(job => job.entries);
+    expect(entries.filter(entry => entry.result)).toHaveLength(1);
+    expect(entries.filter(entry => entry.error === 'INTERRUPTED' && entry.request_id === null)).toHaveLength(7);
+    await models.Control.updateOne({ _id: 'inference' }, { $set: { blocked: false } });
+    const revokedJob = await submit(6);
+    await service.rotate('synthetic-admin');
+    await worker.tick();
+    expect(await models.Batch.findById(revokedJob.id)).toMatchObject({ active: false, cancelled: true });
+    expect(evidence.resolve).toHaveBeenCalledTimes(1);
+  });
+
+  test('batch submission requires bootstrap indexes before it can admit work', async () => {
+    await models.Batch.collection.drop();
+    try {
+      const body = { test: true, items: [{ jan: '00123456', descriptive_name: 'Toy', input_hs_code: '950300' }] };
+      await expect(service.batches.submit(principal, 'synthetic-batch-key-1', body)).rejects.toThrow('CONFIG_NOT_READY');
+      expect(await models.Batch.countDocuments({})).toBe(0);
+    } finally { await models.Batch.createCollection(); await models.Batch.createIndexes(); }
+  });
   test('an imported 500-case contaminated v1 draft runs diagnostically with its own codes across sessions', async () => {
     await benchmark();
     const review = { targetsReviewed: false, independent: false, trainingExcluded: false,
@@ -647,8 +727,8 @@ run('TARIC durable pipeline with real Mongo indexes', () => {
     const { execFileSync } = require('child_process');
     const script = require('path').join(__dirname, '../../scripts/taric-tool.js');
     const preview = JSON.parse(execFileSync(process.execPath, [script, '--bootstrap'], { env: { ...process.env, MONGOOSE_URL: '' } }));
-    expect(preview.dryRun).toBe(true); expect(preview.collections).toHaveLength(12);
-    expect(preview.collections.map(c => c.name)).toEqual(expect.arrayContaining(['taric_approved_codes', 'taric_reviews', 'taric_exports', 'taric_reprocess_runs']));
+    expect(preview.dryRun).toBe(true); expect(preview.collections).toHaveLength(13);
+    expect(preview.collections.map(c => c.name)).toEqual(expect.arrayContaining(['taric_batches', 'taric_approved_codes', 'taric_reviews', 'taric_exports', 'taric_reprocess_runs']));
     const key = await models.Credential.findById('integration').select('+digest').lean();
     const config = await service.settings();
     const v0 = await benchmark();

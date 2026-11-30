@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: TARIC assisted classification API
-  version: '1.0.3'
+  version: '1.1.0'
   description: |
     Private, durable, human-confirmed suggestions. Uses only a dedicated TARIC bearer key;
     application sessions and the legacy global API key do not grant access. Every result
@@ -17,6 +17,88 @@ servers:
 security:
   - taricKey: []
 paths:
+  /api/taric/v1/batches:
+    post:
+      operationId: createTaricBatch
+      summary: Queue multiple local AmiAmi JAN classifications
+      description: |
+        Submit 1–100 items in input order, up to 256 KiB total. The entire list is validated
+        before admission. A replay with the same key and normalized inputs returns the same
+        receipt within the credential generation. At most four batches await dispatch.
+        With the shipped Gateway transport, normal mode returns RELEASE_CLOSED because
+        immutable runtime identity is unavailable. Explicit test mode uses the saved test adapter.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [items]
+              properties:
+                test: {type: boolean, default: false}
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [jan, descriptive_name, input_hs_code]
+                    properties:
+                      jan: {$ref: '#/components/schemas/Request/properties/jan'}
+                      descriptive_name: {$ref: '#/components/schemas/Request/properties/descriptive_name'}
+                      input_hs_code: {$ref: '#/components/schemas/Request/properties/input_hs_code'}
+      responses:
+        '202':
+          description: Durable receipt, including on replay
+          headers:
+            Location: {schema: {type: string}}
+            Retry-After: {schema: {type: integer, example: 5}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BatchReceipt'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/taric/v1/batches/{id}:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      operationId: readTaricBatch
+      summary: Read all finished entries in input order
+      description: |
+        Poll with the submitting credential generation. Entries are cumulative and include
+        failures. Deduplicate by batch ID and zero-based index. Successful normal suggestions
+        require a current matching release. Every suggestion requires manual confirmation.
+      responses:
+        '202':
+          description: Work remains. Process the entries already available and poll again.
+          headers:
+            Retry-After: {schema: {type: integer, example: 5}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BatchProgress'}
+        '200':
+          description: Every position has a terminal entry, including any failures or interruptions
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BatchProgress'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
   /api/taric/v1/requests:
     post:
       operationId: createTaricRequest
@@ -168,6 +250,35 @@ components:
               error: {type: string}
               manual_fallback: {type: boolean}
   schemas:
+    BatchReceipt:
+      type: object
+      required: [id, total, poll_url]
+      properties:
+        id: {type: string, pattern: '^[a-f0-9]{32}$'}
+        total: {type: integer, minimum: 1, maximum: 100}
+        poll_url: {type: string}
+    BatchProgress:
+      allOf:
+        - $ref: '#/components/schemas/BatchReceipt'
+        - type: object
+          required: [state, completed, entries, test, manual_confirmation_required]
+          properties:
+            state: {type: string, enum: [queued, running, complete]}
+            completed: {type: integer, minimum: 0, maximum: 100}
+            test: {type: boolean}
+            manual_confirmation_required: {const: true}
+            entries:
+              type: array
+              items:
+                type: object
+                required: [index, jan, request_id, state, result, error]
+                properties:
+                  index: {type: integer, minimum: 0, maximum: 99}
+                  jan: {$ref: '#/components/schemas/Request/properties/jan'}
+                  request_id: {type: [string, 'null'], description: Null for cancellation before dispatch}
+                  state: {type: string, enum: [complete, failed, interrupted]}
+                  result: {$ref: '#/components/schemas/Job/properties/result'}
+                  error: {type: [string, 'null']}
     Request:
       type: object
       additionalProperties: false

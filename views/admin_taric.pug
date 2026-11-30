@@ -36,6 +36,7 @@ html(lang='en')
       section
         h2 Dedicated integration credential
         p One active key, expiring after 90 days. Rotation immediately revokes the previous generation and queued authority. Store the new key in the caller’s secret store.
+        p#credential-expiry(aria-live="polite") Loading key expiry…
         button#rotate(type='button') Create / rotate key
         button#revoke(type='button') Revoke key
         div#secret-panel(hidden)

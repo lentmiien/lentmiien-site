@@ -314,6 +314,7 @@ function createWorker(service, { authorizeAdmin = async () => false, ready = () 
       const request = await query(Request.findOneAndUpdate({ state: 'queued', active: true },
         { $set: { state: 'running', fence: holder } }, { returnDocument: 'after', sort: { createdAt: 1, _id: 1 } }));
       if (request) return await processRequest(request, holder);
+      if (await service.batches?.enqueueNext(() => fence(holder))) return;
       const run = await query(Run.findOneAndUpdate({ active: true, state: { $in: ['pending', 'running'] }, fence: null },
         { $set: { state: 'running', fence: holder } }, { returnDocument: 'after', sort: { lastYieldAt: 1, createdAt: 1, _id: 1 } }));
       if (run) return await processRun(run, holder);

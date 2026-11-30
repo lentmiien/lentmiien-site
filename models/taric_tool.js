@@ -38,6 +38,14 @@ const Request = model('taric_requests', { _id: String, owner: String, principal:
   [{ owner: 1, createdAt: -1, _id: -1 }, { name: 'request_inspection' }],
   ...['input.jan', 'input.test', 'state'].map(field => [{ owner: 1, [field]: 1, createdAt: -1, _id: -1 }, { name: `request_filter_${field.replace('.', '_')}` }]),
 ]);
+const Batch = model('taric_batches', { _id: String, owner: String, principal: String, generation: Number,
+  key: String, digest: String, items: [mixed], admission: mixed, next: Number, active: Boolean,
+  cancelled: Boolean, slot: Number, expiresAt: expiry }, [
+  [{ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'batch_retention_90d' }],
+  [{ active: 1, createdAt: 1, _id: 1 }, { name: 'batch_queue' }],
+  [{ slot: 1 }, { unique: true, partialFilterExpression: { active: true }, name: 'bounded_batch_slots' }],
+  [{ principal: 1, owner: 1, generation: 1, key: 1 }, { unique: true, name: 'batch_idempotency' }],
+]);
 const Feedback = model('taric_outcomes', { _id: String, owner: String, principal: String, request: String,
   key: String, digest: String, selected_code: String, decision: String, catalog_status: String,
   verification: { type: String, default: 'unverified', enum: ['unverified'] },
@@ -53,4 +61,4 @@ const Attempt = model('taric_attempts', { _id: String, run: String, index: Numbe
   inputHash: String, exact: Boolean, proposalExact: Boolean, lexicalSimilarity: Number }, [
   [{ run: 1, index: 1 }, { unique: true, name: 'one_attempt_per_case' }],
 ]);
-module.exports = { ApprovedCode: require('./taric_approved_code'), Settings, Credential, Benchmark, Run, Request, Feedback, Control, Attempt, ...require('./taric_review'), ...require('./taric_reprocess') };
+module.exports = { ApprovedCode: require('./taric_approved_code'), Settings, Credential, Benchmark, Run, Batch, Request, Feedback, Control, Attempt, ...require('./taric_review'), ...require('./taric_reprocess') };

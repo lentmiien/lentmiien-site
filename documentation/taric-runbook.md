@@ -5,7 +5,7 @@ in `/admin/taric` → Configuration. This replaces the original fixed-adapter po
 described in historical rollout examples below. Existing settings retain
 `taric-v1-20260917-2` until a manager saves another default.
 
-Management URL: `/admin/taric`. API: `/api/taric/v1` (shipped jobs use `/requests`, not `/recommendations`). OpenAPI **3.1.0**, contract **1.0.3**: raw `/yaml/taric-assisted.v1.yaml`, viewer `/yaml-viewer/view/taric-assisted.v1.yaml`, parsed spec `/yaml-viewer/spec/taric-assisted.v1.yaml`. Read [the release/security plan](taric-assisted-pilot.md) first. This release does not initialize production data at startup and does not run `setup.js` on your behalf.
+Management URL: `/admin/taric`. API: `/api/taric/v1` (shipped jobs use `/requests`, not `/recommendations`). OpenAPI **3.1.0**, contract **1.1.0**: raw `/yaml/taric-assisted.v1.yaml`, viewer `/yaml-viewer/view/taric-assisted.v1.yaml`, parsed spec `/yaml-viewer/spec/taric-assisted.v1.yaml`. Read [the release/security plan](taric-assisted-pilot.md) first. This release does not initialize production data at startup and does not run `setup.js` on your behalf.
 
 Request/outcome history and explicit human label review: `/admin/taric/history`. See [the history/export operator guide](taric-history.md) for additive bootstrap, private audit collections, candidate eligibility and bounded JSONL selection. Verification cannot enable production or publish a benchmark.
 
@@ -70,9 +70,48 @@ Production must receive the source file through an operator transfer, not throug
 
 At `/admin/taric`, an account with `taric.tool.manage` can enable the tool, leave catalog `null`, runtime `{"adapters":[]}`, and keep 256 output tokens. Initially only test calls can work; missing runtime metadata does not block the explicitly untested baseline.
 
-Choose **Create / rotate key**. The 32-byte random secret is returned once, shown only on that page, cleared after 60 seconds or navigation, and never stored in the session or recoverably in Mongo. Copy directly into the external caller's secure secret store. If lost, rotate again. Expiry is 90 days. Rotation revokes the previous generation, queued jobs and old result read/replay authority; final feedback remains writable by the same stable integration after rotation. **Revoke key** disables all machine access. Clearing **Enable tool** is the inference kill switch; in-flight remote work may finish but its result cannot pass current checks.
+Choose **Create / rotate key**. The 32-byte random secret is returned once, shown only on that page, cleared after 60 seconds or navigation, and never stored in the session or recoverably in Mongo. Copy directly into the external caller's secure secret store. If lost, rotate again. Expiry is 90 days. The Dedicated integration credential section shows the stored expiry date and time in GMT. Rotation revokes the previous generation, queued jobs and old result read/replay authority; final feedback remains writable by the same stable integration after rotation. **Revoke key** disables all machine access. Clearing **Enable tool** is the inference kill switch; in-flight remote work may finish but its result cannot pass current checks.
 
 This feedback patch does not generate or rotate a production integration secret; preserve the existing credential. Disposable integration tests issue transient keys only in memory and the temporary database; they never print those keys. Do not paste a real one into docs, shell history, tickets or API debug logs.
+
+## Batch JAN classification
+
+Submit one ordered list to `POST /api/taric/v1/batches`. Use the existing dedicated TARIC key for both submission and polling. Provide each JAN as an 8- or 13-digit string, including leading zeros. Each entry needs the caller’s descriptive category and six-digit HS input, just like a single classification. The JAN identifies the local AmiAmi record supplying the factual item name and specifications. The optional top-level `test` boolean selects the mode for the entire batch and defaults to false. The shipped Gateway transport cannot verify immutable runtime identity, so normal mode returns HTTP 503 `RELEASE_CLOSED`. Use explicit `test: true` with the configured test adapter for the existing manual-confirmation workflow.
+
+```http
+POST /api/taric/v1/batches HTTP/1.1
+Authorization: Bearer <existing TARIC key>
+Idempotency-Key: 5bcb0742-684b-4488-8dc7-3716dd229500
+Content-Type: application/json
+
+{"test":true,"items":[{"jan":"00123456","descriptive_name":"Toy figure","input_hs_code":"9503.00"},{"jan":"00123457","descriptive_name":"Toy car","input_hs_code":"950300"}]}
+```
+
+1. Save a fresh UUID and the ordered payload before sending. On a lost response, repeat the POST with the same key and payload. The server validates the full list and checks admission, then returns HTTP 202 with `id`, `total`, and a relative `poll_url` (also in `Location`). Classification runs in the background even if the client disconnects.
+2. GET the returned URL on the same origin with the same bearer key. HTTP 202 means more work remains. Poll at the `Retry-After` interval (5 seconds) while waiting. On either 202 or 200, process every new entry immediately. Each snapshot contains **all** terminal entries in input order. Save progress by `(id, entries[].index)` so repeated polls, duplicate JANs and a client restart are safe.
+3. A successful entry has `state: "complete"` and `result.taric_code` as a ten-digit string. Present the suggestion and its warnings for human confirmation. Failed or interrupted entries have `result: null` and an `error`, such as `EVIDENCE_NOT_FOUND` or `JAN_AMBIGUOUS`. Route those positions to manual handling. The rest continue through the worker. For each entry with a `request_id`, the existing single-request lookup and final-feedback endpoints are available.
+4. Stop polling after **processing the HTTP 200 snapshot**. At that point `completed == total`, including failures. A response with a top-level `error` is an API error. A 429 warrants backoff. For a transient storage or network failure, retry the same operation. A 409 `IDEMPOTENCY_CONFLICT` means the key was reused with different inputs. A 503 `RELEASE_CLOSED` requires manual handling until the release qualifies again.
+
+Example HTTP 202 poll body after the first of two entries finished:
+
+```json
+{
+  "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "poll_url": "/api/taric/v1/batches/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "state": "running",
+  "test": true,
+  "manual_confirmation_required": true,
+  "total": 2,
+  "completed": 1,
+  "entries": [
+    {"index": 0, "jan": "00123456", "request_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "state": "failed", "result": null, "error": "EVIDENCE_NOT_FOUND"}
+  ]
+}
+```
+
+**Deployment.** Run the existing additive bootstrap against the configured database before enabling client traffic. It creates `taric_batches` and its indexes. For an initialized installation use `node --env-file=.env scripts/taric-tool.js --bootstrap --execute --allow-database-write`. The existing owner and dedicated key carry forward. The worker code participates in the release fingerprint, so normal-mode deployments need a qualifying release run on the deployed code. For rollback, stop batch submissions and drain outstanding jobs before reverting the application. Retain the collection for its 90-day retention period.
+
+**Security contract.** The logged-in zone uses a scoped machine principal for these private JSON endpoints. Create requires `taric.requests.create` and polling requires `taric.requests.read`. Ownership, principal ID and credential generation scope each batch. Rotation, revocation and expiry withdraw queued authority. The existing manager-only recovery operation can interrupt undispatched entries, which then have a null `request_id`. Browser sessions cannot submit batches. The expiry display uses the existing capability-protected admin view and CSRF-protected key actions. Apply the existing private/no-store proxy rules, bearer/IP rate limits and sanitized operational logging. Input is bounded to 1–100 items, 256 KiB per submission and four batches awaiting dispatch. Children share the existing request queue, fenced worker, configured Gateway, per-item budgets and current release gate. Batch metadata lives in Mongo with a 90-day TTL. No public files or additional credentials are created.
 
 ## Exact machine requests
 

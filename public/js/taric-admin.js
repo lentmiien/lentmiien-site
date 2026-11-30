@@ -43,10 +43,17 @@
   $('test-adapters').addEventListener('input', () => {
     adapterOptions('default-test-adapter', [...new Set(editedAdapterNames())], $('default-test-adapter').value);
   });
+  function showExpiry(credential) {
+    const expiry = Date.parse(credential?.expiresAt);
+    $('credential-expiry').textContent = !credential?.active ? 'No active key.'
+      : !Number.isFinite(expiry) ? 'Key expiry unavailable.'
+      : `Key ${expiry <= Date.now() ? 'expired' : 'expires'} ${new Date(expiry).toUTCString()}.`;
+  }
   async function refresh() {
     clearTimeout(recoveryTimer); clearSecret(); $('confirm-idle').checked = false;
     recovery = null; recoveryEpoch = null; show('recovery-status', {});
     const state = await api('/state'); readiness = state;
+    showExpiry(state.credential);
     if (state.inference?.blocked === false) setRecovery({ control: state.inference, ownership: { action: 'recovery_not_needed' } });
     const adapters = state.settings?.testAdapters || { names: state.test?.adapter ? [state.test.adapter] : [], default: state.test?.adapter };
     $('test-adapters').value = adapters.names.join('\n');
@@ -121,6 +128,7 @@
   on('refresh', refresh);
   on('rotate', async () => {
     clearSecret(); const data = await api('/credential/rotate', {});
+    showExpiry({ active: true, expiresAt: data.expires_at });
     $('secret').textContent = data.secret; $('secret-panel').hidden = false; setTimeout(clearSecret, 60000);
   });
   on('clear-secret', clearSecret); window.addEventListener('pagehide', clearSecret);
@@ -178,14 +186,14 @@
     $('cancel-pending').disabled = mutationBusy || recovery?.ownership?.active || !held || recoveryEpoch === null;
     $('resume').textContent = recovery && !held ? 'Recovery not needed' : recovery?.ownership?.available ? 'Continue owned cleanup' : 'Acquire recovery admission';
     $('resume').disabled = mutationBusy || recovery?.ownership?.active || !held || recoveryEpoch === null || readiness?.gateway?.ready !== true
-      || recovery.pending?.length > 0 || recovery.queuedRequests > 0 || recovery.localBatches?.length > 0;
+      || recovery.pending?.length > 0 || recovery.queuedBatches > 0 || recovery.queuedRequests > 0 || recovery.localBatches?.length > 0;
     $('recovery-help').textContent = !recovery ? 'Read remote status to load the current recovery epoch. Status and inspection are available while inference is held or disabled.'
       : !held ? 'No inference hold; recovery not needed. Site acquires its own Gateway session when an explicit job runs.'
       : recovery.ownership?.active ? 'Owned cleanup is running under the server lease. No inference is requested. Closing this page does not cancel it.'
         : recovery.ownership?.state === 'OWNERSHIP_LOST' ? 'OWNERSHIP_LOST: this process has no matching private capability. Use the owning Site instance or standard Gateway recovery/rebuild. Acquire recovery admission only after the old Gateway fence has safely cleared; never reset the Mongo hold.'
         : recovery.ownership?.available ? `Private owner capability is available on this instance. ${recovery.control?.reason || 'CLEANUP_PENDING'}: confirm to continue the same owned cleanup without inference.`
         : !held ? 'No inference hold to recover.' : readiness?.gateway?.ready !== true ? 'Rebuild the running Gateway image, then Refresh status and Read remote status. Pending local work can still be cancelled.'
-        : recovery.pending?.length || recovery.queuedRequests || recovery.localBatches?.length ? 'Cancel all pending local work before exclusive recovery. Existing results remain inspectable.'
+        : recovery.pending?.length || recovery.queuedBatches || recovery.queuedRequests || recovery.localBatches?.length ? 'Cancel all pending local work before exclusive recovery. Existing results remain inspectable.'
           : 'Passive idle_unverified is expected and is not cleanup proof. Exclusive recovery is available. Confirm the action below; recovery requests no inference. After success, submit a fresh test or queue a fresh diagnostic benchmark.';
   }
   function benchmarkOption(row) {

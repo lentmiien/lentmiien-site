@@ -57,17 +57,19 @@ function createService({ models, transport, evidence, codeVersion, authorizeAdmi
       active: true, rateWindow: window, rateCount: { $lt: 120 } }, { $inc: { rateCount: 1 } }, { returnDocument: 'after' }));
     if (!c) fail('RATE_LIMITED');
   }
-  async function rotate(actor) {
+  async function rotateCredential(actor) {
     return lock(async () => {
       const s = await settings(); if (!s) fail('CONFIG_NOT_READY');
       const secret = `ttk_${crypto.randomBytes(32).toString('base64url')}`;
+      const expiresAt = new Date(now() + 90 * 86400000);
       await Credential.updateOne({ _id: 'integration' }, { $set: { owner: s.owner, digest: sha(secret), active: true,
-        scopes: SCOPES, expiresAt: new Date(now() + 90 * 86400000), issuedBy: actor, revokedAt: null, rateWindow: 0, rateCount: 0 },
+        scopes: SCOPES, expiresAt, issuedBy: actor, revokedAt: null, rateWindow: 0, rateCount: 0 },
       $inc: { generation: 1 } }, { upsert: true }).exec();
       logger.notice('TARIC credential rotated', { category: 'taric', metadata: { operation: 'credential.rotate' } });
-      return secret;
+      return { secret, expires_at: expiresAt, expires_in_days: 90 };
     });
   }
+  async function rotate(actor) { return (await rotateCredential(actor)).secret; }
   async function revoke() {
     await Credential.updateOne({ _id: 'integration' }, { $set: { active: false, revokedAt: new Date(now()) }, $inc: { generation: 1 } }).exec();
     logger.warning('TARIC credential revoked', { category: 'taric', metadata: { operation: 'credential.revoke' } });
@@ -332,6 +334,7 @@ function createService({ models, transport, evidence, codeVersion, authorizeAdmi
     const ownership = { available: owned, state: owned ? 'owned' : control?.sessionId ? 'OWNERSHIP_LOST' : 'none',
       active: wasActive || Boolean(recoveryTask), cleanup: owned ? warmSessions.describe?.(control.sessionId) || null : null, action: control?.blocked !== true ? 'recovery_not_needed' : owned ? 'continue_owned_cleanup' : 'acquire_recovery_admission' };
     return { control, remote, ownership, pending: await query(Run.find({ active: true }).select('_id state actualCount requestedCount cancelRequested').limit(8)),
+      queuedBatches: models.Batch ? await models.Batch.countDocuments({ active: true }).exec() : 0,
       queuedRequests: await Request.countDocuments({ active: true }).exec(),
       localBatches: models.Reprocess ? await query(models.Reprocess.find({ active: true, owner: (await settings())?.owner }).select('_id state cancelRequested').limit(8)) : [] };
   }
@@ -391,6 +394,7 @@ function createService({ models, transport, evidence, codeVersion, authorizeAdmi
     heartbeat.unref?.();
     try {
       if (await Run.exists({ active: true }).maxTimeMS(2000).exec() || await Request.exists({ active: true }).maxTimeMS(2000).exec()
+        || (models.Batch && await models.Batch.exists({ active: true }).maxTimeMS(2000).exec())
         || (models.Reprocess && await models.Reprocess.exists({ active: true }).maxTimeMS(2000).exec())) fail('RECOVERY_REQUIRED');
       await check();
       session = lease.sessionId ? warmSessions.lookup?.(lease.sessionId) : null;
@@ -452,6 +456,7 @@ function createService({ models, transport, evidence, codeVersion, authorizeAdmi
     try {
       await checkLease();
       // Explicit cancellation, not recovery proof. Preserve already finished history.
+      if (models.Batch) await models.Batch.updateMany({ active: true }, { $set: { active: false, cancelled: true } }).maxTimeMS(2000).exec();
       await Request.updateMany({ active: true }, { $set: { active: false, state: 'interrupted', error: 'INTERRUPTED', finishedAt: new Date(now()) } }).maxTimeMS(2000).exec();
       const runs = await query(Run.find({ active: true }).limit(8));
       for (const r of runs) {
@@ -551,9 +556,10 @@ function createService({ models, transport, evidence, codeVersion, authorizeAdmi
       }
     } };
   }
-  const service = { approvedCodes, models, transport, evidence, warmSessions, settings, authenticate, authorize, adminPrincipal, rate, rotate, revoke, admission, checkAdmission,
+  const service = { approvedCodes, models, transport, evidence, warmSessions, settings, authenticate, authorize, adminPrincipal, rate, rotate, rotateCredential, revoke, admission, checkAdmission,
     principalFrom, submit, retrieve, feedback, saveConfig, importBenchmark, publish, queueRun, cancelRun,
     inspect, detail, readiness, recoveryStatus, resumeInference, startRecovery, cancelPending, resumeRun, version, now };
+  if (models.Batch) service.batches = require('./batches').createBatches(service);
   if (models.Reprocess) service.reprocess = require('./reprocess').createReprocess({ service,
     history: require('./history').createHistory({ models, adminPrincipal }) });
   return service;
