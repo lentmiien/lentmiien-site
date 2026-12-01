@@ -20,6 +20,7 @@ async function run() {
     await page.goto('http://127.0.0.1:' + server.address().port);
     const results = await page.evaluate(async () => {
       const { Renderer } = await import('/js/renderer.js');
+      const { PlayerMotion } = await import('/js/player-motion.mjs');
       const THREE = await import('/vendor/three.module.min.js');
       const game = new EWGame.Game(), p = game.state.player;
       Object.assign(p, {x: 650, y: EWData.C.sea + .25, z: 100, yaw: 0, pitch: 0});
@@ -50,6 +51,8 @@ async function run() {
         game.state.boats.push(boat);
         p.boat = boat.id;
         let obscured = 0;
+        const motion = new PlayerMotion();
+        motion.receive(boat, 0, 0);
         // 10 Hz poses, 60 Hz rendering; include turning, reversing and strafing.
         for (let tick = 0; tick < 12; tick++) {
           boat.yaw = tick < 4 ? 0 : tick * .45;
@@ -58,9 +61,9 @@ async function run() {
           boat.x -= Math.sin(course) * speed;
           boat.z -= Math.cos(course) * speed;
           game.state.time += .1;
+          motion.receive(boat, (tick + 1) / 10, (tick + 1) * 100);
           for (let frame = 0; frame < 6; frame++) {
-            p.x += (boat.x - p.x) * (1 - Math.exp(-25/60));
-            p.z += (boat.z - p.z) * (1 - Math.exp(-25/60));
+            motion.sample(p, (tick + 1) * 100 + frame * 1000 / 60);
             p.yaw = boat.yaw + (tick >= 4 ? frame * .07 : 0);
             view.render(1/60);
             if (centerCovered(view.boats.get(boat.id))) obscured++;

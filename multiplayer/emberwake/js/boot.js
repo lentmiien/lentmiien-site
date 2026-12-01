@@ -1,16 +1,18 @@
 import { Renderer } from './renderer.js';
+import { PlayerMotion } from './player-motion.mjs';
 import { Audio } from './audio.js';
 const D = window.EWData,
   W = window.EWWorld,
   G = window.EWGame;
 const $ = id => document.getElementById(id),
   audio = new Audio(),
+  motion = new PlayerMotion(),
   panel = $('panel'),
   content = $('panelContent');
 let game,
   renderer,
   socket,
-  pose,
+  resetMotion = false,
   myNumber,
   checkpoint = 0,
   sender;
@@ -1060,14 +1062,16 @@ function act(action, success) {
     if (!started) return;
     if (err) return notice('The harbor has not confirmed that action. Check your pack before retrying.');
     if (!result.ok) return notice(result.message || 'That action is unavailable.');
+    if (action.op === 'travel' || action.op === 'home') resetMotion = true;
     success?.(result);
   });
 }
 function applyFrame(f) {
   if (!game || ended) return;
   const s = game.state;
-  pose = f.player;
-  for (const key of ['health', 'food', 'warmth', 'boat']) s.player[key] = pose[key];
+  motion.receive(f.player, f.time, performance.now(), resetMotion || s.status !== f.status || s.player.boat !== f.player.boat);
+  resetMotion = false;
+  for (const key of ['health', 'food', 'warmth', 'boat']) s.player[key] = f.player[key];
   Object.assign(s, { time: f.time, status: f.status, disaster: f.disaster, buff: f.buff, boats: f.boats });
   game.mineProgress = f.mining;
   game.fishing = f.fishing;
@@ -1150,11 +1154,7 @@ function frame(now) {
   last = now;
   try {
     const p = game.state.player;
-    if (pose) {
-      const distance = Math.hypot(pose.x - p.x, pose.y - p.y, pose.z - p.z);
-      const blend = distance > 2.5 ? 1 : 1 - Math.exp(-dt * 25);
-      for (const axis of ['x', 'y', 'z']) p[axis] += (pose[axis] - p[axis]) * blend;
-    }
+    motion.sample(p, now);
     const here = game.standingPortal();
     if (portalLatch && here === portalLatch) {
       game.lastPortal = here;
@@ -1218,6 +1218,7 @@ $('joinGame').onclick = () => {
         myNumber = snapshot.number;
         bases = snapshot.bases;
         game = new G.Game(snapshot.state);
+        motion.receive(game.state.player, game.state.time, performance.now(), true);
         game.callsign = snapshot.name;
         game.canBuild = (x, z) =>
           !bases.some(
