@@ -33,6 +33,31 @@ function gpuState(snapshot, hostIdleProven = false) {
   return { state: 'idle', reason: null };
 }
 
+// Batch activity covers an entire agent turn, including time spent off the GPU.
+// Keep its ownership intact. Scheduled chat can proceed during a stale activity
+// only with independent host evidence and a fresh low-utilization check.
+async function checkBlockedHost(proof, batch, sameHost) {
+  const blockers = Array.isArray(proof.blockers) ? proof.blockers : [];
+  const other = blockers.find(code => code !== 'activity_session_unreleased');
+  if (blockers.length !== 1 || blockers[0] !== 'activity_session_unreleased') {
+    const code = typeof other === 'string' && /^[a-z0-9_:.-]{1,80}$/.test(other) ? other : null;
+    return { state: 'busy', reason: code ? `Gateway reports ${code}` : 'Gateway host readiness blocked' };
+  }
+  if (!sameHost || proof.gpu_attribution?.source !== 'amdgpu_host_clients_fdinfo_docker') {
+    return { state: 'unavailable', reason: 'Idle GPU clients unverified during batch activity' };
+  }
+  const { activities } = await batch.request('GET', '/batch/activities');
+  if (!Array.isArray(activities) || !activities.every(a => a?.status === 'released'
+    || (a?.status === 'active' && typeof a.heartbeat_stale === 'boolean'))
+    || !activities.some(a => a.status === 'active')) {
+    return { state: 'unavailable', reason: 'Batch activity status unverified' };
+  }
+  if (activities.some(a => a.status === 'active' && !a.heartbeat_stale)) {
+    return { state: 'busy', reason: 'Batch activity has a current heartbeat' };
+  }
+  return null;
+}
+
 function createGateway({ client = axios, baseUrl = process.env.AI_GATEWAY_BASE_URL || require('../../utils/llmGatewayBaseUrl'),
   sessions = Session, batch = new BatchGateway() } = {}) {
   // One fixed origin for both the admission probe and inference.
@@ -53,9 +78,12 @@ function createGateway({ client = axios, baseUrl = process.env.AI_GATEWAY_BASE_U
       if (proof?.healthy !== true || typeof proof.idle_proven !== 'boolean') {
         return { state: 'unavailable', reason: 'Gateway host readiness unavailable' };
       }
-      if (!proof.idle_proven) return { state: 'busy', reason: 'Gateway host readiness blocked' };
-      // A legacy OLLAMA_BASE_URL can point Hardware Watch at a different GPU.
-      hostIdleProven = endpoint('/') === new URL(batch.getConfig().origin).href;
+      const sameHost = endpoint('/') === new URL(batch.getConfig().origin).href;
+      if (!proof.idle_proven) {
+        const blocked = await checkBlockedHost(proof, batch, sameHost);
+        if (blocked) return blocked;
+      }
+      hostIdleProven = proof.idle_proven && sameHost;
     }
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
     const config = { ...options, signal: deadline, timeout: 8000 };

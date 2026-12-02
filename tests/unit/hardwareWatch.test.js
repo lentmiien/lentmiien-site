@@ -130,6 +130,32 @@ test('honors host GPU ownership checks when the existing batch integration is ac
   client.get.mockResolvedValueOnce(containers).mockResolvedValueOnce({ data: gpu });
   expect((await gateway.availability(signal)).state).toBe('busy');
 });
+test('queued chat can use an idle GPU while only stale batch activity records remain', async () => {
+  const origin = 'http://fixture.local';
+  const proof = { healthy: true, idle_proven: false, blockers: ['activity_session_unreleased'],
+    gpu_attribution: { source: 'amdgpu_host_clients_fdinfo_docker' } };
+  const stale = { status: 'active', heartbeat_stale: true };
+  const batch = { getConfig: () => ({ enabled: true, origin }), configured: () => true,
+    readiness: jest.fn().mockResolvedValue(proof), request: jest.fn() };
+  const client = { get: jest.fn() };
+  const gateway = createGateway({ baseUrl: origin, client, batch, sessions: { exists: async () => false } });
+  for (const activities of [[], [null], [{ status: 'active' }], [stale, { status: 'active', heartbeat_stale: false }]]) {
+    batch.request.mockResolvedValueOnce({ activities });
+    expect((await gateway.availability(signal)).state).not.toBe('idle');
+  }
+  batch.readiness.mockResolvedValueOnce({ ...proof, gpu_attribution: {} });
+  expect((await gateway.availability(signal)).state).toBe('unavailable');
+  batch.readiness.mockResolvedValueOnce({ ...proof, blockers: [...proof.blockers, 'gpu_client_active'] });
+  expect(await gateway.availability(signal)).toEqual({ state: 'busy', reason: 'Gateway reports gpu_client_active' });
+  expect(client.get).not.toHaveBeenCalled();
+  batch.request.mockResolvedValue({ activities: [stale, { status: 'released' }] });
+  for (const [percent, state] of [[3, 'idle'], [40, 'busy']]) {
+    client.get.mockResolvedValueOnce({ data: { containers: [{ id: 'comfyui', state: 'exited' }] } })
+      .mockResolvedValueOnce({ data: { ...idle, now: telemetry(percent) } });
+    expect((await gateway.availability(signal)).state).toBe(state);
+  }
+  expect(batch.request.mock.calls.every(([method, path]) => method === 'GET' && path === '/batch/activities')).toBe(true);
+});
 test('rejects malformed output, invented schema fields, invalid units and duplicate identities', () => {
   for (const content of ['{}', 'plain text', JSON.stringify({ items: [{ ...item, url: base }] }),
     JSON.stringify({ items: [{ ...item, specs: { ...specs, powerW: -5 } }] }),
