@@ -6,7 +6,7 @@ const settings = require('../../services/hardwareWatch/settings');
 const { parseFeed } = require('../../services/hardwareWatch/feeds');
 const { WATCH, DAY, POLL_MS, defaultRules, SPECS } = require('../../services/hardwareWatch/definitions');
 const { InvalidAnalysis, parseAnalysis } = require('../../services/hardwareWatch/analysis');
-const { createWorker, initializeStorage, processNext } = require('../../services/hardwareWatch/worker');
+const { createWorker, initializeStorage, processNext, processBatch } = require('../../services/hardwareWatch/worker');
 const { pollSources, ingestArticles } = require('../../services/hardwareWatch/ingestion');
 const { publishReports } = require('../../services/hardwareWatch/catalog');
 const { queueAlert, deliverAlerts, generateDueDigest } = require('../../services/hardwareWatch/history');
@@ -136,12 +136,36 @@ suite('Hardware Watch on disposable MongoDB', () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(await Report.countDocuments({ state: 'queued' })).toBe(count);
   });
+  test('returning feed evidence retries a legacy empty extraction only once', async () => {
+    const rows = article('retry');
+    await ingestArticles(rows, source, at);
+    await Report.updateOne({ _id: rows[0]._id }, { state: 'ignored', excerpt: '', expiresAt: at });
+    await ingestArticles(rows, source, at);
+    expect(await Report.findById(rows[0]._id).lean()).toMatchObject({ state: 'queued' });
+    await processNext(signal, { gateway: { availability: async () => ({ state: 'idle', reason: null }), analyze: async () => [] }, now, log });
+    await ingestArticles(rows, source, at);
+    expect(await Report.findById(rows[0]._id).lean()).toMatchObject({ state: 'ignored', completedAt: at });
+  });
+  test('a batch checkpoints at most five reports, publishes matches and records empty extractions', async () => {
+    for (let i = 0; i < 7; i++) await ingestArticles(article('batch' + i), source, at);
+    const reserved = { availability: async () => ({ state: 'idle', reason: null }),
+      analyze: jest.fn(async row => makeItems(row)).mockResolvedValueOnce([]) };
+    const gateway = { startBatch: jest.fn(() => reserved) };
+    expect(await processBatch(signal, { gateway, log })).toBe(5);
+    expect(gateway.startBatch).toHaveBeenCalledTimes(1);
+    expect(await Report.countDocuments({ state: 'queued' })).toBe(2);
+    expect(await Report.countDocuments({ state: 'ignored', completedAt: { $ne: null } })).toBe(1);
+    await publishReports({ signal, queueAlert, now: () => new Date() });
+    expect(await Report.countDocuments({ state: 'complete' })).toBe(4);
+    expect((await dashboard.overview()).productCount).toBe(1);
+  });
   test('the normal worker entry point drains a saved job after startup and survives a second start', async () => {
     const original = process.env.HARDWARE_WATCH_ENABLED;
     process.env.HARDWARE_WATCH_ENABLED = 'true';
     // No outbound provider calls: scans are not due, and the injected model reads only the fixture.
     await Settings.updateOne({ _id: WATCH }, { $set: { nextPollAt: new Date(Date.now() + DAY), nextDigestAt: new Date(Date.now() + DAY) } });
     const gateway = { availability: jest.fn().mockResolvedValue({ state: 'idle', reason: null }), analyze: jest.fn(async r => makeItems(r)) };
+    gateway.startBatch = () => gateway;
     const worker = createWorker({ gateway, ready: () => true, log });
     try {
       for (const id of ['on-start', 'after-restart']) {

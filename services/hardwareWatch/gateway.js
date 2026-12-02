@@ -1,6 +1,9 @@
 const axios = require('axios');
+const { setTimeout: delay } = require('node:timers/promises');
 const { Session } = require('../../models/local_ai');
+const logger = require('../../utils/logger');
 const { Gateway: BatchGateway } = require('../localAi/gateway');
+const { getCodexGpuReservationConfig } = require('../codexGpuReservation');
 const { inspectComfyUiState } = require('../../utils/comfyUiState');
 const { MODEL } = require('./definitions');
 const { messagesFor, responseFormat, parseAnalysis } = require('./analysis');
@@ -9,7 +12,7 @@ const { messagesFor, responseFormat, parseAnalysis } = require('./analysis');
 // the Gateway cannot attribute activity to individual GPU clients.
 const BACKGROUND_UTILIZATION_LIMIT = 10;
 
-function gpuState(snapshot, hostIdleProven = false) {
+function gpuState(snapshot, hostIdleProven = false, reservationId = null) {
   const { scheduler, reservation, now } = snapshot || {};
   if (typeof scheduler?.running !== 'boolean' || typeof scheduler.closed !== 'boolean'
     || !Object.hasOwn(scheduler, 'active') || !Number.isInteger(scheduler.queue_depth) || scheduler.queue_depth < 0
@@ -22,6 +25,14 @@ function gpuState(snapshot, hostIdleProven = false) {
   if (!scheduler.running || scheduler.closed) return { state: 'unavailable', reason: 'Gateway scheduler offline' };
   if (scheduler.active !== null) return { state: 'busy', reason: 'Gateway job active' };
   if (scheduler.queue_depth) return { state: 'busy', reason: 'Gateway jobs queued' };
+  if (reservationId) {
+    if (!reservation.active || reservation.id !== reservationId || reservation.service !== 'vllm'
+      || reservation.phase !== 'active' || scheduler.reservation.service !== 'vllm'
+      || reservation.blocked_queue_depth || scheduler.reservation.dispatch_paused) {
+      return { state: 'busy', reason: 'GPU reservation changed or another job is waiting' };
+    }
+    return { state: 'idle', reason: null };
+  }
   if (reservation.active || reservation.blocked_queue_depth || scheduler.reservation.dispatch_paused
     || scheduler.reservation.service != null) return { state: 'busy', reason: 'GPU reserved' };
   if (!hostIdleProven) {
@@ -103,6 +114,62 @@ function createGateway({ client = axios, baseUrl = process.env.AI_GATEWAY_BASE_U
     const message = response.data?.message || response.data?.choices?.[0]?.message;
     return parseAnalysis(message?.content);
   }
-  return { availability, analyze };
+  let warnedAboutReservations = false;
+  function startBatch() {
+    let reservationId;
+    let useSingleRequests = false;
+    async function check(signal) {
+      if (useSingleRequests) return availability(signal);
+      if (!reservationId) {
+        const available = await availability(signal);
+        if (available.state !== 'idle') return available;
+        let response;
+        try {
+          const admin = getCodexGpuReservationConfig({ provider: 'vllm' });
+          const headers = admin.adminToken && endpoint('/') === new URL(admin.baseUrl).href
+            ? { 'X-Admin-Token': admin.adminToken } : {};
+          response = await client.post(endpoint('/gpu/reservation'), {
+            container_id: 'vllm', wait: true, timeout_sec: 85, idle_timeout_sec: 8,
+          }, { ...options, signal, timeout: 90000, headers });
+        } catch (error) {
+          if ([401, 403, 404, 405].includes(error.response?.status)) {
+            useSingleRequests = true;
+            if (!warnedAboutReservations) {
+              warnedAboutReservations = true;
+              logger.warning('Hardware Watch using individual GPU checks; verify the Gateway reservation endpoint and LLM_ADMIN_TOKEN', {
+                category: 'hardware_watch', metadata: { status: error.response.status },
+              });
+            }
+            return availability(signal);
+          }
+          if (error.response?.status === 409) return { state: 'busy', reason: 'Gateway reservation contested' };
+          return { state: 'unavailable', reason: 'Could not reserve vLLM on the Gateway' };
+        }
+        const lease = response.data?.reservation;
+        if (lease?.active !== true || lease.service !== 'vllm' || typeof lease.id !== 'string' || !lease.id) {
+          return { state: 'unavailable', reason: 'Gateway did not confirm the vLLM reservation' };
+        }
+        reservationId = lease.id;
+        warnedAboutReservations = false;
+      }
+      if (await sessions.exists({ activeSlot: 1 })) return { state: 'busy', reason: 'Local AI batch session active' };
+      // A long chat can finish while the idle timer is briefly pausing dispatch.
+      // Wait only for this reservation's cleanup, and yield immediately to a waiter.
+      const deadline = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
+      for (let retry = 0; ; retry++) {
+        const { data } = await client.get(endpoint('/gpu'), { ...options, signal: deadline, timeout: 8000 });
+        const state = gpuState(data, false, reservationId);
+        const scheduler = data?.scheduler;
+        const settling = data?.reservation?.id === reservationId && scheduler?.queue_depth === 0
+          && (scheduler.active?.phase === 'cleaning' || (scheduler.active === null && scheduler.reservation?.dispatch_paused));
+        if (state.state !== 'busy' || !settling || retry >= 8) return state;
+        await delay(200, undefined, { signal });
+      }
+    }
+    // Gateway expires this specific ID after the final chat. The global DELETE
+    // endpoint cannot condition release on ownership if another caller takes over.
+    return { availability: check, analyze };
+  }
+  return { availability, analyze, startBatch };
 }
 module.exports = { createGateway, gpuState };

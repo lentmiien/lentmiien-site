@@ -156,6 +156,25 @@ test('queued chat can use an idle GPU while only stale batch activity records re
   }
   expect(batch.request.mock.calls.every(([method, path]) => method === 'GET' && path === '/batch/activities')).toBe(true);
 });
+test('a warm batch acquires once, verifies its reservation before every chat and yields to waiting jobs', async () => {
+  const lease = { id: 'owned', service: 'vllm', phase: 'active', active: true, blocked_queue_depth: 0 };
+  const held = { ...idle, reservation: lease, scheduler: { ...idle.scheduler,
+    reservation: { dispatch_paused: false, service: 'vllm' } }, now: telemetry(85) };
+  const client = { get: jest.fn().mockResolvedValueOnce({ data: { containers: [{ id: 'comfyui', state: 'exited' }] } })
+    .mockResolvedValueOnce({ data: idle }).mockResolvedValue({ data: held }),
+    post: jest.fn().mockResolvedValue({ data: { reservation: lease } }) };
+  const batch = createGateway({ sessions: { exists: async () => false }, client, batch: null }).startBatch();
+  expect((await batch.availability(signal)).state).toBe('idle');
+  client.get.mockResolvedValueOnce({ data: { ...held, scheduler: { ...held.scheduler,
+    reservation: { service: 'vllm', dispatch_paused: true } } } });
+  expect((await batch.availability(signal)).state).toBe('idle');
+  client.get.mockResolvedValueOnce({ data: { ...held, scheduler: { ...held.scheduler, queue_depth: 1 } } });
+  expect((await batch.availability(signal)).state).toBe('busy');
+  client.get.mockResolvedValueOnce({ data: { ...held, reservation: { ...lease, id: 'different' } } });
+  expect((await batch.availability(signal)).state).toBe('busy');
+  expect(client.post).toHaveBeenCalledTimes(1);
+  expect(client.post.mock.calls[0][1]).toMatchObject({ container_id: 'vllm', idle_timeout_sec: 8 });
+});
 test('rejects malformed output, invented schema fields, invalid units and duplicate identities', () => {
   for (const content of ['{}', 'plain text', JSON.stringify({ items: [{ ...item, url: base }] }),
     JSON.stringify({ items: [{ ...item, specs: { ...specs, powerW: -5 } }] }),

@@ -34,6 +34,8 @@ block content
         if settings.gpuReason
           |  · #{settings.gpuReason}
         |  · #{time(settings.gpuCheckedAt)}
+    if lastAnalysis
+      span Last analysis · #{lastAnalysis.state === 'ignored' ? 'No qualifying hardware' : 'Hardware identified'} · #{lastAnalysis.title}
     if degraded
       if canManage
         a.warning(href=base + '/settings#sources') #{degraded} #{degraded === 1 ? 'feed needs' : 'feeds need'} attention

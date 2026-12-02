@@ -30,11 +30,22 @@ const instructions = [
   'Use memoryGB in GB, bandwidthGBs in gigabytes per second (8 bits per byte), powerW in watts and launchPriceUSD only for an explicitly USD launch price. Preserve partial release windows and the reported level of Linux support.',
 ].join('\n');
 
+// Constrained decoding validates tokens but does not teach the model the reply
+// shape. Show a complete positive extraction, including nullable spec fields.
+const example = {
+  manufacturer: 'Example Systems', name: 'Atlas A40', type: 'Accelerator', stage: 'announced',
+  score: 78, summary: 'Example Systems announced a 48 GB accelerator for local inference.',
+  specs: { ...Object.fromEntries(Object.keys(SPECS).map(key => [key, null])), memoryGB: 48 },
+};
 function messagesFor(report) {
-  return [{ role: 'system', content: instructions }, { role: 'user', content: JSON.stringify({
-    publisher: report.sourceName, sourceType: report.sourceKind,
-    publishedAt: report.publishedAt, title: report.title, excerpt: report.excerpt,
-  }) }];
+  return [{ role: 'system', content: instructions },
+    { role: 'user', content: JSON.stringify({ title: 'Example Systems announces the Atlas A40 inference accelerator',
+      excerpt: 'Atlas A40 has 48 GB of memory.' }) },
+    { role: 'assistant', content: JSON.stringify({ items: [example] }) },
+    { role: 'user', content: JSON.stringify({
+      publisher: report.sourceName, sourceType: report.sourceKind,
+      publishedAt: report.publishedAt, title: report.title, excerpt: report.excerpt,
+    }) }];
 }
 
 function identityText(value) {

@@ -14,6 +14,15 @@ async function ingestArticles(articles, source, at) {
       ...(relevant ? {} : { expiresAt: new Date(+at + 90 * DAY) }),
     } },
   } }));
+  // Older empty extractions discarded the excerpt. Recover it from the feed
+  // when the same relevant article reappears, then retry the revised prompt once.
+  for (const article of articles.filter(row => row.relevant)) {
+    writes.push({ updateOne: {
+      filter: { _id: article._id, state: 'ignored', completedAt: null },
+      update: { $set: { state: 'queued', title: article.title, excerpt: article.excerpt,
+        nextTryAt: at, attempts: 0 }, $unset: { expiresAt: 1 } },
+    } });
+  }
   await Report.bulkWrite(writes);
   await Report.updateMany({ _id: { $in: articles.map(article => article._id) }, 'publishers.31': { $exists: false } },
     { $addToSet: { publishers: source.name } });

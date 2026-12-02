@@ -27,9 +27,10 @@ async function processNext(signal, { gateway, now = () => new Date(), log = logg
   if (await Report.exists({ state: 'processing' })) return false;
   const leaseToken = randomUUID();
   let report;
+  // Allow for readiness probes, cold reservation startup and a full model call.
   try {
     report = await Report.findOneAndUpdate({ state: 'queued', nextTryAt: { $lte: at } },
-      { $set: { state: 'processing', leaseToken, leaseUntil: new Date(+at + 5 * MINUTE) } },
+      { $set: { state: 'processing', leaseToken, leaseUntil: new Date(+at + 7 * MINUTE) } },
       { sort: { discoveredAt: 1, _id: 1 }, returnDocument: 'after' }).lean();
   } catch (error) {
     if (error.code === 11000) return false; // Another worker owns the unique processing slot.
@@ -72,9 +73,20 @@ async function processNext(signal, { gateway, now = () => new Date(), log = logg
     }
     return false;
   }
-  await finish({ items, state: items.length ? 'analyzed' : 'ignored', waitReason: null,
+  await finish({ items, state: items.length ? 'analyzed' : 'ignored', waitReason: null, completedAt: now(),
     ...(items.length ? {} : { expiresAt: new Date(+now() + 90 * DAY), excerpt: '' }) });
   return true;
+}
+
+async function processBatch(signal, { gateway, log }) {
+  const reserved = gateway.startBatch();
+  const deadline = Date.now() + 5 * MINUTE;
+  let count = 0;
+  while (count < 5 && Date.now() < deadline && !signal.aborted) {
+    if (!await processNext(signal, { gateway: reserved, log })) break;
+    count++;
+  }
+  return count;
 }
 
 function createWorker({ gateway = createGateway(), ready = isDatabaseReady, log = logger } = {}) {
@@ -111,14 +123,14 @@ function createWorker({ gateway = createGateway(), ready = isDatabaseReady, log 
         }, signal);
         if (initialized && !signal.aborted) {
           await step('feeds', () => pollSources(signal), signal);
-          if (!signal.aborted) progress = await step('analysis', () => processNext(signal, { gateway, log }), signal);
+          if (!signal.aborted) progress = await step('analysis', () => processBatch(signal, { gateway, log }), signal);
           if (!signal.aborted) await step('catalogue', () => publishReports({ signal, queueAlert }), signal);
           if (!signal.aborted) await step('notifications', () => deliverAlerts(signal), signal);
           if (!signal.aborted) await step('digest', () => generateDueDigest(), signal);
         }
       }
       if (!signal.aborted) {
-        timer = setTimeout(tick, progress ? 2000 : MINUTE);
+        timer = setTimeout(tick, progress ? 20000 : MINUTE);
         timer.unref();
       }
     }
@@ -132,4 +144,4 @@ function createWorker({ gateway = createGateway(), ready = isDatabaseReady, log 
   }
   return { start, stop };
 }
-module.exports = { createWorker, initializeStorage, processNext };
+module.exports = { createWorker, initializeStorage, processNext, processBatch };

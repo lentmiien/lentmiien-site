@@ -13,12 +13,14 @@ async function paginate(query, page, size = 20) {
   return { rows: rows.slice(0, size), page, more: rows.length > size };
 }
 async function overview() {
-  const [settings, productCount, queueCount, failedCount, recent, digest, alert] = await Promise.all([
+  const [settings, productCount, queueCount, failedCount, recent, digest, alert, lastAnalysis] = await Promise.all([
     readSettings(), Product.countDocuments(), Report.countDocuments({ state: { $in: ['queued', 'processing', 'analyzed'] } }),
     Report.countDocuments({ state: 'failed' }), Product.find({}, productColumns).sort({ lastSeenAt: -1, _id: 1 }).limit(6).lean(),
     Digest.findOne().sort({ _id: -1 }).lean(), Alert.findOne().sort({ createdAt: -1 }).lean(),
+    Report.findOne({ state: { $in: ['ignored', 'analyzed', 'complete'] }, completedAt: { $ne: null } },
+      'title state completedAt').sort({ completedAt: -1 }).lean(),
   ]);
-  return { settings, productCount, queueCount, failedCount, recent, digest, alert };
+  return { settings, productCount, queueCount, failedCount, recent, digest, alert, lastAnalysis };
 }
 function catalogFilter(query) {
   if (Object.keys(query).some(key => !['q', 'type', 'page'].includes(key))) throw new FormError('Invalid catalogue filter.');
