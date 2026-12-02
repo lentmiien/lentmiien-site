@@ -1,0 +1,83 @@
+extends ../hardware_watch_layout
+
+mixin token()
+  input(type='hidden' name='_csrf' value=csrfToken)
+
+mixin sourceFields(source)
+  .watch-form-grid
+    label Source name
+      input(name='name' required maxlength='80' value=source.name)
+    label Source type
+      select(name='kind')
+        each kind in KINDS
+          option(value=kind selected=source.kind === kind)= kind
+    label.wide Feed URL
+      input(type='url' name='url' required maxlength='2048' placeholder='https://publisher.com/feed' value=source.url)
+  label.watch-check
+    input(type='checkbox' name='enabled' checked=source.enabled)
+    | Check this feed during scheduled scans
+
+block content
+  .watch-heading
+    div
+      h1 Watch settings
+      p.watch-sub Manage the announcements that reach Pushover and the feeds that supply the catalogue.
+  if notice
+    p.watch-notice(role='status')= notice
+  section#alert-settings.watch-panel
+    .watch-panel-heading
+      h2 Alert thresholds
+    form.watch-inset(method='post' action=base + '/settings/rules')
+      +token()
+      label.watch-check
+        input(type='checkbox' name='enabled' checked=settings.rules.enabled)
+        | Enable Pushover notifications
+      p Only dated reports from the past seven days qualify. Each model can alert once per stage.
+      .watch-form-grid
+        label Minimum relevance (0–100)
+          input(type='number' name='minScore' required min='0' max='100' step='1' value=settings.rules.minScore)
+        label Minimum reported memory (GB)
+          input(type='number' name='minMemoryGB' min='0.01' max='9999999.99' step='0.01' placeholder='Any capacity' value=settings.rules.minMemoryGB)
+      fieldset
+        legend Announcement stages
+        .watch-options
+          each stage in STAGES
+            label.watch-check
+              input(type='checkbox' name='stages' value=stage checked=settings.rules.stages.includes(stage))
+              = stage
+      fieldset
+        legend Hardware types
+        .watch-options
+          each type in TYPES
+            label.watch-check
+              input(type='checkbox' name='types' value=type checked=settings.rules.types.includes(type))
+              = type
+      button(type='submit') Save alert settings
+  section#sources.watch-panel
+    .watch-panel-heading
+      h2 Sources
+      span #{settings.sources.length} / #{MAX_SOURCES}
+    .watch-inset
+      p= !workerEnabled ? 'Feed scanning is paused.' : settings.lastPollAt ? 'Next scheduled scan · ' + time(settings.nextPollAt) : 'Awaiting the first scheduled scan.'
+      details.watch-source.watch-add
+        summary Add a feed
+        form(method='post' action=base + '/settings/sources')
+          +token()
+          +sourceFields({ kind: 'news', enabled: true })
+          button(type='submit') Add source
+    each source in settings.sources
+      details.watch-source
+        summary
+          span= source.name
+          small(class=source.enabled && source.failures ? 'warning' : '')= !source.enabled ? 'Paused' : source.outcome || 'Awaiting first check'
+        .watch-source-body
+          p Last successful check · #{time(source.lastSuccessAt)}
+          if source.failures
+            p.warning #{source.failures} consecutive failures · Next eligible check #{time(source.nextTryAt)}
+          form(method='post' action=base + '/settings/sources/' + source._id)
+            +token()
+            +sourceFields(source)
+            button(type='submit') Save source
+          form.watch-remove(method='post' action=base + '/settings/sources/' + source._id + '/remove')
+            +token()
+            button(type='submit' aria-label='Remove ' + source.name) Remove source

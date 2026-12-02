@@ -1,0 +1,47 @@
+extends ../hardware_watch_layout
+include components
+
+block content
+  .watch-heading
+    div
+      small= product.manufacturer + ' · ' + product.type
+      h1= product.name
+      p.watch-sub= product.summary
+      +stage(product.stage)
+    a(href=base + '/catalogue') Back to catalogue
+  section.watch-panel
+    .watch-panel-heading
+      h2 Specifications
+      small Last reported #{date(product.lastSeenAt)}
+    .watch-table-wrap(tabindex='0' role='region' aria-label='Specifications and evidence')
+      table
+        thead
+          tr
+            th(scope='col') Specification
+            th(scope='col') Reported value
+            th(scope='col') Evidence
+        tbody
+          each definition, key in SPECS
+            - const citation = product.evidence && product.evidence[key]
+            tr
+              th(scope='row')= definition[0]
+              td= !product.specs || product.specs[key] == null ? 'Unknown' : product.specs[key] + (definition[1] ? ' ' + definition[1] : '')
+              td
+                if citation
+                  +sourceLink(citation.url, citation.sourceName)
+                  small #{citation.stage} · #{date(citation.at)}
+                else
+                  | —
+  section.watch-panel
+    .watch-panel-heading
+      h2 Source history
+    each report in history.rows
+      article.watch-record
+        small= (report.publishers && report.publishers.join(', ') || report.sourceName) + ' · ' + date(report.publishedAt || report.discoveredAt)
+        h3
+          +sourceLink(report.url, report.title)
+        +stage(report.items[0].stage)
+        p= report.items[0].summary
+    else
+      p.watch-empty Publishing source history.
+  +pagination(history, base + '/catalogue/' + product._id, {})

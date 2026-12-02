@@ -100,6 +100,7 @@ const ProductDetails = require('./models/product_details');
 const AmiAmiItem = require('./models/amiami_item');
 const AmiAmiUploadJob = require('./models/amiami_upload_job');
 const TaricTool = require('./models/taric_tool');
+const HardwareWatch = require('./models/hardware_watch');
 // OpenAI Usage
 const OpenAIUsage = require('./models/openai_usage');
 const OpenAISubscriptionPlan = require('./models/openai_subscription_plan');
@@ -293,6 +294,7 @@ module.exports = {
   AmiAmiItem,
   AmiAmiUploadJob,
   TaricTool,
+  HardwareWatch,
   OpenAIUsage,
   OpenAISubscriptionPlan,
   AIModelCards,

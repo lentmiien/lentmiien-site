@@ -1,0 +1,44 @@
+mixin sourceLink(url, label)
+  - const href = articleUrl(url)
+  if href
+    a(href=href rel='noopener noreferrer' target='_blank')= label
+  else
+    span= label
+
+mixin stage(value)
+  span.watch-stage(class=['rumored', 'leaked'].includes(value) ? 'uncertain' : '')= value
+
+mixin products(rows)
+  if rows.length
+    .watch-table-wrap(tabindex='0' role='region' aria-label='Hardware specifications')
+      table
+        thead
+          tr
+            each label in ['Model', 'Stage', 'Memory', 'Bandwidth', 'Rated power', 'Last report']
+              th(scope='col')= label
+        tbody
+          each p in rows
+            tr
+              th(scope='row')
+                small= p.manufacturer + ' · ' + p.type
+                a(href=base + '/catalogue/' + p._id)= p.name
+              td
+                +stage(p.stage)
+              td= p.specs && p.specs.memoryGB != null ? p.specs.memoryGB + ' GB' : '—'
+              td= p.specs && p.specs.bandwidthGBs != null ? p.specs.bandwidthGBs + ' GB/s' : '—'
+              td= p.specs && p.specs.powerW != null ? p.specs.powerW + ' W' : '—'
+              td= date(p.lastSeenAt)
+  else
+    block
+
+mixin pagination(listing, path, filters)
+  if listing.more || listing.page > 1
+    nav.watch-pager(aria-label='Pagination')
+      if listing.page > 1
+        a(href=path + '?' + new URLSearchParams(Object.assign({}, filters, { page: listing.page - 1 }))) Previous page
+      span Page #{listing.page}
+      if listing.more
+        a(href=path + '?' + new URLSearchParams(Object.assign({}, filters, { page: listing.page + 1 }))) Next page
+
+mixin week(digest)
+  | #{date(digest.start)} – #{date(new Date(+digest.end - 1))}

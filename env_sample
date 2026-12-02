@@ -49,6 +49,9 @@ STARTUP_ALERT_FROM=
 STARTUP_SLACK_WEBHOOK_URL=
 PUSHOVER_APP_TOKEN=
 PUSHOVER_USER_KEY=
+# Hardware Watch checks feeds every 12 hours and uses the local GPU when idle.
+# Set false to pause its worker. Enable Pushover separately in Hardware Watch settings.
+HARDWARE_WATCH_ENABLED=true
 STARTUP_MIN_DISK_MB=
 STARTUP_REQUIRED_ENV_VARS=
 STARTUP_SKIP_MONGO_CHECK=

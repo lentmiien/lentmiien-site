@@ -1,0 +1,88 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 'Inter', system-ui, sans-serif; }
+.watch { max-width: 78rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 3.5rem) 5rem; }
+.watch a { color: var(--accent); text-underline-offset: .2em; }
+.watch a:hover { color: var(--accent-hover); }
+.watch :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.watch-header, .watch-heading, .watch-panel-heading, .watch-tabs, .watch-pager, .watch-status,
+.watch-options, .watch-filters { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.5rem; }
+.watch-header, .watch-heading, .watch-panel-heading { justify-content: space-between; }
+.watch-header { border-bottom: 1px solid var(--divider); padding-bottom: .8rem; }
+.watch .watch-title { color: var(--text); font-weight: 750; font-size: 1.2rem; text-decoration: none; }
+.watch-title::before { content: ''; display: inline-block; width: .48rem; height: 1rem; margin-right: .55rem; background: var(--brand); }
+.watch-tabs { gap: .35rem; }
+.watch-tabs a { color: var(--text-secondary); text-decoration: none; padding: .35rem .7rem; border-radius: .35rem; }
+.watch-tabs a[aria-current] { color: var(--accent); background: var(--accent-tint); }
+.watch-heading { margin: 2.3rem 0 1.5rem; }
+.watch h1, .watch h2, .watch h3, .watch p { margin: 0; }
+.watch h1 { font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: -.045em; line-height: 1.12; }
+.watch h2 { font-size: 1.22rem; line-height: 1.4; }
+.watch h3 { font-size: 1.1rem; }
+.watch-heading > div, .watch-record { min-width: 0; overflow-wrap: anywhere; }
+.watch p { color: var(--text-secondary); }
+.watch p.watch-sub { margin-top: .6rem; max-width: 70ch; }
+.watch small, .watch dt, .watch-pager span, .watch-panel-heading > span { color: var(--text-muted); font-size: .84rem; }
+.watch button, .watch a.watch-button { border: 1px solid var(--brand); background: var(--brand); color: var(--text-inverse);
+  border-radius: .4rem; padding: .55rem 1rem; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+.watch button:hover, .watch a.watch-button:hover { background: var(--brand-hover); }
+.watch-metrics { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; border-block: 1px solid var(--divider); }
+.watch-metrics div { padding: 1rem; }
+.watch-metrics div + div { border-left: 1px solid var(--divider); }
+.watch-metrics dd { font-size: 2rem; line-height: 1.3; margin: .25rem 0 0; font-variant-numeric: tabular-nums; font-weight: 650; }
+.watch-metrics .watch-word { font-size: 1.5rem; }
+.watch-status { margin: .65rem 0 1.6rem; color: var(--text-muted); font-size: .85rem; }
+.watch .warning, .watch .uncertain { color: var(--warning); }
+.watch-panel { min-width: 0; background: var(--surface-1); border: 1px solid var(--border); border-radius: .7rem; margin-block: 1.15rem; }
+.watch-panel-heading { padding: 1.05rem 1.3rem; border-bottom: 1px solid var(--divider); }
+.watch-inset, .watch-empty, .watch-record { padding: 1.25rem; }
+.watch-inset > * + *, .watch-record > * + * { margin-top: .65rem; }
+.watch-inset > small, .watch-record > small { display: block; }
+.watch-record + .watch-record { border-top: 1px solid var(--divider); }
+.watch-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.15rem; }
+.watch-grid > .watch-panel { margin: 0; }
+.watch-stage { display: inline-block; font-size: .84rem; color: var(--text-secondary); background: var(--surface-3);
+  padding: .1rem .5rem; border-radius: .3rem; text-transform: capitalize; }
+.watch-table-wrap { max-width: 100%; overflow-x: auto; border-radius: inherit; }
+.watch table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+.watch th, .watch td { padding: .75rem 1rem; vertical-align: middle; }
+.watch tbody tr + tr, .watch tbody { border-top: 1px solid var(--divider); }
+.watch thead { background: var(--surface-2); color: var(--text-muted); font-size: .83rem; }
+.watch td { white-space: nowrap; }
+.watch td small, .watch th small { display: block; font-weight: 450; }
+.watch-pager { justify-content: flex-end; }
+.watch-filters { margin-bottom: 1rem; align-items: flex-end; }
+.watch label { display: grid; gap: .3rem; color: var(--text-secondary); }
+.watch input:not([type=checkbox]), .watch select { min-width: 0; width: 100%; border: 1px solid var(--divider); border-radius: .4rem;
+  padding: .6rem .7rem; background: var(--surface-2); color: var(--text); font: inherit; }
+.watch input[type=checkbox] { accent-color: var(--brand); width: 1rem; height: 1rem; }
+.watch label.watch-check { display: inline-flex; align-items: center; gap: .45rem; }
+.watch fieldset { border: 0; margin: 1.2rem 0; padding: 0; }
+.watch legend { font-weight: 650; margin-bottom: .45rem; }
+.watch-options { gap: .35rem 1rem; }
+.watch-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }
+.watch-form-grid .wide { grid-column: 1 / -1; }
+.watch-source { border-top: 1px solid var(--divider); }
+.watch-source summary { padding: .8rem 1.25rem; cursor: pointer; color: var(--text); }
+.watch-source summary small { margin-left: .8rem; }
+.watch-source-body, .watch-source form { padding: 0 1.25rem 1rem; }
+.watch-source-body form { padding: 0; }
+.watch-source .watch-check { display: flex; margin-bottom: .8rem; }
+.watch-add { background: var(--surface-2); border: 1px solid var(--border); border-radius: .4rem; }
+.watch-remove { margin-top: 1rem; }
+.watch-remove button { background: transparent; border-color: var(--divider); color: var(--text-secondary); font-size: .9rem; }
+.watch-remove button:hover { background: var(--surface-3); color: var(--danger); }
+.watch .watch-notice { color: var(--success); }
+.watch-breakdown { padding: .6rem 1.25rem; background: var(--surface-2); }
+@media (max-width: 700px) {
+  .watch-heading { margin-top: 1.5rem; }
+  .watch-grid, .watch-form-grid { grid-template-columns: 1fr; }
+  .watch-header { display: grid; }
+  .watch-tabs { gap: .1rem; }
+  .watch-tabs a { padding-inline: .4rem; font-size: .9rem; }
+  .watch tbody th { min-width: 10rem; }
+  .watch-metrics { grid-template-columns: 1fr 1fr; }
+  .watch-metrics div:nth-child(3) { border-left: 0; }
+  .watch-metrics div:nth-child(n+3) { border-top: 1px solid var(--divider); }
+  .watch-filters > label { flex: 1 1 12rem; }
+  .watch-panel-heading { padding-inline: 1rem; }
+}

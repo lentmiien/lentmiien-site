@@ -194,7 +194,9 @@ app.use('/api/binpacking-multi', require('./routes/binpackingMulti').createMulti
 app.use('/api/local-ai/v1', require('./routes/localAi').createRouter(localAi, { machine: true }));
 app.use('/api/taric/v1', require('./routes/taric').createTaricRouter(taricTool.service));
 const amiamiUpload = require('./services/amiamiUpload');
+const hardwareWatch = require('./services/hardwareWatch/worker').createWorker();
 const isAmiAmiUploadPath = req => /^\/admin\/amiami-items\/upload(?:\/|$)/i.test(req.path);
+const isHardwareWatchPath = req => /^\/hardware-watch(?:\/|$)/i.test(req.path);
 const isAmiAmiDuplicatesPath = req => /^\/admin\/amiami-items\/duplicates(?:\/|$)/i.test(req.path);
 const isTaricAdminPath = req => /^\/admin\/taric(?:\/|$)/i.test(req.path);
 const legacyFormParser = bodyParser.urlencoded({ extended: false, limit: DEFAULT_BODY_LIMIT });
@@ -213,8 +215,8 @@ const isLocalAiPath = req => /^\/local-ai(?:\/|$)/i.test(req.path);
 const isPackingToolPath = req => /^\/binpacking-(?:smallest|multi)(?:\/|$)/i.test(req.path);
 const isMiienPath = req => /^\/chat5\/miien(?:\/|$)/i.test(req.path);
 const isUserSettingsPath = req => /^\/(?:settings|admin\/password-reminders|two-factor|login)(?:\/|$)/i.test(req.path);
-app.use((req, res, next) => (isOcrPdfHandoffPath(req) || isDocumentToolPath(req) || isHealthCheckPath(req) || isDecisionsPath(req) || isToolTestPath(req) || isExperimentalModelsPath(req) || isUserSettingsPath(req) || isPackingToolPath(req) || isLocalAiPath(req) || isEmbeddingGemma2Path(req) || isCommonsPrivatePath(req) || isEmberwakePath(req) || isMiienPath(req) || isMusicPath(req) || isAmiAmiUploadPath(req) || isAmiAmiDuplicatesPath(req) || isTaricAdminPath(req)) ? next() : legacyFormParser(req, res, next));
-app.use((req, res, next) => (isOcrPdfHandoffPath(req) || isDocumentToolPath(req) || isHealthCheckPath(req) || isDecisionsPath(req) || isToolTestPath(req) || isExperimentalModelsPath(req) || isUserSettingsPath(req) || isPackingToolPath(req) || isLocalAiPath(req) || isEmbeddingGemma2Path(req) || isCommonsPrivatePath(req) || isEmberwakePath(req) || isMiienPath(req) || isMusicPath(req) || isAmiAmiUploadPath(req) || isAmiAmiDuplicatesPath(req) || isTaricAdminPath(req)) ? next() : legacyJsonParser(req, res, next));
+app.use((req, res, next) => (isHardwareWatchPath(req) || isOcrPdfHandoffPath(req) || isDocumentToolPath(req) || isHealthCheckPath(req) || isDecisionsPath(req) || isToolTestPath(req) || isExperimentalModelsPath(req) || isUserSettingsPath(req) || isPackingToolPath(req) || isLocalAiPath(req) || isEmbeddingGemma2Path(req) || isCommonsPrivatePath(req) || isEmberwakePath(req) || isMiienPath(req) || isMusicPath(req) || isAmiAmiUploadPath(req) || isAmiAmiDuplicatesPath(req) || isTaricAdminPath(req)) ? next() : legacyFormParser(req, res, next));
+app.use((req, res, next) => (isHardwareWatchPath(req) || isOcrPdfHandoffPath(req) || isDocumentToolPath(req) || isHealthCheckPath(req) || isDecisionsPath(req) || isToolTestPath(req) || isExperimentalModelsPath(req) || isUserSettingsPath(req) || isPackingToolPath(req) || isLocalAiPath(req) || isEmbeddingGemma2Path(req) || isCommonsPrivatePath(req) || isEmberwakePath(req) || isMiienPath(req) || isMusicPath(req) || isAmiAmiUploadPath(req) || isAmiAmiDuplicatesPath(req) || isTaricAdminPath(req)) ? next() : legacyJsonParser(req, res, next));
 
 // Public hidden request counter endpoint
 const requestCounterRouter = require('./routes/request_counter');
@@ -562,6 +564,7 @@ app.use('/es', isAuthenticated, authorize("emergencystock"), esRouter);
 app.use('/receipt', isAuthenticated, authorize("receipt"), receiptRouter);
 app.use('/product', isAuthenticated, authorize("product"), productRouter);
 app.use('/ai-cluster-planner', isAuthenticated, authorize("test"), clusterPlannerRouter);
+app.use('/hardware-watch', require('./routes/hardwareWatch').createHardwareWatchRouter());
 app.use('/gallery', isAuthenticated, authorize("gallery"), galleryRouter);
 app.use('/payroll', isAuthenticated, authorize("payroll"), payrollRouter);
 app.use('/scheduleTask', isAuthenticated, authorize("scheduletask"), scheduleTaskRouter);
@@ -825,6 +828,7 @@ function startDatabaseServices() {
     ['Document vault worker', () => documentVault.worker.start()],
     ['TARIC worker', () => taricTool.worker.start()],
     ['AmiAmi HTML import worker', () => amiamiUpload.start()],
+    ['Hardware Watch worker', () => hardwareWatch.start()],
     ['daily batch trigger', () => scheduleDailyBatchTrigger(app)],
     ['database usage monitor', scheduleDatabaseUsageMonitor],
     ['Agent5 scheduler', scheduleAgent5Runner],
@@ -904,6 +908,7 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
     localAi.worker.stop();
     taricTool.worker.stop();
     amiamiUpload.stop();
+    hardwareWatch.stop();
     try { await require('./services/emberwake').shutdown(); }
     catch (error) { logger.error('Emberwake shutdown checkpoint failed', { category: 'emberwake.persistence', metadata: { errorName: error.name } }); }
     process.kill(process.pid, signal);
@@ -917,6 +922,7 @@ databaseLifecycle.on('unavailable', () => {
   localAi.worker.stop();
   taricTool.worker.stop();
   amiamiUpload.stop();
+  hardwareWatch.stop();
   databaseServicesNeedRecovery = databaseServicesStarted;
   io.disconnectSockets?.(true);
 });
@@ -926,6 +932,7 @@ databaseLifecycle.on('recovered', () => {
   localAi.worker.start();
   taricTool.worker.start();
   amiamiUpload.start();
+  hardwareWatch.start();
   if (!databaseServicesNeedRecovery) return;
   databaseServicesNeedRecovery = false;
   audioWorkflowService.resumeAfterDatabaseRecovery().catch((error) => {

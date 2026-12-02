@@ -19,6 +19,7 @@ const { MANAGE: batchManage } = require('./batchAuthorizationPolicy');
 const { CAPABILITY: decisions } = require('./decisionsAuthorizationPolicy');
 const { MANAGE: taricManage } = require('./taricAuthorizationPolicy');
 const { IMPORT: amiamiImport } = require('./amiamiUploadPolicy');
+const { READ: hardwareRead, MANAGE: hardwareManage } = require('../services/hardwareWatch/definitions');
 
 // List interactive role grants here. Machine-token scopes and bundle-only
 // checks that do not consult stored roles are outside the editor's scope.
@@ -52,7 +53,7 @@ const catalog = {
     'amiami.items.read', 'amiami.items.merge', taricManage,
   ],
   'Local AI': Object.values(localAi),
-  'Monitoring & diagnostics': [...disasters.admin, 'monitoring.connectivity.read', 'test'],
+  'Monitoring & diagnostics': [...disasters.admin, 'monitoring.connectivity.read', hardwareRead, hardwareManage, 'test'],
   'Runpod': Object.values(runpod),
 };
 

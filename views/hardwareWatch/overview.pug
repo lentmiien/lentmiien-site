@@ -1,0 +1,74 @@
+extends ../hardware_watch_layout
+include components
+
+block content
+  .watch-heading
+    div
+      h1 Hardware overview
+      p.watch-sub Latest announcements and specifications for local AI hardware.
+    a.watch-button(href=base + '/catalogue') Browse catalogue
+  - const enabled = settings.sources.filter(s => s.enabled)
+  - const degraded = enabled.filter(s => s.failures > 0).length
+  dl.watch-metrics
+    div
+      dt Hardware models
+      dd= productCount
+    div
+      dt Analysis queue
+      dd= queueCount
+    div
+      dt Active feeds
+      dd= enabled.length
+    div
+      dt Pushover alerts
+      dd.watch-word= settings.rules.enabled ? 'Enabled' : 'Off'
+  .watch-status
+    if !workerEnabled
+      span.warning Background worker paused
+    else
+      span Sources checked every 12 hours
+      span Last scan · #{time(settings.lastPollAt)}
+    if queueCount && settings.gpuState
+      span Last GPU check · #{settings.gpuState} · #{time(settings.gpuCheckedAt)}
+    if degraded
+      if canManage
+        a.warning(href=base + '/settings#sources') #{degraded} #{degraded === 1 ? 'feed needs' : 'feeds need'} attention
+      else
+        span.warning Feed errors · #{degraded}
+    if failedCount
+      span.warning Failed extractions · #{failedCount}
+  section.watch-panel
+    .watch-panel-heading
+      h2 Recently reported hardware
+    +products(recent)
+      p.watch-empty Named products will appear here after the first relevant reports have been analyzed.
+  .watch-grid
+    section.watch-panel
+      .watch-panel-heading
+        h2 Latest alert
+        a(href=base + '/alerts') History
+      .watch-inset
+        if alert
+          +stage(alert.stage)
+          h3
+            a(href=base + '/catalogue/' + alert.productKey)= alert.name
+          p= alert.summary
+          small #{date(alert.createdAt)} · Delivery #{alert.state}
+        else
+          p= settings.rules.enabled ? 'Waiting for an announcement that meets your thresholds.' : 'Pushover alerts are off.'
+          if canManage
+            a(href=base + '/settings#alert-settings') Configure thresholds
+    section.watch-panel
+      .watch-panel-heading
+        h2 Weekly digest
+        a(href=base + '/digests') Archive
+      .watch-inset
+        if digest
+          small
+            +week(digest)
+          h3 #{digest.productCount} hardware #{digest.productCount === 1 ? 'model' : 'models'}
+          if digest.highlights.length
+            p= digest.highlights[0].summary
+          a(href=base + '/digests#week-' + digest._id) Read digest
+        else
+          p The first digest closes on #{date(settings.nextDigestAt)} at 00:00 UTC.

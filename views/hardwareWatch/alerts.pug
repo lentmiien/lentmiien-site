@@ -1,0 +1,23 @@
+extends ../hardware_watch_layout
+include components
+
+block content
+  .watch-heading
+    div
+      h1 Alert history
+      p.watch-sub Qualifying announcements and their Pushover delivery status.
+    if canManage
+      a.watch-button(href=base + '/settings#alert-settings') Alert settings
+  section.watch-panel
+    each event in listing.rows
+      article.watch-record
+        small #{time(event.createdAt)} · Delivery #{event.state}
+        h2
+          a(href=base + '/catalogue/' + event.productKey)= event.name
+        +stage(event.stage)
+        p= event.summary
+        small Relevance #{event.score}/100 · Threshold #{event.rules.minScore}/100
+        +sourceLink(event.url, 'Source report')
+    else
+      p.watch-empty No announcements have triggered an alert yet.
+  +pagination(listing, base + '/alerts', {})

@@ -1,0 +1,19 @@
+doctype html
+html(lang='en')
+  head
+    meta(charset='utf-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1')
+    title= tab ? tab + ' · Hardware Watch' : 'Hardware Watch'
+    link(rel='stylesheet' href='/css/color-theme.css')
+    link(rel='stylesheet' href='/css/hardware-watch.css')
+    include includes/navigation_assets
+  body
+    include includes/navigation
+    main.watch
+      header.watch-header
+        a.watch-title(href=base) Hardware Watch
+        nav.watch-tabs(aria-label='Hardware Watch')
+          each path, label in { Overview: '', Catalogue: '/catalogue', Alerts: '/alerts', Digests: '/digests', Settings: '/settings' }
+            if label !== 'Settings' || canManage
+              a(href=base + path aria-current=tab === label ? 'page' : null)= label
+      block content

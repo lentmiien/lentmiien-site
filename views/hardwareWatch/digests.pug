@@ -1,0 +1,32 @@
+extends ../hardware_watch_layout
+include components
+
+block content
+  .watch-heading
+    div
+      h1 Weekly digests
+      p.watch-sub Hardware catalogued each Monday–Sunday, grouped by model and ranked by relevance.
+  each digest in listing.rows
+    section.watch-panel(id='week-' + digest._id)
+      .watch-panel-heading
+        h2
+          +week(digest)
+        span #{digest.reportCount} #{digest.reportCount === 1 ? 'report' : 'reports'} · #{digest.productCount} #{digest.productCount === 1 ? 'model' : 'models'}
+      if digest.categories.length || digest.previousProductCount != null
+        .watch-breakdown
+          if digest.categories.length
+            p= digest.categories.map(row => row.name + ' · ' + row.count).join('   /   ')
+          if digest.previousProductCount != null
+            small Previous week · #{digest.previousProductCount} #{digest.previousProductCount === 1 ? 'model' : 'models'}
+      each item in digest.highlights
+        article.watch-record
+          small #{item.stage} · Relevance #{item.score}/100 · #{item.reportCount} #{item.reportCount === 1 ? 'report' : 'reports'}
+          h3
+            a(href=base + '/catalogue/' + item.productKey)= item.name
+          p= item.summary
+          +sourceLink(item.url, item.sourceName)
+      else
+        p.watch-empty No hardware reports were catalogued this week.
+  else
+    p.watch-panel.watch-empty Weekly digests appear after each Monday at 00:00 UTC.
+  +pagination(listing, base + '/digests', {})

@@ -1,0 +1,23 @@
+extends ../hardware_watch_layout
+include components
+
+block content
+  .watch-heading
+    div
+      h1 Hardware catalogue
+      p.watch-sub Select a model to inspect its specifications and supporting reports.
+  form.watch-filters(method='get' action=base + '/catalogue')
+    label Manufacturer or model
+      input(type='search' name='q' maxlength='64' value=q placeholder='Search hardware')
+    label Hardware type
+      select(name='type')
+        option(value='') All types
+        each type in TYPES
+          option(value=type selected=selectedType === type)= type
+    button(type='submit') Filter
+    if q || selectedType
+      a(href=base + '/catalogue') Clear
+  section.watch-panel
+    +products(listing.rows)
+      p.watch-empty= q || selectedType ? 'No hardware matches these filters.' : 'The catalogue is waiting for its first hardware report.'
+  +pagination(listing, base + '/catalogue', { q, type: selectedType })

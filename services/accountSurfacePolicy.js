@@ -7,6 +7,7 @@ const { CHAT_TOOL_ROLE_CAPABILITY_BUNDLES } = require('../utils/chatToolAuthoriz
 const { getSoraLifecycle } = require('../utils/soraLifecycle');
 
 const { ROLE_BUNDLES: TARIC_ROLE_BUNDLES } = require('../utils/taricAuthorizationPolicy');
+const { READ: HARDWARE_READ, ROLE_BUNDLES: HARDWARE_BUNDLES } = require('./hardwareWatch/definitions');
 const { MIIEN_ROLE_CAPABILITY_BUNDLES } = require('../utils/miienAuthorizationPolicy');
 
 const { ROLE_BUNDLES: COMMONS_ROLE_BUNDLES } = require('../utils/commonsAuthorizationPolicy');
@@ -45,6 +46,7 @@ NAVIGATION.push({ id: 'document_vault', href: '/document-vault/', label: 'Docume
 NAVIGATION.push({ id: 'local_ai_queue', href: '/local-ai/queue', label: 'Local AI queue', src: '/i/batch.svg', capability: 'local_ai.jobs.use' });
 NAVIGATION.push({ id: 'lantern_commons', href: '/commons', label: 'Lantern Commons', src: '/commons/icon.svg', capability: 'commons.world.play', subgroup: 'Village & play' });
 NAVIGATION.push({ id: 'taric_tool', href: '/admin/taric', label: 'TARIC assisted classification', src: '/i/product.svg', capability: 'taric.tool.manage' });
+NAVIGATION.push({ id: 'hardware_watch', href: '/hardware-watch', label: 'Hardware Watch', src: '/i/ai_gateway.svg', capability: HARDWARE_READ });
 NAVIGATION.push({ id: 'chat5_miien', href: '/chat5/miien', label: 'Miien character chat', src: '/i/miien/neutral.webp', capability: 'chat.conversation.read', subgroup: 'Chat5 tools' });
 for (const item of extras) {
   const existing = NAVIGATION.find(x => x.href === item.href);
@@ -105,7 +107,7 @@ async function resolvePolicy(user, roleModel, ownerId) {
   return {
     user, isAdmin: user.type_user === 'admin', isOwner: ownerMatches(user, ownerId),
     capabilities: [...new Set([...assigned, ...roleBundleCapabilities(user, HEALTH_CHECK_BUNDLES), ...roleBundleCapabilities(user, DISASTER_BUNDLES), ...roleBundleCapabilities(user, ROLE_BUNDLES), ...roleBundleCapabilities(user, USER_SETTINGS_ROLE_BUNDLES),
-      ...roleBundleCapabilities(user, VAULT_BUNDLES), ...roleBundleCapabilities(user, PACKING_ROLE_BUNDLES), ...roleBundleCapabilities(user, LOCAL_AI_BUNDLES), ...roleBundleCapabilities(user, COMMONS_ROLE_BUNDLES), ...roleBundleCapabilities(user, TARIC_ROLE_BUNDLES), ...roleBundleCapabilities(user, MIIEN_ROLE_CAPABILITY_BUNDLES), ...roleBundleCapabilities(user, CHAT_TOOL_ROLE_CAPABILITY_BUNDLES), ...roleBundleCapabilities(user, CODEX_ROLE_CAPABILITY_BUNDLES), ...roleBundleCapabilities(user, RUNPOD_ROLE_CAPABILITY_BUNDLES)])],
+      ...roleBundleCapabilities(user, HARDWARE_BUNDLES), ...roleBundleCapabilities(user, VAULT_BUNDLES), ...roleBundleCapabilities(user, PACKING_ROLE_BUNDLES), ...roleBundleCapabilities(user, LOCAL_AI_BUNDLES), ...roleBundleCapabilities(user, COMMONS_ROLE_BUNDLES), ...roleBundleCapabilities(user, TARIC_ROLE_BUNDLES), ...roleBundleCapabilities(user, MIIEN_ROLE_CAPABILITY_BUNDLES), ...roleBundleCapabilities(user, CHAT_TOOL_ROLE_CAPABILITY_BUNDLES), ...roleBundleCapabilities(user, CODEX_ROLE_CAPABILITY_BUNDLES), ...roleBundleCapabilities(user, RUNPOD_ROLE_CAPABILITY_BUNDLES)])],
   };
 }
 function allows(policy, item) {
