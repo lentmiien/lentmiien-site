@@ -40,7 +40,8 @@ beforeEach(() => {
   authenticated = true;
   roleModel.findOne.mockResolvedValue(null);
   store.readSettings.mockResolvedValue(settings);
-  data.overview.mockResolvedValue({ settings, recent: [product], productCount: 1, queueCount: 0, failedCount: 0, digest: null, alert: null });
+  data.overview.mockResolvedValue({ settings: { ...settings, gpuState: 'busy', gpuReason: 'GPU reserved', gpuCheckedAt: new Date('2026-11-08T12:00:00Z') },
+    recent: [product], productCount: 1, queueCount: 1, failedCount: 0, digest: null, alert: null });
   data.catalogue.mockResolvedValue({ rows: [product], page: 1, more: true });
   data.productDetail.mockResolvedValue({ product, history });
   data.digests.mockResolvedValue(history);
@@ -61,6 +62,7 @@ test('private authorized pages render escaped output, accessible settings forms 
     expect(html).toContain('/css/color-theme.css');
     expect(html).not.toContain('googletagmanager');
     expect(response.headers.get('cache-control')).toContain('private, no-store');
+    if (url === '') expect(html).toContain('Last GPU check · busy · GPU reserved · 2026-11-08 12:00 UTC');
     if (url.startsWith('/catalogue?q=')) expect(html).toContain('q=GPU&amp;type=&amp;page=2');
     if (url === '/settings') expect(html).toContain(token);
   }

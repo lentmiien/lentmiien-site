@@ -17,7 +17,7 @@ const settings = new Schema({
   sources: [{ name: String, url: String, kind: { type: String, enum: KINDS }, enabled: Boolean,
     checkedAt: Date, lastSuccessAt: Date, nextTryAt: Date, failures: Number, outcome: String,
     validatorUrl: String, etag: String, modified: String }],
-  rules, nextPollAt: Date, lastPollAt: Date, nextDigestAt: Date, gpuState: String, gpuCheckedAt: Date,
+  rules, nextPollAt: Date, lastPollAt: Date, nextDigestAt: Date, gpuState: String, gpuReason: String, gpuCheckedAt: Date,
 });
 const specs = embedded(Object.fromEntries(Object.entries(SPECS)
   .map(([key, [, unit]]) => [key, { type: unit ? Number : String, default: null }])));

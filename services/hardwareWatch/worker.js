@@ -40,14 +40,15 @@ async function processNext(signal, { gateway, now = () => new Date(), log = logg
     { $set: fields, $unset: { leaseToken: 1, leaseUntil: 1 } });
   let availability;
   try { availability = await gateway.availability(signal); }
-  catch { availability = 'unavailable'; }
-  const previous = await Settings.findByIdAndUpdate(WATCH, { $set: { gpuState: availability, gpuCheckedAt: now() } },
+  catch { availability = { state: 'unavailable', reason: 'GPU check failed' }; }
+  const { state, reason } = availability;
+  const previous = await Settings.findByIdAndUpdate(WATCH, { $set: { gpuState: state, gpuReason: reason, gpuCheckedAt: now() } },
     { projection: { gpuState: 1 } }).lean();
-  if (availability !== 'idle' || signal.aborted) {
-    if (availability === 'unavailable' && previous?.gpuState !== availability && !signal.aborted) {
-      log.warning('Hardware Watch cannot verify GPU availability; check Gateway telemetry and container state', { category: 'hardware_watch' });
+  if (state !== 'idle' || signal.aborted) {
+    if (state === 'unavailable' && previous?.gpuState !== state && !signal.aborted) {
+      log.warning('Hardware Watch cannot verify GPU availability; check Gateway telemetry and container state', { category: 'hardware_watch', metadata: { reason } });
     }
-    await finish({ state: 'queued', waitReason: availability });
+    await finish({ state: 'queued', waitReason: state });
     return false;
   }
 

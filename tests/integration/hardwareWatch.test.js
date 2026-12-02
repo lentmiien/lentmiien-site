@@ -82,16 +82,19 @@ suite('Hardware Watch on disposable MongoDB', () => {
     const official = { ...source, name: 'Official newsroom', kind: 'official' };
     await ingestArticles(article('two'), official, at);
     await ingestArticles(article('one'), official, at);
-    const busy = { availability: jest.fn().mockResolvedValueOnce('busy').mockRejectedValueOnce(new Error('offline')), analyze: jest.fn() };
+    const busy = { availability: jest.fn().mockResolvedValueOnce({ state: 'busy', reason: 'GPU reserved' }).mockRejectedValueOnce(new Error('offline')), analyze: jest.fn() };
     await processNext(signal, { gateway: busy, now, log });
+    expect(await settings.readSettings()).toMatchObject({ gpuState: 'busy', gpuReason: 'GPU reserved' });
     await processNext(signal, { gateway: busy, now, log });
+    expect(await settings.readSettings()).toMatchObject({ gpuState: 'unavailable', gpuReason: 'GPU check failed' });
     expect(busy.analyze).not.toHaveBeenCalled();
     expect(await Report.countDocuments({ state: 'queued', attempts: 0, expiresAt: null })).toBe(2);
     await Report.updateOne({ state: 'queued' }, { $set: { state: 'processing', leaseToken: 'lost', leaseUntil: new Date(+at - 1) } });
-    const gateway = { availability: jest.fn().mockResolvedValue('idle'), analyze: jest.fn(async row => makeItems(row)) };
+    const gateway = { availability: jest.fn().mockResolvedValue({ state: 'idle', reason: null }), analyze: jest.fn(async row => makeItems(row)) };
     await Promise.all([processNext(signal, { gateway, now, log }), processNext(signal, { gateway, now, log })]);
     await processNext(signal, { gateway, now, log });
     expect(gateway.analyze).toHaveBeenCalledTimes(2);
+    expect(await settings.readSettings()).toMatchObject({ gpuState: 'idle', gpuReason: null });
     expect(await Report.countDocuments({ state: 'analyzed' })).toBe(2);
     const publish = () => publishReports({ signal, queueAlert, now });
     await publish();
@@ -138,7 +141,7 @@ suite('Hardware Watch on disposable MongoDB', () => {
     process.env.HARDWARE_WATCH_ENABLED = 'true';
     // No outbound provider calls: scans are not due, and the injected model reads only the fixture.
     await Settings.updateOne({ _id: WATCH }, { $set: { nextPollAt: new Date(Date.now() + DAY), nextDigestAt: new Date(Date.now() + DAY) } });
-    const gateway = { availability: jest.fn().mockResolvedValue('idle'), analyze: jest.fn(async r => makeItems(r)) };
+    const gateway = { availability: jest.fn().mockResolvedValue({ state: 'idle', reason: null }), analyze: jest.fn(async r => makeItems(r)) };
     const worker = createWorker({ gateway, ready: () => true, log });
     try {
       for (const id of ['on-start', 'after-restart']) {
@@ -165,7 +168,7 @@ suite('Hardware Watch on disposable MongoDB', () => {
     await ingestArticles(article('bad'), source, at);
     let time = +at;
     const clock = () => new Date(time);
-    const gateway = { availability: async () => 'idle', analyze: jest.fn().mockRejectedValueOnce({ response: { status: 409 } })
+    const gateway = { availability: async () => ({ state: 'idle', reason: null }), analyze: jest.fn().mockRejectedValueOnce({ response: { status: 409 } })
       .mockRejectedValue(new InvalidAnalysis()) };
     await processNext(signal, { gateway, now: clock, log });
     expect(await Report.findOne().lean()).toMatchObject({ state: 'queued', attempts: 0 });
