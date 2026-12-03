@@ -10,7 +10,7 @@
     const shade = land ? Math.min(1.15, .75 + col.h / 100) : 1;
     return [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * shade)));
   }
-  function raster(world, size = 512, span = D.C.extent * 2, centerX = 0, centerZ = 0) {
+  function raster(world, size = 512, span = world.limits.extent * 2, centerX = 0, centerZ = 0) {
     const data = new Uint8ClampedArray(size * size * 4), step = span / size;
     const left = Math.floor(centerX - span / 2), top = Math.floor(centerZ - span / 2);
     const draw = (px, pz, rgb) => { const k = (pz * size + px) * 4; data[k] = rgb[0]; data[k + 1] = rgb[1]; data[k + 2] = rgb[2]; data[k + 3] = 255; };

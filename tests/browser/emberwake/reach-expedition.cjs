@@ -1,0 +1,115 @@
+// Long journeys, a workbench and raw crafting supplies are staged. Personal
+// claims, crafting, gate travel, facing changes and the border run on the live server.
+const assert = require('node:assert/strict');
+const D = require('../../../multiplayer/emberwake/js/data');
+const W = require('../../../multiplayer/emberwake/js/world');
+
+module.exports = async function expedition({ page, observer, host, aim, until, capture }) {
+  const sea = host.room.sea, g = sea.online.get(host.users.alice._id);
+  const act = action => page.evaluate(a => new Promise(resolve => crewQA.socket.emit('act', a, resolve)), action);
+  async function play() {
+    await page.bringToFront();
+    if (await page.locator('#panel').evaluate(p => p.open)) await page.locator('#resume').click();
+    if (!await page.evaluate(() => !!document.pointerLockElement)) await page.locator('#world').click({ position: { x: 30, y: 310 }, force: true });
+    await page.waitForFunction(() => !!document.pointerLockElement);
+  }
+  async function shift(x, y, z) {
+    Object.assign(g.state.player, { x, y: y + .01, z, boat: null });
+    g.resetMotion();
+    await page.waitForFunction(([x, z]) => Math.hypot(crewQA.game.state.player.x - x, crewQA.game.state.player.z - z) < .2, [x, z]);
+  }
+  async function target(x, y, z) {
+    await play();
+    await aim(page, x + .5, y + .5, z + .5);
+    await until(() => {
+      const h = g.target();
+      return h?.x === x && h.y === y && h.z === z;
+    }, 'missed expedition target ' + [x, y, z]);
+  }
+  async function approach(x, y, z) {
+    await shift(x + .5, y, z + 2.5);
+    await target(x, y, z);
+  }
+  async function gate(site, realm) {
+    await approach(site.x, site.y, site.z);
+    await page.keyboard.press('e');
+    await page.waitForFunction(r => crewQA.game.state.realm === r && crewQA.scene.game === crewQA.game, realm);
+  }
+
+  await page.bringToFront();
+  await page.getByRole('button', { name: 'Expedition', exact: true }).click();
+  await capture(page, 'restoration-journal');
+  for (const cache of g.world.wayCaches) {
+    await approach(...cache.chest);
+    await page.keyboard.press('e');
+    await until(() => g.state.quest.finds.includes(cache.id), 'missing personal seal ' + cache.id);
+  }
+  await shift(100.5, 61, 2.5);
+  sea.world.set(98, 61, 0, D.ids.bench);
+  sea.shared.placed[W.key(98, 61, 0)] = D.ids.bench;
+  g.give({ copper: 2, resin: 1, plank: 2 });
+  await page.keyboard.press('b');
+  await page.locator('[data-recipe="reachKey"]').click();
+  await page.locator('[data-recipe="nightstand"]').click();
+  await until(() => g.state.inventory.reachKey && g.state.inventory.nightstand, 'crafts not delivered');
+  await approach(99, 60, 1);
+  assert((await act({ op: 'assign', item: 'nightstand', slot: 0 })).ok);
+  assert((await act({ op: 'select', slot: 0 })).ok);
+  // Aim down onto the shelf so the top face is the placement face.
+  await shift(99.5, 61, 2.7);
+  await target(99, 60, 1);
+  assert.deepEqual(g.target().prev, [99, 61, 1]);
+  await page.waitForFunction(() => crewQA.game.selected() === 'nightstand');
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.up({ button: 'right' });
+  await until(() => g.world.get(99, 61, 1) === D.ids.nightstand, 'nightstand placement failed');
+  await target(99, 61, 1);
+  const facing = g.world.turnsAt(99, 61, 1), next = (facing + 1) % 4;
+  await page.keyboard.press('r');
+  await observer.waitForFunction(n => crewQA.game.world.turnsAt(99, 61, 1) === n, next);
+  assert.equal(g.world.turnsAt(99, 61, 1), next);
+  const departure = g.world.gates[0];
+  await gate(departure, 'reach');
+  await observer.waitForFunction(() => crewQA.peers.length === 0);
+  assert(g.state.quest.restored);
+  assert(!g.state.inventory.reachKey);
+  await until(async () => (await page.evaluate(() => crewQA.scene.stats().chunks)) > 30, 'terrain did not stream');
+  // Step back from the keystone for a view of the arrival arch and the surrounding floodplain.
+  const landing = g.world.gates[0];
+  await shift(landing.x + 2.5, g.world.top(landing.x + 2, landing.z + 10), landing.z + 10.5);
+  await aim(page, landing.x, landing.y + 3, landing.z);
+  await capture(page, 'reach-landing');
+  await page.keyboard.press('m');
+  await page.getByText('Wayfarer’s Reach', { exact: true }).first().waitFor();
+  await capture(page, 'reach-chart');
+  const metrics = await page.evaluate(() => crewQA.scene.stats());
+  await play();
+  const cache = g.world.wayCaches.find(c => c.id === 'reachGlassCache');
+  const [cx, cy, cz] = cache.chest;
+  await shift(cx + .5, cy, cz - 2.5);
+  await target(cx, cy, cz);
+  await page.keyboard.press('e');
+  await until(() => g.state.quest.finds.includes(cache.id), 'Reach vault claim missing');
+  await capture(page, 'reach-vault');
+  const sealed = g.world.gates.find(s => s.future);
+  await approach(sealed.x, sealed.y, sealed.z);
+  assert.equal((await act({ op: 'use' })).ok, false);
+  assert.equal(g.state.realm, 'reach');
+  await gate(g.world.gates[0], 'home');
+  await gate(departure, 'reach');
+  const border = g.world.limits.border;
+  await shift(border - .18, Math.max(D.C.sea, g.world.top(border, 0)), 0);
+  await aim(page, border + 5, g.eye().y, 0);
+  await page.keyboard.down('w');
+  try {
+    await page.locator('#lossTitle').getByText('Expedition lost').waitFor({ timeout: 12000 });
+  } finally {
+    await page.keyboard.up('w');
+  }
+  await capture(page, 'reach-front');
+  await page.waitForFunction(() => crewQA.game.state.realm === 'home' && crewQA.game.state.status === 'alive');
+  assert(g.state.quest.restored);
+  assert(Math.hypot(g.state.player.x - 100.5, g.state.player.z - .5) < 3);
+  return { sealsRecovered: 3, craftedKeyAndDrawer: true, quarterTurnSeenByPeer: true, localPeers: true,
+    vault: cache.id, sealedGate: true, roundTrip: true, ashFrontRespawn: true, metrics };
+};

@@ -1,9 +1,10 @@
 /* Original catalog. Shared by browser and model tests; no runtime dependencies. */
 (function (root, factory) {
   const api = factory(typeof module === 'object' ? [...require('./expansions.js'), require('./spectrum.js')] : [...root.EWExpansions, root.EWSpectrum],
-    typeof module === 'object' ? require('./sky-isles.js') : root.EWSky);
+    typeof module === 'object' ? require('./sky-isles.js') : root.EWSky,
+    typeof module === 'object' ? require('./reach-catalog.js') : root.EWReachCatalog);
   if (typeof module === 'object') module.exports = api;else root.EWData = api;
-})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky) {
+})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach) {
   'use strict';
 
   const C = {
@@ -550,6 +551,19 @@
   }
   block('baseMarker', 'Harbor pennant', '#ed9750', { shape: 'pennant', grain: 'sail' });
   block('tideCoffer', 'Salvager’s coffer', '#64c4bb', { shape: 'coffer', grain: 'coffer', tier: 99 });
+  if (blocks.length !== reach.firstBlock) throw new Error('Reach block IDs changed');
+  reach.blocks.forEach(args => block(...args));
+  reach.items.forEach(args => item(...args));
+  reach.recipes.forEach(args => recipe(...args));
+
+  const directional = new Set([
+    'stair', 'glass', 'fence', 'oven', 'shelf', 'bed', 'canopy', 'chair', 'sofa', 'telescope',
+    'trellis', 'pennant', 'strings', 'fanlight', 'awning', 'organ', 'sailLamp', 'carillon',
+    'range', 'sink', 'counter', 'hutch', 'mirror', 'rocker', 'shutters', 'nightstand', 'hooks', 'chartCase'
+  ]);
+  for (const b of blocks) {
+    if (directional.has(b.shape)) items[b.key].rotatable = b.rotatable = true;
+  }
   if (blocks.length > 256) throw new Error('Upgrade chunk storage before adding voxel ID 256');
   const atlas = { width: 128, height: Math.ceil(blocks.length / 8) * 16 };
   const ids = Object.fromEntries(blocks.map(b => [b.key, b.id]));

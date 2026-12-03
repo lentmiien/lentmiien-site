@@ -6,6 +6,35 @@
 
   // Box silhouettes are merged into chunk geometry, including every furnishing.
   const shapes = {
+    // Optional seventh entry selects an atlas tile for that piece's material.
+    range: [[.03,0,.05,.97,.8,.95],[0,.8,0,1,.87,1,'ironOre'],[.08,.13,.015,.92,.49,.05,'basalt'],
+      [.15,.56,.015,.85,.6,.05,'ironOre'],[.1,.87,.12,.43,.91,.44,'basalt'],[.56,.87,.54,.9,.91,.85,'basalt']],
+    sink: [[.04,0,.08,.96,.58,.94,'plank'],[0,.58,.05,1,.66,.96],
+      [0,.66,.05,.12,.78,.96],[.88,.66,.05,1,.78,.96],[.12,.66,.05,.88,.78,.17],
+      [.12,.66,.8,.88,.78,.96],[.12,.655,.17,.88,.67,.8,'glass'],
+      [.46,.78,.8,.54,1,.9,'copperTile'],[.46,.92,.57,.54,1,.9,'copperTile']],
+    counter: [[.05,0,.09,.95,.67,.94],[0,.67,.03,1,.78,.98,'darkwood'],
+      [.12,.12,.06,.47,.61,.09],[.53,.12,.06,.88,.61,.09],[.38,.48,.03,.43,.58,.06,'copperTile'],[.57,.48,.03,.62,.58,.06,'copperTile']],
+    hutch: [[.02,0,.1,.98,.42,.96],[.02,.42,.82,.98,1,.96],[.02,.42,.33,.11,.94,.85],
+      [.89,.42,.33,.98,.94,.85],[.03,.61,.35,.97,.67,.85],[.02,.94,.3,.98,1,.96],
+      [.17,.67,.31,.34,.86,.39,'marble'],[.4,.67,.31,.58,.9,.39,'marble'],[.65,.67,.31,.82,.86,.39,'marble']],
+    mirror: [[.2,0,.38,.8,.08,.78,'darkwood'],[.45,.08,.55,.55,.27,.65,'darkwood'],
+      [.13,.24,.5,.87,.98,.64,'darkwood'],[.18,.29,.46,.82,.93,.5,'prismTile']],
+    rocker: [[.07,.03,.03,.21,.12,.98],[.79,.03,.03,.93,.12,.98],
+      [.13,.12,.2,.22,.42,.33],[.78,.12,.2,.87,.42,.33],[.13,.12,.7,.22,.42,.83],[.78,.12,.7,.87,.42,.83],
+      [.1,.4,.17,.9,.53,.84,'rug'],[.1,.53,.74,.9,.93,.87],[.05,.59,.23,.16,.67,.86],[.84,.59,.23,.95,.67,.86]],
+    floorLamp: [[.2,0,.2,.8,.09,.8,'copperTile'],[.46,.09,.46,.54,.65,.54,'copperTile'],
+      [.18,.62,.18,.82,.72,.82],[.24,.72,.24,.76,.86,.76],[.31,.86,.31,.69,.97,.69]],
+    shutters: [[0,0,.4,.1,1,.6],[.9,0,.4,1,1,.6],[.1,0,.4,.9,.1,.6],[.1,.9,.4,.9,1,.6],
+      [.46,.1,.42,.54,.9,.58,'plank'],[.1,.25,.35,.46,.34,.57],[.54,.25,.35,.9,.34,.57],
+      [.1,.47,.35,.46,.56,.57],[.54,.47,.35,.9,.56,.57],[.1,.69,.35,.46,.78,.57],[.54,.69,.35,.9,.78,.57]],
+    nightstand: [[.1,.08,.17,.9,.48,.87],[.06,.48,.13,.94,.56,.91,'darkwood'],[.13,.19,.14,.87,.43,.17],
+      [.43,.28,.09,.57,.36,.14,'copperTile'],[.13,0,.2,.22,.08,.84],[.78,0,.2,.87,.08,.84]],
+    hooks: [[.02,.65,.82,.98,.86,.94],[.16,.51,.63,.23,.76,.83,'copperTile'],[.46,.51,.63,.53,.76,.83,'copperTile'],
+      [.76,.51,.63,.83,.76,.83,'copperTile'],[.41,.19,.59,.58,.63,.7,'rug'],[.37,.12,.57,.62,.25,.72,'rug']],
+    chartCase: [[.03,0,.12,.16,.51,.25,'darkwood'],[.84,0,.12,.97,.51,.25,'darkwood'],
+      [.03,0,.77,.16,.51,.9,'darkwood'],[.84,0,.77,.97,.51,.9,'darkwood'],[0,.51,.06,1,.64,.97],
+      [.04,.64,.09,.96,.65,.94,'quillPaver'],[.07,.65,.72,.93,.8,.87,'quillChalk'],[.44,.65,.27,.57,.7,.41,'copperTile']],
     pennant: [[.12,0,.2,.25,1,.34],[.22,.57,.24,.87,.92,.31],[.1,0,.12,.39,.12,.43]],
     bamboo: [[.32, 0, .32, .68, 1, .68], [.27, .7, .27, .73, .82, .73]],
     organ: [[0, 0, 0, 1, .2, 1], [.1, .2, .4, .25, .65, .6], [.4, .2, .4, .55, 1, .6], [.7, .2, .4, .85, .8, .6]],
@@ -51,6 +80,22 @@
     farm: [[0, 0, 0, 1, .22, 1]],
     trellis: [[.05, 0, .4, .15, 1, .6], [.85, 0, .4, .95, 1, .6], [.05, .45, .4, .95, .55, .6], [.05, .9, .4, .95, 1, .6]]
   };
+  const cube = [[0, 0, 0, 1, 1, 1]];
+  const orientations = {};
+  for (const [shape, parts] of Object.entries(shapes)) {
+    const turns = [parts.map(box => box.slice(0, 6))];
+    for (let i = 1; i <= 3; i++) {
+      turns.push(turns[i - 1].map(([x, y, z, X, Y, Z]) => [1 - Z, y, x, 1 - z, Y, X]));
+    }
+    orientations[shape] = turns;
+  }
+  // Each box has local [minX, minY, minZ, maxX, maxY, maxZ] bounds.
+  // Clockwise turns use a pivot at the cell centre and preserve each box's material.
+  function boxesFor(block, turns = 0) {
+    if (typeof block === 'number') block = D.blocks[block];
+    const poses = orientations[block.shape];
+    return poses ? poses[block.rotatable && Number.isInteger(turns) ? turns & 3 : 0] : cube;
+  }
   const faces = [{
     n: [1, 0, 0],
     v: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]],
@@ -77,9 +122,8 @@
     shade: .73
   }];
   function mesh(world, cx, cz, minY = 0) {
-    const terrain = typeof module === 'object' ? require('./world.js') : window.EWWorld;
     const biome = [];
-    for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) biome[z * 16 + x] = terrain.column(cx * 16 + x, cz * 16 + z, world.seed).island?.id;
+    for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) biome[z * 16 + x] = world.column(cx * 16 + x, cz * 16 + z).island?.id;
     const positions = [],
       normals = [],
       uvs = [],
@@ -92,13 +136,13 @@
       front = world.chunks.get(`${cx},${cz - 1}`) || world.generate(cx, cz - 1),
       back = world.chunks.get(`${cx},${cz + 1}`) || world.generate(cx, cz + 1);
     const at = (x, y, z) => y < 0 ? 1 : y >= D.C.height ? 0 : x < 0 ? left[y * 256 + z * 16 + 15] : x > 15 ? right[y * 256 + z * 16] : z < 0 ? front[y * 256 + 240 + x] : z > 15 ? back[y * 256 + x] : data[y * 256 + z * 16 + x];
-    function box(x, y, z, id, shape, full) {
+    function box(x, y, z, id, shape, full, tile = id) {
       for (const face of faces) {
         const nb = at(x + face.n[0], y + face.n[1], z + face.n[2]);
         if (full && nb && !shapes[D.blocks[nb].shape]) continue;
         const index = positions.length / 3,
-          tx = id % 8,
-          ty = Math.floor(id / 8),
+          tx = tile % 8,
+          ty = Math.floor(tile / 8),
           u0 = (tx * 16 + .5) / D.atlas.width,
           u1 = (tx * 16 + 15.5) / D.atlas.width,
           v0 = 1 - (ty * 16 + 15.5) / D.atlas.height,
@@ -119,8 +163,14 @@
     for (let y = minY; y < D.C.height; y++) for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) {
       const id = data[y * 256 + z * 16 + x];
       if (!id) continue;
-      const shape = shapes[D.blocks[id].shape];
-      if (shape) for (const b of shape) box(x, y, z, id, b, false);else box(x, y, z, id, [0, 0, 0, 1, 1, 1], true);
+      const block = D.blocks[id], parts = shapes[block.shape];
+      if (!parts) {
+        box(x, y, z, id, cube[0], true);
+        continue;
+      }
+      const facing = block.rotatable ? world.turnsAt?.(cx * 16 + x, y, cz * 16 + z) : 0;
+      const boxes = boxesFor(block, facing);
+      for (let i = 0; i < boxes.length; i++) box(x, y, z, id, boxes[i], false, D.ids[parts[i][6]]);
     }
     return {
       positions: new Float32Array(positions),
@@ -132,6 +182,7 @@
   }
   return {
     mesh,
+    boxesFor,
     shapes,
     faces
   };

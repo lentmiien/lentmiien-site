@@ -4,7 +4,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (D, W) {
   'use strict';
 
-  const shapes = (typeof module === 'object' ? require('./mesher.js') : window.EWMesh).shapes;
+  const { boxesFor } = typeof module === 'object' ? require('./mesher.js') : window.EWMesh;
   const {
       C,
       items,
@@ -41,6 +41,9 @@
       p = w.spawn();
     return {
       version: C.version,
+      realm: 'home',
+      quest: { restored: false, finds: [] },
+      facings: {},
       sky: D.sky.layoutFor(),
       expedition: { projects: { reed: 0, amber: 0 }, defeated: 0, creatures: {} },
       seed,
@@ -91,7 +94,8 @@
   class Game {
     constructor(state = fresh(), world) {
       this.state = state;
-      this.world = world || new World(state.seed, state.edits, state.sky);
+      this.world = world || new World(state.seed, state.edits, state.sky, state.realm, state.homeLayout);
+      this.world.turnsAt ||= (x, y, z) => state.facings?.[key(x, y, z)] || 0;
       this.encounters = new (typeof module === 'object' ? require('./actors.js') : window.EWActors).Encounters(this);
       this.velocity = 0;
       this.grounded = false;
@@ -144,16 +148,19 @@
       for (let xx = Math.floor(x - .29); xx <= Math.floor(x + .29); xx++) for (let zz = Math.floor(z - .29); zz <= Math.floor(z + .29); zz++) for (let yy = Math.floor(y + .001); yy <= Math.floor(y + 1.74); yy++) {
         const block = blocks[this.world.get(xx, yy, zz)];
         if (!block.solid) continue;
-        for (const b of shapes[block.shape] || [[0, 0, 0, 1, 1, 1]]) if (x + .29 > xx + b[0] && x - .29 < xx + b[3] && y + 1.74 > yy + b[1] && y + .001 < yy + b[4] && z + .29 > zz + b[2] && z - .29 < zz + b[5]) return true;
+        for (const b of boxesFor(block, block.rotatable ? this.world.turnsAt(xx, yy, zz) : 0)) if (x + .29 > xx + b[0] && x - .29 < xx + b[3] && y + 1.74 > yy + b[1] && y + .001 < yy + b[4] && z + .29 > zz + b[2] && z - .29 < zz + b[5]) return true;
       }
       return false;
+    }
+    get portalBlock() {
+      return this.state.realm === 'reach' ? B.echoPortal : B.portal;
     }
     standingPortal() {
       const p = this.state.player;
       if (this.state.status !== 'alive' || p.boat !== null) return null;
       const x = Math.floor(p.x), y = Math.floor(p.y), z = Math.floor(p.z);
       const here = key(x, y, z), height = p.y - y;
-      return height >= .175 && this.state.placed[here] === B.portal ? here : null;
+      return height >= .175 && this.state.placed[here] === this.portalBlock ? here : null;
     }
     enteredPortal() {
       const here = this.standingPortal(), entered = here && here !== this.lastPortal;
@@ -162,10 +169,10 @@
     }
     travelPortal(destination) {
       const origin = this.standingPortal();
-      if (!origin || destination === origin || this.state.placed[destination] !== B.portal) return this.notify('Stand on a portal and choose another placed portal.');
+      if (!origin || destination === origin || this.state.placed[destination] !== this.portalBlock) return this.notify('Stand on a portal and choose another placed portal.');
       const [x, y, z] = decodeKey(destination);
       const arrival = { x: x + .5, y: y + .18, z: z + .5 };
-      if (this.world.get(x, y, z) !== B.portal || Math.hypot(arrival.x, arrival.z) >= C.warning ||
+      if (this.world.get(x, y, z) !== this.portalBlock || Math.hypot(arrival.x, arrival.z) >= this.world.limits.warning ||
           this.collides(arrival.x, arrival.y, arrival.z)) return this.notify('Exit obstructed or outside sheltered waters. Choose another portal.');
       Object.assign(this.state.player, arrival);
       this.velocity = 0;
@@ -173,7 +180,7 @@
       this.fishing = 0;
       this.mineProgress = 0;
       this.lastPortal = destination;
-      this.notify('Arrived by tideglass. Step off and back on to travel again.');
+      this.notify('Arrived through the portal. Step off and back on to travel again.');
       return true;
     }
     stations() {
@@ -185,6 +192,7 @@
         const [x, y, z] = decodeKey(k);
         if (Math.hypot(x + .5 - p.x, y - p.y, z + .5 - p.z) < 7 && (!this.canBuild || this.canBuild(x,z))) set.add(blocks[v].key);
       }
+      if (set.has('rangeStove')) set.add('galley');
       if (set.has('galley')) set.add('campfire');
       this.nearbyStations = {x:p.x, y:p.y, z:p.z, revision, set};
       return set;
@@ -296,7 +304,7 @@
       if (item?.food) return this.eat(id);
       if (item?.boat) return this.launchBoat(id);
       if (id === 'sailMantle') return this.notify('Carry the mantle in your pack and hold Space as you fall to slow your descent.');
-      if (item?.weapon) return this.notify('Hold left click while aiming at a nearby island creature. This tool shoos one in a single hit.');
+      if (item?.weapon) return this.notify('Hold left click while aiming at a nearby creature to strike with this tool.');
       if (!item?.block) return this.notify('This item is used through crafting or E interactions.');
       const hit = this.target();
       if (!hit) return this.notify('Aim at a nearby surface (within 5½ blocks).');
@@ -304,8 +312,9 @@
         p = this.state.player;
       if (this.world.get(x, y, z) || y < 1 || y >= C.height - 1) return this.notify('That space is occupied or outside building height.');
       if (x < p.x + .3 && x + 1 > p.x - .3 && z < p.z + .3 && z + 1 > p.z - .3 && y < p.y + 1.8 && y + 1 > p.y) return this.notify('Step back before placing a block here.');
-      if (Math.hypot(x, z) > C.warning) return this.notify('Build inside the sheltered archipelago.');
-      if (id === 'portal' && (Math.hypot(x + .5, z + .5) >= C.warning || this.world.get(x, y + 1, z))) return this.notify('Place portals in sheltered waters with headroom above.');
+      if (Math.hypot(x, z) > this.world.limits.warning) return this.notify('Build inside the sheltered archipelago.');
+      if (['portal','echoPortal'].includes(id) && item.block !== this.portalBlock) return this.notify('Tideglass portals belong in the archipelago. Echo portals belong in the Reach.');
+      if (item.block === this.portalBlock && (Math.hypot(x + .5, z + .5) >= this.world.limits.warning || this.world.get(x, y + 1, z))) return this.notify('Place portals in sheltered waters with headroom above.');
       if (Object.keys(this.state.placed).length >= 12000) return this.notify('Camp block limit reached (12,000).');
       if (item.category === 'storage' && Object.values(this.state.placed).filter(v => v === B.chest).length >= 64) return this.notify('The archipelago supports 64 storage chests.');
       if (id === 'bambooPlanter' && !Object.hasOwn(this.state.harvests, key(x, y, z)) && Object.keys(this.state.harvests).length >= 4096) return this.notify('Active garden timer limit reached. Harvest existing nurseries first.');
@@ -399,9 +408,10 @@
         return true;
       }
       if (id === 'sunwheel') {
-        const dx = this.state.camp.x - p.x, dz = this.state.camp.z - p.z;
+        const destination = this.state.realm === 'reach' ? this.world.gates[0] : this.state.camp;
+        const dx = destination.x - p.x, dz = destination.z - p.z;
         const degrees = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360;
-        this.notify('Sunwheel sight · camp ' + Math.round(Math.hypot(dx, dz)) + ' m away · bearing ' + (Math.round(degrees) % 360) + '° clockwise from north.');
+        this.notify('Sunwheel sight · ' + (this.state.realm === 'reach' ? 'return crossing ' : 'camp ') + Math.round(Math.hypot(dx, dz)) + ' m away · bearing ' + (Math.round(degrees) % 360) + '° clockwise from north.');
         return true;
       }
       if (id === 'nightjarChimes') {
@@ -505,7 +515,7 @@
         return true;
       }
       if (id && items[id].category) {
-        if (['bath', 'fountain', 'jadeBath'].includes(id)) {
+        if (['bath', 'fountain', 'jadeBath', 'basinSink'].includes(id)) {
           p.health = 100;
           p.warmth = 100;
         }
@@ -577,7 +587,7 @@
       return true;
     }
     returnCamp() {
-      if (this.state.status !== 'alive' || Math.hypot(this.state.player.x, this.state.player.z) > C.warning) return this.notify('Camp return is unavailable in warning waters. Turn back now.');
+      if (this.state.status !== 'alive' || Math.hypot(this.state.player.x, this.state.player.z) > this.world.limits.warning) return this.notify('Camp return is unavailable in warning waters. Turn back now.');
       Object.assign(this.state.player, this.state.camp, {
         boat: null
       });
@@ -618,13 +628,13 @@
       };
     }
     crossBoundary(nx, nz) {
-      if (Math.hypot(nx, nz) < C.border) return true;
+      if (Math.hypot(nx, nz) < this.world.limits.border) return true;
       if (this.state.status !== 'alive') return false;
       const player = this.state.player, vessel = this.state.boats.find(b => b.id === player.boat);
       if (vessel) {
         // This ring is outside the building limit and well inside the fatal line.
         // A storm cannot strand one of the shared fleet's berths beyond the border.
-        const drift = (C.warning + 8) / Math.hypot(nx, nz);
+        const drift = (this.world.limits.warning + 8) / Math.hypot(nx, nz);
         Object.assign(vessel, {x: nx * drift, z: nz * drift});
       }
       Object.assign(player, {x: nx, z: nz, boat: null});
@@ -632,7 +642,7 @@
       this.state.disaster = 0;
       this.paused = false;
       this.fishing = 0;
-      this.notify(vessel ? 'Swept overboard! Your vessel drifts back to the warning buoys.' : 'The outer sea has caught you. You will wake at home.');
+      this.notify(this.state.realm === 'reach' ? 'The fracture storm has caught you. Your expedition ends here.' : vessel ? 'Swept overboard! Your vessel drifts back to the warning buoys.' : 'The outer sea has caught you. You will wake at home.');
       return true;
     }
     step(input = {}, dt = 1 / 60) {
@@ -657,7 +667,7 @@
         boat = s.boats.find(b => b.id === p.boat),
         baseSpeed = boat ? items[boat.type].boat : swimming ? 4.2 : input.sprint ? 7 : 4.7,
         radius = Math.hypot(p.x, p.z),
-        speed = Math.min(baseSpeed, boat && radius > C.danger ? 6 : boat && radius > C.warning ? 8 : baseSpeed);
+        speed = Math.min(baseSpeed, boat && radius > this.world.limits.danger ? 6 : boat && radius > this.world.limits.warning ? 8 : baseSpeed);
       let f = (input.forward ? 1 : 0) - (input.back ? 1 : 0),
         r = (input.right ? 1 : 0) - (input.left ? 1 : 0),
         len = Math.hypot(f, r);
@@ -717,13 +727,14 @@
           if (!this.collides(p.x, p.y + dy / vs, p.z)) p.y += dy / vs;else {
             if (this.velocity < 0) {
               this.grounded = true;
-              if (this.velocity < -13) p.health = Math.max(25, p.health - Math.abs(this.velocity) * .6);
+              if (this.velocity < -13) p.health = Math.max(s.realm === 'reach' ? 0 : 25, p.health - Math.abs(this.velocity) * .6);
             }
             this.velocity = 0;
             break;
           }
         }
       }
+      if (p.health <= 0) { s.status = 'dead'; return; }
       const bi = this.world.islandAt(p.x, p.y, p.z);
       if (bi && p.y > C.sea - 2 && !s.discoveries.includes(bi.id)) {
         s.discoveries.push(bi.id);
@@ -732,7 +743,12 @@
       p.food = Math.max(0, p.food - dt * .013);
       const cold = bi?.id === 'frost' && !s.inventory.coat && s.buff === 0;
       p.warmth = clamp(p.warmth + dt * (cold ? -.5 : .9), 0, 100);
-      if (p.food < 10 || p.warmth < 10) p.health = Math.max(25, p.health - dt * .1);else p.health = Math.min(100, p.health + dt * .2);
+      if (p.food < 10 || p.warmth < 10) p.health = Math.max(s.realm === 'reach' ? 0 : 25, p.health - dt * .1);else p.health = Math.min(100, p.health + dt * .2);
+      if (s.realm === 'reach') {
+        const hazard = this.world.hazardAt(p.x, p.y, p.z);
+        if (hazard) p.health = Math.max(0, p.health - hazard.damage * dt);
+        if (p.health <= 0) { s.status = 'dead'; return; }
+      }
       if (s.status === 'alive' && !this.sharedEncounters) this.encounters.step(dt);
       if (input.mine) this.mine(dt);else this.mineProgress = 0;
       if (this.fishing) {

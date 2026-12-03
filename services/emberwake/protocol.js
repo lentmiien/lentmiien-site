@@ -23,8 +23,10 @@ function controls(mask) {
 function validAction(a) {
   if (!plain(a) || typeof a.op !== 'string') return false;
   switch (a.op) {
-    case 'use':
     case 'place':
+      return shape(a, ['op']) || (shape(a, ['op', 'facing']) && integer(a.facing, 0, 3));
+    case 'use':
+    case 'rotate':
     case 'eat':
     case 'home':
     case 'closeChest':

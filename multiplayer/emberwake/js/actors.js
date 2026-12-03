@@ -8,45 +8,75 @@
   class Encounters {
     constructor(game) { this.game = game; this.actors = []; this.nextSwing = 0; }
     homeGround(x, z, island, home) {
-      if (Math.hypot((x - island.x) / island.rx, (z - island.z) / island.rz) > .72 || Math.hypot(x - home.x, z - home.z) > 13) return null;
-      const world = this.game.world, y = world.top(x, z);
+      const world = this.game.world, reach = world.realm === 'reach';
+      if (Math.hypot((x - island.x) / island.rx, (z - island.z) / island.rz) > .72 || Math.hypot(x - home.x, z - home.z) > (reach ? 32 : 13)) return null;
+      if (reach) {
+        // A canopy or overhead gallery is no reason to put a ground animal
+        // on its roof. Test local walkable ground beneath the trees.
+        const natural = world.surfaceHeight(x, z) + 1;
+        for (const dy of [0, 1, -1, 2, -2, 3, -3]) {
+          const y = natural + dy;
+          if (y > D.C.sea + 1 && world.solid(x, y - .1, z) && !world.solid(x,y,z) && !world.solid(x,y+1,z)) return y;
+        }
+        return null;
+      }
+      const y = world.top(x, z);
       if (y <= D.C.sea + 1 || y > D.C.height - 2 || !world.solid(x, y - .1, z) || world.solid(x, y + .5, z)) return null;
       return y;
     }
-    step(dt) {
+    step(dt, visitors = [this.game]) {
       const g = this.game, s = g.state, p = s.player;
-      const island = D.islands.find(i => i.enemies && Math.hypot(p.x - i.x, p.z - i.z) <= 120);
+      const island = g.world.habitatAt(p.x, p.z), reach = g.world.realm === 'reach';
       if (!island) { this.actors = []; return; }
       if (this.actors[0]?.island !== island.id) {
         this.actors = [];
         for (let n = 0; n < 6; n++) {
-          const home = { x: island.x + (n % 3 - 1) * 13 + .5, z: island.z - 10 + Math.floor(n / 3) * 20 + .5 };
+          const spacing = reach ? 19 : 13, depth = reach ? 19 : 10;
+          const home = { x: island.x + (n % 3 - 1) * spacing + .5, z: island.z - depth + Math.floor(n / 3) * depth * 2 + .5 };
           this.actors.push({ id: `${island.id}:${n}`, island: island.id, species: island.species || mite, home, x: home.x, z: home.z, y: 0, alive: false, nextBump: 0 });
         }
       }
       for (const a of this.actors) {
-        const record = s.expedition.creatures[a.id] ||= { health: 3, respawn: 0 };
-        if (!record.health && s.time >= record.respawn) { record.health = 3; record.respawn = 0; a.x = a.home.x; a.z = a.home.z; }
+        const maxHealth = a.species.health || 3;
+        const record = s.expedition.creatures[a.id] ||= { health: maxHealth, respawn: 0 };
+        if (!record.health && s.time >= record.respawn) { record.health = maxHealth; record.respawn = 0; a.x = a.home.x; a.z = a.home.z; }
         const floor = this.homeGround(a.x, a.z, island, a.home);
         a.alive = record.health > 0 && floor !== null;
         if (!a.alive) continue;
         a.y = floor;
-        const distance = Math.hypot(a.x - p.x, a.z - p.z);
-        const chase = distance < 9 && Math.abs(p.y - a.y) < 2 && p.boat === null;
-        const dest = chase ? p : a.home;
+        let targetGame = null, distance = reach ? 23 : 9;
+        for (const visitor of visitors) {
+          const sailor = visitor.state.player;
+          if (visitor.state.status !== 'alive' || sailor.health <= 0 || sailor.boat !== null || Math.abs(sailor.y - a.y) > (reach ? 4 : 2)) continue;
+          const d = Math.hypot(a.x - sailor.x, a.z - sailor.z);
+          if (d < distance) { targetGame = visitor; distance = d; }
+        }
+        const chase = !!targetGame, dest = chase ? targetGame.state.player : a.home;
         const len = Math.hypot(dest.x - a.x, dest.z - a.z);
         if (len > (chase ? 1.15 : .2)) {
           const nx = a.x + (dest.x - a.x) / len * dt * a.species.speed, nz = a.z + (dest.z - a.z) / len * dt * a.species.speed;
           const ny = this.homeGround(nx, nz, island, a.home);
           if (ny !== null && Math.abs(ny - a.y) <= 1.05) { a.x = nx; a.z = nz; a.y = ny; }
         }
+        if (reach && (!chase || distance > 2.3)) a.winding = false;
         if (chase && distance < 1.3 && s.time >= a.nextBump) {
-          // Walls and floors stop contact as well as weapon rays. Never lethal.
-          const eye = g.eye(), target = { x: a.x, y: a.y + .5, z: a.z };
+          if (reach && !a.winding) {
+            a.winding = true;
+            a.nextBump = s.time + .72;
+            targetGame.notify(`${a.species.name} draws back. Step out of reach!`);
+            continue;
+          }
+          // Even a Reach predator cannot hit through a wall or floor.
+          const eye = targetGame.eye(), target = { x: a.x, y: a.y + .5, z: a.z };
           const d = Math.hypot(target.x - eye.x, target.y - eye.y, target.z - eye.z);
           const wall = g.world.ray(eye, { x: (target.x - eye.x) / d, y: (target.y - eye.y) / d, z: (target.z - eye.z) / d }, d);
-          if (!wall) { p.health = Math.max(25, p.health - 2); g.notify(`${a.species.name} nudged you (−2). Hold left click to shoo it.`); }
-          a.nextBump = s.time + 2;
+          if (!wall) {
+            const damage = a.species.damage || 2;
+            dest.health = Math.max(reach ? 0 : 25, dest.health - damage);
+            targetGame.notify(reach ? `${a.species.name} struck you (−${damage}). Step back or strike with a staff.` : `${a.species.name} nudged you (−2). Hold left click to shoo it.`);
+          }
+          a.winding = false;
+          a.nextBump = s.time + (reach ? 1.45 : 2);
         }
       }
     }
@@ -77,7 +107,10 @@
         record.health = 0; record.respawn = s.time + 300; a.alive = false;
         if (a.island === 'amber') s.expedition.defeated++;
         g.notify(`${a.species.name} shooed! Found ${Object.entries(a.species.loot).map(([id, n]) => n + ' × ' + D.items[id].name).join(', ')}.`);
-      } else { record.health -= damage; g.notify(`Gentle bonk · ${a.species.name} ${record.health}/3 · a bamboo staff needs only one hit.`); }
+      } else {
+        record.health -= damage;
+        g.notify(`${a.species.name} · ${record.health}/${a.species.health || 3} health`);
+      }
       return true;
     }
   }

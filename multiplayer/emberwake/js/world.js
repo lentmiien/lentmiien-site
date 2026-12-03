@@ -13,6 +13,8 @@
   } = D;
   const soundings = typeof module === 'object' ? require('./soundings.js') : window.EWSoundings;
   const SkyTerrain = typeof module === 'object' ? require('./sky-terrain.js') : window.EWSkyTerrain;
+  const realms = typeof module === 'object' ? require('./realm-content.js') : window.EWRealms;
+  const RealmTerrain = typeof module === 'object' ? require('./realm-terrain.js') : window.EWRealmTerrain;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function hash(x, z, seed = 0) {
     let h = Math.imul(x ^ seed, 374761393) ^ Math.imul(z, 668265263);
@@ -112,14 +114,23 @@
     return [lo, hi];
   }
   class World {
-    constructor(seed = 741092, edits = {}, skyLayout = D.sky.layoutFor()) {
+    constructor(seed = 741092, edits = {}, skyLayout = D.sky.layoutFor(), realm = 'home', homeLayout) {
+      if (realm !== 'home' && realm !== 'reach') throw new Error('Unknown chart');
+      this.realm = realm;
+      this.regions = realm === 'home' ? islands : realms.regions;
+      this.limits = realm === 'home' ? C : realms.limits;
       this.seed = seed;
-      this.sky = new SkyTerrain(seed, skyLayout, noise);
+      this.sky = realm === 'home' ? new SkyTerrain(seed, skyLayout, noise) : {
+        sites: [], vaults: new Map(), profile: () => null, prepare() {}
+      };
+      this.survey = new RealmTerrain(this, noise, hash, homeLayout);
+      this.gates = this.survey.gates;
+      this.wayCaches = this.survey.wayCaches;
       this.edits = new Map();
       this.chunks = new Map();
       this.dirty = new Set();
-      this.networks = caves(seed);
-      this.soundings = soundings.sites(seed, column);
+      this.networks = realm === 'home' ? caves(seed) : this.survey.networks;
+      this.soundings = realm === 'home' ? soundings.sites(seed, column) : [];
       this.revision = 0;
       this.editCount = 0;
       this.editedColumns = new Set();
@@ -139,7 +150,8 @@
       return y * 256 + (z % 16 + 16) % 16 * 16 + (x % 16 + 16) % 16;
     }
     inBounds(x, y, z) {
-      return x >= -C.extent && x < C.extent && z >= -C.extent && z < C.extent && y >= 0 && y < C.height;
+      const {extent} = this.limits;
+      return x >= -extent && x < extent && z >= -extent && z < extent && y >= 0 && y < C.height;
     }
     get(x, y, z) {
       x = Math.floor(x);
@@ -150,16 +162,37 @@
       const chunk = this.chunks.get(ck) || this.generate(Math.floor(x / 16), Math.floor(z / 16));
       return chunk[this.index(x, y, z)];
     }
-    surfaceHeight(x, z) { return column(x, z, this.seed).h; }
+    column(x, z) {
+      return this.realm === 'reach' ? this.survey.column(x, z) : column(x, z, this.seed);
+    }
+    surfaceHeight(x, z) { return this.column(x, z).h; }
+    gateArrival() {
+      const {x, y, z} = this.gates[0];
+      return { x: x + .5, y: y + .01, z: z + 3.5 };
+    }
+    isSacred(x, z) {
+      return this.gates.some(g => Math.hypot(Math.floor(x) - g.x, Math.floor(z) - g.z) <= realms.sacredRadius);
+    }
+    hazardAt(x, y, z) { return this.survey.hazardAt(x, y, z); }
+    habitatAt(x, z) {
+      return this.regions.find(i => i.enemies && Math.hypot(x - i.x, z - i.z) <= 120);
+    }
     waterAt(x, y, z) {
       // Existing ocean stays wet under bridges; mined land can open new water columns.
-      return y < C.sea && (column(Math.floor(x), Math.floor(z), this.seed).h < C.sea || this.mapColumn(Math.floor(x), Math.floor(z)).h < C.sea);
+      return y < C.sea && (this.surfaceHeight(Math.floor(x), Math.floor(z)) < C.sea || this.mapColumn(Math.floor(x), Math.floor(z)).h < C.sea);
     }
     // Derived chart data never retains generated chunks. Only edited columns need a scan.
     mapColumn(x, z) {
       x = Math.floor(x); z = Math.floor(z);
       const k = `${x},${z}`;
       if (!this.editedColumns.has(k)) {
+        const charted = this.survey.chartMark(x,z);
+        if (charted) return charted;
+        if (this.realm === 'reach') {
+          const surface = this.column(x, z);
+          if (surface.h >= C.sea && Math.hypot(x,z) >= this.limits.warning) surface.color = blocks[B.hearthShale].color;
+          return surface;
+        }
         const sky = this.sky.profile(x, z);
         if (sky) return { h: sky.top, island: sky.site, color: blocks[B[sky.surface]].color };
         const reef = soundings.reefColumn(x,z);
@@ -182,7 +215,7 @@
         let h = 0, id = B.bedrock;
         for (let y = C.height - 1; y >= 0; y--) {
           const index = y * 256 + local, b = blocks[chunk[index]];
-          if (b.solid && (edits.get(index) || !['relic', 'leaves', 'bamboo', 'log', 'cactus'].includes(b.key))) { h = y; id = b.id; break; }
+          if (b.solid && (edits.get(index) || !['relic', 'leaves', 'bamboo', 'log', 'cactus', 'redwood', 'waxleaf'].includes(b.key))) { h = y; id = b.id; break; }
         }
         this.mapSurfaces.set(columnKey, { h, island: this.islandAt(px, h, pz), color: blocks[id].color });
       }
@@ -193,14 +226,16 @@
     islandAt(x, y, z) {
       const sky = y >= 24 ? this.sky.profile(Math.floor(x), Math.floor(z)) : null;
       if (sky && y >= sky.bottom) return sky.site;
-      return column(x, z, this.seed).island;
+      return this.column(x, z).island;
     }
     solid(x, y, z) {
       return !!blocks[this.get(x, y, z)].solid;
     }
     generate(cx, cz) {
-      const arr = new Uint8Array(256 * C.height),
-        ck = `${cx},${cz}`;
+      if (this.realm === 'reach') {
+        return this.finishChunk(cx, cz, this.survey.baseChunk(cx, cz, caveColumn));
+      }
+      const arr = new Uint8Array(256 * C.height);
       for (let lz = 0; lz < 16; lz++) for (let lx = 0; lx < 16; lx++) {
         const x = cx * 16 + lx,
           z = cz * 16 + lz,
@@ -261,6 +296,11 @@
       }
       soundings.writeChunk(cx, cz, arr, this, B);
       this.sky.writeChunk(cx, cz, arr);
+      return this.finishChunk(cx, cz, arr);
+    }
+    finishChunk(cx, cz, arr) {
+      const ck = `${cx},${cz}`;
+      this.survey.finish(cx, cz, arr);
       for (const [index, id] of this.edits.get(ck) || []) arr[index] = id;
       this.chunks.set(ck, arr);
       return arr;
@@ -367,7 +407,7 @@
       return props;
     }
     set(x, y, z, id) {
-      if (![x, y, z, id].every(Number.isInteger) || !this.inBounds(x, y, z) || y === 0 || !blocks[id]) return false;
+      if (![x, y, z, id].every(Number.isInteger) || !this.inBounds(x, y, z) || y === 0 || !blocks[id] || this.isSacred(x, z)) return false;
       const ck = this.chunkKey(x, z),
         index = this.index(x, y, z),
         map = this.edits.get(ck) || new Map();
@@ -398,6 +438,7 @@
       return Object.fromEntries([...this.edits].map(([ck, map]) => [ck, [...map].sort((a, b) => a[0] - b[0])]));
     }
     spawn() {
+      if (this.realm === 'reach') return this.gateArrival();
       const x = -208.5,
         z = 102.5;
       return {
@@ -443,6 +484,7 @@
   }
   return {
     World,
+    realms,
     column,
     caves,
     caveColumn,

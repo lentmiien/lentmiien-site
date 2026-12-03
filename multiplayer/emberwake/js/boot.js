@@ -135,10 +135,13 @@ panel.addEventListener('cancel', event => {
 });
 $('menuButton').onclick = () => openPanel('Journal');
 function renderPanel() {
+  const changedPage = content.dataset.page !== tab;
+  const scroll = changedPage ? 0 : content.scrollTop;
+  content.dataset.page = tab;
   $('panelTitle').textContent = tab;
   const tabs = $('tabs');
   tabs.replaceChildren();
-  for (const name of ['Journal', 'Pack', 'Craft', 'Chart', 'Camp', 'Crew', 'Help']) {
+  for (const name of ['Journal', 'Expedition', 'Pack', 'Craft', 'Chart', 'Camp', 'Crew', 'Help']) {
     const b = button(
       name,
       () => {
@@ -155,12 +158,50 @@ function renderPanel() {
   if (tab === 'Pack') packPage();
   if (tab === 'Craft') craftPage();
   if (tab === 'Journal') journalPage();
+  if (tab === 'Expedition') expeditionPage();
   if (tab === 'Chart' || tab === 'Portal crossings') chartPage();
   if (tab === 'Camp') campPage();
   if (tab === 'Crew') crewPage();
   if (tab === 'Help') helpPage();
   $('panelFoot').textContent =
     'The world continues while anyone is aboard. Your progress is saved to your account.';
+  content.scrollTop = scroll;
+}
+function inReach() {
+  return game.world.realm === 'reach';
+}
+function realmName() {
+  return inReach() ? 'Wayfarer’s Reach' : 'The sheltered sea';
+}
+function crossingTasks() {
+  const s = game.state;
+  const completed = s.quest.restored;
+  return [
+    [!!s.base, 'Plant your harbor pennant', 'Set your base in the original archipelago. This is where you wake if an expedition ends.'],
+    ...W.realms.caches.home.map(c => [s.quest.finds.includes(c.id), c.name, W.realms.homeClue(c, s.homeLayout)]),
+    [completed || !!s.inventory.reachKey, 'Craft the ' + D.items.reachKey.name, 'Take all three seals and two copper ingots to a workbench. Find the key in the recipe book.'],
+    [completed, 'Restore the crossing', 'Find the open diamond on the home chart. Aim at the keystone and press E with the key in your pack. Each sailor restores their own crossing.']
+  ];
+}
+function expeditionPage() {
+  content.className = 'notes';
+  content.append(el('h3', 'The crossing to Wayfarer’s Reach'));
+  const list = el('ol', undefined, 'objective-list');
+  for (const [done, title, clue] of crossingTasks()) {
+    const row = el('li');
+    row.append(el('strong', (done ? '✓ ' : '○ ') + title, done ? 'done' : ''), el('p', clue));
+    list.append(row);
+  }
+  content.append(list, el('h3', 'Beyond the keystone'));
+  paragraph('Bring a weapon, cooked food, light and a pick. The Reach is one wild continent. Its creatures can kill, and glowing mineral vents burn underfoot. Walk away from the glow or mine the vent. Losing an expedition returns you to your home pennant with your pack.');
+  paragraph('Use the arrival keystone to return. Your Echo pads link stops within the Reach. Tideglass pads link stops in the original islands. Ancient gate precincts are protected at every height. Sealed arches await a future expedition.');
+  if (game.state.quest.restored) {
+    content.append(el('h3', 'The Reach field ledger'));
+    for (const find of W.realms.caches.reach) {
+      const found = game.state.quest.finds.includes(find.id);
+      paragraph((found ? '✓ ' : '○ ') + find.name + ' · ' + find.hint);
+    }
+  }
 }
 function objectives() {
   const s = game.state;
@@ -218,6 +259,12 @@ function objectives() {
   ];
 }
 function journalPage() {
+  content.append(button('Open the Wayfarer’s Reach expedition log', () => openPanel('Expedition')));
+  if (inReach()) {
+    content.append(el('h3', 'Field notes from the Reach'));
+    paragraph('Consult your expedition log for treasure clues and the chart for provinces and keystones. Place an Echo pad outside sacred ground to start a local route.');
+    return;
+  }
   const s = game.state;
   const split = el('div', undefined, 'split'),
     left = el('div', undefined, 'notes'),
@@ -398,7 +445,7 @@ function craftPage() {
   search.value = query;
   const select = el('select');
   select.setAttribute('aria-label', 'Recipe category');
-  for (const name of ['All', 'Materials', 'Equipment', 'Building', 'Camp', 'Kitchen', 'Voyaging']) {
+  for (const name of ['All', ...new Set(D.recipes.map(r => r.category))]) {
     const option = el('option', name);
     option.value = name;
     select.append(option);
@@ -514,18 +561,19 @@ function chartPage() {
   }
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(baseMap.canvas, 0, 0, 640, 640);
-  const map = v => ((v + D.C.extent) / (D.C.extent * 2)) * 640;
+  const limits = game.world.limits;
+  const map = v => ((v + limits.extent) / (limits.extent * 2)) * 640;
   ctx.strokeStyle = '#d9b77b';
   ctx.setLineDash([3, 6]);
-  for (const r of [D.C.warning, D.C.border]) {
+  for (const r of [limits.warning, limits.border]) {
     ctx.beginPath();
-    ctx.arc(320, 320, (r / (D.C.extent * 2)) * 640, 0, Math.PI * 2);
+    ctx.arc(320, 320, (r / (limits.extent * 2)) * 640, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.setLineDash([]);
   ctx.font = '12px system-ui';
   ctx.textAlign = 'center';
-  for (const i of D.islands) {
+  for (const i of game.world.regions) {
     ctx.fillStyle = '#fff4dc';
     // Give the close-set original islands labels on opposite sides of the channel.
     ctx.textAlign = ['forest', 'tropic'].includes(i.id)
@@ -536,7 +584,7 @@ function chartPage() {
     ctx.fillText(i.name, map(i.x), map(i.z) + (i.id === 'iris' ? -24 : 33));
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffc247';
-    ctx.fillText('✦', map(i.x + 12), map(i.z - 10));
+    if (!inReach()) ctx.fillText('✦', map(i.x + 12), map(i.z - 10));
   }
   for (const site of game.world.sky.sites) {
     ctx.fillStyle = '#f4e8d4';
@@ -545,6 +593,11 @@ function chartPage() {
   for (const cave of game.world.networks) {
     ctx.fillStyle = '#ffc247';
     ctx.fillText('▲', map(cave.entrance[0]), map(cave.entrance[2]));
+  }
+  for (const gate of game.world.gates) {
+    ctx.fillStyle = gate.future ? '#dec3a3' : '#b1ffff';
+    ctx.font = 'bold 19px system-ui';
+    ctx.fillText(gate.future ? '◆' : '◇', map(gate.x), map(gate.z));
   }
   const p = game.state.player;
   ctx.save();
@@ -559,11 +612,11 @@ function chartPage() {
   ctx.fill();
   ctx.restore();
   ctx.fillStyle = '#ff6a1f';
-  ctx.fillText('⌂', map(game.state.camp.x), map(game.state.camp.z));
+  if (!inReach()) ctx.fillText('⌂', map(game.state.camp.x), map(game.state.camp.z));
   for (const b of bases) {
     ctx.strokeStyle = b.color;
     ctx.beginPath();
-    ctx.arc(map(b.x), map(b.z), (64 * 320) / D.C.extent, 0, Math.PI * 2);
+    ctx.arc(map(b.x), map(b.z), (64 * 320) / limits.extent, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = b.color;
     ctx.fillText('⚑', map(b.x), map(b.z));
@@ -582,12 +635,15 @@ function chartPage() {
   }
   if (exits.length)
     paragraph('Turquoise rings mark the crew’s shared portals. Step onto a pad to choose an exit.', notes);
-  notes.append(el('h3', 'The sheltered sea'));
+  notes.append(el('h3', realmName()));
+  for (const gate of game.world.gates) {
+    paragraph((gate.future ? '◆ Sealed · ' : '◇ Crossing · ') + gate.name + ' · ' + gate.x + ', ' + gate.z, notes);
+  }
   paragraph(
-    'The chart and live local map reflect mining and building. Global pixels cover 6 m; the local map shows individual blocks. North is up (−Z). White arrow: you. Colored circles mark protected bases and colored dots mark other sailors. ▲ Safe cave entrances. ✦ Tidekeeper landmarks. Dashed rings: warning waters and the fatal outer boundary.',
+    'The chart and live local map reflect mining and building. The local map shows individual blocks. North is up (−Z). White arrow: you. Colored circles mark home claims. Dots mark sailors in this realm. ▲ Safe cave entrances. ✦ Tidekeeper landmarks. Dashed rings: warning waters and the fatal outer boundary.',
     notes
   );
-  for (const i of [...D.islands, ...game.world.sky.sites]) {
+  for (const i of [...game.world.regions, ...game.world.sky.sites]) {
     notes.append(el('strong', `${game.state.discoveries.includes(i.id) ? '✓' : '○'} ${i.name}`));
     paragraph(
       `${i.biome} · ${i.x}, ${i.z} · ${Math.round(Math.hypot(i.x - p.x, i.z - p.z))} m from you`,
@@ -595,14 +651,14 @@ function chartPage() {
     );
   }
   paragraph(
-    'Allow 10–25 seconds for a short crossing. The Spectrum quarries are farther out. Measure a route on the chart and allow about seven seconds per 100 m by raft. Caves descend along walkable ramps into three branches. Follow the amber entrance mark.',
+    inReach() ? 'Use the crossing keystone for home. Echo pads connect only within this chart. Beyond the outer ring the ash front ends the expedition.' : 'Allow 10–25 seconds for a short crossing. The Spectrum quarries are farther out. Measure a route on the chart and allow about seven seconds per 100 m by raft. Caves descend along walkable ramps into three branches. Follow the amber entrance mark.',
     notes
   );
 }
 function portalMarkers(ctx, map, origin) {
   const exits = [];
   for (const [id, block] of Object.entries(game.state.placed)) {
-    if (block !== D.ids.portal) continue;
+    if (block !== (inReach() ? D.ids.echoPortal : D.ids.portal)) continue;
     const [x, y, z] = W.decodeKey(id),
       mx = map(x + 0.5),
       mz = map(z + 0.5);
@@ -639,7 +695,7 @@ function portalChart(canvas, notes, exits) {
   paragraph(
     exits.length
       ? 'Select a turquoise marker or choose its coordinates below. Gold marks your entrance.'
-      : 'This is the crew’s only portal. Craft another at a workbench and place it where you want to travel.',
+      : 'This is the crew’s only pad in this realm. Craft a matching pad and place it at your destination.',
     notes
   );
   const list = el('div', undefined, 'portal-exits');
@@ -677,6 +733,11 @@ function portalChart(canvas, notes, exits) {
   };
 }
 function campPage() {
+  if (inReach()) {
+    content.append(el('h3', 'Your home is in the archipelago'));
+    paragraph('Return through the arrival keystone to visit your camp. Pennants stay in the original islands.');
+    return;
+  }
   const l = game.luxury();
   content.append(el('div', l.points + ' comfort', 'metric'), el('h3', l.rank));
   paragraph(
@@ -711,7 +772,7 @@ function campPage() {
 function crewPage() {
   const here = bases.find(b => b.number === myNumber);
   content.className = 'notes';
-  content.append(el('h3', peers.length + 1 + ' aboard'));
+  content.append(el('h3', peers.length + 1 + ' in ' + realmName()));
   paragraph(
     'You sail as ' +
       game.callsign +
@@ -720,7 +781,7 @@ function crewPage() {
   for (const p of peers) paragraph(p.name + ' · ' + Math.round(p.x) + ', ' + Math.round(p.z));
   content.append(el('h3', 'Home waters'));
   paragraph(
-    here
+    inReach() ? 'Your pennant stands in the original archipelago at ' + game.state.base + '.' : here
       ? 'Your pennant stands at ' + [here.x, here.y, here.z].map(Math.floor).join(', ') + '.'
       : 'Equip the harbor pennant in your pack and place it on a block to claim a base.'
   );
@@ -759,7 +820,8 @@ function helpPage() {
       'Mine the target, or bonk a nearby island creature. Picks are required for stone and ores.'
     ],
     ['Right click', 'Place selected block; eat selected food; launch selected raft in water.'],
-    ['E', 'Use bush, garden, fishing rod, bed, furniture, chest, tablet or vessel.'],
+    ['R', 'Turn the furnishing you are looking at one quarter turn. New furnishings face according to your view when placed.'],
+    ['E', 'Use a keystone, coffer, bush, garden, fishing rod, bed, furniture, chest, tablet or vessel.'],
     ['1–8 / mouse wheel', 'Select hotbar slot. Assign any owned item through Pack.'],
     ['Tab / I / B / M / J', 'Field notes / pack / recipes / chart / journal.'],
     ['Esc', 'Release mouse and open field notes. Return to play captures the mouse.'],
@@ -770,7 +832,7 @@ function helpPage() {
     p.append(el('strong', key + ' · '), document.createTextNode(action));
     a.append(p);
   }
-  b.append(el('h3', 'A forgiving life'));
+  b.append(el('h3', 'Life in the archipelago'));
   paragraph(
     'No oxygen timer or tool durability. Honeycomb and each of the four Spectrum Shores host six weak local creatures. Hold left click to shoo them: three hits barehanded, one with a bamboo staff or copper sabre. They rest five minutes after defeat and leave regional materials. They cannot leave their island or kill you. Hunger and cold can lower health to 25, never to death. Rest restores health. Farm beds grow roots or grain based on position; tend with a watering can to accelerate growth. Fishing brings a pearl every fourth catch. World time advances while anyone is aboard. Your food and warmth advance only while you are connected.',
     b
@@ -781,6 +843,10 @@ function helpPage() {
   );
   paragraph(
     'Crossing the outer storm line carries you back to your pennant, or to the public landing if you have yet to claim a base. Your pack stays with you.',
+    b
+  );
+  paragraph(
+    'In Wayfarer’s Reach a creature or an ash vent can end your expedition. Use the marked crossing to get home. Sealed keystones cannot be opened yet.',
     b
   );
   paragraph(
@@ -834,7 +900,11 @@ canvas.addEventListener('mousedown', event => {
     mining = true;
     sendInput();
   }
-  if (event.button === 2) act({ op: 'place' }, () => audio.effect('place'));
+  if (event.button === 2) {
+    const action = { op: 'place' };
+    if (D.items[game.selected()]?.rotatable) action.facing = ((Math.round(-game.state.player.yaw / (Math.PI / 2)) % 4) + 4) % 4;
+    act(action, () => audio.effect('place'));
+  }
 });
 addEventListener('mouseup', () => {
   if (!mining) return;
@@ -916,6 +986,7 @@ addEventListener('keydown', event => {
       if (result.chest) openPanel('Pack');
     });
   }
+  if (event.code === 'KeyR') act({ op: 'rotate' }, () => audio.effect('place'));
   if (event.code === 'KeyF') act({ op: 'eat' });
   sendInput();
 });
@@ -951,32 +1022,35 @@ function hud(now) {
     boat = s.boats.find(b => b.id === p.boat);
   $('location').textContent = boat
     ? 'Under sail · ' + D.items[boat.type].name
-    : island?.name || 'The sheltered sea';
+    : island?.name || realmName();
   $('coordinates').textContent =
     `${Math.round(p.x)}, ${Math.round(p.z)} · elevation ${Math.floor(p.y)} · day ${1 + Math.floor(s.time / 1200)}`;
   $('health').textContent = `♥ Health ${Math.ceil(p.health)}`;
   $('food').textContent = `◒ Food ${Math.ceil(p.food)}`;
   $('warmth').textContent = `☀ Warmth ${Math.ceil(p.warmth)}`;
-  const objective = objectives().find(o => !o[0]);
-  $('objectiveText').textContent = objective
-    ? `${objective[1]}. ${objective[2]}`
-    : 'Your sanctuary is complete. Keep building your own story.';
+  const objective = inReach() ? null : objectives().find(o => !o[0]);
+  $('objectiveText').textContent = inReach()
+    ? 'Survey the Reach · ' + W.realms.caches.reach.filter(c => s.quest.finds.includes(c.id)).length + ' / ' + W.realms.caches.reach.length + ' expedition caches. Clues in Expedition.'
+    : objective ? objective[1] + '. ' + objective[2] : 'Consult Expedition to follow the keystone trail.';
   const radius = Math.hypot(p.x, p.z);
-  $('boundary').hidden = radius < D.C.warning;
-  $('boundary').textContent =
-    radius > D.C.danger
-      ? `DANGER · Turn toward the islands now. Fatal storm in ${Math.max(0, Math.ceil(D.C.border - radius))} m. Crossing sweeps you home.`
-      : 'OUTER WATERS · Headwinds slow your sail. Turn toward the islands. Camp return is disabled here.';
+  const limits = game.world.limits;
+  const hazard = inReach() && game.world.hazardAt(p.x, p.y, p.z);
+  $('boundary').hidden = radius < limits.warning && !hazard;
+  $('boundary').textContent = radius >= limits.warning
+    ? (inReach() ? 'ASH FRONT' : 'OUTER WATERS') + (radius >= limits.danger ? ' · DANGER' : ' · Warning') +
+      ' · Turn inland. Crossing the boundary in ' + Math.max(0, Math.ceil(limits.border - radius)) + ' m sends you home.'
+    : hazard ? hazard.name + ' · Hot ground. Move to safety.' : '';
   const target = game.target(),
     actor = game.encounters.target();
   $('targetLabel').textContent = actor
-    ? `${actor.species.name} · ${s.expedition.creatures[actor.id].health}/3 · hold left click`
+    ? `${actor.species.name} · ${s.expedition.creatures[actor.id]?.health ?? '–'}/${actor.species.health || 3} · hold left click`
     : target
       ? D.blocks[target.id].name +
         (D.blocks[target.id].category ||
-        ['berryBush', 'relic', 'skyCoffer', 'tideCoffer'].includes(D.blocks[target.id].key)
+        ['berryBush', 'relic', 'skyCoffer', 'tideCoffer', 'reachGate', 'dormantGate', 'wayCoffer'].includes(D.blocks[target.id].key)
           ? ' · E to use'
           : '') +
+        (D.blocks[target.id].rotatable && s.placed[W.key(target.x, target.y, target.z)] ? ' · R to rotate' : '') +
         (target && D.blocks[target.id].tier > 0 && D.blocks[target.id].tier < 99 ? ' · pick required' : '')
       : game.fishing
         ? `Fishing · ${Math.ceil(game.fishing)}s`
@@ -1066,8 +1140,47 @@ function act(action, success) {
     success?.(result);
   });
 }
+function installArrival(snapshot) {
+  const previousRenderer = renderer;
+  const next = new G.Game(snapshot.state);
+  myNumber = snapshot.number;
+  bases = snapshot.bases;
+  peers = [];
+  next.callsign = snapshot.name;
+  next.canBuild = (x, z) => !next.world.isSacred(x, z) && !bases.some(b =>
+    b.number !== myNumber && Math.hypot(Math.floor(x) + .5 - b.x, Math.floor(z) + .5 - b.z) <= window.EWSoundings.baseRadius
+  );
+  next.paused = panel.open || document.pointerLockElement !== canvas;
+  motion.receive(next.state.player, next.state.time, performance.now(), true);
+  previousRenderer?.dispose();
+  game = next;
+  renderer = new Renderer(canvas, game);
+  portalLatch = null;
+  baseMap = null;
+  hotSignature = miniSignature = uiSignature = '';
+  miniNext = lastHud = 0;
+  refreshCraft = null;
+  delete content.dataset.page;
+  noticeSerial = -1;
+  resetMotion = false;
+  document.body.classList.toggle('in-reach', inReach());
+  if (panel.open) {
+    if (tab === 'Portal crossings') tab = 'Chart';
+    renderPanel();
+  }
+  return renderer.ready;
+}
 function applyFrame(f) {
   if (!game || ended) return;
+  if (f.arrival) {
+    try {
+      clearInputs();
+      installArrival(f.arrival).catch(failure);
+    } catch (error) {
+      failure(error);
+      return;
+    }
+  }
   const s = game.state;
   motion.receive(f.player, f.time, performance.now(), resetMotion || s.status !== f.status || s.player.boat !== f.player.boat);
   resetMotion = false;
@@ -1081,7 +1194,7 @@ function applyFrame(f) {
   peers = f.peers;
   game.peers = peers;
   bases = f.bases;
-  game.encounters.actors = f.actors.map(([id, island, x, y, z]) => ({
+  game.encounters.actors = f.actors.map(([id, island, x, y, z, winding]) => ({
     id,
     island,
     x,
@@ -1089,13 +1202,20 @@ function applyFrame(f) {
     z,
     alive: true,
     home: { x },
-    species: D.islands.find(i => i.id === island).species || window.EWActors.mite
+    winding,
+    species: game.world.regions.find(i => i.id === island)?.species || window.EWActors.mite
   }));
   for (const [x, y, z, id, placed] of f.delta.blocks) {
     game.world.set(x, y, z, id);
     const k = W.key(x, y, z);
     if (placed) s.placed[k] = placed;
     else delete s.placed[k];
+  }
+  for (const [k, turns] of f.delta.facings) {
+    if (turns) s.facings[k] = turns;
+    else delete s.facings[k];
+    const [x, , z] = W.decodeKey(k);
+    game.world.dirty.add(game.world.chunkKey(x, z));
   }
   for (const [k, crop] of f.delta.crops) {
     if (crop) s.crops[k] = crop;
@@ -1113,7 +1233,7 @@ function applyFrame(f) {
   $('saveStatus').textContent = checkpoint
     ? 'Saved ' + new Date(checkpoint).toLocaleTimeString()
     : 'Awaiting first checkpoint';
-  $('crewTitle').textContent = peers.length + 1 + ' aboard · ' + game.callsign;
+  $('crewTitle').textContent = peers.length + 1 + ' here · ' + game.callsign;
   if (panel.open) {
     const movingChart =
       ['Crew', 'Chart'].includes(tab) && performance.now() - lastChart > 1500 && peers.length > 0;
@@ -1126,11 +1246,13 @@ function applyFrame(f) {
       s.settings,
       s.crafted,
       s.discoveries,
+      s.quest,
+      s.base,
       s.expedition.projects
     ]);
     if (uiSignature !== signature || f.delta.blocks.length || rosterChanged || saved || movingChart) {
       if (tab === 'Craft' && refreshCraft) refreshCraft();
-      else if (['Pack', 'Crew', 'Chart', 'Portal crossings', 'Camp', 'Help'].includes(tab)) renderPanel();
+      else if (['Pack', 'Crew', 'Expedition', 'Chart', 'Portal crossings', 'Camp', 'Help'].includes(tab)) renderPanel();
       uiSignature = signature;
     }
   }
@@ -1138,6 +1260,8 @@ function applyFrame(f) {
   if (s.status === 'disaster' && $('storm').hidden) {
     if (panel.open) panel.close();
     clearInputs();
+    $('lossTitle').textContent = inReach() ? 'Expedition lost' : 'Swept overboard';
+    $('lossDetail').textContent = inReach() ? 'The ash front has swallowed the trail. You will wake at your home pennant with your pack.' : 'The outer sea is carrying you back to your base.';
     $('storm').hidden = false;
     audio.effect('storm');
     if (document.pointerLockElement) document.exitPointerLock();
@@ -1215,21 +1339,8 @@ $('joinGame').onclick = () => {
     socket.on('state', applyFrame);
     socket.on('joined', async snapshot => {
       try {
-        myNumber = snapshot.number;
-        bases = snapshot.bases;
-        game = new G.Game(snapshot.state);
-        motion.receive(game.state.player, game.state.time, performance.now(), true);
-        game.callsign = snapshot.name;
-        game.canBuild = (x, z) =>
-          !bases.some(
-            b =>
-              b.number !== myNumber &&
-              Math.hypot(Math.floor(x) + 0.5 - b.x, Math.floor(z) + 0.5 - b.z) <=
-                window.EWSoundings.baseRadius
-          );
-        renderer = new Renderer(canvas, game);
-        $('loadText').textContent = 'Drawing your landing and the crew’s buildings';
-        await renderer.ready;
+        $('loadText').textContent = 'Drawing the terrain and the crew’s buildings';
+        await installArrival(snapshot);
         if (ended) return;
         started = true;
         $('loading').hidden = true;

@@ -6,6 +6,9 @@ const D = window.EWData,
 export class Renderer {
   constructor(canvas, game) {
     this.game = game;
+    this.reach = game.world.realm === 'reach';
+    this.skyColor = new THREE.Color(this.reach ? '#a6b3bc' : '#87b8bc');
+    this.ashColor = new THREE.Color('#b78266');
     this.canvas = canvas;
     this.meshes = new Map();
     this.boats = new Map();
@@ -86,7 +89,8 @@ export class Renderer {
     this.sunDisc.position.set(-240, 260, -430);
     this.far.add(this.sunDisc);
     this.distant = [];
-    this.makeDistant();
+    if (this.reach) this.makeReachHorizon();
+    else this.makeDistant();
     this.skyTiles = new Map();
     this.skyScene = new THREE.Scene();
     this.skyScene.fog = this.far.fog;
@@ -105,6 +109,8 @@ export class Renderer {
     const empty = new Uint8Array(256 * D.C.height);
     this.skyWorld = {
       seed: game.world.seed,
+      column: (x, z) => game.world.column(x, z),
+      turnsAt: (x, y, z) => game.world.turnsAt(x, y, z),
       chunks: new Map(),
       generate: (cx, cz) => {
         const key = cx + ',' + cz;
@@ -148,13 +154,16 @@ export class Renderer {
       coarse.add(`${Math.floor(x / 32)},${Math.floor(z / 32)}`);
     }
     const quad = (x, z, step) => water.push(x, 0, z + step, x + step, 0, z + step, x + step, 0, z, x, 0, z + step, x + step, 0, z, x, 0, z);
-    for (let z = -D.C.extent - 128; z < D.C.extent + 128; z += 32) for (let x = -D.C.extent - 128; x < D.C.extent + 128; x += 32) {
-      const coast = D.islands.some(i => Math.abs(x + 16 - i.x) < i.rx + 28 && Math.abs(z + 16 - i.z) < i.rz + 28) || D.islets.some(i => Math.hypot(x + 16 - i.x, z + 16 - i.z) < i.r + 32);
+    const span = this.reach ? 160 : D.C.extent + 128;
+    const cx = this.reach ? Math.floor(p.x / 32) * 32 : 0;
+    const cz = this.reach ? Math.floor(p.z / 32) * 32 : 0;
+    for (let z = cz - span; z < cz + span; z += 32) for (let x = cx - span; x < cx + span; x += 32) {
+      const coast = this.reach || D.islands.some(i => Math.abs(x + 16 - i.x) < i.rx + 28 && Math.abs(z + 16 - i.z) < i.rz + 28) || D.islets.some(i => Math.hypot(x + 16 - i.x, z + 16 - i.z) < i.r + 32);
       const step = coast || coarse.has(`${x / 32},${z / 32}`) ? 8 : 32;
       for (let zz = z; zz < z + 32; zz += step) for (let xx = x; xx < x + 32; xx += step) {
         if (fine.has(`${Math.floor(xx / 8)},${Math.floor(zz / 8)}`)) {
           for (let fz = zz; fz < zz + step; fz++) for (let fx = xx; fx < xx + step; fx++) if (world.waterAt(fx, D.C.sea - .1, fz)) quad(fx, fz, 1);
-        } else if (!coast || ![[xx, zz], [xx + step, zz], [xx, zz + step], [xx + step, zz + step]].every(([px, pz]) => W.column(px, pz, world.seed).h >= D.C.sea)) quad(xx, zz, step);
+        } else if (!coast || ![[xx, zz], [xx + step, zz], [xx, zz + step], [xx + step, zz + step]].every(([px, pz]) => world.surfaceHeight(px, pz) >= D.C.sea)) quad(xx, zz, step);
       }
     }
     const geometry = new THREE.BufferGeometry();
@@ -162,9 +171,13 @@ export class Renderer {
     geometry.computeVertexNormals();
     this.ocean.geometry.dispose();
     this.ocean.geometry = geometry;
+    // On the continent only edited columns can change the skyline. The coarse
+    // vertices were initialized from the same chart sample at construction.
+    if (this.reach && (this.horizonRevision === world.revision || !world.editCount)) return;
+    this.horizonRevision = world.revision;
     for (const { mesh } of this.distant) {
       const position = mesh.geometry.attributes.position;
-      for (let n = 0; n < position.count; n++) position.setY(n, Math.max(11.7, world.mapColumn(position.getX(n), position.getZ(n)).h + .1));
+      for (let n = 0; n < position.count; n++) position.setY(n, Math.max(this.reach ? 0 : 11.7, world.mapColumn(position.getX(n), position.getZ(n)).h + .1));
       position.needsUpdate = true;
       mesh.geometry.computeBoundingSphere();
     }
@@ -201,11 +214,59 @@ export class Renderer {
           box(sign * .49, .16, -.22, .24, .18, .18, 1);
           box(sign * .49, .16, .22, .24, .18, .18, 1);
         }
+        // The Reach field guide uses five silhouettes. Keep their bodies inside
+        // the one-block hit target, with crests and horns as visual detail.
+        if (this.reach) {
+          for (const side of [-1, 1]) {
+            if (actor.island === 'reachCrown') {
+              box(side * .41, .7, -.06, .27, .38, .54, 0);
+              box(side * .29, .91, -.17, .12, .34, .14, 1);
+            } else if (actor.island === 'reachFen') {
+              box(side * .41, .43, -.54, .12, .16, .28, 0);
+            } else if (actor.island === 'reachGlass') {
+              box(side * .39, .82, .24, .32, .15, .55, 1);
+            }
+          }
+          if (actor.island === 'reachCopper')
+            for (let i = 0; i < 3; i++) box(0, .88 - i * .07, i * .22, .12, .25, .16, 1);
+          if (actor.island === 'reachPines') box(0, .46, .45, .24, .21, .48, 1);
+        }
         this.actorMeshes.set(actor.id, group); this.scene.add(group);
       }
       group.visible = actor.alive;
+      group.rotation.x += ((actor.winding ? -.28 : 0) - group.rotation.x) * .3;
       group.position.set(actor.x, actor.y + Math.sin(this.game.state.time * 5 + actor.home.x) * .035, actor.z);
       group.rotation.y = Math.atan2(this.game.state.player.x - actor.x, this.game.state.player.z - actor.z) + Math.PI;
+    }
+  }
+  makeReachHorizon() {
+    // Tile the continent so nearby chunks can replace the coarse skyline as the camera moves.
+    const world = this.game.world;
+    const stride = 12, tile = 96, radius = Math.ceil(world.limits.border / tile) * tile;
+    const haze = new THREE.Color('#92a4a8');
+    const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    for (let z = -radius; z < radius; z += tile) for (let x = -radius; x < radius; x += tile) {
+      const cx = x + tile / 2, cz = z + tile / 2;
+      if (Math.hypot(cx, cz) > world.limits.border + tile) continue;
+      const positions = [], colors = [], indices = [];
+      const width = tile / stride + 1;
+      for (let dz = 0; dz <= tile; dz += stride) for (let dx = 0; dx <= tile; dx += stride) {
+        const col = world.mapColumn(x + dx, z + dz);
+        const color = new THREE.Color(col.color || col.island?.color || '#a1947b').lerp(haze, .33);
+        positions.push(x + dx, col.h + .2, z + dz);
+        colors.push(color.r, color.g, color.b);
+        if (dx < tile && dz < tile) {
+          const i = positions.length / 3 - 1;
+          indices.push(i, i + width, i + 1, i + 1, i + width, i + width + 1);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geo.setIndex(indices);
+      const mesh = new THREE.Mesh(geo, material);
+      this.far.add(mesh);
+      this.distant.push({ island: { x: cx, z: cz }, mesh });
     }
   }
   makeDistant() {
@@ -273,12 +334,17 @@ export class Renderer {
   }
   makeBuoys() {
     // Navigational markers only; no invisible force pushes the player outward.
-    for (const [width, height, elevation, color] of [[1.4, .45, 12.1, '#50666d'], [.18, 1.6, 13, '#dfc99d'], [.55, .5, 13.9, '#ffc247']]) {
+    const sections = this.reach
+      ? [[1.9, 4, 2, '#67535a'], [1.2, 1.8, 4.7, '#b18765'], [.7, .9, 6, '#ecbc77']]
+      : [[1.4, .45, 12.1, '#50666d'], [.18, 1.6, 13, '#dfc99d'], [.55, .5, 13.9, '#ffc247']];
+    for (const [width, height, elevation, color] of sections) {
       const buoys = new THREE.InstancedMesh(new THREE.BoxGeometry(width, height, width), new THREE.MeshBasicMaterial({ color }), 128);
       const matrix = new THREE.Matrix4();
       for (let n = 0; n < 128; n++) {
         const angle = n / 128 * Math.PI * 2;
-        matrix.makeTranslation(Math.sin(angle) * D.C.danger, elevation, Math.cos(angle) * D.C.danger);
+        const x = Math.sin(angle) * this.game.world.limits.danger, z = Math.cos(angle) * this.game.world.limits.danger;
+        const y = this.reach ? Math.max(D.C.sea, this.game.world.surfaceHeight(x, z) + 1) + elevation : elevation;
+        matrix.makeTranslation(x, y, z);
         buoys.setMatrixAt(n, matrix);
       }
       this.scene.add(buoys);
@@ -459,7 +525,9 @@ export class Renderer {
     this.updateActors();
     const angle = s.time / 1200 * Math.PI * 2,
       day = .72 + Math.sin(angle) * .28,
-      sky = new THREE.Color('#87b8bc').multiplyScalar(day);
+      limits = this.game.world.limits,
+      ash = this.reach ? W.clamp((Math.hypot(p.x, p.z) - limits.warning) / (limits.border - limits.warning), 0, 1) : 0,
+      sky = this.skyColor.clone().lerp(this.ashColor, ash).multiplyScalar(day);
     this.far.background.copy(sky);
     this.far.fog.color.copy(sky);
     this.scene.fog.color.copy(sky);
@@ -492,11 +560,11 @@ export class Renderer {
     if (storm) {
       const amount = Math.min(1, s.disaster / 5);
       this.camera.rotation.z = Math.sin(s.disaster * 1.2) * amount * .18;
-      this.far.background.set('#263d4f');
-      this.scene.fog.color.set('#263d4f');
+      this.far.background.set(this.reach ? '#71493e' : '#263d4f');
+      this.scene.fog.color.copy(this.far.background);
       this.scene.fog.near = 8;
       this.scene.fog.far = 75;
-      this.ocean.position.y = D.C.sea + amount * 4 + Math.sin(s.disaster) * .4;
+      if (!this.reach) this.ocean.position.y = D.C.sea + amount * 4 + Math.sin(s.disaster) * .4;
     }
     const hit = this.game.target(), actor = this.game.encounters.target();
     this.target.visible = !!(hit || actor) && !storm;
@@ -508,8 +576,11 @@ export class Renderer {
       mesh
     } of this.distant) {
       const d = Math.hypot(p.x - island.x, p.z - island.z);
-      mesh.visible = d > 145;
-      mesh.material.opacity = Math.min(1, Math.max(0, (d - 145) / 40));
+      if (this.reach) mesh.visible = d > s.settings.view * 16 && d < 590;
+      else {
+        mesh.visible = d > 145;
+        mesh.material.opacity = Math.min(1, Math.max(0, (d - 145) / 40));
+      }
     }
     const lights = [];
     for (const [k, id] of Object.entries(s.placed)) {

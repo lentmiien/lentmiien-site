@@ -77,6 +77,10 @@ async function run() {
       const page = await context.newPage();
       page.setDefaultTimeout(20000);
       page.on('pageerror', e => errors.push(String(e.message)));
+      page.on('console', message => {
+        if (message.type() === 'error' && /Emberwake|harbor module/i.test(message.text()))
+          console.error('Game client:', message.text());
+      });
       // Read-only instrumentation plus aiming through real mouse events. No test hooks ship in the game.
       await page.route('**/js/boot.js', async route => {
         const response = await route.fetch();
@@ -322,6 +326,9 @@ async function run() {
     assert.equal(who('alice').state.player.x, pos.x);
     const revoked = await create('bob');
     await join(revoked.page);
+    evidence.reachExpedition = await require('./reach-expedition.cjs')({
+      page: returned.page, observer: revoked.page, host, aim, until, capture
+    });
     host.users.bob.type_user = 'fixture-no-grants';
     await revoked.page.getByRole('heading', { name: 'Sign in again' }).waitFor();
     assert.equal(host.room.members.size, 1);

@@ -183,7 +183,7 @@ test('pennant ownership protects a cylinder and stations, remains offline, and c
 });
 test('treasure reserves include sky vaults, underground caches and drowned coffers at every elevation; bases may not overlap', () => {
   const { sea, a, b } = voyage();
-  expect(sea.treasures.length).toBe(31);
+  expect(sea.treasures.length).toBe(34);
   for (const site of sea.treasures) {
     const x = Math.floor(site.x),
       z = Math.floor(site.z);

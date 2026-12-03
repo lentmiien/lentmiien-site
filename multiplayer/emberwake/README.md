@@ -2,10 +2,14 @@
 
 This is the browser client and shared voxel code for the logged-in cooperative game at `/emberwake-online/`. Future multiplayer changes belong here and in `services/emberwake/`. The standalone game under `games/emberwake-isles/` has its own code and save format.
 
+Start a new expansion with the [expansion development manual](../../documentation/emberwake/expansion-development.md). It traces the current realm transition from the player’s keystone interaction through the server checkpoint and the new browser scene.
+
 | Change | Start here |
 | --- | --- |
 | New islands, reefs, treasure sites | `js/data.js`, `expansions.js`, `spectrum.js`, `sky-isles.js`, `soundings.js`, then `world.js` and `cartography.js` |
-| New blocks, items, recipes or furniture | `js/data.js`, `mesher.js`, `scripts/generate-assets.cjs` |
+| Realm geometry, fixed crossings, sanctuary footprints, hazards and exploration sites | `js/realm-content.js`, `realm-terrain.js`, `world.js`, `actors.js` |
+| Personal restoration, local portal networks and respawn | `services/emberwake/voyager.js`, `simulation.js`, `state.js`, then `js/game.js` |
+| New blocks, items, recipes, household furniture or icons | `js/reach-catalog.js`, `data.js`, `mesher.js`, `scripts/inventory-art.cjs`, `scripts/generate-assets.cjs` |
 | Movement, interactions or player rewards | `js/game.js` and `services/emberwake/voyager.js` |
 | Shared rules, ownership or persistence | `services/emberwake/simulation.js`, `state.js`, `room.js` and `repository.js` |
 | Controls, menus, chart and crew avatars | `js/boot.js`, `player-motion.mjs`, `renderer.js`, `crew-avatars.js`, `css/` and `views/emberwake/` |

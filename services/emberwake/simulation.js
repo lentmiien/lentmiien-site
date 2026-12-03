@@ -23,16 +23,33 @@ class Simulation {
   constructor(data) {
     this.seed = data.seed;
     this.time = data.time;
-    this.shared = State.fields(data, State.SHARED);
-    this.world = new W.World(data.seed, data.edits);
+    this.homeLayout = data.homeLayout;
+    this.online = new Map();
+    this.realms = {};
+    for (const name of ['home', 'reach']) {
+      const saved = name === 'home' ? data : data.reach;
+      const shared = State.fields(saved, State.SHARED);
+      const world = new W.World(data.seed, saved.edits, undefined, name, this.homeLayout);
+      const region = { world, shared, changes: new Map(), cropChanges: new Set(), facingChanges: new Set() };
+      this.realms[name] = region;
+      world.turnsAt = (x, y, z) => shared.facings[W.key(x, y, z)] || 0;
+      world.onEdit = (x, y, z, id) => {
+        const k = W.key(x, y, z);
+        region.changes.set(k, [x, y, z, id]);
+        if (Object.hasOwn(shared.facings, k)) {
+          delete shared.facings[k];
+          region.facingChanges.add(k);
+        }
+        for (const g of this.online.values()) if (g.world === world && g.mineKey === k) g.mineProgress = 0;
+      };
+    }
+    this.shared = this.realms.home.shared;
+    this.world = this.realms.home.world;
+    this.realms.reach.shared.expedition.projects = this.shared.expedition.projects;
     this.world.sky.prepare();
-    this.world.onEdit = (x, y, z, id) => {
-      const k = W.key(x, y, z);
-      this.changes.set(k, [x, y, z, id]);
-      for (const g of this.online.values()) if (g.mineKey === k) g.mineProgress = 0;
-    };
     this.treasures = [
       ...this.world.soundings.map(s => s.chest),
+      ...this.world.wayCaches.map(s => s.chest),
       ...[...this.world.sky.vaults.keys()].map(W.decodeKey),
       ...this.world.networks.map(c => [c.chamber[0], c.chamber[1], c.chamber[2] + 3]),
       ...D.islands.map(i => [i.x + 12, 0, i.z - 10])
@@ -42,10 +59,7 @@ class Simulation {
     this.crew = new Map(
       data.crew.map(r => [r.user, { ...r, data: { ...r.data, player: { ...r.data.player, boat: null } } }])
     );
-    this.online = new Map();
-    this.changes = new Map();
     this.habitats = new Map();
-    this.cropChanges = new Set();
     this.order = 0;
   }
   bases() {
@@ -98,7 +112,10 @@ class Simulation {
       crew = { user, number: this.crew.size + 1, data: State.personal(state) };
       this.crew.set(user, crew);
     }
-    Object.assign(state, State.fields(crew.data, State.PERSONAL), this.shared, { time: this.time });
+    Object.assign(state, State.fields(crew.data, State.PERSONAL), this.realms[crew.data.realm].shared, {
+      time: this.time,
+      homeLayout: this.homeLayout
+    });
     state.sky.finds = crew.data.skyFinds;
     const g = new Voyager(state, this, crew);
     this.online.set(user, g);
@@ -136,17 +153,21 @@ class Simulation {
   }
   action(g, a) {
     if (g.state.status !== 'alive') return { ok: false, message: 'Wait until you are back on shore.' };
-    const s = g.state;
+    const s = g.state,
+      region = this.realms[s.realm];
     let ok = true;
     switch (a.op) {
       case 'use': {
         const hit = g.target();
         ok = g.interact();
-        if (hit?.id === D.ids.farmland) this.cropChanges.add(W.key(hit.x, hit.y, hit.z));
+        if (hit?.id === D.ids.farmland) region.cropChanges.add(W.key(hit.x, hit.y, hit.z));
         break;
       }
       case 'place':
-        ok = g.place();
+        ok = g.place(a.facing);
+        break;
+      case 'rotate':
+        ok = g.rotate();
         break;
       case 'eat':
         ok = g.eat(D.items[g.selected()]?.food ? g.selected() : 'berry');
@@ -189,7 +210,7 @@ class Simulation {
       g.encounters.actors = [];
       if (g.state.status !== 'alive') continue;
       const p = g.state.player,
-        island = D.islands.find(i => i.enemies && Math.hypot(p.x - i.x, p.z - i.z) <= 120);
+        island = g.world.habitatAt(p.x, p.z);
       if (island) {
         if (!groups.has(island)) groups.set(island, []);
         groups.get(island).push(g);
@@ -200,12 +221,12 @@ class Simulation {
       visitors.sort((a, b) => dist(a) - dist(b));
       const actors = this.habitats.get(island.id) || new Encounters(visitors[0]);
       actors.game = visitors[0];
-      actors.step(dt);
+      actors.step(dt, visitors);
       this.habitats.set(island.id, actors);
       for (const g of visitors) g.encounters.actors = actors.actors;
     }
-    for (const id of this.habitats.keys())
-      if (!groups.has(D.islands.find(i => i.id === id))) this.habitats.delete(id);
+    const active = new Set([...groups.keys()].map(i => i.id));
+    for (const id of this.habitats.keys()) if (!active.has(id)) this.habitats.delete(id);
   }
   tick(dt, now) {
     if (!this.online.size) return;
@@ -241,22 +262,41 @@ class Simulation {
     }
     miners.sort((a, b) => a.remaining - b.remaining || a.g.mineOrder - b.g.mineOrder);
     for (const { g } of miners) g.mine(dt);
-    this.world.dirty.clear();
-    if (this.world.chunks.size > this.online.size * 25 + 16) {
-      const centers = [...this.online.values()].map(g => [
-        Math.floor(g.state.player.x / 16),
-        Math.floor(g.state.player.z / 16)
-      ]);
-      for (const key of this.world.chunks.keys()) {
-        const [x, z] = key.split(',').map(Number);
-        if (!centers.some(([cx, cz]) => Math.abs(cx - x) <= 2 && Math.abs(cz - z) <= 2))
-          this.world.chunks.delete(key);
+    for (const { world } of Object.values(this.realms)) {
+      world.dirty.clear();
+      const visitors = [...this.online.values()].filter(g => g.world === world);
+      if (!visitors.length) {
+        world.chunks.clear();
+      } else if (world.chunks.size > visitors.length * 25 + 16) {
+        const centers = visitors.map(g => [
+          Math.floor(g.state.player.x / 16),
+          Math.floor(g.state.player.z / 16)
+        ]);
+        for (const key of world.chunks.keys()) {
+          const [x, z] = key.split(',').map(Number);
+          if (!centers.some(([cx, cz]) => Math.abs(cx - x) <= 2 && Math.abs(cz - z) <= 2))
+            world.chunks.delete(key);
+        }
       }
     }
   }
+  enterRealm(g, name) {
+    const { shared, world } = this.realms[name];
+    g.world = world;
+    Object.assign(g.state, shared, { realm: name });
+    Object.assign(g.state.player, world.gateArrival(), { boat: null });
+    this.resetControls(g);
+    g.nearbyStations = null;
+    g.encounters.actors = [];
+    g.resetMotion();
+    g.grounded = false;
+    g.pendingArrival = true;
+  }
   checkpoint() {
     return State.encode({
-      version: 1,
+      version: 2,
+      homeLayout: this.homeLayout,
+      reach: { edits: this.realms.reach.world.serialize(), ...this.realms.reach.shared },
       seed: this.seed,
       time: this.time,
       edits: this.world.serialize(),
@@ -271,20 +311,23 @@ class Simulation {
   joined(g) {
     return {
       ...flag(g.crew.number),
-      bases: this.bases(),
-      state: { ...g.state, edits: this.world.serialize(), harvests: {} }
+      bases: g.state.realm === 'home' ? this.bases() : [],
+      state: { ...g.state, edits: g.world.serialize(), harvests: {} }
     };
   }
   takeDelta() {
-    const blocks = [...this.changes.values()].map(c => [
-      ...c,
-      this.shared.placed[W.key(...c.slice(0, 3))] || 0
-    ]);
-    for (const c of blocks) this.cropChanges.add(W.key(...c.slice(0, 3)));
-    const crops = [...this.cropChanges].map(k => [k, this.shared.crops[k] || null]);
-    this.changes.clear();
-    this.cropChanges.clear();
-    return { blocks, crops };
+    const collect = region => {
+      const { shared, changes, cropChanges, facingChanges } = region;
+      const blocks = [...changes.values()].map(c => [...c, shared.placed[W.key(...c.slice(0, 3))] || 0]);
+      for (const c of blocks) cropChanges.add(W.key(...c.slice(0, 3)));
+      const crops = [...cropChanges].map(k => [k, shared.crops[k] || null]);
+      const facings = [...facingChanges].map(k => [k, shared.facings[k] || 0]);
+      changes.clear();
+      cropChanges.clear();
+      facingChanges.clear();
+      return { blocks, crops, facings };
+    };
+    return { ...collect(this.realms.home), reach: collect(this.realms.reach) };
   }
   frame(g, delta, savedAt) {
     const s = g.state,
@@ -303,7 +346,8 @@ class Simulation {
         'stats',
         'camp',
         'base',
-        'settings'
+        'settings',
+        'quest'
       ]),
       skyFinds: s.sky.finds,
       chest,
@@ -312,7 +356,7 @@ class Simulation {
     };
     const signature = JSON.stringify(self);
     const peers = [...this.online.values()]
-      .filter(o => o !== g)
+      .filter(o => o !== g && o.world === g.world)
       .map(o => ({
         ...flag(o.crew.number),
         ...State.fields(o.state.player, ['x', 'y', 'z', 'yaw', 'pitch', 'boat'])
@@ -326,12 +370,18 @@ class Simulation {
       mining: g.mineProgress,
       fishing: g.fishing,
       peers,
-      bases: this.bases(),
+      realm: s.realm,
+      quest: s.quest,
+      bases: s.realm === 'home' ? this.bases() : [],
       boats: s.boats,
-      actors: g.encounters.actors.filter(a => a.alive).map(a => [a.id, a.island, a.x, a.y, a.z]),
-      delta,
+      actors: g.encounters.actors.filter(a => a.alive).map(a => [a.id, a.island, a.x, a.y, a.z, !!a.winding]),
+      delta: s.realm === 'reach' ? delta.reach : State.fields(delta, ['blocks', 'crops', 'facings']),
       savedAt
     };
+    if (g.pendingArrival) {
+      frame.arrival = this.joined(g);
+      g.pendingArrival = false;
+    }
     if (signature !== g.privateSent) {
       g.privateSent = signature;
       frame.self = self;

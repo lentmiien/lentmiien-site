@@ -1,14 +1,14 @@
 'use strict';
 
 const D = require('../../multiplayer/emberwake/js/data');
-const { fresh } = require('../../multiplayer/emberwake/js/game');
 const Soundings = require('../../multiplayer/emberwake/js/soundings');
-const { column } = require('../../multiplayer/emberwake/js/world');
+const W = require('../../multiplayer/emberwake/js/world');
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_CREW = 64;
 const MAX_ONLINE = 8;
-const SHARED = ['placed', 'crops', 'harvests', 'boats', 'expedition'];
+const LEGACY_SHARED = ['placed', 'crops', 'harvests', 'boats', 'expedition'];
+const SHARED = [...LEGACY_SHARED, 'facings'];
 const PERSONAL = [
   'player',
   'inventory',
@@ -25,14 +25,38 @@ const PERSONAL = [
   'buff',
   'settings',
   'base',
-  'salvaged'
+  'salvaged',
+  'realm',
+  'quest'
 ];
 function fields(obj, names) {
   return Object.fromEntries(names.map(key => [key, obj[key]]));
 }
 function initial(seed) {
-  const s = fresh(seed);
-  return { version: 1, seed, time: 0, edits: {}, ...fields(s, SHARED), crew: [] };
+  return {
+    version: 2,
+    seed,
+    time: 0,
+    ...emptyRegion(),
+    reach: emptyRegion(),
+    homeLayout: W.realms.homeLayout({}, []),
+    crew: []
+  };
+}
+function emptyRegion() {
+  return {
+    edits: {},
+    placed: {},
+    facings: {},
+    crops: {},
+    harvests: {},
+    boats: [],
+    expedition: {
+      projects: Object.fromEntries(Object.keys(D.projects).map(id => [id, 0])),
+      defeated: 0,
+      creatures: {}
+    }
+  };
 }
 function personal(s) {
   return { ...fields(s, PERSONAL), skyFinds: s.sky.finds };
@@ -60,7 +84,16 @@ function coords(key) {
   );
   return [x, y, z];
 }
-const forbidden = new Set(['bedrock', 'relic', 'skyCoffer', 'tideCoffer']);
+const boundRelics = new Set(['tideSeal', 'starSeal', 'rootSeal', 'reachKey']);
+const forbidden = new Set([
+  'bedrock',
+  'relic',
+  'skyCoffer',
+  'tideCoffer',
+  'wayCoffer',
+  'reachGate',
+  'dormantGate'
+]);
 function carry(id) {
   return Object.hasOwn(D.items, id) && !forbidden.has(id);
 }
@@ -84,20 +117,66 @@ function list(arr, allowed) {
 function position(p) {
   valid(plain(p) && finite(p.x, -1536, 1535.99) && finite(p.y, 0, 84) && finite(p.z, -1536, 1535.99));
 }
-function validate(s) {
-  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'crew']);
-  valid(s.version === 1 && integer(s.seed, 0, 2147483647) && finite(s.time, 0, 1e10) && plain(s.edits));
+function migrate(s) {
+  if (s?.version !== 1) return s;
+  exact(s, ['version', 'seed', 'time', 'edits', ...LEGACY_SHARED, 'crew']);
+  valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW && plain(s.edits));
+  const crew = s.crew.map(r => {
+    exact(r, ['user', 'number', 'data']);
+    exact(r.data, [...PERSONAL.filter(k => k !== 'realm' && k !== 'quest'), 'skyFinds']);
+    return { ...r, data: { ...r.data, realm: 'home', quest: { finds: [], restored: false } } };
+  });
+  // Choose the new sites only after validating the old geometry. Legacy builds
+  // can legitimately occupy points which will become sacred after this migration.
+  valid(integer(s.seed, 0, 2147483647) && finite(s.time, 0, 1e10));
+  validateRegion({ ...s, facings: {} }, 'home', s.time, [], D.ids.reachGate - 1);
+  const bases = [], positions = [...s.boats];
+  for (const { data } of crew) {
+    position(data.player);
+    positions.push(data.player);
+    if (data.base) {
+      const [x, , z] = coords(data.base);
+      bases.push({ x: x + 0.5, z: z + 0.5 });
+    }
+  }
+  const upgraded = {
+    ...s,
+    version: 2,
+    facings: {},
+    reach: emptyRegion(),
+    homeLayout: W.realms.homeLayout(s.edits, bases, positions),
+    crew
+  };
+  return upgraded;
+}
+function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
+  const extent = realm === 'home' ? D.C.extent : W.realms.limits.extent;
+  valid(plain(s.edits));
   const edits = new Map();
   for (const [key, cells] of Object.entries(s.edits)) {
     const [cx, cz] = key.split(',').map(Number);
-    valid(integer(cx, -96, 95) && integer(cz, -96, 95) && key === cx + ',' + cz && Array.isArray(cells));
+    valid(
+      integer(cx, -extent / 16, extent / 16 - 1) &&
+        integer(cz, -extent / 16, extent / 16 - 1) &&
+        key === cx + ',' + cz &&
+        Array.isArray(cells)
+    );
+    const radius = W.realms.sacredRadius;
+    const nearby = gates.filter(
+      g =>
+        g.x + radius >= cx * 16 &&
+        g.x - radius <= cx * 16 + 15 &&
+        g.z + radius >= cz * 16 &&
+        g.z - radius <= cz * 16 + 15
+    );
     for (const pair of cells) {
       valid(Array.isArray(pair) && pair.length === 2);
       const [index, id] = pair;
-      valid(
-        integer(index, 256, 20479) && integer(id, 0, D.blocks.length - 1) && !forbidden.has(D.blocks[id].key)
-      );
-      const cell = [cx * 16 + (index % 16), Math.floor(index / 256), cz * 16 + ((index >> 4) & 15)].join(',');
+      valid(integer(index, 256, 20479) && integer(id, 0, maxBlock) && !forbidden.has(D.blocks[id].key));
+      const x = cx * 16 + (index % 16),
+        z = cz * 16 + ((index >> 4) & 15);
+      valid(!nearby.some(g => (g.x - x) ** 2 + (g.z - z) ** 2 <= radius ** 2));
+      const cell = [x, Math.floor(index / 256), z].join(',');
       valid(!edits.has(cell) && edits.size < D.C.maxEdits);
       edits.set(cell, id);
     }
@@ -109,13 +188,23 @@ function validate(s) {
     valid(id > 0 && edits.get(key) === id);
     if (id === D.ids.baseMarker) markers.add(key);
   }
+  valid(realm === 'home' || markers.size === 0);
+  valid(plain(s.facings));
+  for (const [key, turns] of Object.entries(s.facings)) {
+    valid(D.blocks[s.placed[key]]?.rotatable && integer(turns, 1, 3));
+  }
+  const foreignPortal = realm === 'home' ? D.ids.echoPortal : D.ids.portal;
+  for (const [k, id] of edits) {
+    valid(id !== foreignPortal);
+    if (id === D.ids.baseMarker) valid(realm === 'home' && markers.has(k));
+  }
   valid(plain(s.crops) && Object.keys(s.crops).length <= 512);
   for (const [key, c] of Object.entries(s.crops)) {
     valid(
       s.placed[key] === D.ids.farmland &&
         plain(c) &&
         ['carrot', 'grain'].includes(c.type) &&
-        finite(c.ready, 0, s.time + 111) &&
+        finite(c.ready, 0, time + 111) &&
         typeof c.watered === 'boolean'
     );
   }
@@ -124,8 +213,8 @@ function validate(s) {
     if (key.startsWith('chest:')) {
       valid(s.placed[key.slice(6)] === D.ids.chest);
       stock(v, 4000);
-      valid(!v.baseMarker);
-    } else valid(/^-?\d{1,4},\d{1,2},-?\d{1,4}$/.test(key) && finite(v, 0, s.time + 181));
+      valid(!v.baseMarker && !Object.keys(v).some(id => boundRelics.has(id)));
+    } else valid(/^-?\d{1,4},\d{1,2},-?\d{1,4}$/.test(key) && finite(v, 0, time + 181));
   }
   valid(
     Array.isArray(s.boats) && s.boats.length <= 64 && new Set(s.boats.map(b => b.id)).size === s.boats.length
@@ -134,8 +223,8 @@ function validate(s) {
     valid(
       integer(b.id, 1, 1e9) &&
         ['raft', 'cutter'].includes(b.type) &&
-        finite(b.x, -1536, 1536) &&
-        finite(b.z, -1536, 1536) &&
+        finite(b.x, -extent, extent) &&
+        finite(b.z, -extent, extent) &&
         finite(b.yaw, -Math.PI, Math.PI)
     );
   const e = s.expedition;
@@ -143,21 +232,41 @@ function validate(s) {
   exact(e.projects, Object.keys(D.projects));
   for (const [id, n] of Object.entries(e.projects)) valid(integer(n, 0, D.projects[id].length));
   valid(integer(e.defeated, 0, 1e10) && plain(e.creatures));
-  const actors = D.islands
-    .filter(i => i.enemies)
-    .flatMap(i => Array.from({ length: 6 }, (_, n) => i.id + ':' + n));
+  const habitats = realm === 'home' ? D.islands : W.realms.regions;
+  const actors = new Map(
+    habitats
+      .filter(i => i.enemies)
+      .flatMap(i => Array.from({ length: 6 }, (_, n) => [i.id + ':' + n, i.species?.health || 3]))
+  );
   for (const [id, v] of Object.entries(e.creatures))
-    valid(actors.includes(id) && plain(v) && integer(v.health, 0, 3) && finite(v.respawn, 0, s.time + 301));
+    valid(
+      actors.has(id) && plain(v) && integer(v.health, 0, actors.get(id)) && finite(v.respawn, 0, time + 301)
+    );
+  return markers;
+}
+function validate(s) {
+  s = migrate(s);
+  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'reach', 'crew']);
+  valid(s.version === 2 && integer(s.seed, 0, 2147483647) && finite(s.time, 0, 1e10));
+  valid(W.realms.validHomeLayout(s.homeLayout));
+  exact(s.reach, ['edits', ...SHARED]);
+  const homeGates = W.realms.gates.home.map((g, i) => ({
+    x: g.x + s.homeLayout[i][0],
+    z: g.z + s.homeLayout[i][1]
+  }));
+  const markers = validateRegion(s, 'home', s.time, homeGates);
+  validateRegion(s.reach, 'reach', s.time, W.realms.gates.reach);
   valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW);
   const ids = new Set(),
     numbers = new Set(),
     seats = new Set(),
     ground = D.islands.map(i => i.id),
-    salvage = Soundings.sites(s.seed, column).map(f => f.id);
+    salvage = Soundings.sites(s.seed, W.column).map(f => f.id);
   for (const r of s.crew) {
     exact(r, ['user', 'number', 'data']);
     valid(
-      /^[0-9a-f]{24}$/.test(r.user) &&
+      typeof r.user === 'string' &&
+        /^[0-9a-f]{24}$/.test(r.user) &&
         !ids.has(r.user) &&
         integer(r.number, 1, MAX_CREW) &&
         !numbers.has(r.number)
@@ -166,20 +275,35 @@ function validate(s) {
     numbers.add(r.number);
     const p = r.data;
     exact(p, [...PERSONAL, 'skyFinds']);
+    valid(['home', 'reach'].includes(p.realm));
+    exact(p.quest, ['restored', 'finds']);
+    const seals = W.realms.caches.home.map(c => c.id);
+    list(p.quest.finds, [...seals, ...W.realms.caches.reach.map(c => c.id)]);
+    valid(
+      typeof p.quest.restored === 'boolean' &&
+        (!p.quest.restored || seals.every(id => p.quest.finds.includes(id)))
+    );
+    valid(p.quest.restored || p.quest.finds.every(id => seals.includes(id)));
+    valid(p.realm === 'home' || (p.quest.restored && p.base));
     position(p.player);
+    if (p.realm === 'reach') {
+      const extent = W.realms.limits.extent;
+      valid(finite(p.player.x, -extent, extent) && finite(p.player.z, -extent, extent));
+    }
     position(p.camp);
     valid(finite(p.player.yaw, -Math.PI, Math.PI) && finite(p.player.pitch, -1.5, 1.5));
     for (const key of ['food', 'health', 'warmth']) valid(finite(p.player[key], 0, 100));
     valid(
-      ['alive', 'disaster', 'dead'].includes(p.status) && finite(p.disaster, 0, 6.1) && finite(p.buff, 0, 300)
+      ['alive', 'disaster', 'dead'].includes(p.status) && finite(p.disaster, 0, 6.1) && finite(p.buff, 0, 320)
     );
     const boat = p.player.boat;
     if (boat !== null) {
       valid(
-        s.boats.some(b => b.id === boat && Math.hypot(b.x - p.player.x, b.z - p.player.z) < 0.2) &&
-          !seats.has(boat)
+        (p.realm === 'home' ? s : s.reach).boats.some(
+          b => b.id === boat && Math.hypot(b.x - p.player.x, b.z - p.player.z) < 0.2
+        ) && !seats.has(p.realm + ':' + boat)
       );
-      seats.add(boat);
+      seats.add(p.realm + ':' + boat);
     }
     stock(p.inventory);
     valid(p.base === null ? p.inventory.baseMarker === 1 : markers.delete(p.base) && !p.inventory.baseMarker);
@@ -188,7 +312,7 @@ function validate(s) {
     );
     list(
       p.discoveries,
-      D.destinations.map(i => i.id)
+      [...D.destinations, ...W.realms.regions].map(i => i.id)
     );
     list(p.secrets, ground);
     list(p.caveFinds, ground);
@@ -233,6 +357,7 @@ module.exports = {
   validate,
   coords,
   carry,
+  boundRelics,
   integer,
   finite,
   plain,

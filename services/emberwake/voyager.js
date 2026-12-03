@@ -1,21 +1,28 @@
 'use strict';
 const D = require('../../multiplayer/emberwake/js/data');
+const { boundRelics } = require('./state');
+const { boxesFor } = require('../../multiplayer/emberwake/js/mesher');
 const { Game } = require('../../multiplayer/emberwake/js/game');
 const { baseRadius, treasureBuffer } = require('../../multiplayer/emberwake/js/soundings');
 const { key, decodeKey } = require('../../multiplayer/emberwake/js/world');
 
 class Voyager extends Game {
   constructor(state, sea, crew) {
-    super(state, sea.world);
+    super(state, sea.realms[state.realm].world);
     this.sea = sea;
     this.crew = crew;
     this.paused = false;
     this.sharedEncounters = true;
-    this.canBuild = (x, z) => sea.canBuild(crew.number, x, z);
+    this.canBuild = (x, z) =>
+      !this.world.isSacred(x, z) && (this.state.realm === 'reach' || sea.canBuild(crew.number, x, z));
     this.boatOccupied = id =>
-      [...sea.online.values()].some(other => other !== this && other.state.player.boat === id);
+      [...sea.online.values()].some(
+        other => other !== this && other.world === this.world && other.state.player.boat === id
+      );
   }
-  denied() {
+  denied(x, z) {
+    if (this.world.isSacred(x, z))
+      return this.notify('Sacred crossing ground. Its stones and surroundings are protected.');
     return this.notify('A crew base protects this spot. Visitors can explore and take portals.');
   }
   mine(dt) {
@@ -23,28 +30,42 @@ class Voyager extends Game {
       actor = this.encounters.target();
     if ((actor && !this.canBuild(actor.x, actor.z)) || (hit && !this.canBuild(hit.x, hit.z))) {
       this.mineProgress = 0;
-      if (this.message !== 'Protected base · viewing only.') this.notify('Protected base · viewing only.');
+      const blocked = actor && !this.canBuild(actor.x, actor.z) ? actor : hit;
+      const message = this.world.isSacred(blocked.x, blocked.z)
+        ? 'Sacred crossing ground · viewing only.'
+        : 'Protected base · viewing only.';
+      if (this.message !== message) this.notify(message);
       return false;
     }
     const ok = super.mine(dt);
-    if (ok && hit && key(hit.x, hit.y, hit.z) === this.state.base && !this.world.get(hit.x, hit.y, hit.z)) {
+    if (
+      ok &&
+      this.state.realm === 'home' &&
+      hit &&
+      key(hit.x, hit.y, hit.z) === this.state.base &&
+      !this.world.get(hit.x, hit.y, hit.z)
+    ) {
       this.state.base = null;
       this.state.camp = this.world.spawn();
       this.notify('Pennant recovered. The land is shared again.');
     }
     return ok;
   }
-  place() {
+  place(facing = 0) {
     const item = this.selected();
+    if (item === 'baseMarker' && this.state.realm !== 'home')
+      return this.notify('Your pennant belongs in the home archipelago.');
     if (!D.items[item]?.block) return super.place();
     const hit = this.target();
     if (!hit) return super.place();
     const [x, y, z] = hit.prev;
-    if (!this.canBuild(hit.x, hit.z) || !this.canBuild(x, z)) return this.denied();
+    if (!this.canBuild(x, z)) return this.denied(x, z);
+    if (!this.canBuild(hit.x, hit.z)) return this.denied(hit.x, hit.z);
     for (const other of this.sea.online.values()) {
       const p = other.state.player;
       if (
         other !== this &&
+        other.world === this.world &&
         x < p.x + 0.3 &&
         x + 1 > p.x - 0.3 &&
         z < p.z + 0.3 &&
@@ -67,12 +88,15 @@ class Voyager extends Game {
       const near = (p, r) => Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) <= r;
       if (near(this.world.spawn(), baseRadius + 20))
         return this.notify('Leave the landing beach open. Move farther from the shared arrival point.');
+      if (this.world.gates.some(g => near(g, baseRadius + 9)))
+        return this.notify('Keep the sacred crossing accessible to every voyager.');
       if (this.sea.treasures.some(p => near(p, baseRadius + treasureBuffer)))
         return this.notify('A treasure reserve is nearby. Choose a spot farther away.');
       if (this.sea.bases().some(p => near(p, 2 * baseRadius)))
         return this.notify('Base territories must have 128 metres between their pennants.');
     }
     if (!super.place()) return false;
+    if (D.items[item].rotatable && facing) this.setFacing(key(x, y, z), facing);
     if (item === 'baseMarker') {
       this.state.base = key(x, y, z);
       this.state.camp = { x: x + 0.5, y: y + 1, z: z + 0.5 };
@@ -80,11 +104,93 @@ class Voyager extends Game {
     }
     return true;
   }
+  setFacing(k, turns) {
+    const region = this.sea.realms[this.state.realm];
+    if (turns) region.shared.facings[k] = turns;
+    else delete region.shared.facings[k];
+    region.facingChanges.add(k);
+  }
+  rotate() {
+    const hit = this.target();
+    if (!hit) return this.notify('Aim at placed furniture or steps to turn them.');
+    const { x, y, z, id } = hit,
+      k = key(x, y, z);
+    if (!this.canBuild(x, z)) return this.denied(x, z);
+    if (this.state.placed[k] !== id || !D.blocks[id].rotatable)
+      return this.notify('This block has no adjustable facing.');
+    const turns = (this.world.turnsAt(x, y, z) + 1) % 4;
+    if (D.blocks[id].solid) {
+      const boxes = boxesFor(D.blocks[id], turns);
+      for (const g of this.sea.online.values()) {
+        if (g.world !== this.world) continue;
+        const p = g.state.player;
+        if (
+          boxes.some(
+            b =>
+              p.x + 0.29 > x + b[0] &&
+              p.x - 0.29 < x + b[3] &&
+              p.y + 1.74 > y + b[1] &&
+              p.y + 0.001 < y + b[4] &&
+              p.z + 0.29 > z + b[2] &&
+              p.z - 0.29 < z + b[5]
+          )
+        )
+          return this.notify('Give the furniture room to turn.');
+      }
+    }
+    this.setFacing(k, turns);
+    this.notify('Turned ' + D.blocks[id].name + ' a quarter turn.');
+    return true;
+  }
+  useCrossing(hit) {
+    const gate = this.world.gates.find(g => g.x === hit.x && g.y === hit.y && g.z === hit.z);
+    if (!gate) return this.notify('The crossing is out of reach.');
+    if (gate.future) return this.notify(gate.hint);
+    const s = this.state;
+    if (s.realm === 'reach') {
+      this.sea.enterRealm(this, 'home');
+      this.notify('The crossing carries you back to the archipelago.');
+      return true;
+    }
+    if (!s.base || this.world.get(...decodeKey(s.base)) !== D.ids.baseMarker)
+      return this.notify('Plant your own harbor pennant in the archipelago before making the crossing.');
+    if (!s.quest.restored) {
+      if (!this.world.wayCaches.every(cache => s.quest.finds.includes(cache.id)))
+        return this.notify(
+          'Find the tide, star and root seals yourself. Their bearings are in your journal.'
+        );
+      if (!s.inventory.reachKey)
+        return this.notify('Craft a restoration keystone at a bench with your seals and two copper.');
+      if (!this.give({ reachKey: -1 })) return false;
+      s.quest.restored = true;
+    }
+    this.sea.enterRealm(this, 'reach');
+    this.notify('Welcome to Wayfarer’s Reach. The golden crossing returns you home.');
+    return true;
+  }
   interact() {
     this.openChest = null;
     const p = this.state.player,
       hit = this.target();
-    if (p.boat === null && !this.canBuild(hit?.x ?? p.x, hit?.z ?? p.z)) return this.denied();
+    if (p.boat === null && hit && [D.ids.reachGate, D.ids.dormantGate].includes(hit.id))
+      return this.useCrossing(hit);
+    if (p.boat === null && hit?.id === D.ids.wayCoffer) {
+      const cache = this.world.wayCaches.find(c => c.chest.join(',') === key(hit.x, hit.y, hit.z));
+      if (!cache || this.state.quest.finds.includes(cache.id))
+        return this.notify('Your journal already records this cache.');
+      if (!this.give(cache.loot)) return false;
+      this.state.quest.finds.push(cache.id);
+      this.notify(
+        cache.name +
+          ' · recovered ' +
+          Object.entries(cache.loot)
+            .map(([id, n]) => n + ' × ' + D.items[id].name)
+            .join(', ')
+      );
+      return true;
+    }
+    if (p.boat === null && !this.canBuild(hit?.x ?? p.x, hit?.z ?? p.z))
+      return this.denied(hit?.x ?? p.x, hit?.z ?? p.z);
     if (hit?.id === D.ids.baseMarker) return this.notify('Your base pennant · mine it to move your claim.');
     return super.interact();
   }
@@ -98,6 +204,7 @@ class Voyager extends Game {
       : null;
   }
   transfer(k, id, n, deposit) {
+    if (boundRelics.has(id)) return this.notify('Personal crossing relics stay with their finder.');
     if (!k || this.accessibleChest() !== k || id === 'baseMarker')
       return this.notify('Use an accessible storage chest. Your pennant stays with you.');
     return super.transfer(k, id, n, deposit);
@@ -139,6 +246,8 @@ class Voyager extends Game {
     this.lastPortal = this.standingPortal();
   }
   returnCamp() {
+    if (this.state.realm === 'reach')
+      return this.notify('Return through the golden crossing at Crosswind Landing.');
     if (this.state.status !== 'alive' || Math.hypot(this.state.player.x, this.state.player.z) >= D.C.warning)
       return this.notify('Sail back inside sheltered waters first.');
     this.arriveHome();
@@ -146,13 +255,17 @@ class Voyager extends Game {
     return true;
   }
   respawn() {
+    const lostExpedition = this.state.realm === 'reach';
     Object.assign(this.state, { status: 'alive', disaster: 0, buff: 0 });
     Object.assign(this.state.player, { health: 100, food: 100, warmth: 100, boat: null });
+    if (this.state.realm !== 'home') this.sea.enterRealm(this, 'home');
     this.arriveHome();
     this.notify(
-      this.state.base
-        ? 'You woke at your base with your pack.'
-        : 'You woke at the landing beach with your pack.'
+      lostExpedition
+        ? 'Expedition lost. You woke beside your archipelago pennant with your pack.'
+        : this.state.base
+          ? 'You woke at your base with your pack.'
+          : 'You woke at the landing beach with your pack.'
     );
   }
 }
