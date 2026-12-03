@@ -156,6 +156,50 @@ test('queued chat can use an idle GPU while only stale batch activity records re
   }
   expect(batch.request.mock.calls.every(([method, path]) => method === 'GET' && path === '/batch/activities')).toBe(true);
 });
+test('an unreadable kernel client list can use independent resident, scheduler and fresh telemetry checks', async () => {
+  const origin = 'http://fixture.local';
+  const proof = { healthy: false, idle_proven: false, blockers: ['activity_session_unreleased', 'host_gpu_evidence_unavailable'],
+    gpu_attribution: { source: 'unavailable', error: { stage: 'clients', reason: 'invalid_clients' } } };
+  const batch = { getConfig: () => ({ enabled: true, origin }), configured: () => true,
+    readiness: jest.fn().mockResolvedValue(proof),
+    request: jest.fn().mockResolvedValue({ activities: [{ status: 'active', heartbeat_stale: true }] }) };
+  const stopped = { id: 'comfyui', state: 'exited', gpu_role: 'heavy', running: false, docker_available: true };
+  const resident = { ...stopped, id: 'mpnet', state: 'running', gpu_role: 'resident', idle_warm: true, running: true };
+  const health = { status: 'ok', model_ready: true, model_loading: false, model_state: 'ready' };
+  const nomic = { ...resident, id: 'nomic_moe' };
+  const samples = Array.from({ length: 5 }, (_, i) => ({ ...telemetry(3), ts: Date.now() / 1000 - 5 + i }));
+  const responses = {
+    '/containers': { docker_available: true, containers: [stopped, resident, nomic] },
+    '/containers/nomic_moe': { ...nomic, health: { ok: true, json: { status: 'ok', model_state: 'ready' } } },
+    '/containers/mpnet': { ...resident, health: { ok: true, json: health } },
+    '/gpu': { ...idle, now: telemetry(3), tail: samples },
+  };
+  const client = { get: jest.fn(async url => ({ data: responses[new URL(url).pathname] })) };
+  const gateway = createGateway({ baseUrl: origin, sessions: { exists: async () => false }, batch, client });
+  const state = async () => (await gateway.availability(signal)).state;
+  expect(await state()).toBe('idle');
+  for (const blocker of ['gpu_client_active', 'training_active', 'gpu_safety_unavailable', 'unknown_blocker']) {
+    batch.readiness.mockResolvedValueOnce({ ...proof, blockers: [...proof.blockers, blocker] });
+    expect(await state()).not.toBe('idle');
+  }
+  batch.readiness.mockResolvedValueOnce({ ...proof, gpu_attribution: { source: 'unavailable', error: { stage: 'policy' } } });
+  expect(await state()).toBe('unavailable');
+  batch.request.mockResolvedValueOnce({ activities: [{ status: 'active', heartbeat_stale: false }] });
+  expect(await state()).toBe('busy');
+  responses['/containers'].containers.push({ ...resident, id: 'vllm', gpu_role: 'heavy' });
+  expect(await state()).toBe('busy');
+  responses['/containers'].containers.pop();
+  health.busy = true;
+  expect(await state()).toBe('busy');
+  health.busy = false;
+  responses['/gpu'].reservation = { active: true, blocked_queue_depth: 0 };
+  expect(await state()).toBe('busy');
+  responses['/gpu'].reservation = idle.reservation;
+  responses['/gpu'].tail = samples.map(s => ({ ...s, ts: s.ts - 60 }));
+  expect(await state()).toBe('unavailable');
+  responses['/gpu'].tail = [samples[0], ...samples.slice(1).map(s => ({ ...s, gpu_busy_percent: 30 }))];
+  expect(await state()).toBe('busy');
+});
 test('a warm batch acquires once, verifies its reservation before every chat and yields to waiting jobs', async () => {
   const lease = { id: 'owned', service: 'vllm', phase: 'active', active: true, blocked_queue_depth: 0 };
   const held = { ...idle, reservation: lease, scheduler: { ...idle.scheduler,

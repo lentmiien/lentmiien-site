@@ -44,19 +44,53 @@ function gpuState(snapshot, hostIdleProven = false, reservationId = null) {
   return { state: 'idle', reason: null };
 }
 
-// Batch activity covers an entire agent turn, including time spent off the GPU.
-// Keep its ownership intact. Scheduled chat can proceed during a stale activity
-// only with independent host evidence and a fresh low-utilization check.
-async function checkBlockedHost(proof, batch, sameHost) {
-  const blockers = Array.isArray(proof.blockers) ? proof.blockers : [];
-  const other = blockers.find(code => code !== 'activity_session_unreleased');
-  if (blockers.length !== 1 || blockers[0] !== 'activity_session_unreleased') {
-    const code = typeof other === 'string' && /^[a-z0-9_:.-]{1,80}$/.test(other) ? other : null;
-    return { state: 'busy', reason: code ? `Gateway reports ${code}` : 'Gateway host readiness blocked' };
+// This parser failure occurs before the Gateway inspects resident health or
+// heavy containers. Rebuild those checks from its managed-container API.
+async function checkManagedRuntimes(catalog, getDetails) {
+  if (catalog?.docker_available !== true || !Array.isArray(catalog.containers) || !catalog.containers.length) {
+    return { state: 'unavailable', reason: 'Managed GPU container inventory unavailable' };
   }
-  if (!sameHost || proof.gpu_attribution?.source !== 'amdgpu_host_clients_fdinfo_docker') {
-    return { state: 'unavailable', reason: 'Idle GPU clients unverified during batch activity' };
+  for (const entry of catalog.containers) {
+    if (entry?.gpu_role === 'none') continue;
+    if (!['heavy', 'resident'].includes(entry?.gpu_role) || entry.docker_available !== true
+      || typeof entry.id !== 'string' || !/^[a-z0-9_-]{1,80}$/.test(entry.id)) {
+      return { state: 'unavailable', reason: 'Managed GPU container state unverified' };
+    }
+    if (entry.running === false && ['exited', 'created', 'dead', 'missing'].includes(entry.state)) continue;
+    if (entry.gpu_role !== 'resident' || entry.idle_warm !== true || entry.state !== 'running' || entry.running !== true) {
+      return { state: 'busy', reason: `GPU container active or transitioning: ${entry.id}` };
+    }
+    const detail = await getDetails(entry.id);
+    const health = detail?.health?.json;
+    if (detail?.id !== entry.id || detail.running !== true || detail.health?.ok !== true
+      || health?.status !== 'ok' || health.error || typeof health.model_state !== 'string') {
+      return { state: 'unavailable', reason: `Resident model health unverified: ${entry.id}` };
+    }
+    // Some residents expose only model_state. Honor optional flags whenever present.
+    if (health.model_state !== 'ready' || (health.model_ready !== undefined && health.model_ready !== true)
+      || (health.model_loading !== undefined && health.model_loading !== false)
+      || (health.busy !== undefined && health.busy !== false)) {
+      return { state: 'busy', reason: `Resident model busy or loading: ${entry.id}` };
+    }
   }
+  return null;
+}
+
+function freshUtilizationHistory(tail) {
+  const at = Date.now() / 1000;
+  return Array.isArray(tail) && tail.length === 5 && tail.every((sample, i) =>
+    sample?.available === true && Number.isFinite(sample.gpu_busy_percent)
+    && sample.gpu_busy_percent >= 0 && sample.gpu_busy_percent <= 100
+    && Number.isFinite(sample.ts) && sample.ts >= at - 15 && sample.ts <= at + 2
+    && (i === 0 || sample.ts > tail[i - 1].ts));
+}
+
+function hostBlockerReason(codes, fallback) {
+  const code = codes.find(value => typeof value === 'string' && /^[a-z0-9_:.-]{1,80}$/.test(value));
+  return code ? `Gateway reports ${code}` : fallback;
+}
+
+async function checkActivity(batch) {
   const { activities } = await batch.request('GET', '/batch/activities');
   if (!Array.isArray(activities) || !activities.every(a => a?.status === 'released'
     || (a?.status === 'active' && typeof a.heartbeat_stale === 'boolean'))
@@ -82,16 +116,31 @@ function createGateway({ client = axios, baseUrl = process.env.AI_GATEWAY_BASE_U
   async function availability(signal) {
     if (await sessions.exists({ activeSlot: 1 })) return { state: 'busy', reason: 'Local AI batch session active' };
     let hostIdleProven = false;
+    let checkRuntimes = false;
     // When the site's durable batch integration is active, also honor its host
     // attribution, training and external-client checks before foreground chat.
     if (batch?.getConfig().enabled && batch.configured()) {
       const proof = await batch.readiness();
-      if (proof?.healthy !== true || typeof proof.idle_proven !== 'boolean') {
-        return { state: 'unavailable', reason: 'Gateway host readiness unavailable' };
-      }
       const sameHost = endpoint('/') === new URL(batch.getConfig().origin).href;
-      if (!proof.idle_proven) {
-        const blocked = await checkBlockedHost(proof, batch, sameHost);
+      const blockers = Array.isArray(proof?.blockers) ? proof.blockers : [];
+      const evidenceError = proof?.gpu_attribution?.error;
+      checkRuntimes = sameHost && proof?.healthy === false && proof.idle_proven === false
+        && proof.gpu_attribution?.source === 'unavailable' && evidenceError?.stage === 'clients'
+        && evidenceError.reason === 'invalid_clients' && blockers.includes('host_gpu_evidence_unavailable');
+      if (typeof proof?.idle_proven !== 'boolean' || (proof.healthy !== true && !checkRuntimes)) {
+        return { state: 'unavailable', reason: hostBlockerReason(blockers.filter(code => code !== 'activity_session_unreleased'),
+          'Gateway host readiness unavailable') };
+      }
+      const other = blockers.filter(code => code !== 'activity_session_unreleased'
+        && !(checkRuntimes && code === 'host_gpu_evidence_unavailable'));
+      if (other.length || (!proof.idle_proven && !blockers.length)) {
+        return { state: 'busy', reason: hostBlockerReason(other, 'Gateway host readiness blocked') };
+      }
+      if (blockers.includes('activity_session_unreleased')) {
+        if (!sameHost || (!checkRuntimes && proof.gpu_attribution?.source !== 'amdgpu_host_clients_fdinfo_docker')) {
+          return { state: 'unavailable', reason: 'Idle GPU clients unverified during batch activity' };
+        }
+        const blocked = await checkActivity(batch);
         if (blocked) return blocked;
       }
       hostIdleProven = proof.idle_proven && sameHost;
@@ -102,8 +151,17 @@ function createGateway({ client = axios, baseUrl = process.env.AI_GATEWAY_BASE_U
     const comfy = inspectComfyUiState(containers.data);
     if (comfy.reason) return { state: 'unavailable', reason: 'ComfyUI state unknown' };
     if (!comfy.stopped) return { state: 'busy', reason: 'ComfyUI container active' };
+    if (checkRuntimes) {
+      const blocked = await checkManagedRuntimes(containers.data,
+        async id => (await client.get(endpoint('/containers/' + id), config)).data);
+      if (blocked) return blocked;
+    }
     const snapshot = await client.get(endpoint('/gpu'), config);
-    return gpuState(snapshot.data, hostIdleProven);
+    const state = gpuState(snapshot.data, hostIdleProven);
+    if (checkRuntimes && state.state === 'idle' && !freshUtilizationHistory(snapshot.data.tail)) {
+      return { state: 'unavailable', reason: 'Waiting for fresh GPU utilization history' };
+    }
+    return state;
   }
   async function analyze(report, signal) {
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(180000)]);
