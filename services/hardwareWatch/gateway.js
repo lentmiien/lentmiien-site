@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { randomUUID } = require('node:crypto');
 const { setTimeout: delay } = require('node:timers/promises');
 const { Session } = require('../../models/local_ai');
 const logger = require('../../utils/logger');
@@ -76,15 +77,6 @@ async function checkManagedRuntimes(catalog, getDetails) {
   return null;
 }
 
-function freshUtilizationHistory(tail) {
-  const at = Date.now() / 1000;
-  return Array.isArray(tail) && tail.length === 5 && tail.every((sample, i) =>
-    sample?.available === true && Number.isFinite(sample.gpu_busy_percent)
-    && sample.gpu_busy_percent >= 0 && sample.gpu_busy_percent <= 100
-    && Number.isFinite(sample.ts) && sample.ts >= at - 15 && sample.ts <= at + 2
-    && (i === 0 || sample.ts > tail[i - 1].ts));
-}
-
 function hostBlockerReason(codes, fallback) {
   const code = codes.find(value => typeof value === 'string' && /^[a-z0-9_:.-]{1,80}$/.test(value));
   return code ? `Gateway reports ${code}` : fallback;
@@ -104,7 +96,7 @@ async function checkActivity(batch) {
 }
 
 function createGateway({ client = axios, baseUrl = process.env.AI_GATEWAY_BASE_URL || require('../../utils/llmGatewayBaseUrl'),
-  sessions = Session, batch = new BatchGateway() } = {}) {
+  sessions = Session, batch = new BatchGateway(), wait = delay } = {}) {
   // One fixed origin for both the admission probe and inference.
   function endpoint(path) {
     const origin = new URL(baseUrl);
@@ -113,6 +105,24 @@ function createGateway({ client = axios, baseUrl = process.env.AI_GATEWAY_BASE_U
     return new URL(path, origin).href;
   }
   const options = { maxRedirects: 0, proxy: false, maxContentLength: 256 * 1024, maxBodyLength: 32000 };
+  async function sampleLiveGpu(signal) {
+    // /gpu reads device counters and the scheduler on each GET. Build our own
+    // observation window without depending on the sampler or either host clock.
+    const deadline = AbortSignal.any([signal, AbortSignal.timeout(12000)]);
+    try {
+      for (let i = 0; i < 5; i++) {
+        if (i > 0) await wait(1000, undefined, { signal: deadline });
+        const { data } = await client.get(endpoint('/gpu'), { ...options, signal: deadline, timeout: 8000,
+          params: { probe: randomUUID() }, headers: { 'Cache-Control': 'no-cache, no-store' } });
+        const state = gpuState({ now: data?.now, scheduler: data?.scheduler, reservation: data?.reservation });
+        if (state.state !== 'idle') return state;
+      }
+    } catch {
+      signal.throwIfAborted();
+      return { state: 'unavailable', reason: 'Could not read live GPU telemetry from the Gateway' };
+    }
+    return { state: 'idle', reason: null };
+  }
   async function availability(signal) {
     if (await sessions.exists({ activeSlot: 1 })) return { state: 'busy', reason: 'Local AI batch session active' };
     let hostIdleProven = false;
@@ -155,13 +165,10 @@ function createGateway({ client = axios, baseUrl = process.env.AI_GATEWAY_BASE_U
       const blocked = await checkManagedRuntimes(containers.data,
         async id => (await client.get(endpoint('/containers/' + id), config)).data);
       if (blocked) return blocked;
+      return sampleLiveGpu(signal);
     }
     const snapshot = await client.get(endpoint('/gpu'), config);
-    const state = gpuState(snapshot.data, hostIdleProven);
-    if (checkRuntimes && state.state === 'idle' && !freshUtilizationHistory(snapshot.data.tail)) {
-      return { state: 'unavailable', reason: 'Waiting for fresh GPU utilization history' };
-    }
-    return state;
+    return gpuState(snapshot.data, hostIdleProven);
   }
   async function analyze(report, signal) {
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(180000)]);
