@@ -20,10 +20,13 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
   }
   async function target(x, y, z) {
     await play();
-    await aim(page, x + .5, y + .5, z + .5);
-    await until(() => {
+    // The swimmers can settle vertically after a staged move. Track the
+    // coffer with ordinary mouse input until the server confirms the ray.
+    await until(async () => {
       const h = g.target();
-      return h?.x === x && h.y === y && h.z === z;
+      if (h?.x === x && h.y === y && h.z === z) return true;
+      await aim(page, x + .5, y + .5, z + .5);
+      return false;
     }, 'missed expedition target ' + [x, y, z]);
   }
   async function approach(x, y, z) {
@@ -40,7 +43,10 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
   await page.getByRole('button', { name: 'Expedition', exact: true }).click();
   await capture(page, 'restoration-journal');
   for (const cache of g.world.wayCaches) {
-    await approach(...cache.chest);
+    const [x, y, z] = cache.chest;
+    // The Stargazer’s brass lens hangs between the coffer and its southern doorway.
+    await shift(x + 2.5, y, z + .5);
+    await target(x, y, z);
     await page.keyboard.press('e');
     await until(() => g.state.quest.finds.includes(cache.id), 'missing personal seal ' + cache.id);
   }
