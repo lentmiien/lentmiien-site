@@ -18,3 +18,5 @@
 .in-reach #storm { background: #382421bb; }
 .in-reach #storm .wave { background: #a46041; }
 .in-reach #storm .wave-b { background: #51372f; }
+
+.field-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; }

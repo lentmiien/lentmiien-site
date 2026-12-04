@@ -378,3 +378,24 @@ test('a boat crossing commits the storm and leaves a recoverable shared vessel e
   expect(sailor.state.player.x).toBeCloseTo(next.world.spawn().x);
   expect(next.shared.boats).toHaveLength(1);
 });
+
+test('a visitor without a flag can escape a protected hole to the starter island', () => {
+  const { sea, a, b } = voyage();
+  floor(sea, 100, 61, 0);
+  expect(place(sea, a, 'baseMarker', 100, 61, 0)).toBe(true);
+  for (const [x, z] of [[102, 0], [104, 0], [103, -1], [103, 1]]) {
+    for (let y = 61; y < 64; y++) sea.world.set(x, y, z, D.ids.stone);
+  }
+  stand(b, 103.5, 61, 0.5);
+  expect(b.canBuild(103, 0)).toBe(false);
+  const edits = sea.world.revision;
+  const spawn = sea.world.spawn();
+  expect(sea.action(b, { op: 'home' }).ok).toBe(true);
+  expect(b.state.player.x).toBeCloseTo(spawn.x);
+  expect(b.state.player.z).toBeCloseTo(spawn.z);
+  expect(b.collides(b.state.player.x, b.state.player.y, b.state.player.z)).toBe(false);
+  expect(sea.world.revision).toBe(edits);
+  b.state.status = 'disaster';
+  expect(sea.action(b, { op: 'home' }).ok).toBe(false);
+  expect(b.state.status).toBe('disaster');
+});

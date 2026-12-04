@@ -96,6 +96,12 @@ module.exports = async function staged({ a, b, host, aim, until, wait, capture }
   await wait(1200);
   await b.mouse.up();
   assert.equal(sea.world.get(100, 61, 0), D.ids.baseMarker);
+  await b.keyboard.press('j');
+  await b.getByRole('button', { name: 'Unstuck · Return to starter island' }).click();
+  const spawn = sea.world.spawn();
+  await until(() => Math.hypot(gb.state.player.x - spawn.x, gb.state.player.z - spawn.z) < 1,
+    'visitor could not return to the starter island from a protected base');
+  await b.waitForFunction(() => !document.querySelector('#panel').open);
   block(102, 0, 'portal');
   block(-98, -90, 'portal');
   await shift(b, gb, -97.5, 61.175, -89.5);

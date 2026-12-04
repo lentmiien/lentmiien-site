@@ -125,7 +125,6 @@ test('the personal restoration opens a second chart; travel, receipts, peers and
   expect(fa.delta.blocks).toContainEqual([...cell, D.ids.redwood, 0]);
   expect(fb.delta.blocks).toContainEqual([...cell, D.ids.plank, 0]);
   expect(fb.delta.blocks).not.toContainEqual([...cell, D.ids.redwood, 0]);
-  expect(sea.action(a, { op: 'home' }).ok).toBe(false);
   const p = { ...a.state.player };
   const saved = new Simulation(State.decode(sea.checkpoint())),
     next = saved.connect(alice);
@@ -140,6 +139,14 @@ test('the personal restoration opens a second chart; travel, receipts, peers and
   expect(next.world.get(x, y, z)).toBe(D.ids.baseMarker);
   expect(use(next, homeGate).ok).toBe(true);
   expect(next.state.realm).toBe('reach');
+  next.state.player.health = 53;
+  expect(saved.action(next, { op: 'home' }).ok).toBe(true);
+  expect(next.state.realm).toBe('home');
+  expect(next.state.player.health).toBe(53);
+  expect(next.state.inventory.starChart).toBe(1);
+  expect(next.state.player.x).toBeCloseTo(x + 0.5);
+  expect(next.state.player.z).toBeCloseTo(z + 0.5);
+  expect(saved.frame(next, saved.takeDelta(), 0).arrival.state.realm).toBe('home');
 });
 
 test('restoration cannot be borrowed; active, future and return gates protect the entire cylinder', () => {

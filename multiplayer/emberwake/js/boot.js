@@ -129,6 +129,7 @@ function openPanel(name = 'Journal') {
   renderPanel();
 }
 $('resume').onclick = closePanel;
+$('emergencyHome').onclick = () => act({ op: 'home' }, closePanel);
 panel.addEventListener('cancel', event => {
   event.preventDefault();
   closePanel();
@@ -139,6 +140,7 @@ function renderPanel() {
   const scroll = changedPage ? 0 : content.scrollTop;
   content.dataset.page = tab;
   $('panelTitle').textContent = tab;
+  $('emergencyHome').textContent = game.state.base ? 'Unstuck · Return to base' : 'Unstuck · Return to starter island';
   const tabs = $('tabs');
   tabs.replaceChildren();
   for (const name of ['Journal', 'Expedition', 'Pack', 'Craft', 'Chart', 'Camp', 'Crew', 'Help']) {
@@ -758,16 +760,6 @@ function campPage() {
     grid.append(card);
   }
   content.append(grid);
-  content.append(
-    button('Return to camp with your pack', () => {
-      act({ op: 'home' }, closePanel);
-    })
-  );
-  paragraph(
-    'Camp return is a forgiving unstuck/travel option inside sheltered waters. It is disabled once you enter the boundary warning zone.',
-    content,
-    'caption'
-  );
 }
 function crewPage() {
   const here = bases.find(b => b.number === myNumber);

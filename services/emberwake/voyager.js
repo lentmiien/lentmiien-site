@@ -210,6 +210,7 @@ class Voyager extends Game {
     return super.transfer(k, id, n, deposit);
   }
   arriveHome() {
+    if (this.state.realm !== 'home') this.sea.enterRealm(this, 'home');
     const p = this.state.player,
       origin = this.state.base ? decodeKey(this.state.base) : null;
     const home = origin ? { x: origin[0] + 0.5, y: origin[1] + 1, z: origin[2] + 0.5 } : this.world.spawn();
@@ -246,10 +247,7 @@ class Voyager extends Game {
     this.lastPortal = this.standingPortal();
   }
   returnCamp() {
-    if (this.state.realm === 'reach')
-      return this.notify('Return through the golden crossing at Crosswind Landing.');
-    if (this.state.status !== 'alive' || Math.hypot(this.state.player.x, this.state.player.z) >= D.C.warning)
-      return this.notify('Sail back inside sheltered waters first.');
+    if (this.state.status !== 'alive') return this.notify('Wait until you are back on shore.');
     this.arriveHome();
     this.notify(this.state.base ? 'Returned to your harbor pennant.' : 'Returned to the landing beach.');
     return true;
@@ -258,7 +256,6 @@ class Voyager extends Game {
     const lostExpedition = this.state.realm === 'reach';
     Object.assign(this.state, { status: 'alive', disaster: 0, buff: 0 });
     Object.assign(this.state.player, { health: 100, food: 100, warmth: 100, boat: null });
-    if (this.state.realm !== 'home') this.sea.enterRealm(this, 'home');
     this.arriveHome();
     this.notify(
       lostExpedition
