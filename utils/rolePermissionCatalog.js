@@ -25,9 +25,11 @@ const { READ: hardwareRead, MANAGE: hardwareManage } = require('../services/hard
 // checks that do not consult stored roles are outside the editor's scope.
 const emberwake = require('../services/emberwake/policy').BUNDLES;
 
+const { BUNDLES: secretVault } = require('./secretVaultPolicy');
+
 const catalog = {
   'Account & dashboard': [
-    ...account, SECURITY_CAPABILITY, ...dashboard.admin.filter(key => key.startsWith('dashboard.')),
+    ...account, ...secretVault.user, SECURITY_CAPABILITY, ...dashboard.admin.filter(key => key.startsWith('dashboard.')),
     'admin.password_reminders.request',
   ],
   'AI gateway & models': ['openai', 'embedding', decisions, 'ai_gateway.monitor.read', 'ai.model_cards.manage', batchManage],

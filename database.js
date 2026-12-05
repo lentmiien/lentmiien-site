@@ -212,12 +212,14 @@ const RunpodPodBillingPeriod = require('./models/runpod_pod_billing_period');
 
 const { Plan: InsurancePlan, Batch: InsuranceBatch } = require('./models/insurance_batch');
 const InsuranceClaim = require('./models/insurance_claim');
+const SecretVault = require('./models/secretVault');
 const DocumentVault = require('./models/document_vault');
 
 // Export models
 module.exports = {
   InsuranceClaim, InsurancePlan, InsuranceBatch,
   DocumentVault,
+  SecretVault,
   PackingJob,
   PackingSharedCatalog,
   ServiceCredential,

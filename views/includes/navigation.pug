@@ -1,5 +1,6 @@
 //- Shared by full page shells; fragments and standalone games do not include navigation.
 //- Security screens keep their script-free CSP and use native dialog commands.
+- const navLinksOnly = typeof navigationLinksOnly !== 'undefined' && navigationLinksOnly;
 - const navNativeControls = typeof navigationNoScript !== 'undefined' && navigationNoScript;
 mixin navColumn(title)
   .navbar-column
@@ -77,7 +78,7 @@ dialog#navbar.account-tools(aria-labelledby='tools-title')
       h3 Select head
       ul
         li#head_list
-  if loggedIn === true && navHasPermission("quicknote")
+  if !navLinksOnly && loggedIn === true && navHasPermission("quicknote")
     +navColumn('Quick Add')
       form#quickNoteForm
         .input-group.mb-1
@@ -89,7 +90,7 @@ dialog#navbar.account-tools(aria-labelledby='tools-title')
           input#locationInput.form-control(type='text' placeholder='Location name...')
           .input-group-append
             button.btn.btn-primary(type='submit') Add location
-  if loggedIn
+  if loggedIn && !navLinksOnly
     +navColumn('Bookmarks')
       +navLink('/bookmarks', 'Manage bookmarks')
       form.navbar-bookmark-form(method='post', action='/bookmarks/add')
