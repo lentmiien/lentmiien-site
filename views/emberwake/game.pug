@@ -77,12 +77,12 @@ block harborContent
       div
         span.eyebrow THE CREW’S FIELD NOTES
         h2#panelTitle Journal
-      .field-actions
-        button#resume Return to play
-        button#emergencyHome Unstuck · Return home
+      button#resume Return to play
     nav#tabs(aria-label='Field note pages')
     main#panelContent
-    footer#panelFoot
+    footer
+      button#emergencyHome Unstuck · Return home
+      span#panelFoot
   noscript Enable JavaScript and WebGL 2 to sail.
   script(src='/socket.io/socket.io.js',defer)
   each file in ['expansions','spectrum','sky-isles','reach-catalog','data','sky-terrain','soundings','realm-content','realm-terrain','world','cartography','mesher','actors','game']
