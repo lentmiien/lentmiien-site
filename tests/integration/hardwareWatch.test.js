@@ -6,7 +6,10 @@ const settings = require('../../services/hardwareWatch/settings');
 const { parseFeed } = require('../../services/hardwareWatch/feeds');
 const { WATCH, DAY, POLL_MS, defaultRules, SPECS } = require('../../services/hardwareWatch/definitions');
 const { InvalidAnalysis, parseAnalysis } = require('../../services/hardwareWatch/analysis');
-const { createWorker, initializeStorage, processNext, processBatch } = require('../../services/hardwareWatch/worker');
+const { createWorker, initializeStorage } = require('../../services/hardwareWatch/worker');
+const { submitReports, collectReports, POLL_INTERVAL } = require('../../services/hardwareWatch/jobs');
+const { createGateway } = require('../../services/hardwareWatch/gateway');
+const { JobQueueError } = require('../../services/aiGateway/jobQueue');
 const { pollSources, ingestArticles } = require('../../services/hardwareWatch/ingestion');
 const { publishReports } = require('../../services/hardwareWatch/catalog');
 const { queueAlert, deliverAlerts, generateDueDigest } = require('../../services/hardwareWatch/history');
@@ -31,6 +34,19 @@ suite('Hardware Watch on disposable MongoDB', () => {
   const source = { name: 'Synthetic news', kind: 'news', url: 'https://press.example.com/rss', enabled: true };
   const article = (suffix, date = at) => parseFeed('<rss><channel><item><title>Fixture GPU</title><link>https://press.example.com/' + suffix
     + '</link><pubDate>' + date.toUTCString() + '</pubDate></item></channel></rss>', source.url);
+  function gatewayFixture(extract = makeItems) {
+    const records = new Map();
+    return {
+      prepare: jest.fn(async row => ({ origin: 'http://fixture.local', target: '/gateway/v1/jobs/llm/chat',
+        priority: 3, scope: 'public', contentType: 'application/json', key: randomUUID(), body: JSON.stringify({ title: row.title, sourceKind: row.sourceKind }), retentionMs: DAY })),
+      submit: jest.fn(async job => {
+        const id = 'fixture-' + job.key;
+        records.set(id, JSON.parse(job.body));
+        return { id, status: 'queued', retryAfterMs: 1000 };
+      }),
+      poll: jest.fn(async job => ({ status: 'succeeded', items: extract(records.get(job.id)) })),
+    };
+  }
   beforeAll(async () => {
     await mongoose.connect(uri, { dbName: 'hardware_watch_test_' + randomUUID().replaceAll('-', ''), serverSelectionTimeoutMS: 3000 });
     await initializeStorage();
@@ -44,6 +60,42 @@ suite('Hardware Watch on disposable MongoDB', () => {
     await Promise.all(Object.values(models).map(model => model.deleteMany({})));
     await settings.initialize(at);
   });
+  const live = process.env.HARDWARE_WATCH_TEST_LIVE_GATEWAY === 'true' ? test : test.skip;
+  live('live Gateway queues priority-3 articles, replays a receipt and returns catalogue and empty extractions', async () => {
+    const rows = [
+      { ...article('gpu')[0], title: 'Northlake Systems launches the AX72 inference accelerator',
+        excerpt: 'Northlake Systems announced its AX72 PCIe accelerator today. AX72 has 72 GB of HBM3 memory for local AI inference.' },
+      { ...article('outlook')[0], title: 'Monthly GPU industry hiring outlook', excerpt: 'Analysts expect hiring to grow. No products were mentioned.' },
+    ];
+    await ingestArticles(rows, source, at);
+    const gateway = createGateway();
+    let verifiedReplay = false;
+    const sender = { ...gateway, async submit(job, signal) {
+      const first = await gateway.submit(job, signal);
+      if (!verifiedReplay) {
+        const replay = await gateway.submit(job, signal);
+        expect(replay.id === first.id).toBe(true); // Keep bearer receipt IDs out of assertion output.
+        verifiedReplay = true;
+      }
+      return first;
+    } };
+    await submitReports(signal, { gateway: sender, log });
+    expect(verifiedReplay).toBe(true);
+    expect(await Report.countDocuments({ state: { $in: ['gateway_queued', 'gateway_running'] }, 'gatewayJob.priority': 3 })).toBe(2);
+
+    const collector = createGateway(); // A fresh client has only the receipts saved in Mongo.
+    const deadline = Date.now() + 9 * 60000;
+    while (Date.now() < deadline) {
+      await collectReports(signal, { gateway: collector, log });
+      await publishReports({ signal, queueAlert });
+      if (await Report.countDocuments({ state: { $in: ['queued', 'submitting', 'gateway_queued', 'gateway_running'] } }) === 0) break;
+      await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL));
+    }
+    expect((await Report.findById(rows[0]._id, 'state').lean()).state).toBe('complete');
+    expect((await Report.findById(rows[1]._id, 'state').lean()).state).toBe('ignored');
+    expect(await Product.countDocuments({ name: /AX72/i, 'specs.memoryGB': 72 })).toBe(1);
+    expect(await Alert.countDocuments()).toBe(0);
+  }, 10 * 60000);
   test('source edits, removal and restart preserve the 12-hour budget, deduplication, validators and backoff', async () => {
     const original = await settings.readSettings();
     expect(original.sources).toHaveLength(13);
@@ -76,25 +128,21 @@ suite('Hardware Watch on disposable MongoDB', () => {
     expect(await Report.countDocuments()).toBe(1);
     await expect(settings.editSource(String(saved._id), source)).rejects.toMatchObject({ status: 404 });
   });
-  test('durable jobs wait through busy/unknown GPU and crash recovery, then merge reports and deduplicate alerts and weekly digests', async () => {
+  test('parallel workers submit once per report, recover old claims, merge results and deduplicate alerts and weekly digests', async () => {
     await settings.saveRules(rules);
     await ingestArticles(article('one'), source, at);
     const official = { ...source, name: 'Official newsroom', kind: 'official' };
     await ingestArticles(article('two'), official, at);
     await ingestArticles(article('one'), official, at);
-    const busy = { availability: jest.fn().mockResolvedValueOnce({ state: 'busy', reason: 'GPU reserved' }).mockRejectedValueOnce(new Error('offline')), analyze: jest.fn() };
-    await processNext(signal, { gateway: busy, now, log });
-    expect(await settings.readSettings()).toMatchObject({ gpuState: 'busy', gpuReason: 'GPU reserved' });
-    await processNext(signal, { gateway: busy, now, log });
-    expect(await settings.readSettings()).toMatchObject({ gpuState: 'unavailable', gpuReason: 'GPU check failed' });
-    expect(busy.analyze).not.toHaveBeenCalled();
-    expect(await Report.countDocuments({ state: 'queued', attempts: 0, expiresAt: null })).toBe(2);
     await Report.updateOne({ state: 'queued' }, { $set: { state: 'processing', leaseToken: 'lost', leaseUntil: new Date(+at - 1) } });
-    const gateway = { availability: jest.fn().mockResolvedValue({ state: 'idle', reason: null }), analyze: jest.fn(async row => makeItems(row)) };
-    await Promise.all([processNext(signal, { gateway, now, log }), processNext(signal, { gateway, now, log })]);
-    await processNext(signal, { gateway, now, log });
-    expect(gateway.analyze).toHaveBeenCalledTimes(2);
-    expect(await settings.readSettings()).toMatchObject({ gpuState: 'idle', gpuReason: null });
+    const gateway = gatewayFixture();
+    await Promise.all([submitReports(signal, { gateway, now, log }), submitReports(signal, { gateway, now, log })]);
+    expect(await Report.countDocuments({ state: 'gateway_queued' })).toBe(2);
+    expect((await Report.findOne().lean()).gatewayJob).toBeUndefined(); // Receipts are private worker data.
+    const later = () => new Date(+at + POLL_INTERVAL);
+    await Promise.all([collectReports(signal, { gateway, now: later, log }), collectReports(signal, { gateway, now: later, log })]);
+    expect(gateway.submit).toHaveBeenCalledTimes(2);
+    expect(gateway.poll).toHaveBeenCalledTimes(2);
     expect(await Report.countDocuments({ state: 'analyzed' })).toBe(2);
     const publish = () => publishReports({ signal, queueAlert, now });
     await publish();
@@ -130,11 +178,12 @@ suite('Hardware Watch on disposable MongoDB', () => {
       .catch(error => { if (error.status !== 409) throw error; })));
     expect((await settings.readSettings()).sources).toHaveLength(MAX_SOURCES);
     const count = QUEUE_LIMIT - FEED_ITEMS + 1;
-    await Report.collection.insertMany(Array.from({ length: count }, (_, i) => ({ _id: 'queued-' + i, state: 'queued' })));
+    await Report.collection.insertMany(Array.from({ length: count }, (_, i) => ({ _id: 'queued-' + i,
+      state: ['queued', 'submitting', 'gateway_queued', 'gateway_running'][i % 4] })));
     const fetch = jest.fn();
     await pollSources(signal, { fetch, now, log });
     expect(fetch).not.toHaveBeenCalled();
-    expect(await Report.countDocuments({ state: 'queued' })).toBe(count);
+    expect(await Report.countDocuments()).toBe(count);
   });
   test('returning feed evidence retries a legacy empty extraction only once', async () => {
     const rows = article('retry');
@@ -142,64 +191,147 @@ suite('Hardware Watch on disposable MongoDB', () => {
     await Report.updateOne({ _id: rows[0]._id }, { state: 'ignored', excerpt: '', expiresAt: at });
     await ingestArticles(rows, source, at);
     expect(await Report.findById(rows[0]._id).lean()).toMatchObject({ state: 'queued' });
-    await processNext(signal, { gateway: { availability: async () => ({ state: 'idle', reason: null }), analyze: async () => [] }, now, log });
+    const gateway = gatewayFixture(() => []);
+    await submitReports(signal, { gateway, now, log });
+    const completedAt = new Date(+at + POLL_INTERVAL);
+    await collectReports(signal, { gateway, now: () => completedAt, log });
     await ingestArticles(rows, source, at);
-    expect(await Report.findById(rows[0]._id).lean()).toMatchObject({ state: 'ignored', completedAt: at });
+    expect(await Report.findById(rows[0]._id).lean()).toMatchObject({ state: 'ignored', completedAt });
   });
-  test('a batch checkpoints at most five reports, publishes matches and records empty extractions', async () => {
+  test('submits the whole backlog before collection, honors polling delays and keeps long-running receipts', async () => {
     for (let i = 0; i < 7; i++) await ingestArticles(article('batch' + i), source, at);
-    const reserved = { availability: async () => ({ state: 'idle', reason: null }),
-      analyze: jest.fn(async row => makeItems(row)).mockResolvedValueOnce([]) };
-    const gateway = { startBatch: jest.fn(() => reserved) };
-    expect(await processBatch(signal, { gateway, log })).toBe(5);
-    expect(gateway.startBatch).toHaveBeenCalledTimes(1);
-    expect(await Report.countDocuments({ state: 'queued' })).toBe(2);
+    const gateway = gatewayFixture();
+    gateway.poll.mockResolvedValueOnce({ status: 'running', retryAfterMs: 20000 }).mockResolvedValueOnce({ status: 'succeeded', items: [] });
+    await submitReports(signal, { gateway, now, log });
+    expect(gateway.submit).toHaveBeenCalledTimes(7);
+    await collectReports(signal, { gateway, now, log });
+    expect(gateway.poll).not.toHaveBeenCalled();
+    await collectReports(signal, { gateway, now: () => new Date(+at + POLL_INTERVAL), log });
+    expect(await Report.countDocuments({ state: 'gateway_running' })).toBe(1);
     expect(await Report.countDocuments({ state: 'ignored', completedAt: { $ne: null } })).toBe(1);
-    await publishReports({ signal, queueAlert, now: () => new Date() });
-    expect(await Report.countDocuments({ state: 'complete' })).toBe(4);
+    await collectReports(signal, { gateway, now: () => new Date(+at + POLL_INTERVAL + 19999), log });
+    expect(gateway.poll).toHaveBeenCalledTimes(7);
+    await collectReports(signal, { gateway, now: () => new Date(+at + 2 * DAY), log });
+    expect(gateway.submit).toHaveBeenCalledTimes(7);
+    await publishReports({ signal, queueAlert, now });
+    expect(await Report.countDocuments({ state: 'complete' })).toBe(6);
     expect((await dashboard.overview()).productCount).toBe(1);
   });
-  test('the normal worker entry point drains a saved job after startup and survives a second start', async () => {
+  test('the normal worker resumes a saved receipt after restart and publishes exactly once', async () => {
     const original = process.env.HARDWARE_WATCH_ENABLED;
     process.env.HARDWARE_WATCH_ENABLED = 'true';
     // No outbound provider calls: scans are not due, and the injected model reads only the fixture.
     await Settings.updateOne({ _id: WATCH }, { $set: { nextPollAt: new Date(Date.now() + DAY), nextDigestAt: new Date(Date.now() + DAY) } });
-    const gateway = { availability: jest.fn().mockResolvedValue({ state: 'idle', reason: null }), analyze: jest.fn(async r => makeItems(r)) };
-    gateway.startBatch = () => gateway;
+    const gateway = gatewayFixture();
     const worker = createWorker({ gateway, ready: () => true, log });
     try {
-      for (const id of ['on-start', 'after-restart']) {
-        await ingestArticles(article(id), source, at);
+      await ingestArticles(article('restart'), source, at);
+      for (const state of ['gateway_queued', 'complete']) {
         worker.start();
         worker.start();
-        const deadline = Date.now() + 3500;
-        while (Date.now() < deadline && !await Report.exists({ _id: article(id)[0]._id, state: 'complete' })) {
-          await new Promise(resolve => setTimeout(resolve, 25));
+        const deadline = Date.now() + 12000;
+        while (Date.now() < deadline && !await Report.exists({ state })) {
+          await new Promise(resolve => setTimeout(resolve, 50));
         }
-        expect(await Report.exists({ _id: article(id)[0]._id, state: 'complete' })).toBeTruthy();
-        worker.stop();
+        expect(await Report.exists({ state })).toBeTruthy();
+        await worker.stop();
       }
-      expect(gateway.analyze).toHaveBeenCalledTimes(2);
+      expect(gateway.submit).toHaveBeenCalledTimes(1);
+      expect(gateway.poll).toHaveBeenCalledTimes(1);
       expect(await Product.countDocuments()).toBe(1);
       expect(await Alert.countDocuments()).toBe(0);
     } finally {
-      worker.stop();
+      await worker.stop();
       if (original === undefined) delete process.env.HARDWARE_WATCH_ENABLED;
       else process.env.HARDWARE_WATCH_ENABLED = original;
     }
+  }, 30000);
+  test('replays a lost submission receipt with the exact saved bytes and key across workers', async () => {
+    await ingestArticles(article('lost'), source, at);
+    const gateway = gatewayFixture();
+    const accept = gateway.submit.getMockImplementation();
+    gateway.submit.mockImplementationOnce(async job => {
+      await accept(job);
+      throw new JobQueueError('gateway_unreachable');
+    });
+    await submitReports(signal, { gateway, now, log });
+    const original = gateway.submit.mock.calls[0][0];
+    const saved = await Report.findOne().select('+gatewayJob').lean();
+    expect(saved).toMatchObject({ state: 'submitting', attempts: 0, gatewayJob: { key: original.key, body: original.body } });
+    await Report.updateOne({ _id: saved._id }, { $set: { title: 'Changed after send' } });
+    const later = () => new Date(+at + 60000);
+    await submitReports(signal, { gateway, now: later, log });
+    expect(gateway.prepare).toHaveBeenCalledTimes(1);
+    expect(gateway.submit.mock.calls[1][0]).toMatchObject({ key: original.key, body: original.body, priority: 3, origin: original.origin });
+    expect((await Report.findOne().select('+gatewayJob').lean()).gatewayJob).not.toHaveProperty('key');
+    await collectReports(signal, { gateway, now: () => new Date(+at + 65000), log });
+    expect(await Report.countDocuments({ state: 'analyzed', gatewayJob: null })).toBe(1);
   });
-  test('late busy responses preserve the job, invalid replies have bounded retries, and obsolete alert rules suppress delivery', async () => {
+  test('a late poll response cannot put an already published report back into the queue', async () => {
+    await ingestArticles(article('late-poll'), source, at);
+    const gateway = gatewayFixture();
+    await submitReports(signal, { gateway, now, log });
+    let started, reply;
+    const polling = new Promise(resolve => { started = resolve; });
+    gateway.poll.mockImplementationOnce(() => new Promise(resolve => { reply = resolve; started(); }));
+    const old = collectReports(signal, { gateway, now: () => new Date(+at + POLL_INTERVAL), log });
+    await polling;
+    try {
+      await collectReports(signal, { gateway, now: () => new Date(+at + 2 * 60000), log });
+      await publishReports({ signal, queueAlert, now });
+    } finally {
+      reply({ status: 'running', retryAfterMs: 1000 });
+      await old;
+    }
+    expect(await Report.countDocuments({ state: 'complete', gatewayJob: null })).toBe(1);
+    expect(gateway.submit).toHaveBeenCalledTimes(1);
+  });
+  test('a temporary error retrieving one result leaves its receipt intact and other results collectable', async () => {
+    for (const suffix of ['one', 'two']) await ingestArticles(article(suffix), source, at);
+    const gateway = gatewayFixture();
+    await submitReports(signal, { gateway, now, log });
+    gateway.poll.mockRejectedValueOnce(new JobQueueError('job_result_unavailable', { status: 503 }));
+    await collectReports(signal, { gateway, now: () => new Date(+at + POLL_INTERVAL), log });
+    expect(await Report.countDocuments({ state: 'analyzed' })).toBe(1);
+    expect(await Report.countDocuments({ state: 'gateway_queued', 'gatewayJob.id': { $type: 'string' } })).toBe(1);
+    await collectReports(signal, { gateway, now: () => new Date(+at + 60000), log });
+    expect(await Report.countDocuments({ state: 'analyzed' })).toBe(2);
+    expect(gateway.submit).toHaveBeenCalledTimes(2);
+  });
+  test.each(['lost_receipt', 'interrupted', 'expired', 'conflict'])('holds an uncertain %s outcome for review across restarts', async reason => {
+    await ingestArticles(article(reason), source, at);
+    const gateway = gatewayFixture();
+    if (reason === 'expired') gateway.submit.mockRejectedValueOnce(new JobQueueError('gateway_unreachable'));
+    if (reason === 'conflict') gateway.submit.mockRejectedValueOnce(new JobQueueError('job_submission_rejected', { status: 409 }));
+    if (reason === 'interrupted') gateway.poll.mockResolvedValueOnce({ status: 'interrupted', httpStatus: 503 });
+    if (reason === 'lost_receipt') gateway.poll.mockRejectedValueOnce(new JobQueueError('receipt_missing', { status: 404 }));
+    await submitReports(signal, { gateway, now, log });
+    const later = () => new Date(+at + 2 * DAY);
+    await collectReports(signal, { gateway, now: later, log });
+    await submitReports(signal, { gateway, now: later, log });
+    expect(await Report.countDocuments({ state: 'needs_review' })).toBe(1);
+    expect(gateway.submit).toHaveBeenCalledTimes(1);
+    expect(log.error).toHaveBeenCalled();
+  });
+  test('intake backpressure preserves the request, invalid extractions have bounded retries, and obsolete alert rules suppress delivery', async () => {
     await ingestArticles(article('bad'), source, at);
     let time = +at;
     const clock = () => new Date(time);
-    const gateway = { availability: async () => ({ state: 'idle', reason: null }), analyze: jest.fn().mockRejectedValueOnce({ response: { status: 409 } })
-      .mockRejectedValue(new InvalidAnalysis()) };
-    await processNext(signal, { gateway, now: clock, log });
-    expect(await Report.findOne().lean()).toMatchObject({ state: 'queued', attempts: 0 });
+    const gateway = gatewayFixture();
+    gateway.submit.mockRejectedValueOnce(new JobQueueError('job_submission_rejected', { status: 429, headers: { 'retry-after': '65' } }));
+    gateway.poll.mockRejectedValue(new InvalidAnalysis());
+    expect(await submitReports(signal, { gateway, now: clock, log })).toBe(65000);
+    const draft = (await Report.findOne().select('+gatewayJob').lean()).gatewayJob;
+    expect(draft).not.toHaveProperty('replayUntil');
+    expect(await Report.findOne().lean()).toMatchObject({ state: 'submitting', attempts: 0 });
+    time += 2 * DAY; // A definite capacity rejection never started the receipt's retention window.
     for (let round = 0; round < 3; round++) {
       time += 16 * 60000;
-      await processNext(signal, { gateway, now: clock, log });
+      await submitReports(signal, { gateway, now: clock, log });
+      time += POLL_INTERVAL;
+      await collectReports(signal, { gateway, now: clock, log });
     }
+    expect(gateway.submit.mock.calls[1][0].key).toBe(draft.key);
     expect(await Report.findOne().lean()).toMatchObject({ state: 'failed', attempts: 3 });
     const report = { ...article('bad')[0], sourceKind: 'news' };
     await settings.saveRules(rules);

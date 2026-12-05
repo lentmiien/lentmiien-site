@@ -2,7 +2,7 @@ const { Settings, Report } = require('../../models/hardware_watch');
 const logger = require('../../utils/logger');
 const { safeErrorCode } = require('../connectivityProbe');
 const { fetchFeed, FeedError } = require('./feeds');
-const { WATCH, POLL_MS, DAY, QUEUE_LIMIT, FEED_ITEMS } = require('./definitions');
+const { WATCH, POLL_MS, DAY, QUEUE_LIMIT, FEED_ITEMS, ACTIVE_REPORT_STATES } = require('./definitions');
 
 async function ingestArticles(articles, source, at) {
   if (!articles.length) return;
@@ -37,7 +37,7 @@ async function pollSources(signal, { fetch = fetchFeed, now = () => new Date(), 
     .sort((a, b) => (a.checkedAt || 0) - (b.checkedAt || 0));
   for (const source of due) {
     signal.throwIfAborted();
-    const backlog = await Report.countDocuments({ state: { $in: ['queued', 'processing', 'analyzed'] } }).limit(QUEUE_LIMIT);
+    const backlog = await Report.countDocuments({ state: { $in: ACTIVE_REPORT_STATES } }).limit(QUEUE_LIMIT);
     if (backlog > QUEUE_LIMIT - FEED_ITEMS) {
       log.warning('Hardware Watch deferred feed polling until the analysis queue drains', { category: 'hardware_watch', metadata: { backlog } });
       break;

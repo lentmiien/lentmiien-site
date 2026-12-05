@@ -1,6 +1,6 @@
 const { Product, Report, Alert, Digest } = require('../../models/hardware_watch');
 const { readSettings, FormError } = require('./settings');
-const { TYPES } = require('./definitions');
+const { TYPES, ACTIVE_REPORT_STATES } = require('./definitions');
 
 const productColumns = 'manufacturer name type stage score specs lastSeenAt';
 function pageNumber(value) {
@@ -13,14 +13,18 @@ async function paginate(query, page, size = 20) {
   return { rows: rows.slice(0, size), page, more: rows.length > size };
 }
 async function overview() {
-  const [settings, productCount, queueCount, failedCount, recent, digest, alert, lastAnalysis] = await Promise.all([
-    readSettings(), Product.countDocuments(), Report.countDocuments({ state: { $in: ['queued', 'processing', 'analyzed'] } }),
-    Report.countDocuments({ state: 'failed' }), Product.find({}, productColumns).sort({ lastSeenAt: -1, _id: 1 }).limit(6).lean(),
+  const [settings, productCount, counts, recent, digest, alert, lastAnalysis] = await Promise.all([
+    readSettings(), Product.countDocuments(), Report.aggregate([
+      { $match: { state: { $in: [...ACTIVE_REPORT_STATES, 'failed', 'needs_review'] } } },
+      { $group: { _id: '$state', count: { $sum: 1 } } },
+    ]), Product.find({}, productColumns).sort({ lastSeenAt: -1, _id: 1 }).limit(6).lean(),
     Digest.findOne().sort({ _id: -1 }).lean(), Alert.findOne().sort({ createdAt: -1 }).lean(),
     Report.findOne({ state: { $in: ['ignored', 'analyzed', 'complete'] }, completedAt: { $ne: null } },
       'title state completedAt').sort({ completedAt: -1 }).lean(),
   ]);
-  return { settings, productCount, queueCount, failedCount, recent, digest, alert, lastAnalysis };
+  const byState = Object.fromEntries(counts.map(row => [row._id, row.count]));
+  const queueCount = ACTIVE_REPORT_STATES.reduce((sum, state) => sum + (byState[state] || 0), 0);
+  return { settings, productCount, queueCount, byState, recent, digest, alert, lastAnalysis };
 }
 function catalogFilter(query) {
   if (Object.keys(query).some(key => !['q', 'type', 'page'].includes(key))) throw new FormError('Invalid catalogue filter.');

@@ -9,6 +9,7 @@ const POLL_MS = DAY / 2;
 const MAX_SOURCES = 32;
 const FEED_ITEMS = 60;
 const QUEUE_LIMIT = 2500;
+const ACTIVE_REPORT_STATES = ['queued', 'processing', 'submitting', 'gateway_queued', 'gateway_running', 'analyzed'];
 const WATCH = 'hardware-watch';
 const STAGES = ['rumored', 'leaked', 'announced', 'released', 'available', 'benchmarked'];
 const TYPES = ['GPU', 'CPU', 'Accelerator', 'Memory', 'Server', 'Workstation', 'Interconnect', 'Storage', 'Other'];
@@ -58,4 +59,4 @@ function hash(value) {
 }
 
 module.exports = { READ, MANAGE, ROLE_BUNDLES, MODEL, DAY, POLL_MS, MAX_SOURCES, FEED_ITEMS,
-  QUEUE_LIMIT, WATCH, STAGES, TYPES, KINDS, SPECS, defaultRules, seeds, nextMonday, hash };
+  QUEUE_LIMIT, ACTIVE_REPORT_STATES, WATCH, STAGES, TYPES, KINDS, SPECS, defaultRules, seeds, nextMonday, hash };

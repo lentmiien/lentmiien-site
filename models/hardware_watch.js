@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { STAGES, TYPES, KINDS, SPECS } = require('../services/hardwareWatch/definitions');
+const { STAGES, TYPES, KINDS, SPECS, ACTIVE_REPORT_STATES } = require('../services/hardwareWatch/definitions');
 const { Schema } = mongoose;
 const embedded = fields => new Schema(fields, { _id: false });
 function model(name, schema) {
@@ -17,7 +17,7 @@ const settings = new Schema({
   sources: [{ name: String, url: String, kind: { type: String, enum: KINDS }, enabled: Boolean,
     checkedAt: Date, lastSuccessAt: Date, nextTryAt: Date, failures: Number, outcome: String,
     validatorUrl: String, etag: String, modified: String }],
-  rules, nextPollAt: Date, lastPollAt: Date, nextDigestAt: Date, gpuState: String, gpuReason: String, gpuCheckedAt: Date,
+  rules, nextPollAt: Date, lastPollAt: Date, nextDigestAt: Date,
 });
 const specs = embedded(Object.fromEntries(Object.entries(SPECS)
   .map(([key, [, unit]]) => [key, { type: unit ? Number : String, default: null }])));
@@ -28,8 +28,10 @@ const item = embedded({
 const report = new Schema({
   _id: String, url: String, title: String, excerpt: String, publishedAt: Date, discoveredAt: Date,
   sourceName: String, sourceKind: String, publishers: [String],
-  state: { type: String, enum: ['queued', 'processing', 'analyzed', 'complete', 'ignored', 'failed'] },
+  state: { type: String, enum: [...ACTIVE_REPORT_STATES, 'complete', 'ignored', 'failed', 'needs_review'] },
   nextTryAt: Date, leaseUntil: Date, leaseToken: String, attempts: { type: Number, default: 0 },
+  gatewayJob: { select: false, type: embedded({ origin: String, target: String, priority: Number, scope: String, contentType: String,
+    key: String, body: String, retentionMs: Number, replayUntil: Date, id: String }) },
   waitReason: String, items: [item], completedAt: Date, expiresAt: Date,
 });
 report.index({ state: 1, nextTryAt: 1, discoveredAt: 1 });

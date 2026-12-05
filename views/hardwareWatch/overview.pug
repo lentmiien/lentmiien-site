@@ -28,12 +28,12 @@ block content
     else
       span Sources checked every 12 hours
       span Last scan · #{time(settings.lastPollAt)}
-    if queueCount && settings.gpuState
-      span
-        | Last GPU check · #{settings.gpuState}
-        if settings.gpuReason
-          |  · #{settings.gpuReason}
-        |  · #{time(settings.gpuCheckedAt)}
+    if queueCount
+      span Awaiting submission · #{(byState.queued || 0) + (byState.submitting || 0) + (byState.processing || 0)}
+      span Gateway queued · #{byState.gateway_queued || 0}
+      span Gateway running · #{byState.gateway_running || 0}
+      if byState.analyzed
+        span Ready to catalogue · #{byState.analyzed}
     if lastAnalysis
       span Last analysis · #{lastAnalysis.state === 'ignored' ? 'No qualifying hardware' : 'Hardware identified'} · #{lastAnalysis.title}
     if degraded
@@ -41,8 +41,10 @@ block content
         a.warning(href=base + '/settings#sources') #{degraded} #{degraded === 1 ? 'feed needs' : 'feeds need'} attention
       else
         span.warning Feed errors · #{degraded}
-    if failedCount
-      span.warning Failed extractions · #{failedCount}
+    if byState.failed
+      span.warning Failed extractions · #{byState.failed}
+    if byState.needs_review
+      span.warning Gateway outcomes needing review · #{byState.needs_review}
   section.watch-panel
     .watch-panel-heading
       h2 Recently reported hardware

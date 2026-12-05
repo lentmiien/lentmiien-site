@@ -49,9 +49,11 @@ STARTUP_ALERT_FROM=
 STARTUP_SLACK_WEBHOOK_URL=
 PUSHOVER_APP_TOKEN=
 PUSHOVER_USER_KEY=
-# Hardware Watch checks feeds every 12 hours and uses the local GPU when idle.
+# Hardware Watch checks feeds every 12 hours and submits analysis to the AI Gateway at priority 3.
 # Set false to pause its worker. Enable Pushover separately in Hardware Watch settings.
 HARDWARE_WATCH_ENABLED=true
+# Test-only: HARDWARE_WATCH_TEST_LIVE_GATEWAY=true opts into two priority-3 fixture jobs
+# with HARDWARE_WATCH_TEST_MONGO_URI on disposable MongoDB. See documentation/hardware-watch.md.
 STARTUP_MIN_DISK_MB=
 STARTUP_REQUIRED_ENV_VARS=
 STARTUP_SKIP_MONGO_CHECK=

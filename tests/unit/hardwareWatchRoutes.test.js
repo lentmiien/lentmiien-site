@@ -40,8 +40,8 @@ beforeEach(() => {
   authenticated = true;
   roleModel.findOne.mockResolvedValue(null);
   store.readSettings.mockResolvedValue(settings);
-  data.overview.mockResolvedValue({ settings: { ...settings, gpuState: 'busy', gpuReason: 'GPU reserved', gpuCheckedAt: new Date('2026-11-08T12:00:00Z') },
-    lastAnalysis: { state: 'ignored', title: 'A broad market outlook' }, recent: [product], productCount: 1, queueCount: 1, failedCount: 0, digest: null, alert: null });
+  data.overview.mockResolvedValue({ settings, byState: { queued: 1, gateway_queued: 2, gateway_running: 1, needs_review: 1 },
+    lastAnalysis: { state: 'ignored', title: 'A broad market outlook' }, recent: [product], productCount: 1, queueCount: 4, digest: null, alert: null });
   data.catalogue.mockResolvedValue({ rows: [product], page: 1, more: true });
   data.productDetail.mockResolvedValue({ product, history });
   data.digests.mockResolvedValue(history);
@@ -63,7 +63,11 @@ test('private authorized pages render escaped output, accessible settings forms 
     expect(html).not.toContain('googletagmanager');
     expect(response.headers.get('cache-control')).toContain('private, no-store');
     if (url === '') {
-      expect(html).toContain('Last GPU check · busy · GPU reserved · 2026-11-08 12:00 UTC');
+      expect(html).toContain('Awaiting submission · 1');
+      expect(html).toContain('Gateway queued · 2');
+      expect(html).toContain('Gateway running · 1');
+      expect(html).toContain('Gateway outcomes needing review · 1');
+      expect(html).not.toContain('Last GPU check');
       expect(html).toContain('No qualifying hardware · A broad market outlook');
     }
     if (url.startsWith('/catalogue?q=')) expect(html).toContain('q=GPU&amp;type=&amp;page=2');
