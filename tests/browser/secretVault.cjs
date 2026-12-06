@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const path = require('node:path');
 const express = require('express');
+const fs = require('node:fs/promises');
+const os = require('node:os');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const { createRouter } = require('../../routes/secretVault');
 
@@ -10,12 +12,14 @@ async function main() {
   const app = express();
   const owner = '1'.repeat(24);
   const session = {};
+  const attachmentRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'vault-test-'));
   let stored;
   const model = {
     findOne: () => ({ lean: async () => stored || null }),
     create: async ({ _id, ...value }) => { assert.equal(_id, owner); stored = value; },
     updateOne: async (filter, update) => {
-      assert.deepEqual(filter, { _id: owner, revision: stored.revision });
+      assert.equal(filter._id, owner);
+      assert.equal(filter.revision, stored.revision);
       stored = update.$set;
       return { matchedCount: 1 };
     },
@@ -31,7 +35,7 @@ async function main() {
     req.isAuthenticated = () => true;
     next();
   });
-  app.use('/secret-vault', createRouter({ model, roleModel: { findOne: async () => null } }));
+  app.use('/secret-vault', createRouter({ model, attachmentRoot, roleModel: { findOne: async () => null } }));
   const server = app.listen(0, '127.0.0.1');
   let browser;
   try {
@@ -106,10 +110,20 @@ async function main() {
     assert.equal(await page.inputValue('#body'), body);
     assert.equal(await page.inputValue('#title'), title);
     await page.fill('#body', 'Edited memo');
+    const fileBytes = Buffer.from([0, 255, 31, 90]);
+    await page.setInputFiles('#file', { name: 'private.bin', mimeType: 'application/octet-stream', buffer: fileBytes });
+    await page.waitForSelector('#attachments button');
+    await page.click('#save');
+    await page.waitForFunction(() => document.querySelector('#status').textContent === 'Notebook saved.');
+    const firstDir = path.join(attachmentRoot, owner, stored.attachmentDirectory);
+    const [fileId] = await fs.readdir(firstDir);
+    assert.notEqual(fileId, 'private.bin');
+    const encryptedFile = await fs.readFile(path.join(firstDir, fileId));
+    assert.equal(encryptedFile.length, fileBytes.length + 16);
     await page.click('#rotate');
     const nextKey = await confirmKey();
     assert.notEqual(key, nextKey);
-    assert.equal(stored.revision, 3);
+    assert.equal(stored.revision, 4);
     await page.click('#lock');
     await page.fill('#key', key);
     await page.click('#unlock');
@@ -119,6 +133,17 @@ async function main() {
     await page.click('#unlock');
     await page.waitForSelector('#fields:visible');
     assert.equal(await page.inputValue('#body'), 'Edited memo');
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'private.bin' }).click();
+    const download = await downloading;
+    assert.equal(download.suggestedFilename(), 'private.bin');
+    assert.deepEqual(await fs.readFile(await download.path()), fileBytes);
+    const currentDir = path.join(attachmentRoot, owner, stored.attachmentDirectory);
+    encryptedFile[0] ^= 1;
+    const [rotatedFile] = await fs.readdir(currentDir);
+    await fs.writeFile(path.join(currentDir, rotatedFile), encryptedFile);
+    await page.getByRole('button', { name: 'private.bin' }).click();
+    await page.waitForFunction(() => document.querySelector('#status').textContent.includes('integrity check'));
     page.once('dialog', dialog => dialog.accept());
     await page.click('#remove');
     await page.click('#save');
@@ -128,6 +153,7 @@ async function main() {
     await page.click('#unlock');
     await page.waitForSelector('#editor:visible');
     assert.equal(await page.locator('#notes option').count(), 0);
+    assert.deepEqual(await fs.readdir(path.join(attachmentRoot, owner)), []);
     await page.clock.install();
     await page.click('#add');
     await page.fill('#body', 'Unsaved draft');
@@ -141,6 +167,7 @@ async function main() {
     console.log('Secret vault browser checks passed.');
   } finally {
     await browser?.close();
+    await fs.rm(attachmentRoot, { force: true, recursive: true });
     await new Promise(resolve => server.close(resolve));
   }
 }

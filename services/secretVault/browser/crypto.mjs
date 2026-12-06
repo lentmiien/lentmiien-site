@@ -80,8 +80,44 @@ export async function unseal(keys, envelope, owner) {
     const notes = JSON.parse(new TextDecoder().decode(bytes));
     if (!Array.isArray(notes) || notes.length > 100 || !notes.every(note =>
       typeof note?.title === 'string' && typeof note.body === 'string')) throw new Error('Invalid notebook');
+    const seen = new Set();
+    for (const note of notes) {
+      if (note.attachments === undefined) continue;
+      if (!Array.isArray(note.attachments) || note.attachments.length + seen.size > 8) throw new Error('Invalid attachments');
+      for (const entry of note.attachments) {
+        if (!entry || typeof entry.name !== 'string' || !entry.name || typeof entry.id !== 'string'
+          || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(entry.id)
+          || seen.has(entry.id) || typeof entry.key !== 'string' || decode(entry.key).length !== 32
+          || typeof entry.iv !== 'string' || decode(entry.iv).length !== 12) throw new Error('Invalid attachment');
+        seen.add(entry.id);
+      }
+    }
     return notes;
   } finally {
     bytes.fill(0);
   }
+}
+
+function fileParameters(owner, id, iv) {
+  return { name: 'AES-GCM', iv, tagLength: 128, additionalData: encoder.encode(`secret-vault/file/v1/${owner}/${id}`) };
+}
+
+export async function encryptFile(file, owner) {
+  const id = crypto.randomUUID();
+  const raw = crypto.getRandomValues(new Uint8Array(32));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const entry = { id, name: file.name, key: encode(raw), iv: encode(iv) };
+  const key = await aesKey(raw, 'encrypt');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  try {
+    const ciphertext = await crypto.subtle.encrypt(fileParameters(owner, id, iv), key, bytes);
+    return { entry, blob: new Blob([ciphertext]) };
+  } finally {
+    bytes.fill(0);
+  }
+}
+
+export async function decryptFile(entry, owner, blob) {
+  const key = await aesKey(decode(entry.key), 'decrypt');
+  return crypto.subtle.decrypt(fileParameters(owner, entry.id, decode(entry.iv)), key, await blob.arrayBuffer());
 }

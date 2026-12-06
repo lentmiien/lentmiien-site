@@ -8,6 +8,7 @@ const { READ, WRITE, BUNDLES } = require('../utils/secretVaultPolicy');
 const { createRequireCapabilities } = require('../middleware/requireCapabilities');
 const { createSessionCsrf, PRIVATE_NO_STORE } = require('../middleware/sessionCsrf');
 const { resolvePolicy, navigationFor, GROUPS } = require('../services/accountSurfacePolicy');
+const { registerAttachments, storageRoot } = require('../services/secretVault/attachments');
 const logger = require('../utils/logger');
 
 const MAX_BYTES = 256 * 1024 + 16;
@@ -25,7 +26,7 @@ function validEnvelope(body) {
     && isBinary(body.iv, 12) && isBinary(body.capsule, 1088) && isBinary(body.ciphertext, 18, MAX_BYTES);
 }
 
-function createRouter({ model = Vault, roleModel = Role } = {}) {
+function createRouter({ model = Vault, roleModel = Role, attachmentRoot = storageRoot } = {}) {
   const router = express.Router();
   const csrf = createSessionCsrf();
   const policy = { roleModel, roleCapabilityBundles: BUNDLES };
@@ -63,11 +64,14 @@ function createRouter({ model = Vault, roleModel = Role } = {}) {
   router.get('/', csrf.issueToken, (req, res) => {
     res.render('secret_vault', { owner: String(req.user._id), writable: res.locals.permissions.includes(WRITE) });
   });
-  router.use('/data', rateLimit({
+  router.use(['/files', '/data'], rateLimit({
     windowMs: 60000, limit: 60, keyGenerator: req => String(req.user._id), legacyHeaders: false,
   }));
+  registerAttachments(router, {
+    model, requireWrite: requireCap(WRITE), csrf, validEnvelope, root: attachmentRoot,
+  });
   router.get('/data', async (req, res) => {
-    const envelope = await model.findOne({ _id: req.user._id }, { _id: 0 }).lean();
+    const envelope = await model.findOne({ _id: req.user._id }, { _id: 0, attachmentDirectory: 0 }).lean();
     res.json({ owner: String(req.user._id), envelope });
   });
   router.put('/data', requireCap(WRITE), csrf.requireToken, express.json({ limit: '350kb', inflate: false }), async (req, res) => {
@@ -83,7 +87,7 @@ function createRouter({ model = Vault, roleModel = Role } = {}) {
         throw error;
       }
     } else {
-      const result = await model.updateOne({ _id: owner, revision: envelope.revision - 1 }, { $set: envelope });
+      const result = await model.updateOne({ _id: owner, revision: envelope.revision - 1, attachmentDirectory: null }, { $set: envelope });
       if (!result.matchedCount) return res.sendStatus(409);
     }
     res.sendStatus(204);

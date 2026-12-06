@@ -1,8 +1,12 @@
-import { generateKey, openKey, seal, unseal } from './crypto.mjs';
+import { generateKey, openKey, seal, unseal, encryptFile, decryptFile } from './crypto.mjs';
 
 const el = id => document.getElementById(id);
 const { owner, token, writable } = el('vault').dataset;
 const dataUrl = '/secret-vault/data';
+const filesUrl = '/secret-vault/files';
+const pendingFiles = new Map();
+let savedFiles = false;
+const fileEntries = () => notes.flatMap(note => note.attachments || []);
 let envelope;
 let keys;
 let notes = [];
@@ -18,6 +22,9 @@ function clearSecrets() {
   keys?.reader.destroy();
   keys = null;
   notes = [];
+  pendingFiles.clear();
+  el('attachments').replaceChildren();
+  if (el('file')) el('file').value = '';
   pendingKey = '';
   for (const id of ['title', 'body', 'key', 'generated']) el(id).value = '';
   el('notes').replaceChildren();
@@ -67,7 +74,50 @@ function draw() {
   el('fields').hidden = !notes.length;
   el('title').value = notes[index]?.title || '';
   el('body').value = notes[index]?.body || '';
+  drawFiles();
   if (el('remove')) el('remove').disabled = !notes.length;
+}
+function drawFiles() {
+  const list = el('attachments');
+  list.replaceChildren();
+  for (const entry of notes[index]?.attachments || []) {
+    const row = document.createElement('li');
+    const download = document.createElement('button');
+    download.textContent = entry.name;
+    download.onclick = () => busy(async () => {
+      let blob = pendingFiles.get(entry.id);
+      if (!blob) {
+        const response = await fetch(filesUrl + '/' + encodeURIComponent(entry.id), { cache: 'no-store', redirect: 'error' });
+        if (!response.ok) throw new VaultMessage('File unavailable. Reopen the latest notebook and retry.');
+        blob = await response.blob();
+      }
+      let bytes;
+      try {
+        bytes = await decryptFile(entry, owner, blob);
+      } catch { throw new VaultMessage('File failed its integrity check.'); }
+      if (!keys) return;
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+      new Uint8Array(bytes).fill(0);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = entry.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    row.append(download);
+    if (writable === 'yes') {
+      const remove = document.createElement('button');
+      remove.textContent = 'Remove';
+      remove.onclick = () => {
+        notes[index].attachments = notes[index].attachments.filter(item => item.id !== entry.id);
+        pendingFiles.delete(entry.id);
+        drawFiles();
+        changed();
+      };
+      row.append(' ', remove);
+    }
+    list.append(row);
+  }
 }
 function changed() {
   dirty = true;
@@ -103,13 +153,30 @@ async function save(usingKeys) {
     if (error instanceof RangeError) throw new VaultMessage('Notebook exceeds 256 KiB. Shorten a note and save again.');
     throw error;
   }
-  const response = await fetch(dataUrl, {
+  const entries = fileEntries();
+  const withFiles = savedFiles || entries.length > 0;
+  const headers = { 'X-CSRF-Token': token, 'X-Vault-Owner': owner };
+  let body;
+  if (withFiles) {
+    headers['X-Vault-Revision'] = String(envelope.revision);
+    body = new FormData();
+    body.append('envelope', JSON.stringify(next));
+    body.append('ids', JSON.stringify(entries.map(entry => entry.id)));
+    for (const { id } of entries) {
+      if (pendingFiles.has(id)) body.append('file', pendingFiles.get(id), id);
+    }
+  } else {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(next);
+  }
+  const response = await fetch(withFiles ? filesUrl : dataUrl, {
     method: 'PUT', cache: 'no-store', credentials: 'same-origin', redirect: 'error',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token, 'X-Vault-Owner': owner },
-    body: JSON.stringify(next),
+    headers, body,
   });
   if (response.status === 409) throw new VaultMessage('Save conflict. Keep a copy of your edits and reopen the latest notebook before retrying.');
   if (response.status !== 204) throw new VaultMessage('Save was not confirmed. Keep this tab open and check your connection and sign-in.');
+  pendingFiles.clear();
+  savedFiles = entries.length > 0;
   envelope = next;
   dirty = false;
   status('Notebook saved.');
@@ -125,6 +192,7 @@ el('unlock').onclick = () => busy(async () => {
     else {
       try {
         notes = await unseal(candidate, envelope, owner);
+        savedFiles = fileEntries().length > 0;
       } catch {
         throw new VaultMessage('Unable to unlock. The key does not match or the saved notebook failed its integrity check.');
       }
@@ -143,6 +211,22 @@ el('cancel').onclick = showEditor;
 el('lock').onclick = () => { if (!dirty || confirm('Discard unsaved edits and lock?')) lock(); };
 el('notes').onchange = () => { index = el('notes').selectedIndex; draw(); };
 if (writable === 'yes') {
+  el('file').onchange = () => busy(async () => {
+    const files = Array.from(el('file').files);
+    el('file').value = '';
+    if (files.length + fileEntries().length > 8 || files.some(file => file.size > 16 * 1024 * 1024)) {
+      throw new VaultMessage('Choose files up to 16 MiB each. The notebook holds eight attachments.');
+    }
+    const note = notes[index];
+    for (const file of files) {
+      const { entry, blob } = await encryptFile(file, owner);
+      if (!keys) return;
+      (note.attachments ||= []).push(entry);
+      pendingFiles.set(entry.id, blob);
+      drawFiles();
+      changed();
+    }
+  });
   for (const field of ['title', 'body']) {
     el(field).oninput = () => {
       notes[index][field] = el(field).value;
@@ -159,6 +243,7 @@ if (writable === 'yes') {
   };
   el('remove').onclick = () => {
     if (!confirm('Remove this note? Save changes to finish deleting it.')) return;
+    for (const entry of notes[index].attachments || []) pendingFiles.delete(entry.id);
     notes.splice(index, 1);
     draw();
     changed();

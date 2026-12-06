@@ -1,5 +1,8 @@
 const express = require('express');
 const path = require('path');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const { randomUUID } = require('node:crypto');
 const { once } = require('events');
 const { createRouter } = require('../../routes/secretVault');
 
@@ -14,7 +17,7 @@ const payload = {
 };
 
 describe('owner-scoped encrypted notebook', () => {
-  let server, base, model, rows;
+  let server, base, model, rows, attachmentRoot;
   const roleModel = { findOne: async query => query.name === 'reader' ? { permissions: ['vault.notes.read'] } : null };
   function request({ id = alice, role = 'user', route = '/data', body, headers, method } = {}) {
     return fetch(base + route, {
@@ -24,6 +27,7 @@ describe('owner-scoped encrypted notebook', () => {
     });
   }
   beforeAll(async () => {
+    attachmentRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'vault-files-'));
     rows = new Map();
     model = {
       findOne: jest.fn(({ _id }) => ({ lean: async () => rows.get(_id) || null })),
@@ -46,12 +50,15 @@ describe('owner-scoped encrypted notebook', () => {
       req.session = { csrfToken: token };
       next();
     });
-    app.use('/secret-vault', createRouter({ model, roleModel }));
+    app.use('/secret-vault', createRouter({ model, roleModel, attachmentRoot }));
     server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
     base = 'http://127.0.0.1:' + server.address().port + '/secret-vault';
   });
-  afterAll(() => new Promise(resolve => server.close(resolve)));
+  afterAll(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await fs.rm(attachmentRoot, { recursive: true, force: true });
+  });
   beforeEach(() => { rows.clear(); jest.clearAllMocks(); });
 
   test('all reads require authentication and the read capability', async () => {
@@ -95,6 +102,36 @@ describe('owner-scoped encrypted notebook', () => {
     expect((await request({ body: { ...payload, ciphertext: 'x'.repeat(360000) } })).status).toBe(413);
     expect(model.create).not.toHaveBeenCalled();
     expect(model.updateOne).not.toHaveBeenCalled();
+  });
+
+  test('file commits require write access, CSRF, matching account and current revision', async () => {
+    const fileId = randomUUID();
+    const bytes = Buffer.alloc(32, 7);
+    const upload = (revision, ids, headers = {}, file = false) => {
+      const form = new FormData();
+      form.append('ids', JSON.stringify(ids));
+      form.append('envelope', JSON.stringify({ ...payload, revision: revision + 1 }));
+      if (file) form.append('file', new Blob([bytes]), fileId);
+      return fetch(base + '/files', { method: 'PUT', headers: {
+        'x-test-id': alice, 'x-test-role': 'user', 'x-vault-owner': alice,
+        'x-csrf-token': token, 'x-vault-revision': String(revision), ...headers,
+      }, body: form });
+    };
+    rows.set(alice, payload);
+    expect((await upload(1, [], { 'x-csrf-token': '' })).status).toBe(403);
+    expect((await upload(1, [], { 'x-test-role': 'reader' })).status).toBe(403);
+    expect((await upload(1, [], { 'x-vault-owner': bob })).status).toBe(409);
+    expect((await upload(1, ['../outside'])).status).toBe(400);
+    expect((await upload(1, [fileId], {}, true)).status).toBe(204);
+    const route = '/files/' + fileId;
+    expect((await request({ route, id: bob, role: 'admin' })).status).toBe(404);
+    expect((await request({ route, id: '' })).status).toBe(401);
+    expect((await upload(1, [])).status).toBe(409);
+    expect((await upload(2, [randomUUID()])).status).toBe(409);
+    expect(Buffer.from(await (await request({ route })).arrayBuffer())).toEqual(bytes);
+    expect((await upload(2, [])).status).toBe(204);
+    expect((await request({ route })).status).toBe(404);
+    expect(await fs.readdir(path.join(attachmentRoot, alice))).toEqual([]);
   });
 
   test('throttles repeated access per account', async () => {
