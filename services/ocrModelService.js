@@ -15,6 +15,10 @@ const MODEL_DEFINITIONS = {
     max_new_tokens: integer(4096, 1, 8192), max_pixels: integer(2007040, 3136, 4014080),
   } },
   'lightonocr-2': { label: 'LightOnOCR-2', parameters: { prompt, max_new_tokens: integer(2048, 1, 8192) } },
+  'paddleocr-vl-1.8': { label: 'PaddleOCR-VL-1.8', parameters: {
+    task: { type: 'string', default: 'ocr', enum: ['ocr', 'table', 'formula', 'chart', 'spotting', 'seal'] },
+    max_new_tokens: integer(512, 1, 4096),
+  } },
   'unlimited-ocr': { label: 'Unlimited OCR', parameters: {
     prompt, image_mode: { type: 'string', default: 'base', enum: ['base', 'gundam'] },
     max_length: integer(32768, 512, 32768), no_repeat_ngram_size: integer(35, 0, 128), ngram_window: integer(128, 0, 4096),

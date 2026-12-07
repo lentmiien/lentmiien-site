@@ -48,8 +48,8 @@ test('initial selection preserves defaults and switching models omits irrelevant
   change('ocrModel', 'teleocr');
   expect(data()).toMatchObject({ prompt: 'Custom TeleOCR prompt', task: 'layout' });
 });
-test('alternative text and JSON are inert and omit Hunyuan-only tools', async () => {
-  await setup('teleocr');
+test.each(['teleocr', 'paddleocr-vl-1.8'])('%s text and JSON are inert and omit Hunyuan-only tools', async model => {
+  await setup(model);
   expect(document.getElementById('raw-file1').textContent).toBe(malicious);
   expect(document.getElementById('response-file1').textContent).toContain(malicious.replaceAll('"', '\\"'));
   expect(document.querySelector('#ocrJobDetails [onerror]')).toBeNull();
@@ -64,6 +64,20 @@ test('Hunyuan jobs keep editing, embedding and receipt controls', async () => {
   expect(document.querySelector('[data-save-file]')).not.toBeNull();
   expect(document.querySelector('[data-send-job]')).not.toBeNull();
   expect(document.querySelector('[data-embed-hq]')).not.toBeNull();
+});
+test('PaddleOCR offers its six tasks and submits only its own settings', async () => {
+  await setup();
+  change('ocrModel', 'paddleocr-vl-1.8');
+  const task = document.getElementById('task');
+  expect(Array.from(task.options, option => option.value)).toEqual(['ocr', 'table', 'formula', 'chart', 'spotting', 'seal']);
+  expect(task.value).toBe('ocr');
+  expect(document.getElementById('max_new_tokens').placeholder).toBe('Default: 512');
+  change('task', 'spotting');
+  change('max_new_tokens', '128');
+  document.getElementById('ocrForm').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  const body = window.fetch.mock.calls[0][1].body;
+  expect(Object.fromEntries(body)).toMatchObject({ model: 'paddleocr-vl-1.8', task: 'spotting', max_new_tokens: '128' });
+  for (const field of ['prompt', 'max_pixels', 'image_mode']) expect(body.has(field)).toBe(false);
 });
 test('submits selected settings and header CSRF before multipart parsing', async () => {
   await setup();

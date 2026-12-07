@@ -50,7 +50,9 @@
       if (help[name] && model !== 'hunyuanocr') {
         const note = document.createElement('p');
         note.className = 'ocr-note';
-        note.textContent = help[name];
+        note.textContent = model === 'paddleocr-vl-1.8' && name === 'task'
+          ? 'Upload a single-frame crop with both sides at least 28 pixels, at most 24 million pixels and an aspect ratio up to 200:1. Table returns OTSL, formula returns LaTeX and spotting returns text with location tokens.'
+          : help[name];
         container.append(note);
       }
     }

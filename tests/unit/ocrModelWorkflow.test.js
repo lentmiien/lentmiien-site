@@ -93,6 +93,18 @@ test.each(['teleocr', 'lightonocr-2', 'unlimited-ocr'])('%s preserves every resp
     expect(denied.status).toHaveBeenCalledWith(400);
   }
 });
+test('PaddleOCR sends the selected task and token budget and retains native table output', async () => {
+  const model = 'paddleocr-vl-1.8';
+  const payload = { text: '<fcel>Name<fcel>Qty<nl>', model: 'PaddlePaddle/PaddleOCR-VL-1.8', task: 'table', generated_tokens: 9, finish_reason: 'stop' };
+  const res = await run({ model, task: 'table', max_new_tokens: '128' }, payload);
+  expect(res.status).toHaveBeenCalledWith(202);
+  const multipart = axios.post.mock.calls[0][1].getBuffer().toString();
+  for (const [key, value] of Object.entries({ model, task: 'table', max_new_tokens: '128' })) {
+    expect(multipart).toContain(`name="${key}"\r\n\r\n${value}\r\n`);
+  }
+  expect(multipart).not.toContain('name="prompt"');
+  expect(saved.toObject().files[0].result).toMatchObject({ rawText: payload.text, rawResponse: payload, overlayBoxes: [] });
+});
 test('queued model tests recheck revoked capability before calling gateway', async () => {
   UseraccountModel.findById.mockResolvedValue({ ...admin, type_user: 'user' });
   await run({ model: 'teleocr' }, { text: 'unused' });

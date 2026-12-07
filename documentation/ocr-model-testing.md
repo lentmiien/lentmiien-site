@@ -2,16 +2,16 @@
 
 The OCR workspace discovers model parameters and warnings from the configured
 `OCR_API_BASE_URL` at `GET /ocr/models`, cached for one minute. Canonical selectors
-are `hunyuanocr`, `teleocr`, `lightonocr-2`, and `unlimited-ocr`. Discovery failure
+are `hunyuanocr`, `teleocr`, `lightonocr-2`, `paddleocr-vl-1.8`, and `unlimited-ocr`. Discovery failure
 uses the last known catalog, or Hunyuan alone on a cold start, and reports a warning.
 
-The local Gateway checked on October 10, 2026 returns 404 for `/ocr/models` and
-does not advertise that path in `/openapi.json`. Its `/ocr` operation remains
-available. This is a Gateway contract/deployment gap; do not guess another path
-or enable unsupported models from static definitions. Deploy a Gateway exposing
-`GET /ocr/models` with a `models` object keyed by supported canonical selectors,
-each with its `parameters` definitions and optional `warning`. Include Hunyuan.
-Confirm catalog discovery before offering the alternative model choices.
+The local Gateway advertised PaddleOCR-VL-1.8 at `/ocr/models` on December 8, 2026.
+Select a single-frame image crop and choose `ocr` (default), `table`, `formula`,
+`chart`, `spotting`, or `seal`. The task selects the prompt. The optional token
+budget defaults to 512 and accepts 1–4096, subject to the live Gateway cap.
+Table OTSL, formula LaTeX and spotting location tokens appear verbatim in the
+workspace text view. The full JSON also includes the task, model revision,
+generated token count and finish reason.
 
 The site retains the one-minute retry/cache interval and visible fallback warning.
 It logs `CATALOG_ENDPOINT_MISSING` once per failure transition, including the
