@@ -56,8 +56,9 @@ test('the five climate districts share a large seeded continent, river and rim',
   expect(w.limits.warning).toBeLessThan(w.limits.danger);
   expect(w.limits.danger).toBeLessThan(w.limits.border);
 });
-test('both charts spawn on clear ground beside protected keystones; the two future arches are sealed', () => {
-  for (const w of [new W.World(seed), reach()]) {
+test('all four charts spawn beside protected keystones; only the two guardian arches remain sealed', () => {
+  const charts = Object.keys(W.realms.names).map(name => new W.World(seed, {}, undefined, name));
+  for (const w of charts) {
     const p = w.gateArrival(),
       g = w.gates[0];
     expect(walkable(w, p.x, Math.floor(p.y), p.z)).toBe(true);
@@ -72,7 +73,15 @@ test('both charts spawn on clear ground beside protected keystones; the two futu
       expect(w.set(x + 9, D.C.height - 1, z, D.ids.brick)).toBe(true);
     }
   }
-  expect(reach().gates.filter((g) => g.future)).toHaveLength(2);
+  const dormant = charts.flatMap(w => w.gates.filter(g => g.future).map(g => [w.realm, g.id, g.guarded]));
+  expect(dormant).toEqual([['light', 'horizon', true], ['dark', 'horizon', true]]);
+  for (const w of charts) {
+    for (const gate of w.gates.filter(g => g.destination)) {
+      const next = charts.find(nextWorld => nextWorld.realm === gate.destination.realm);
+      const arrival = next.gates.find(g => g.id === gate.destination.gate);
+      expect(arrival.destination).toEqual({ realm: w.realm, gate: gate.id });
+    }
+  }
 });
 test('migration berths preserve a previous building and base, and stay stable after further edits', () => {
   const initial = new W.World(seed),

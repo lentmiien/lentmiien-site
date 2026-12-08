@@ -105,6 +105,41 @@
     }
   ].map((region) => ({ ...region, enemies: true, rx: 96, rz: 84 }));
 
+  const names = { home: 'Emberwake Isles', reach: 'Wayfarer’s Reach', light: 'The Auroral Strand', dark: 'The Gloam Hollows' };
+  const portalKeys = { home: 'portal', reach: 'echoPortal', light: 'lightPortal', dark: 'darkPortal' };
+  const expeditionLimits = { extent: 352, warning: 279, danger: 308, border: 334 };
+  function district(id, name, biome, landmark, x, z, surface, species) {
+    return { id, name, biome, landmark, x, z, rx: 100, rz: 92, enemies: true, surface,
+      color: D.items[surface].color, species };
+  }
+  const districts = {
+    home: D.islands, reach: regions,
+    light: [
+      district('strandSpires', 'Sundial Field', 'Chalk prairie', 'The Broken Heliostat', -101, 96,
+        'aureoleTurf', { name: 'Giltwing', form: 'wings', colors: ['#e1bb70', '#fff2c2'], speed: 3.7,
+          health: 17, damage: 22, loot: { lumenShard: 1 } }),
+      district('strandMirrors', 'Sea of Mirrors', 'Pearl terraces', 'The Split Lens', 119, 29,
+        'chalkPearl', { name: 'Glassback lynx', form: 'ears', colors: ['#b69774', '#d0edec'], speed: 3.4,
+          health: 20, damage: 24, loot: { chalkPearl: 2 } }),
+      district('strandMeridian', 'High Meridian', 'Sunstone heights', 'The Meridian Crown', -16, -144,
+        'sunstone', { name: 'The Meridian Stag', form: 'antlers', colors: ['#bd8351', '#ffe29b'], speed: 2.9,
+          health: 560, damage: 30, loot: { sunAntler: 1, lumenShard: 4 }, guardian: true })
+    ],
+    dark: [
+      district('gloamReeds', 'The Veiled Mere', 'Luminous marsh', 'The Choir Pipes', 90, 105,
+        'duskMoss', { name: 'Mire shear', form: 'claws', colors: ['#397c81', '#afd9cd'], speed: 3.4,
+          health: 19, damage: 23, loot: { duskMoss: 2 } }),
+      district('gloamTeeth', 'The Violet Teeth', 'Basalt karst', 'The Fossil Choir', -107, 29,
+        'violetTuff', { name: 'Vesper bat', form: 'wings', colors: ['#847498', '#c7a2d7'], speed: 3.9,
+          health: 16, damage: 25, loot: { umberShard: 1 } }),
+      district('gloamBelfry', 'The Sunken Belfry', 'Nightstone basin', 'The Last Toll', 42, -131,
+        'nightstone', { name: 'The Hollow Bell', form: 'bell', colors: ['#6b5978', '#a7cbd0'], speed: 2.4,
+          health: 660, damage: 36, loot: { bellClapper: 1, umberShard: 4 }, guardian: true })
+    ]
+  };
+  function regionsFor(realm) { return districts[realm]; }
+  function limitsFor(realm) { return realm === 'home' ? D.C : realm === 'reach' ? limits : expeditionLimits; }
+
   // Anchors are kept away from existing treasure, spawn and home geography. The
   // checkpoint pins an alternative anchorage when an older crew built here.
   const gates = {
@@ -115,6 +150,7 @@
         x: -257,
         z: 150,
         future: false,
+        destination: { realm: 'reach', gate: 'landing' },
         hint: 'Off the southwest shore of Sunwake Cay. Touch the spiral keystone at the foot of the arch.'
       }
     ],
@@ -125,6 +161,7 @@
         x: -114,
         z: 205,
         future: false,
+        destination: { realm: 'home', gate: 'departure' },
         hint: 'The golden keystone carries you home to the Sundered Causeway.'
       },
       {
@@ -132,19 +169,46 @@
         name: 'The Hushed Aperture',
         x: -180,
         z: -295,
-        future: true,
-        hint: 'A blind arch faces the northern stars. Its destination is still uncharted.'
+        future: false,
+        destination: { realm: 'dark', gate: 'landing' },
+        hint: 'The Equinox expedition key opens this northern crossing to the Gloam Hollows.'
       },
       {
         id: 'eastDoor',
         name: 'The Folded Hour',
         x: 331,
         z: 37,
-        future: true,
-        hint: 'Its two shadows point in opposite directions. This crossing belongs to a future expedition.'
+        future: false,
+        destination: { realm: 'light', gate: 'landing' },
+        hint: 'The Equinox expedition key turns the two shadows toward the Auroral Strand.'
       }
+    ],
+    light: [
+      { id: 'landing', name: 'First Light', x: -145, z: 137, future: false,
+        destination: { realm: 'reach', gate: 'eastDoor' }, hint: 'Return to The Folded Hour in Wayfarer’s Reach.' },
+      { id: 'horizon', name: 'The Daybreak Arch', x: -16, z: -160, future: true, guarded: true,
+        hint: 'The Meridian Stag guards this sanctuary. Beyond its silent keystone lies an uncharted coast.' }
+    ],
+    dark: [
+      { id: 'landing', name: 'Evening Watch', x: 141, z: 137, future: false,
+        destination: { realm: 'reach', gate: 'northDoor' }, hint: 'Return to The Hushed Aperture in Wayfarer’s Reach.' },
+      { id: 'horizon', name: 'The Midnight Arch', x: 42, z: -147, future: true, guarded: true,
+        hint: 'The Hollow Bell guards this sanctuary. Its keystone awaits a future expedition.' }
     ]
   };
+  const expeditionVaults = [
+    { id: 'meridianPin', name: 'The Pilot’s Needle', gate: 'landing', dx: -1, dz: 0,
+      hint: 'At Crosswind Landing, descend the notch in the west side of the plinth and look under its rim.' },
+    { id: 'gloamLens', name: 'The Night Survey', gate: 'northDoor', dx: 0, dz: -1,
+      hint: 'Behind the Hushed Aperture, the northern step conceals the surveyor’s last reading.' },
+    { id: 'dawnLens', name: 'The First Hour', gate: 'eastDoor', dx: 1, dz: 0,
+      hint: 'At the Folded Hour, follow the eastern rim down into the recess below the dial.' }
+  ].map((vault) => {
+    const gate = gates.reach.find(g => g.id === vault.gate);
+    return { ...vault, x: gate.x + vault.dx * 3, z: gate.z + vault.dz * 3, loot: { [vault.id]: 1 } };
+  });
+  const expeditionFinds = expeditionVaults.map(v => v.id);
+  const boundRelics = ['tideSeal', 'starSeal', 'rootSeal', 'reachKey', ...expeditionFinds, 'expeditionKey'];
   const caches = {
     home: [
       {
@@ -214,7 +278,20 @@
         hint: 'Follow the pale seam beneath the Broken Orrery. In its deepest chamber a navigator left the original star chart.',
         cave: true,
         loot: { starChart: 1, blueSalt: 6 }
-      }
+      },
+      ...expeditionVaults
+    ],
+    light: [
+      { id: 'strandHeliostat', name: 'The Clockmaker’s Tin', x: -96, z: 75,
+        hint: 'In Sundial Field, look under the fractured dial, between its two gold uprights.', loot: { lumenShard: 4, copper: 3 } },
+      { id: 'strandLens', name: 'The Glazier’s Measure', x: 127, z: 12,
+        hint: 'Walk through the broken lens in the pearl terraces and look inside its base.', loot: { chalkPearl: 6, sunDisk: 4 } }
+    ],
+    dark: [
+      { id: 'gloamPipes', name: 'The Chorister’s Box', x: 87, z: 82,
+        hint: 'Listen at the stepped choir pipes. A sheltered box rests beneath the tallest pipe.', loot: { umberShard: 4, iron: 3 } },
+      { id: 'gloamChoir', name: 'The Last Echo', x: -119, z: 13,
+        hint: 'In the Violet Teeth, stand beneath the fossil ribs and inspect the altar.', loot: { duskMoss: 6, eclipseTile: 4 } }
     ]
   };
   const sacredRadius = 8;
@@ -322,5 +399,5 @@
       '.'
     );
   }
-  return { limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue };
+  return { names, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue };
 });

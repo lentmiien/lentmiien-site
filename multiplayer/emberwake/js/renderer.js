@@ -3,12 +3,19 @@ import { CrewAvatars } from './crew-avatars.js';
 const D = window.EWData,
   W = window.EWWorld,
   M = window.EWMesh;
+const skies = {
+  home: { day: '#87b8bc', dusk: '#d09d88', night: '#283951', water: '#338f99', storm: '#263d4f' },
+  reach: { day: '#a6b3bc', dusk: '#c88e78', night: '#302f49', water: '#509498', storm: '#71493e' },
+  light: { day: '#cce3dc', dusk: '#f4b877', night: '#405674', water: '#70bdb3', storm: '#92745a' },
+  dark: { day: '#9b98b9', dusk: '#b58aa3', night: '#332c4c', water: '#657baa', storm: '#5a475f' }
+};
 export class Renderer {
   constructor(canvas, game) {
     this.game = game;
     this.reach = game.world.realm === 'reach';
-    this.skyColor = new THREE.Color(this.reach ? '#a6b3bc' : '#87b8bc');
-    this.ashColor = new THREE.Color('#b78266');
+    this.continent = game.world.realm !== 'home';
+    const palette = skies[game.world.realm];
+    this.palette = Object.fromEntries(Object.entries(palette).map(([k, color]) => [k, new THREE.Color(color)]));
     this.canvas = canvas;
     this.meshes = new Map();
     this.boats = new Map();
@@ -50,7 +57,7 @@ export class Renderer {
     this.waterNext = 0;
     const oceanGeometry = new THREE.BufferGeometry();
     this.ocean = new THREE.Mesh(oceanGeometry, new THREE.MeshPhongMaterial({
-      color: '#338f99',
+      color: this.palette.water,
       transparent: true,
       opacity: .86,
       shininess: 85,
@@ -64,6 +71,7 @@ export class Renderer {
     const farOcean = new THREE.Mesh(horizonGeometry, new THREE.MeshBasicMaterial({
       color: '#559ba5'
     }));
+    this.horizonWater = farOcean.material;
     farOcean.position.y = D.C.sea - .2;
     this.far.add(farOcean);
     this.material = new THREE.MeshLambertMaterial({
@@ -82,15 +90,11 @@ export class Renderer {
       depthTest: true
     }));
     this.scene.add(this.target);
-    this.sunDisc = new THREE.Mesh(new THREE.SphereGeometry(13, 16, 12), new THREE.MeshBasicMaterial({
-      color: '#ffedba',
-      fog: false
-    }));
-    this.sunDisc.position.set(-240, 260, -430);
-    this.far.add(this.sunDisc);
+    this.makeNightSky();
     this.distant = [];
-    if (this.reach) this.makeReachHorizon();
+    if (this.continent) this.makeContinentalHorizon();
     else this.makeDistant();
+    this.horizonMaterials = new Set(this.distant.map(({ mesh }) => mesh.material));
     this.skyTiles = new Map();
     this.skyScene = new THREE.Scene();
     this.skyScene.fog = this.far.fog;
@@ -139,6 +143,58 @@ export class Renderer {
     };
     addEventListener('resize', this.resize);
   }
+  makeNightSky() {
+    this.skyBodies = new THREE.Group();
+    const orb = (radius, color) => new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 8),
+      new THREE.MeshBasicMaterial({ color, fog: false }));
+    this.sunDisc = orb(13, '#ffedba');
+    this.moonDisc = orb(9, '#cddded');
+    const positions = [];
+    for (let i = 0; i < 230; i++) {
+      const azimuth = W.rand(i, 1, 53) * Math.PI * 2;
+      const y = .05 + .95 * W.rand(i, 2, 53);
+      const radius = Math.sqrt(1 - y * y);
+      positions.push(Math.cos(azimuth) * radius * 550, y * 550, Math.sin(azimuth) * radius * 550);
+    }
+    const stars = new THREE.BufferGeometry();
+    stars.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    this.stars = new THREE.Points(stars, new THREE.PointsMaterial({
+      color: '#dae6ff', size: 1.6, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false
+    }));
+    this.skyBodies.add(this.stars, this.sunDisc, this.moonDisc);
+    this.far.add(this.skyBodies);
+  }
+  updateDaylight(time, player) {
+    // All sailors see the same twenty-minute orbit from the saved simulation clock.
+    const angle = (time / 1200 + .12) * 2 * Math.PI;
+    const elevation = Math.sin(angle);
+    const day = THREE.MathUtils.smoothstep(elevation, -.23, .42);
+    const twilight = 1 - THREE.MathUtils.smoothstep(Math.abs(elevation), 0, .35);
+    const limits = this.game.world.limits;
+    const ash = this.continent ? W.clamp((Math.hypot(player.x, player.z) - limits.warning) / (limits.border - limits.warning), 0, 1) : 0;
+    const { night, day: noon, dusk, water, storm } = this.palette;
+    const sky = this.far.background.copy(night).lerp(noon, day).lerp(dusk, twilight * .75).lerp(storm, ash);
+    this.far.fog.color.copy(sky);
+    this.scene.fog.color.copy(sky);
+    this.skyBodies.position.set(player.x, player.y, player.z);
+    this.sunDisc.position.set(-Math.cos(angle) * 490, elevation * 440, -170);
+    this.moonDisc.position.copy(this.sunDisc.position).multiplyScalar(-1);
+    this.sunDisc.visible = elevation > -.03;
+    this.moonDisc.visible = elevation < .03;
+    this.stars.material.opacity = (1 - day) * .92;
+    this.stars.visible = day < .99;
+    this.sun.position.copy(elevation >= 0 ? this.sunDisc.position : this.moonDisc.position);
+    this.sun.intensity = .48 + 1.52 * day;
+    this.sun.color.setRGB(.58 + .42 * day, .71 + .18 * day, 1 - .24 * day);
+    this.ambient.intensity = .85 + 1.15 * day;
+    this.skySun.position.copy(this.sun.position);
+    this.skySun.color.copy(this.sun.color);
+    this.skySun.intensity = this.sun.intensity;
+    this.skyAmbient.intensity = this.ambient.intensity;
+    this.horizonWater.color.copy(water).lerp(sky, .28).multiplyScalar(.45 + day * .55);
+    this.cloudMaterial.opacity = .12 + day * .48;
+    for (const material of this.horizonMaterials) material.color.setScalar(.4 + day * .6);
+  }
   updateWater() {
     const world = this.game.world, p = this.game.state.player;
     const region = `${Math.floor(p.x / 32)},${Math.floor(p.z / 32)}`;
@@ -154,11 +210,11 @@ export class Renderer {
       coarse.add(`${Math.floor(x / 32)},${Math.floor(z / 32)}`);
     }
     const quad = (x, z, step) => water.push(x, 0, z + step, x + step, 0, z + step, x + step, 0, z, x, 0, z + step, x + step, 0, z, x, 0, z);
-    const span = this.reach ? 160 : D.C.extent + 128;
-    const cx = this.reach ? Math.floor(p.x / 32) * 32 : 0;
-    const cz = this.reach ? Math.floor(p.z / 32) * 32 : 0;
+    const span = this.continent ? 160 : D.C.extent + 128;
+    const cx = this.continent ? Math.floor(p.x / 32) * 32 : 0;
+    const cz = this.continent ? Math.floor(p.z / 32) * 32 : 0;
     for (let z = cz - span; z < cz + span; z += 32) for (let x = cx - span; x < cx + span; x += 32) {
-      const coast = this.reach || D.islands.some(i => Math.abs(x + 16 - i.x) < i.rx + 28 && Math.abs(z + 16 - i.z) < i.rz + 28) || D.islets.some(i => Math.hypot(x + 16 - i.x, z + 16 - i.z) < i.r + 32);
+      const coast = this.continent || D.islands.some(i => Math.abs(x + 16 - i.x) < i.rx + 28 && Math.abs(z + 16 - i.z) < i.rz + 28) || D.islets.some(i => Math.hypot(x + 16 - i.x, z + 16 - i.z) < i.r + 32);
       const step = coast || coarse.has(`${x / 32},${z / 32}`) ? 8 : 32;
       for (let zz = z; zz < z + 32; zz += step) for (let xx = x; xx < x + 32; xx += step) {
         if (fine.has(`${Math.floor(xx / 8)},${Math.floor(zz / 8)}`)) {
@@ -173,11 +229,11 @@ export class Renderer {
     this.ocean.geometry = geometry;
     // On the continent only edited columns can change the skyline. The coarse
     // vertices were initialized from the same chart sample at construction.
-    if (this.reach && (this.horizonRevision === world.revision || !world.editCount)) return;
+    if (this.continent && (this.horizonRevision === world.revision || !world.editCount)) return;
     this.horizonRevision = world.revision;
     for (const { mesh } of this.distant) {
       const position = mesh.geometry.attributes.position;
-      for (let n = 0; n < position.count; n++) position.setY(n, Math.max(this.reach ? 0 : 11.7, world.mapColumn(position.getX(n), position.getZ(n)).h + .1));
+      for (let n = 0; n < position.count; n++) position.setY(n, Math.max(this.continent ? 0 : 11.7, world.mapColumn(position.getX(n), position.getZ(n)).h + .1));
       position.needsUpdate = true;
       mesh.geometry.computeBoundingSphere();
     }
@@ -187,7 +243,28 @@ export class Renderer {
       this.actorMeshes = new Map();
       this.actorGeometry = new THREE.BoxGeometry(1, 1, 1);
       this.actorMaterials = new Map();
+      if (['light', 'dark'].includes(this.game.world.realm)) {
+        this.gateRings = this.game.world.gates.map(gate => {
+          const radius = W.realms.sacredRadius;
+          const ring = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1.1, 64, 1, true),
+            new THREE.MeshBasicMaterial({ transparent: true, opacity: .28, depthWrite: false, side: THREE.DoubleSide }));
+          ring.position.set(gate.x + .5, gate.y + .45, gate.z + .5);
+          this.scene.add(ring);
+          return { ring, gate };
+        });
+        const bell = this.game.world.realm === 'dark';
+        const shape = bell ? this.actorGeometry :
+          new THREE.CylinderGeometry(window.EWActors.sunfallRadius, window.EWActors.sunfallRadius, 1.6, 40, 1, true);
+        this.castMarker = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({
+          color: bell ? '#dc9cff' : '#ffd45c', transparent: true, side: THREE.DoubleSide, depthWrite: false
+        }));
+        this.scene.add(this.castMarker);
+      }
     }
+    for (const { ring, gate } of this.gateRings || []) {
+      ring.material.color.set(this.game.lockedGateAt(gate.x, gate.z) ? '#ff7956' : '#7fe7c6');
+    }
+    if (this.castMarker) this.castMarker.visible = false;
     for (const mesh of this.actorMeshes.values()) mesh.visible = false;
     for (const actor of this.game.encounters.actors) {
       let group = this.actorMeshes.get(actor.id);
@@ -213,6 +290,16 @@ export class Renderer {
           box(sign * .22, .62, -.42, .12, .16, .08, 2);
           box(sign * .49, .16, -.22, .24, .18, .18, 1);
           box(sign * .49, .16, .22, .24, .18, .18, 1);
+          if (actor.species.form === 'antlers') {
+            box(sign * .28, .99, -.18, .1, .46, .1, 1);
+            box(sign * .42, 1.15, -.18, .33, .08, .1, 1);
+            box(sign * .53, 1.25, -.18, .08, .26, .1, 1);
+            box(sign * .22, .2, .17, .13, .38, .15, 0);
+          } else if (actor.species.form === 'bell') {
+            box(0, .36, 0, 1.08, .17, .98, 1);
+            box(sign * .4, .64, -.1, .12, .48, .68, 0);
+            box(sign * .15, .98, .03, .13, .28, .18, 1);
+          }
         }
         // The Reach field guide uses five silhouettes. Keep their bodies inside
         // the one-block hit target, with crests and horns as visual detail.
@@ -234,16 +321,38 @@ export class Renderer {
         this.actorMeshes.set(actor.id, group); this.scene.add(group);
       }
       group.visible = actor.alive;
+      if (actor.species.guardian) {
+        group.scale.setScalar(2.5);
+        this.actorMaterials.get(actor.island)[1].emissive.set(actor.exposed ? '#e48b51' : '#35223f');
+        if (actor.mark) this.showGuardianCast(actor);
+      }
       group.rotation.x += ((actor.winding ? -.28 : 0) - group.rotation.x) * .3;
       group.position.set(actor.x, actor.y + Math.sin(this.game.state.time * 5 + actor.home.x) * .035, actor.z);
-      group.rotation.y = Math.atan2(this.game.state.player.x - actor.x, this.game.state.player.z - actor.z) + Math.PI;
+      const p = this.game.state.player;
+      if (!this.game.isSanctuary(p.x, p.z))
+        group.rotation.y = Math.atan2(p.x - actor.x, p.z - actor.z) + Math.PI;
     }
   }
-  makeReachHorizon() {
+  showGuardianCast(actor) {
+    const marker = this.castMarker;
+    const [x, y, z] = actor.mark;
+    marker.visible = true;
+    marker.material.opacity = .34 + .13 * Math.sin(this.game.state.time * 16);
+    if (actor.species.form === 'bell') {
+      const dx = x - actor.x, dz = z - actor.z, length = Math.hypot(dx, dz) || 1;
+      marker.rotation.y = Math.atan2(dx, dz);
+      marker.scale.set(window.EWActors.faultWidth * 2, 1.4, length + 5);
+      marker.position.set(actor.x + dx / length * (length + 3) / 2, y + .7,
+        actor.z + dz / length * (length + 3) / 2);
+    } else {
+      marker.position.set(x, y + .8, z);
+    }
+  }
+  makeContinentalHorizon() {
     // Tile the continent so nearby chunks can replace the coarse skyline as the camera moves.
     const world = this.game.world;
     const stride = 12, tile = 96, radius = Math.ceil(world.limits.border / tile) * tile;
-    const haze = new THREE.Color('#92a4a8');
+    const haze = this.palette.day;
     const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
     for (let z = -radius; z < radius; z += tile) for (let x = -radius; x < radius; x += tile) {
       const cx = x + tile / 2, cz = z + tile / 2;
@@ -334,7 +443,7 @@ export class Renderer {
   }
   makeBuoys() {
     // Navigational markers only; no invisible force pushes the player outward.
-    const sections = this.reach
+    const sections = this.continent
       ? [[1.9, 4, 2, '#67535a'], [1.2, 1.8, 4.7, '#b18765'], [.7, .9, 6, '#ecbc77']]
       : [[1.4, .45, 12.1, '#50666d'], [.18, 1.6, 13, '#dfc99d'], [.55, .5, 13.9, '#ffc247']];
     for (const [width, height, elevation, color] of sections) {
@@ -343,7 +452,7 @@ export class Renderer {
       for (let n = 0; n < 128; n++) {
         const angle = n / 128 * Math.PI * 2;
         const x = Math.sin(angle) * this.game.world.limits.danger, z = Math.cos(angle) * this.game.world.limits.danger;
-        const y = this.reach ? Math.max(D.C.sea, this.game.world.surfaceHeight(x, z) + 1) + elevation : elevation;
+        const y = this.continent ? Math.max(D.C.sea, this.game.world.surfaceHeight(x, z) + 1) + elevation : elevation;
         matrix.makeTranslation(x, y, z);
         buoys.setMatrixAt(n, matrix);
       }
@@ -362,6 +471,7 @@ export class Renderer {
       cloud.position.set((W.rand(j, 4, 8) - .5) * 1200, 105 + j % 5 * 9, (W.rand(j, 8, 12) - .5) * 1200);
       g.add(cloud);
     }
+    this.cloudMaterial = mat;
     this.clouds = g;
     this.far.add(g);
   }
@@ -478,7 +588,7 @@ export class Renderer {
   }
   updateCrops() {
     const s = this.game.state,
-      signature = Object.entries(s.crops).map(([k, c]) => `${k}:${s.time >= c.ready ? 2 : s.time >= c.ready - 55 ? 1 : 0}`).join('|');
+      signature = Object.entries(s.crops).map(([k, c]) => `${k}:${c.type}:${s.time >= c.ready ? 2 : s.time >= c.ready - 55 ? 1 : 0}`).join('|');
     if (signature === this.cropRevision) return;
     this.cropRevision = signature;
     for (const child of [...this.cropGroup.children]) {
@@ -486,21 +596,21 @@ export class Renderer {
       child.material.dispose();
       this.cropGroup.remove(child);
     }
-    const groups = [[], []];
+    const groups = new Map();
     for (const [k, c] of Object.entries(s.crops)) {
       const [x, y, z] = W.decodeKey(k),
         grow = s.time >= c.ready ? 1 : s.time >= c.ready - 55 ? .65 : .3;
-      for (let j = 0; j < 4; j++) groups[c.type === 'grain' ? 0 : 1].push([x + .25 + j % 2 * .5, y + .22, z + .25 + Math.floor(j / 2) * .5, grow]);
+      if (!groups.has(c.type)) groups.set(c.type, []);
+      for (let j = 0; j < 4; j++) groups.get(c.type).push([x + .25 + j % 2 * .5, y + .22, z + .25 + Math.floor(j / 2) * .5, grow]);
     }
-    for (let j = 0; j < 2; j++) {
-      const list = groups[j];
-      if (!list.length) continue;
-      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(.15, 1, .15), new THREE.MeshLambertMaterial({
-          color: j ? '#92b36a' : '#e4c174'
-        }), list.length),
+    for (const [type, list] of groups) {
+      const crop = D.provisions.crops[type];
+      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(crop.width, 1, crop.width),
+        new THREE.MeshLambertMaterial({ color: crop.color }), list.length),
         matrix = new THREE.Matrix4();
       list.forEach(([x, y, z, h], index) => {
-        matrix.compose(new THREE.Vector3(x, y + h * .35, z), new THREE.Quaternion(), new THREE.Vector3(1, h * .7, 1));
+        const height = h * crop.height;
+        matrix.compose(new THREE.Vector3(x, y + height / 2, z), new THREE.Quaternion(), new THREE.Vector3(1, height, 1));
         mesh.setMatrixAt(index, matrix);
       });
       this.cropGroup.add(mesh);
@@ -523,18 +633,7 @@ export class Renderer {
     this.updateCrops();
     this.updateWater();
     this.updateActors();
-    const angle = s.time / 1200 * Math.PI * 2,
-      day = .72 + Math.sin(angle) * .28,
-      limits = this.game.world.limits,
-      ash = this.reach ? W.clamp((Math.hypot(p.x, p.z) - limits.warning) / (limits.border - limits.warning), 0, 1) : 0,
-      sky = this.skyColor.clone().lerp(this.ashColor, ash).multiplyScalar(day);
-    this.far.background.copy(sky);
-    this.far.fog.color.copy(sky);
-    this.scene.fog.color.copy(sky);
-    this.ambient.intensity = 1.25 + day * .75;
-    this.sun.intensity = day * 2;
-    this.skyAmbient.intensity = this.ambient.intensity;
-    this.skySun.intensity = this.sun.intensity;
+    this.updateDaylight(s.time, p);
     this.camera.position.set(eye.x, eye.y, eye.z);
     this.camera.rotation.set(p.pitch, p.yaw, 0);
     this.headlight.position.copy(this.camera.position);
@@ -560,23 +659,25 @@ export class Renderer {
     if (storm) {
       const amount = Math.min(1, s.disaster / 5);
       this.camera.rotation.z = Math.sin(s.disaster * 1.2) * amount * .18;
-      this.far.background.set(this.reach ? '#71493e' : '#263d4f');
+      this.far.background.copy(this.palette.storm);
       this.scene.fog.color.copy(this.far.background);
       this.scene.fog.near = 8;
       this.scene.fog.far = 75;
-      if (!this.reach) this.ocean.position.y = D.C.sea + amount * 4 + Math.sin(s.disaster) * .4;
+      if (!this.continent) this.ocean.position.y = D.C.sea + amount * 4 + Math.sin(s.disaster) * .4;
     }
     const hit = this.game.target(), actor = this.game.encounters.target();
     this.target.visible = !!(hit || actor) && !storm;
     this.target.material.color.set(actor ? '#ffd18a' : '#ffdc83');
-    if (actor) this.target.position.set(actor.x, actor.y + .5, actor.z);
+    const targetScale = actor?.species.guardian ? 2.5 : 1;
+    this.target.scale.setScalar(targetScale);
+    if (actor) this.target.position.set(actor.x, actor.y + targetScale / 2, actor.z);
     else if (hit) this.target.position.set(hit.x + .5, hit.y + .5, hit.z + .5);
     for (const {
       island,
       mesh
     } of this.distant) {
       const d = Math.hypot(p.x - island.x, p.z - island.z);
-      if (this.reach) mesh.visible = d > s.settings.view * 16 && d < 590;
+      if (this.continent) mesh.visible = d > s.settings.view * 16 && d < 590;
       else {
         mesh.visible = d > 145;
         mesh.material.opacity = Math.min(1, Math.max(0, (d - 145) / 40));

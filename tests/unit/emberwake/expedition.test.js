@@ -107,7 +107,7 @@ test('the personal restoration opens a second chart; travel, receipts, peers and
     expect(use(a, cache.chest).ok).toBe(false);
   }
   expect(a.state.inventory.starChart).toBe(1);
-  for (const gate of a.world.gates.filter(g => g.future)) expect(use(a, gatePoint(gate)).ok).toBe(false);
+  for (const gate of a.world.gates.filter(g => g.destination?.realm !== 'home')) expect(use(a, gatePoint(gate)).ok).toBe(false);
   const cache = sea.world.wayCaches[0];
   expect(use(b, cache.chest).ok).toBe(true);
   expect(b.state.quest.restored).toBe(false);
@@ -130,7 +130,7 @@ test('the personal restoration opens a second chart; travel, receipts, peers and
     next = saved.connect(alice);
   expect(next.state.realm).toBe('reach');
   expect(next.state.player).toEqual(p);
-  expect(next.state.quest.finds).toHaveLength(8);
+  expect(next.state.quest.finds).toHaveLength(W.realms.caches.home.length + W.realms.caches.reach.length);
   expect(next.world.get(...cell)).toBe(D.ids.redwood);
   expect(saved.world.get(...cell)).toBe(D.ids.plank);
   const exit = gatePoint(next.world.gates[0]);
@@ -254,7 +254,10 @@ test('legacy checkpoints preserve old cell ids and inventory and pin new structu
   old.placed[k] = D.ids.chest;
   old.harvests['chest:' + k] = { plank: 79 };
   old.version = 1;
+  delete old.light;
+  delete old.dark;
   delete old.reach;
+  delete old.crew[0].data.armor;
   delete old.homeLayout;
   delete old.facings;
   delete old.crew[0].data.realm;
@@ -263,7 +266,7 @@ test('legacy checkpoints preserve old cell ids and inventory and pin new structu
     next = new Simulation(migrated),
     player = next.connect(alice);
   expect(player.state.inventory).toEqual(a.state.inventory);
-  expect(player.state.quest).toEqual({ restored: false, finds: [] });
+  expect(player.state.quest).toEqual({ restored: false, expeditionOpen: false, finds: [] });
   expect(next.world.get(gx, 60, gz)).toBe(D.ids.chest);
   expect(next.shared.harvests['chest:' + k]).toEqual({ plank: 79 });
   expect(next.world.gates[0].x === gx && next.world.gates[0].z === gz).toBe(false);
@@ -324,4 +327,102 @@ test('a telegraphed predator attack and an exposed fumarole can each end an expe
   sea.tick(0.05, 3000);
   expect(a.state.realm).toBe('home');
   expect(a.state.player.z).toBeCloseTo(z + 0.5);
+});
+
+test('one personal expedition key opens the two routes, returns to their own arches and keeps pads, crew and saves local', () => {
+  const sea = fresh(), a = sea.connect(alice), b = sea.connect(bob);
+  unlock(a);
+  const reach = a.world;
+  const routes = reach.gates.filter(g => g.destination.realm !== 'home');
+  expect(routes.map(g => g.destination.realm).sort()).toEqual(['dark', 'light']);
+  a.state.inventory.expeditionKey = 1;
+  expect(use(a, gatePoint(routes[0])).ok).toBe(false);
+  delete a.state.inventory.expeditionKey;
+  const questSites = reach.wayCaches.filter(c => W.realms.expeditionFinds.includes(c.id));
+  expect(questSites).toHaveLength(3);
+  const stock = a.state.inventory;
+  a.state.inventory = { plank: D.C.stack, log: D.C.stack };
+  expect(use(a, questSites[0].chest).ok).toBe(false);
+  expect(a.state.quest.finds).not.toContain(questSites[0].id);
+  a.state.inventory = stock;
+  for (const cache of questSites) {
+    expect(use(a, cache.chest).ok).toBe(true);
+    expect(use(a, cache.chest).ok).toBe(false);
+    expect(State.boundRelics.has(cache.id)).toBe(true);
+  }
+  expect(use(a, gatePoint(routes[0])).ok).toBe(false);
+  const recipe = D.recipes.find(r => r.out === 'expeditionKey');
+  for (const [id, n] of Object.entries(recipe.cost)) {
+    if (!W.realms.expeditionFinds.includes(id)) a.give({ [id]: n });
+  }
+  const station = [40, 70, 40];
+  reach.set(...station, D.ids.bench);
+  a.state.placed[station.join(',')] = D.ids.bench;
+  Object.assign(a.state.player, { x: 40.5, y: 71, z: 40.5 });
+  expect(craft(a, 'expeditionKey')).toBe(true);
+  for (const route of routes) {
+    const realm = route.destination.realm;
+    expect(use(a, gatePoint(route)).ok).toBe(true);
+    expect(a.state.quest.expeditionOpen).toBe(true);
+    expect(a.state.inventory.expeditionKey).toBeUndefined();
+    expect(a.state.realm).toBe(realm);
+    expect(a.world.gates.find(g => g.id === 'landing').destination.gate).toBe(route.id);
+    const cache = a.world.wayCaches[0];
+    expect(use(a, cache.chest).ok).toBe(true);
+    const pad = W.realms.portalKeys[realm];
+    for (let x = 38; x <= 47; x++) for (let z = 38; z <= 43; z++) a.world.set(x, 69, z, D.ids.plank);
+    for (const id of Object.values(W.realms.portalKeys).filter(id => id !== pad)) {
+      a.state.inventory[id] = 1;
+      expect(build(a, id, 40, 70, 40)).toBe(false);
+    }
+    a.state.inventory[pad] = 2;
+    expect(build(a, pad, 40, 70, 40)).toBe(true);
+    expect(build(a, pad, 44, 70, 40)).toBe(true);
+    Object.assign(a.state.player, { x: 40.5, y: 70.18, z: 40.5 });
+    expect(sea.action(a, { op: 'travel', exit: '44,70,40' }).ok).toBe(true);
+    const frame = sea.takeDelta();
+    expect(sea.frame(a, frame, 0).delta.blocks).toContainEqual([44, 70, 40, D.ids[pad], D.ids[pad]]);
+    expect(sea.frame(b, frame, 0).peers).toEqual([]);
+    expect(sea.frame(b, frame, 0).delta.blocks).not.toContainEqual([44, 70, 40, D.ids[pad], D.ids[pad]]);
+    const rejoined = new Simulation(State.decode(sea.checkpoint())).connect(alice);
+    expect(rejoined.state.realm).toBe(realm);
+    expect(rejoined.state.quest.finds).toContain(cache.id);
+    expect(rejoined.standingPortal()).toBe('44,70,40');
+    expect(use(a, gatePoint(a.world.gates[0])).ok).toBe(true);
+    expect(a.state.realm).toBe('reach');
+    expect(Math.hypot(route.x + .5 - a.state.player.x, route.z + .5 - a.state.player.z)).toBeLessThan(5);
+  }
+  expect(b.state.quest.expeditionOpen).toBe(false);
+  expect(b.state.quest.finds).toEqual([]);
+});
+
+test('a Reach-era checkpoint keeps receipts, structures and position as both expedition maps open for development', () => {
+  const sea = fresh(), a = sea.connect(alice);
+  unlock(a);
+  const oldCache = a.world.wayCaches.find(c => c.id === 'reachFenCache');
+  expect(use(a, oldCache.chest).ok).toBe(true);
+  const v2 = JSON.parse(sea.checkpoint());
+  v2.version = 2;
+  delete v2.light;
+  delete v2.dark;
+  const old = v2.crew[0].data;
+  delete old.armor;
+  delete old.quest.expeditionOpen;
+  const restored = State.decode(JSON.stringify(v2));
+  expect(restored.crew[0].data).toEqual({ ...old, armor: null, quest: { ...old.quest, expeditionOpen: false } });
+  expect(restored.reach).toEqual(v2.reach);
+  expect(restored.homeLayout).toEqual(v2.homeLayout);
+  expect(restored.light.expedition.guardianDefeated).toBe(false);
+  expect(restored.dark.expedition.creatures).toEqual({});
+  for (const mutate of [
+    s => { s.crew[0].data.realm = 'light'; },
+    s => { s.crew[0].data.quest.expeditionOpen = true; },
+    s => { s.crew[0].data.armor = 'copperPick'; },
+    s => { s.dark.expedition.guardianDefeated = true; },
+    s => { s.light.edits = { '0,0': [[310, D.ids.darkPortal]] }; }
+  ]) {
+    const bad = structuredClone(restored);
+    mutate(bad);
+    expect(() => State.encode(bad)).toThrow();
+  }
 });

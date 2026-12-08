@@ -26,8 +26,8 @@ block harborContent
       h1 EMBERWAKE
         br
         em Together
-      p.lede Build a home in the islands. Open a path to Wayfarer’s Reach.
-      p.intro Raise your pennant, follow three buried clues, and restore the crossing to a wild continent.
+      p.lede Build a home in the islands. Set out for Wayfarer’s Reach.
+      p.intro Beyond the Reach, a sunlit coast and a drowned hollow each hold a crossing guarded by an ancient creature.
       p#lobbyState(data-paused=String(harbor.paused), role='status')= harbor.blocked ? 'Checkpoint unavailable' : harbor.paused ? 'Harbor closed for maintenance' : harbor.online + ' / 8 crew at sea'
       .actions
         button.primary#joinGame(disabled, data-available=String(!harbor.paused && !harbor.blocked)) Join the voyage ↗
@@ -58,6 +58,7 @@ block harborContent
     #objective
       span.eyebrow#crewTitle Your crew
       p#objectiveText
+      small#encounter(hidden)
     #boundary(hidden,role='alert')
     #crosshair(aria-hidden='true') +
     #targetLabel
@@ -85,6 +86,6 @@ block harborContent
       span#panelFoot
   noscript Enable JavaScript and WebGL 2 to sail.
   script(src='/socket.io/socket.io.js',defer)
-  each file in ['expansions','spectrum','sky-isles','reach-catalog','data','sky-terrain','soundings','realm-content','realm-terrain','world','cartography','mesher','actors','game']
+  each file in ['expansions','spectrum','sky-isles','reach-catalog','expedition-catalog','provisions','data','sky-terrain','soundings','realm-content','realm-terrain','expedition-terrain','world','cartography','mesher','actors','game']
     script(src='js/'+file+'.js')
   script(type='module',src='js/load.js')

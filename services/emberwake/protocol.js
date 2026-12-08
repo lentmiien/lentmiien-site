@@ -33,6 +33,9 @@ function validAction(a) {
       return shape(a, ['op']);
     case 'select':
       return shape(a, ['op', 'slot']) && integer(a.slot, 0, 7);
+    case 'equip':
+      return shape(a, ['op', 'item']) && (a.item === null ||
+        (typeof a.item === 'string' && Object.hasOwn(D.items, a.item) && !!D.items[a.item].armor));
     case 'assign':
       return (
         shape(a, ['op', 'slot', 'item']) &&
@@ -53,7 +56,7 @@ function validAction(a) {
         shape(a, ['op', 'item', 'count', 'deposit']) &&
         typeof a.item === 'string' &&
         carry(a.item) &&
-        integer(a.count, 1, D.C.stack) &&
+        (a.count === 'all' || integer(a.count, 1, D.C.stack)) &&
         typeof a.deposit === 'boolean'
       );
     case 'settings':

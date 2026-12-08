@@ -4,7 +4,7 @@ const { boundRelics } = require('./state');
 const { boxesFor } = require('../../multiplayer/emberwake/js/mesher');
 const { Game } = require('../../multiplayer/emberwake/js/game');
 const { baseRadius, treasureBuffer } = require('../../multiplayer/emberwake/js/soundings');
-const { key, decodeKey } = require('../../multiplayer/emberwake/js/world');
+const { key, decodeKey, realms } = require('../../multiplayer/emberwake/js/world');
 
 class Voyager extends Game {
   constructor(state, sea, crew) {
@@ -14,7 +14,7 @@ class Voyager extends Game {
     this.paused = false;
     this.sharedEncounters = true;
     this.canBuild = (x, z) =>
-      !this.world.isSacred(x, z) && (this.state.realm === 'reach' || sea.canBuild(crew.number, x, z));
+      !this.world.isSacred(x, z) && (this.state.realm !== 'home' || sea.canBuild(crew.number, x, z));
     this.boatOccupied = id =>
       [...sea.online.values()].some(
         other => other !== this && other.world === this.world && other.state.player.boat === id
@@ -28,10 +28,12 @@ class Voyager extends Game {
   mine(dt) {
     const hit = this.target(),
       actor = this.encounters.target();
-    if ((actor && !this.canBuild(actor.x, actor.z)) || (hit && !this.canBuild(hit.x, hit.z))) {
+    // The ray-selected creature is hit before anything behind it. A protected
+    // arch behind a valid target must not block an outgoing shot.
+    const target = actor || hit;
+    if (target && !this.canBuild(target.x, target.z)) {
       this.mineProgress = 0;
-      const blocked = actor && !this.canBuild(actor.x, actor.z) ? actor : hit;
-      const message = this.world.isSacred(blocked.x, blocked.z)
+      const message = this.world.isSacred(target.x, target.z)
         ? 'Sacred crossing ground · viewing only.'
         : 'Protected base · viewing only.';
       if (this.message !== message) this.notify(message);
@@ -145,27 +147,35 @@ class Voyager extends Game {
   useCrossing(hit) {
     const gate = this.world.gates.find(g => g.x === hit.x && g.y === hit.y && g.z === hit.z);
     if (!gate) return this.notify('The crossing is out of reach.');
-    if (gate.future) return this.notify(gate.hint);
-    const s = this.state;
-    if (s.realm === 'reach') {
-      this.sea.enterRealm(this, 'home');
-      this.notify('The crossing carries you back to the archipelago.');
-      return true;
+    if (gate.future) {
+      if (gate.guarded && !this.state.expedition.guardianDefeated)
+        return this.notify('The guardian still holds this crossing. Its wounds persist between challenges.');
+      return this.notify(gate.hint);
     }
-    if (!s.base || this.world.get(...decodeKey(s.base)) !== D.ids.baseMarker)
+    const s = this.state;
+    const destination = gate.destination;
+    const outbound = s.realm === 'home' || (s.realm === 'reach' && destination.realm !== 'home');
+    if (outbound && (!s.base || this.sea.world.get(...decodeKey(s.base)) !== D.ids.baseMarker))
       return this.notify('Plant your own harbor pennant in the archipelago before making the crossing.');
-    if (!s.quest.restored) {
-      if (!this.world.wayCaches.every(cache => s.quest.finds.includes(cache.id)))
-        return this.notify(
-          'Find the tide, star and root seals yourself. Their bearings are in your journal.'
-        );
+    if (s.realm === 'home' && !s.quest.restored) {
+      if (!realms.caches.home.every(cache => s.quest.finds.includes(cache.id)))
+        return this.notify('Find the tide, star and root seals yourself. Their bearings are in your journal.');
       if (!s.inventory.reachKey)
         return this.notify('Craft a restoration keystone at a bench with your seals and two copper.');
       if (!this.give({ reachKey: -1 })) return false;
       s.quest.restored = true;
     }
-    this.sea.enterRealm(this, 'reach');
-    this.notify('Welcome to Wayfarer’s Reach. The golden crossing returns you home.');
+    if (s.realm === 'reach' && outbound && !s.quest.expeditionOpen) {
+      if (!s.quest.restored || !realms.expeditionFinds.every(id => s.quest.finds.includes(id)))
+        return this.notify('Find the three expedition relics in the Reach. Open Expedition for their clues.');
+      if (!s.inventory.expeditionKey)
+        return this.notify('Bring the three relics to a workbench and craft the expedition key.');
+      if (!this.give({ expeditionKey: -1 })) return false;
+      s.quest.expeditionOpen = true;
+    }
+    this.sea.enterRealm(this, destination.realm, destination.gate);
+    this.notify('Crossed to ' + realms.names[destination.realm] + ' · ' +
+      this.world.gates.find(g => g.id === destination.gate).name + '.');
     return true;
   }
   interact() {
@@ -253,7 +263,7 @@ class Voyager extends Game {
     return true;
   }
   respawn() {
-    const lostExpedition = this.state.realm === 'reach';
+    const lostExpedition = this.state.realm !== 'home';
     Object.assign(this.state, { status: 'alive', disaster: 0, buff: 0 });
     Object.assign(this.state.player, { health: 100, food: 100, warmth: 100, boat: null });
     this.arriveHome();

@@ -52,6 +52,12 @@ function reachColor(block, x, y, radius) {
       if (diagonal === 5 || diagonal === 9) return lit ? '#edb870' : '#8d91a8';
       return x === y || x === 15 - y ? '#84788b' : '#555a70';
     }
+    case 'sunburst': return radius < 2 || (radius > 3 && radius < 5) || diagonal > 9 && (x === y || x === 15 - y) ? '#fff0aa' : null;
+    case 'geode': return diagonal < 3 ? '#e3cff4' : diagonal < 5 ? '#9078bd' : diagonal === 6 ? '#637998' : null;
+    case 'crescent': return radius <= 6 && Math.hypot(x - 10, y - 6) > 5 ? '#c6c5dc' : null;
+    case 'sunPad': return radius > 7 ? '#88694b' : radius < 3 || radius > 5 && radius < 6 || x === y || x === 15 - y ? '#fff0b2' : '#db964b';
+    case 'moonPad': return radius > 7 ? '#4c425c' : radius > 6 ? '#94a4bb' :
+      radius <= 4.5 && Math.hypot(x - 9.5, y - 6) > 3.8 ? '#d8d6ef' : '#655883';
     case 'incision': return diagonal === 5 || x % 8 === 0 && y % 8 < 4 ? '#625e6d' : null;
     case 'opal': return (y + Math.floor(x / 3)) % 11 < 2 ? '#f4ae71' : diagonal < 3 ? '#ffe3aa' : null;
     case 'salt': return (x - Math.floor(y / 3) + 16) % 9 < 2 ? '#bcdef2' : null;
@@ -101,6 +107,14 @@ function quarryIcon(item) {
   }
   if (item.key === 'portal') return '<path fill="#344658" d="M4 33l28-18 28 18v7L32 56 4 40z"/><ellipse cx="32" cy="33" rx="24" ry="13" fill="#dcbb80"/><ellipse cx="32" cy="33" rx="20" ry="10" fill="#86f4db"/><ellipse cx="32" cy="33" rx="12" ry="6" fill="#42739a"/>';
   if (item.key === 'echoPortal') return '<path fill="#514761" d="M4 33l28-18 28 18v7L32 56 4 40z"/><path fill="#bdadd9" d="M6 32l26-15 26 15-26 16z"/><path fill="#ffdb92" d="M13 32l19-11 19 11-19 12z"/><path fill="#7a679c" d="M18 32l14-8 14 8-14 9z"/><path fill="#f8e8b6" d="M26 32l6-4 6 4-6 4z"/>';
+  if (item.key === 'lightPortal' || item.key === 'darkPortal') {
+    const sun = item.key === 'lightPortal';
+    const symbol = sun ? '<circle r="8"/><path fill="none" stroke="#ffe7aa" stroke-width="3" d="M0-16v5m0 22v5m-16-16h5m22 0h5m-27-11 4 4m14 14 4 4m0-22-4 4m-14 14-4 4"/>'
+      : '<path d="M8-11A14 14 0 1 0 10 10Q-7 13-6 0q0-7 14-11z"/>';
+    return '<path fill="' + (sun ? '#8a6547' : '#4d455e') + '" d="M4 32l28-15 28 15v9L32 56 4 41z"/>' +
+      '<ellipse cx="32" cy="32" rx="26" ry="14" fill="' + item.color + '"/><ellipse cx="32" cy="32" rx="20" ry="10" fill="' +
+      (sun ? '#c28c47' : '#635984') + '"/><g transform="translate(32 32) scale(1 .55)" fill="' + (sun ? '#ffe7aa' : '#e1def3') + '">' + symbol + '</g>';
+  }
   if (!region) return null;
   const base = region.colors[0][1], bright = region.colors[1][1], trim = region.colors[4][1];
   const suffix = item.key.slice(region.id.length);

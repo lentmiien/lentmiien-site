@@ -20,6 +20,7 @@ export class CrewAvatars {
     };
     const skin = ['#aa694e', '#e5b794', '#875e4d', '#c18c6e'][peer.number % 4];
     box(0, 1.02, 0, 0.52, 0.67, 0.34, peer.color);
+    const breastplate = box(0, 1.055, -.015, .56, .46, .37, peer.color);
     box(0, 1.54, -0.01, 0.4, 0.39, 0.38, skin);
     box(0, 1.76, 0, 0.46, 0.17, 0.43, '#243648');
     box(0, 1.69, -0.15, 0.49, 0.08, 0.32, peer.color);
@@ -57,7 +58,7 @@ export class CrewAvatars {
     group.add(tag);
     group.position.set(peer.x, peer.y, peer.z);
     this.scene.add(group);
-    return { group, legs, arms, tag, phase: 0 };
+    return { group, legs, arms, breastplate, tag, phase: 0 };
   }
   update(peers, dt) {
     for (const [id, person] of this.people) {
@@ -71,6 +72,12 @@ export class CrewAvatars {
       if (!this.people.has(peer.number)) this.people.set(peer.number, this.sailor(peer));
       const p = this.people.get(peer.number),
         v = p.group.position;
+      p.breastplate.visible = !!peer.armor;
+      if (p.breastplate.visible) {
+        const color = window.EWData.items[peer.armor].color;
+        if (!this.materials.has(color)) this.materials.set(color, new THREE.MeshLambertMaterial({ color }));
+        p.breastplate.material = this.materials.get(color);
+      }
       const dist = Math.hypot(peer.x - v.x, peer.z - v.z);
       const blend = dist > 3 ? 1 : 1 - Math.exp(-dt * 20);
       v.x += (peer.x - v.x) * blend;

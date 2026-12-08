@@ -1,4 +1,4 @@
-// Long journeys, a workbench and raw crafting supplies are staged. Personal
+// Long journeys, a workbench, supplies and the last hit of each boss fight are staged. Personal
 // claims, crafting, gate travel, facing changes and the border run on the live server.
 const assert = require('node:assert/strict');
 const D = require('../../../multiplayer/emberwake/js/data');
@@ -97,12 +97,65 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
   await page.keyboard.press('e');
   await until(() => g.state.quest.finds.includes(cache.id), 'Reach vault claim missing');
   await capture(page, 'reach-vault');
-  const sealed = g.world.gates.find(s => s.future);
-  await approach(sealed.x, sealed.y, sealed.z);
+  const routes = g.world.gates.filter(s => s.destination.realm !== 'home');
+  await approach(routes[0].x, routes[0].y, routes[0].z);
   assert.equal((await act({ op: 'use' })).ok, false);
-  assert.equal(g.state.realm, 'reach');
-  await gate(g.world.gates[0], 'home');
+  for (const site of g.world.wayCaches.filter(c => W.realms.expeditionFinds.includes(c.id))) {
+    const [x, y, z] = site.chest;
+    await shift(x + .5 + site.dx * 2, y, z + .5 + site.dz * 2);
+    await target(x, y, z);
+    await page.keyboard.press('e');
+    await until(() => g.state.quest.finds.includes(site.id), 'missing expedition relic ' + site.id);
+  }
+  await gate(landing, 'home');
+  await shift(100.5, 61, 2.5);
+  g.give({ blueSalt: 2, reedBow: 1, rivetedJack: 1 });
+  await page.keyboard.press('b');
+  await page.locator('[data-recipe="expeditionKey"]').click();
+  await until(() => g.state.inventory.expeditionKey, 'expedition key not crafted');
+  await page.getByRole('button', { name: 'Pack', exact: true }).click();
+  await page.getByRole('button', { name: /Wear Riveted jack/i }).click();
+  await until(() => g.state.armor === 'rivetedJack', 'armor not equipped');
+  assert((await act({ op: 'assign', item: 'reedBow', slot: 0 })).ok);
+  assert((await act({ op: 'select', slot: 0 })).ok);
   await gate(departure, 'reach');
+  for (const route of routes) {
+    const realm = route.destination.realm;
+    await gate(route, realm);
+    assert(g.state.quest.expeditionOpen);
+    assert(!g.state.inventory.expeditionKey);
+    await page.keyboard.press('m');
+    await page.getByText(W.realms.names[realm], { exact: true }).first().waitFor();
+    await capture(page, realm + '-chart');
+    await play();
+    const guardian = g.world.regions.find(r => r.species.guardian);
+    await shift(guardian.x + .5, g.world.surfaceHeight(guardian.x, guardian.z + 15) + 1, guardian.z + 15.5);
+    await until(() => g.encounters.actors.some(a => a.alive && a.species.guardian), 'guardian did not appear');
+    const enemy = g.encounters.actors.find(a => a.species.guardian);
+    await until(async () => {
+      await aim(page, enemy.x, enemy.y + 1.35, enemy.z);
+      return g.encounters.target()?.id === enemy.id;
+    }, 'guardian out of sight');
+    await capture(page, realm + '-guardian');
+    g.state.expedition.creatures[enemy.id].health = 1;
+    await page.mouse.down();
+    try {
+      await until(async () => {
+        if (g.state.expedition.guardianDefeated) return true;
+        await aim(page, enemy.x, enemy.y + 1.35, enemy.z);
+        return false;
+      }, 'guardian did not yield');
+    } finally {
+      await page.mouse.up();
+    }
+    const finalGate = g.world.gates.find(s => s.guarded);
+    await approach(finalGate.x, finalGate.y, finalGate.z);
+    assert(g.isSanctuary(g.state.player.x, g.state.player.z));
+    assert.equal((await act({ op: 'use' })).ok, false);
+    assert.equal(g.state.realm, realm);
+    await gate(g.world.gates[0], 'reach');
+    assert(Math.hypot(g.state.player.x - route.x, g.state.player.z - route.z) < 5);
+  }
   const border = g.world.limits.border;
   await shift(border - .18, Math.max(D.C.sea, g.world.top(border, 0)), 0);
   await aim(page, border + 5, g.eye().y, 0);
@@ -117,5 +170,5 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
   assert(g.state.quest.restored);
   assert(Math.hypot(g.state.player.x - 100.5, g.state.player.z - .5) < 3);
   return { sealsRecovered: 3, craftedKeyAndDrawer: true, quarterTurnSeenByPeer: true, localPeers: true,
-    vault: cache.id, sealedGate: true, roundTrip: true, ashFrontRespawn: true, metrics };
+    vault: cache.id, expeditionKey: true, armored: true, guardians: routes.length, dormantArches: true, roundTrip: true, ashFrontRespawn: true, metrics };
 };

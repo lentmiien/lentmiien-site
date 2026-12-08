@@ -15,6 +15,7 @@
   const SkyTerrain = typeof module === 'object' ? require('./sky-terrain.js') : window.EWSkyTerrain;
   const realms = typeof module === 'object' ? require('./realm-content.js') : window.EWRealms;
   const RealmTerrain = typeof module === 'object' ? require('./realm-terrain.js') : window.EWRealmTerrain;
+  const ExpeditionTerrain = typeof module === 'object' ? require('./expedition-terrain.js') : window.EWExpeditionTerrain;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function hash(x, z, seed = 0) {
     let h = Math.imul(x ^ seed, 374761393) ^ Math.imul(z, 668265263);
@@ -115,15 +116,16 @@
   }
   class World {
     constructor(seed = 741092, edits = {}, skyLayout = D.sky.layoutFor(), realm = 'home', homeLayout) {
-      if (realm !== 'home' && realm !== 'reach') throw new Error('Unknown chart');
+      if (!Object.hasOwn(realms.gates, realm)) throw new Error('Unknown chart');
       this.realm = realm;
-      this.regions = realm === 'home' ? islands : realms.regions;
-      this.limits = realm === 'home' ? C : realms.limits;
+      this.regions = realms.regionsFor(realm);
+      this.limits = realms.limitsFor(realm);
       this.seed = seed;
       this.sky = realm === 'home' ? new SkyTerrain(seed, skyLayout, noise) : {
         sites: [], vaults: new Map(), profile: () => null, prepare() {}
       };
-      this.survey = new RealmTerrain(this, noise, hash, homeLayout);
+      const Terrain = realm === 'light' || realm === 'dark' ? ExpeditionTerrain : RealmTerrain;
+      this.survey = new Terrain(this, noise, hash, homeLayout);
       this.gates = this.survey.gates;
       this.wayCaches = this.survey.wayCaches;
       this.edits = new Map();
@@ -163,18 +165,29 @@
       return chunk[this.index(x, y, z)];
     }
     column(x, z) {
-      return this.realm === 'reach' ? this.survey.column(x, z) : column(x, z, this.seed);
+      return this.realm === 'home' ? column(x, z, this.seed) : this.survey.column(x, z);
     }
     surfaceHeight(x, z) { return this.column(x, z).h; }
-    gateArrival() {
-      const {x, y, z} = this.gates[0];
+    gateArrival(id = this.gates[0].id) {
+      const {x, y, z} = this.gates.find(g => g.id === id);
       return { x: x + .5, y: y + .01, z: z + 3.5 };
     }
     isSacred(x, z) {
       return this.gates.some(g => Math.hypot(Math.floor(x) - g.x, Math.floor(z) - g.z) <= realms.sacredRadius);
     }
+    guardianGateAt(x, z) {
+      return this.gates.find(g => g.guarded && Math.hypot(Math.floor(x) - g.x, Math.floor(z) - g.z) <= realms.sacredRadius);
+    }
     hazardAt(x, y, z) { return this.survey.hazardAt(x, y, z); }
     habitatAt(x, z) {
+      if (this.realm === 'light' || this.realm === 'dark') {
+        let closest, distance = 120;
+        for (const region of this.regions) {
+          const d = Math.hypot(x - region.x, z - region.z);
+          if (d < distance) { closest = region; distance = d; }
+        }
+        return closest;
+      }
       return this.regions.find(i => i.enemies && Math.hypot(x - i.x, z - i.z) <= 120);
     }
     waterAt(x, y, z) {
@@ -188,9 +201,9 @@
       if (!this.editedColumns.has(k)) {
         const charted = this.survey.chartMark(x,z);
         if (charted) return charted;
-        if (this.realm === 'reach') {
+        if (this.realm !== 'home') {
           const surface = this.column(x, z);
-          if (surface.h >= C.sea && Math.hypot(x,z) >= this.limits.warning) surface.color = blocks[B.hearthShale].color;
+          if (this.realm === 'reach' && surface.h >= C.sea && Math.hypot(x,z) >= this.limits.warning) surface.color = blocks[B.hearthShale].color;
           return surface;
         }
         const sky = this.sky.profile(x, z);
@@ -232,7 +245,7 @@
       return !!blocks[this.get(x, y, z)].solid;
     }
     generate(cx, cz) {
-      if (this.realm === 'reach') {
+      if (this.realm !== 'home') {
         return this.finishChunk(cx, cz, this.survey.baseChunk(cx, cz, caveColumn));
       }
       const arr = new Uint8Array(256 * C.height);
@@ -438,7 +451,7 @@
       return Object.fromEntries([...this.edits].map(([ck, map]) => [ck, [...map].sort((a, b) => a[0] - b[0])]));
     }
     spawn() {
-      if (this.realm === 'reach') return this.gateArrival();
+      if (this.realm !== 'home') return this.gateArrival();
       const x = -208.5,
         z = 102.5;
       return {

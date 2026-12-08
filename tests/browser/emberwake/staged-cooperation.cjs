@@ -70,7 +70,8 @@ module.exports = async function staged({ a, b, host, aim, until, wait, capture }
   shelf(-100, -90);
   shelf(100, 0);
   block(-100, -90, 'chest');
-  sea.shared.harvests['chest:-100,61,-90'] = { shell: 4 };
+  const cedar = 'chest:-100,61,-90';
+  sea.shared.harvests[cedar] = { shell: 4, emberBeet: 1112, dawnKoi: 2 };
   for (const [page, g, dx] of [
     [a, ga, 0],
     [b, gb, 1]
@@ -80,7 +81,20 @@ module.exports = async function staged({ a, b, host, aim, until, wait, capture }
     await page.keyboard.press('e');
     await page.getByRole('heading', { name: 'Cedar chest' }).waitFor();
   }
-  const withdraw = { op: 'transfer', item: 'shell', count: 4, deposit: false };
+  const take = a.getByRole('heading', { name: 'Withdraw from chest' }).locator('..');
+  assert.deepEqual(await take.locator('.chest-item span').allTextContents(), ['Dawn koi', 'Ember beet', 'Pearl shell']);
+  assert.equal(await take.locator('.chest-item img').count(), 3);
+  for (const amount of [1, 10, 100, 1000, 'All']) {
+    await a.getByRole('group', { name: 'Transfer quantity' }).getByRole('button', { name: String(amount), exact: true }).click();
+    if (amount === 10) await capture(a, 'cedar-chest');
+    const before = sea.shared.harvests[cedar].emberBeet;
+    const count = amount === 'All' ? before : amount;
+    await take.getByRole('button', { name: 'Take ' + count + ' Ember beet', exact: true }).click();
+    await until(() => (sea.shared.harvests[cedar].emberBeet || 0) === before - count, 'chest withdrawal missing');
+  }
+  await a.getByRole('button', { name: 'Store 1112 Ember beet', exact: true }).click();
+  await until(() => sea.shared.harvests[cedar].emberBeet === 1112, 'bulk deposit missing');
+  const withdraw = { op: 'transfer', item: 'shell', count: 'all', deposit: false };
   const receipts = await Promise.all([act(a, withdraw), act(b, withdraw)]);
   assert.equal(receipts.filter(r => r.ok).length, 1);
   assert.equal((ga.state.inventory.shell || 0) + (gb.state.inventory.shell || 0), 4);

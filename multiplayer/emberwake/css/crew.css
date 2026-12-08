@@ -34,3 +34,18 @@
 }
 #emergencyHome { font-size: .875rem; }
 #panelFoot { flex: 1 1 16rem; }
+.chest-amounts { gap: .4rem; }
+.chest-amounts strong { margin-right: .3rem; }
+.chest-item {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr auto;
+  align-items: center;
+  gap: .65rem;
+  width: 100%;
+  text-align: left;
+  margin-bottom: .35rem;
+  padding: .3rem .65rem;
+}
+.chest-item .icon { width: 2.25rem; height: 2.25rem; }
+.chest-item span { margin: 0; }
+.chest-item b { color: var(--accent); font-variant-numeric: tabular-nums; }

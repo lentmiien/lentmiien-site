@@ -57,7 +57,10 @@
       this.wayCaches = [];
       this.networks = [];
       this.vents = [];
-      const reach = world.realm === 'reach';
+      this.prepare(layout);
+    }
+    prepare(layout) {
+      const world = this.world, reach = world.realm === 'reach';
       if (reach) {
         this.networks = R.regions.map((region) => this.cavern(region));
         this.vents = vents.map(([x, z]) => ({ x, z, y: this.column(x, z).h + 1 }));
@@ -70,7 +73,10 @@
       });
       R.gates[world.realm].forEach((site) => this.gate(reach ? site : move(site, 0), reach));
       if (reach) {
-        R.caches.reach.forEach((site, i) => this.landmark(site, i));
+        R.caches.reach.forEach((site, i) => {
+          if (site.gate) this.surveyVault(site);
+          else this.landmark(site, i);
+        });
         this.milestones();
       } else {
         R.caches.home.forEach((site, i) => this.salvage(move(site, i + 1), i));
@@ -145,11 +151,10 @@
       if (!this.structures.has(ck)) this.structures.set(ck, []);
       this.structures.get(ck).push([y * 256 + (z & 15) * 16 + (x & 15), id]);
     }
-    gate(site, reach) {
+    gate(site, onLand, palette) {
       const { x, z, future } = site,
-        floor = reach ? this.column(x, z).h : 13;
-      const material = future ? B.hearthShale : B.wardBrick,
-        accent = future ? B.cobaltSeam : B.waystone;
+        floor = onLand ? this.column(x, z).h : 13;
+      const [material, accent] = palette || (future ? [B.hearthShale, B.cobaltSeam] : [B.wardBrick, B.waystone]);
       // Build a level, climbable circular plinth. Clear enough air for the
       // ceiling and for arrivals even under the waxwood canopy.
       for (let dx = -8; dx <= 8; dx++)
@@ -157,7 +162,7 @@
           const radius = Math.hypot(dx, dz);
           if (radius > 8) continue;
           const top = floor - Math.max(0, Math.ceil(radius) - 5);
-          for (let y = reach ? Math.min(this.column(x + dx, z + dz).h, top) : 3; y <= top; y++)
+          for (let y = onLand ? Math.min(this.column(x + dx, z + dz).h, top) : 3; y <= top; y++)
             this.put(x + dx, y, z + dz, material);
           for (let y = top + 1; y <= Math.min(H - 1, floor + 12); y++) this.put(x + dx, y, z + dz, 0);
           this.put(
@@ -178,6 +183,21 @@
       this.put(x, floor + 7, z, material);
       this.put(x, floor + 1, z, future ? B.dormantGate : B.reachGate);
       this.gates.push({ ...site, y: floor + 1 });
+    }
+    surveyVault(site) {
+      // All cells lie within an existing eight-block gate reserve. Old player
+      // construction cannot occupy a quest coffer or the stairs down to it.
+      const gate = this.gates.find(g => g.id === site.gate);
+      const { dx, dz } = site, floor = gate.y - 1;
+      for (let step = 3; step <= 7; step++) {
+        const bottom = floor - 3 + Math.max(0, step - 5);
+        for (let side = -1; side <= 1; side++) {
+          const x = gate.x + step * dx - side * dz, z = gate.z + step * dz + side * dx;
+          this.put(x, bottom, z, side === 0 ? B.waystone : B.wardBrick);
+          for (let y = bottom + 1; y <= floor + (step <= 4 ? -1 : 3); y++) this.put(x, y, z, 0);
+        }
+      }
+      this.cache(site, [site.x, floor - 2, site.z]);
     }
     chartMark(x, z) {
       for (const { x: gx, y, z: gz } of this.gates) {

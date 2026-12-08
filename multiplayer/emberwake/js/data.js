@@ -2,9 +2,11 @@
 (function (root, factory) {
   const api = factory(typeof module === 'object' ? [...require('./expansions.js'), require('./spectrum.js')] : [...root.EWExpansions, root.EWSpectrum],
     typeof module === 'object' ? require('./sky-isles.js') : root.EWSky,
-    typeof module === 'object' ? require('./reach-catalog.js') : root.EWReachCatalog);
+    typeof module === 'object' ? require('./reach-catalog.js') : root.EWReachCatalog,
+    typeof module === 'object' ? require('./expedition-catalog.js') : root.EWExpeditionCatalog,
+    typeof module === 'object' ? require('./provisions.js') : root.EWProvisions);
   if (typeof module === 'object') module.exports = api;else root.EWData = api;
-})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach) {
+})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach, expedition, provisions) {
   'use strict';
 
   const C = {
@@ -551,10 +553,14 @@
   }
   block('baseMarker', 'Harbor pennant', '#ed9750', { shape: 'pennant', grain: 'sail' });
   block('tideCoffer', 'Salvager’s coffer', '#64c4bb', { shape: 'coffer', grain: 'coffer', tier: 99 });
-  if (blocks.length !== reach.firstBlock) throw new Error('Reach block IDs changed');
-  reach.blocks.forEach(args => block(...args));
-  reach.items.forEach(args => item(...args));
-  reach.recipes.forEach(args => recipe(...args));
+  for (const pack of [reach, expedition]) {
+    if (blocks.length !== pack.firstBlock) throw new Error('Expedition block IDs changed');
+    pack.blocks.forEach(args => block(...args));
+    pack.items.forEach(args => item(...args));
+    pack.recipes.forEach(args => recipe(...args));
+  }
+  provisions.items.forEach(args => item(...args));
+  provisions.recipes.forEach(args => recipe(...args));
 
   const directional = new Set([
     'stair', 'glass', 'fence', 'oven', 'shelf', 'bed', 'canopy', 'chair', 'sofa', 'telescope',
@@ -573,6 +579,7 @@
     gardens,
     wayfinding,
     sky,
+    provisions,
     destinations: [...islands, ...sky.sites],
     expansions,
     projects,

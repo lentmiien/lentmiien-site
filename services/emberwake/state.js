@@ -9,9 +9,12 @@ const MAX_CREW = 64;
 const MAX_ONLINE = 8;
 const LEGACY_SHARED = ['placed', 'crops', 'harvests', 'boats', 'expedition'];
 const SHARED = [...LEGACY_SHARED, 'facings'];
+const VERSION = 3;
+const EXPEDITIONS = ['reach', 'light', 'dark'];
 const PERSONAL = [
   'player',
   'inventory',
+  'armor',
   'hotbar',
   'selected',
   'discoveries',
@@ -34,16 +37,16 @@ function fields(obj, names) {
 }
 function initial(seed) {
   return {
-    version: 2,
+    version: VERSION,
     seed,
     time: 0,
     ...emptyRegion(),
-    reach: emptyRegion(),
+    ...Object.fromEntries(EXPEDITIONS.map(realm => [realm, emptyRegion(realm)])),
     homeLayout: W.realms.homeLayout({}, []),
     crew: []
   };
 }
-function emptyRegion() {
+function emptyRegion(realm) {
   return {
     edits: {},
     placed: {},
@@ -54,7 +57,8 @@ function emptyRegion() {
     expedition: {
       projects: Object.fromEntries(Object.keys(D.projects).map(id => [id, 0])),
       defeated: 0,
-      creatures: {}
+      creatures: {},
+      ...(W.realms.gates[realm]?.some(g => g.guarded) ? { guardianDefeated: false } : {})
     }
   };
 }
@@ -84,7 +88,7 @@ function coords(key) {
   );
   return [x, y, z];
 }
-const boundRelics = new Set(['tideSeal', 'starSeal', 'rootSeal', 'reachKey']);
+const boundRelics = new Set(W.realms.boundRelics);
 const forbidden = new Set([
   'bedrock',
   'relic',
@@ -117,13 +121,12 @@ function list(arr, allowed) {
 function position(p) {
   valid(plain(p) && finite(p.x, -1536, 1535.99) && finite(p.y, 0, 84) && finite(p.z, -1536, 1535.99));
 }
-function migrate(s) {
-  if (s?.version !== 1) return s;
+function migrateArchipelago(s) {
   exact(s, ['version', 'seed', 'time', 'edits', ...LEGACY_SHARED, 'crew']);
   valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW && plain(s.edits));
   const crew = s.crew.map(r => {
     exact(r, ['user', 'number', 'data']);
-    exact(r.data, [...PERSONAL.filter(k => k !== 'realm' && k !== 'quest'), 'skyFinds']);
+    exact(r.data, [...PERSONAL.filter(k => k !== 'armor' && k !== 'realm' && k !== 'quest'), 'skyFinds']);
     return { ...r, data: { ...r.data, realm: 'home', quest: { finds: [], restored: false } } };
   });
   // Choose the new sites only after validating the old geometry. Legacy builds
@@ -149,8 +152,22 @@ function migrate(s) {
   };
   return upgraded;
 }
+function migrate(s) {
+  if (s?.version === 1) s = migrateArchipelago(s);
+  if (s?.version !== 2) return s;
+  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'reach', 'crew']);
+  valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW);
+  const crew = s.crew.map(r => {
+    exact(r, ['user', 'number', 'data']);
+    exact(r.data, [...PERSONAL.filter(k => k !== 'armor'), 'skyFinds']);
+    exact(r.data.quest, ['finds', 'restored']);
+    valid(['home', 'reach'].includes(r.data.realm));
+    return { ...r, data: { ...r.data, armor: null, quest: { ...r.data.quest, expeditionOpen: false } } };
+  });
+  return { ...s, version: VERSION, light: emptyRegion('light'), dark: emptyRegion('dark'), crew };
+}
 function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
-  const extent = realm === 'home' ? D.C.extent : W.realms.limits.extent;
+  const extent = W.realms.limitsFor(realm).extent;
   valid(plain(s.edits));
   const edits = new Map();
   for (const [key, cells] of Object.entries(s.edits)) {
@@ -193,9 +210,10 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
   for (const [key, turns] of Object.entries(s.facings)) {
     valid(D.blocks[s.placed[key]]?.rotatable && integer(turns, 1, 3));
   }
-  const foreignPortal = realm === 'home' ? D.ids.echoPortal : D.ids.portal;
+  const localPortal = D.ids[W.realms.portalKeys[realm]];
+  const portals = new Set(Object.values(W.realms.portalKeys).map(key => D.ids[key]));
   for (const [k, id] of edits) {
-    valid(id !== foreignPortal);
+    valid(!portals.has(id) || id === localPortal);
     if (id === D.ids.baseMarker) valid(realm === 'home' && markers.has(k));
   }
   valid(plain(s.crops) && Object.keys(s.crops).length <= 512);
@@ -203,8 +221,8 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
     valid(
       s.placed[key] === D.ids.farmland &&
         plain(c) &&
-        ['carrot', 'grain'].includes(c.type) &&
-        finite(c.ready, 0, time + 111) &&
+        Object.hasOwn(D.provisions.crops, c.type) &&
+        finite(c.ready, 0, time + D.provisions.crops[c.type].seconds + 1) &&
         typeof c.watered === 'boolean'
     );
   }
@@ -228,34 +246,45 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
         finite(b.yaw, -Math.PI, Math.PI)
     );
   const e = s.expedition;
-  exact(e, ['projects', 'defeated', 'creatures']);
+  const habitats = W.realms.regionsFor(realm);
+  const guardian = habitats.find(i => i.species?.guardian);
+  const expeditionFields = ['projects', 'defeated', 'creatures'];
+  if (guardian) expeditionFields.push('guardianDefeated');
+  exact(e, expeditionFields);
+  if (guardian) valid(typeof e.guardianDefeated === 'boolean');
   exact(e.projects, Object.keys(D.projects));
   for (const [id, n] of Object.entries(e.projects)) valid(integer(n, 0, D.projects[id].length));
   valid(integer(e.defeated, 0, 1e10) && plain(e.creatures));
-  const habitats = realm === 'home' ? D.islands : W.realms.regions;
   const actors = new Map(
     habitats
       .filter(i => i.enemies)
-      .flatMap(i => Array.from({ length: 6 }, (_, n) => [i.id + ':' + n, i.species?.health || 3]))
+      .flatMap(i => Array.from({ length: i.species?.guardian ? 1 : 6 }, (_, n) => [i.id + ':' + n, i.species?.health || 3]))
   );
   for (const [id, v] of Object.entries(e.creatures))
     valid(
       actors.has(id) && plain(v) && integer(v.health, 0, actors.get(id)) && finite(v.respawn, 0, time + 301)
     );
+  if (guardian) {
+    const record = e.creatures[guardian.id + ':0'];
+    valid(!e.guardianDefeated || !!record);
+    if (record) valid(record.health > 0 ? record.respawn === 0 : e.guardianDefeated && record.respawn > 0);
+  }
   return markers;
 }
 function validate(s) {
   s = migrate(s);
-  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'reach', 'crew']);
-  valid(s.version === 2 && integer(s.seed, 0, 2147483647) && finite(s.time, 0, 1e10));
+  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', ...EXPEDITIONS, 'crew']);
+  valid(s.version === VERSION && integer(s.seed, 0, 2147483647) && finite(s.time, 0, 1e10));
   valid(W.realms.validHomeLayout(s.homeLayout));
-  exact(s.reach, ['edits', ...SHARED]);
   const homeGates = W.realms.gates.home.map((g, i) => ({
     x: g.x + s.homeLayout[i][0],
     z: g.z + s.homeLayout[i][1]
   }));
   const markers = validateRegion(s, 'home', s.time, homeGates);
-  validateRegion(s.reach, 'reach', s.time, W.realms.gates.reach);
+  for (const realm of EXPEDITIONS) {
+    exact(s[realm], ['edits', ...SHARED]);
+    validateRegion(s[realm], realm, s.time, W.realms.gates[realm]);
+  }
   valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW);
   const ids = new Set(),
     numbers = new Set(),
@@ -275,19 +304,26 @@ function validate(s) {
     numbers.add(r.number);
     const p = r.data;
     exact(p, [...PERSONAL, 'skyFinds']);
-    valid(['home', 'reach'].includes(p.realm));
-    exact(p.quest, ['restored', 'finds']);
+    valid(p.realm === 'home' || EXPEDITIONS.includes(p.realm));
+    exact(p.quest, ['restored', 'finds', 'expeditionOpen']);
     const seals = W.realms.caches.home.map(c => c.id);
-    list(p.quest.finds, [...seals, ...W.realms.caches.reach.map(c => c.id)]);
+    list(p.quest.finds, Object.values(W.realms.caches).flat().map(c => c.id));
     valid(
       typeof p.quest.restored === 'boolean' &&
         (!p.quest.restored || seals.every(id => p.quest.finds.includes(id)))
     );
     valid(p.quest.restored || p.quest.finds.every(id => seals.includes(id)));
     valid(p.realm === 'home' || (p.quest.restored && p.base));
+    valid(typeof p.quest.expeditionOpen === 'boolean');
+    if (p.quest.expeditionOpen) valid(p.quest.restored && W.realms.expeditionFinds.every(id => p.quest.finds.includes(id)));
+    else {
+      valid(p.realm === 'home' || p.realm === 'reach');
+      const deepFinds = [...W.realms.caches.light, ...W.realms.caches.dark];
+      valid(!deepFinds.some(c => p.quest.finds.includes(c.id)));
+    }
     position(p.player);
-    if (p.realm === 'reach') {
-      const extent = W.realms.limits.extent;
+    if (p.realm !== 'home') {
+      const extent = W.realms.limitsFor(p.realm).extent;
       valid(finite(p.player.x, -extent, extent) && finite(p.player.z, -extent, extent));
     }
     position(p.camp);
@@ -299,20 +335,23 @@ function validate(s) {
     const boat = p.player.boat;
     if (boat !== null) {
       valid(
-        (p.realm === 'home' ? s : s.reach).boats.some(
+        (p.realm === 'home' ? s : s[p.realm]).boats.some(
           b => b.id === boat && Math.hypot(b.x - p.player.x, b.z - p.player.z) < 0.2
         ) && !seats.has(p.realm + ':' + boat)
       );
       seats.add(p.realm + ':' + boat);
     }
     stock(p.inventory);
+    if (p.armor !== null) {
+      valid(typeof p.armor === 'string' && Object.hasOwn(D.items, p.armor) && D.items[p.armor].armor > 0 && p.inventory[p.armor] > 0);
+    }
     valid(p.base === null ? p.inventory.baseMarker === 1 : markers.delete(p.base) && !p.inventory.baseMarker);
     valid(
       Array.isArray(p.hotbar) && p.hotbar.length === 8 && p.hotbar.every(carry) && integer(p.selected, 0, 7)
     );
     list(
       p.discoveries,
-      [...D.destinations, ...W.realms.regions].map(i => i.id)
+      [...D.destinations, ...EXPEDITIONS.flatMap(realm => W.realms.regionsFor(realm))].map(i => i.id)
     );
     list(p.secrets, ground);
     list(p.caveFinds, ground);
@@ -347,6 +386,8 @@ function decode(raw) {
   return validate(JSON.parse(raw));
 }
 module.exports = {
+  VERSION,
+  EXPEDITIONS,
   fields,
   SHARED,
   PERSONAL,

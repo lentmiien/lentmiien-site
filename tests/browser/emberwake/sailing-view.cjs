@@ -6,7 +6,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 async function run() {
   const app = express();
-  const modules = ['expansions', 'spectrum', 'sky-isles', 'reach-catalog', 'data', 'sky-terrain', 'soundings', 'realm-content', 'realm-terrain', 'world', 'cartography', 'mesher', 'actors', 'game'];
+  const modules = ['expansions', 'spectrum', 'sky-isles', 'reach-catalog', 'expedition-catalog', 'provisions', 'data', 'sky-terrain', 'soundings', 'realm-content', 'realm-terrain', 'expedition-terrain', 'world', 'cartography', 'mesher', 'actors', 'game'];
   app.get('/', (_req, res) => res.send('<canvas></canvas>' + modules.map(m => '<script src="/js/' + m + '.js"></script>').join('')));
   app.use(express.static(path.resolve(__dirname, '../../../multiplayer/emberwake')));
   const server = await new Promise(resolve => {
@@ -77,14 +77,30 @@ async function run() {
         report[type] = {obscured, frames: 72, visibleFromShore: centerCovered(view.boats.get(boat.id))};
         p.y = EWData.C.sea + .25;
       }
+      const before = JSON.stringify(game.state);
+      const daylight = [150, 750, 1350].map(time => {
+        view.updateDaylight(time, p);
+        return {
+          sun: view.sunDisc.visible, moon: view.moonDisc.visible, stars: view.stars.visible,
+          sky: view.far.background.getHex(), ambient: view.ambient.intensity
+        };
+      });
+      const visualOnly = before === JSON.stringify(game.state);
       target.dispose(); ink.dispose(); view.dispose();
-      return report;
+      return { boats: report, daylight, visualOnly };
     });
     console.log(results);
-    for (const result of Object.values(results)) {
+    for (const result of Object.values(results.boats)) {
       assert.equal(result.obscured, 0);
       assert.equal(result.visibleFromShore, true);
     }
+    const [day, night, nextDay] = results.daylight;
+    assert.equal(day.sun && !day.moon && !day.stars, true);
+    assert.equal(!night.sun && night.moon && night.stars, true);
+    assert.notEqual(day.sky, night.sky);
+    assert.ok(day.ambient > night.ambient && night.ambient > 0);
+    assert.deepEqual(nextDay, day);
+    assert.equal(results.visualOnly, true);
   } finally {
     await browser?.close();
     await new Promise(resolve => server.close(resolve));

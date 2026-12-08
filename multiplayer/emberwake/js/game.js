@@ -24,6 +24,13 @@
   function total(inv) {
     return Object.values(inv).reduce((a, b) => a + b, 0);
   }
+  function transferLimit(pack, chest, id, toChest, armor) {
+    const source = toChest ? pack : chest;
+    const destination = toChest ? chest : pack;
+    const available = (source[id] || 0) - (toChest && armor === id ? 1 : 0);
+    return Math.max(0, Math.min(available, C.stack - (destination[id] || 0),
+      (toChest ? 4000 : C.pack) - total(destination)));
+  }
   function change(inv, delta, limit = C.pack) {
     const next = {
       ...inv
@@ -42,7 +49,7 @@
     return {
       version: C.version,
       realm: 'home',
-      quest: { restored: false, finds: [] },
+      quest: { restored: false, expeditionOpen: false, finds: [] },
       facings: {},
       sky: D.sky.layoutFor(),
       expedition: { projects: { reed: 0, amber: 0 }, defeated: 0, creatures: {} },
@@ -58,6 +65,7 @@
         boat: null
       },
       inventory: { baseMarker: 1 },
+      armor: null,
       base: null,
       salvaged: [],
       hotbar: ['log', 'plank', 'woodPick', 'torch', 'berry', 'raft', 'stone', 'baseMarker'],
@@ -144,6 +152,28 @@
     selected() {
       return this.state.hotbar[this.state.selected];
     }
+    equipArmor(id) {
+      if (id !== null && (!items[id]?.armor || !this.state.inventory[id]))
+        return this.notify('Gather or craft this armor before wearing it.');
+      this.state.armor = id;
+      this.notify(id ? `Wearing ${items[id].name} · ${items[id].armor}% less creature damage.` : 'Armor removed.');
+      return true;
+    }
+    lockedGateAt(x, z) {
+      return (this.world.realm === 'light' || this.world.realm === 'dark') &&
+        !this.state.expedition.guardianDefeated && this.world.guardianGateAt(x, z);
+    }
+    isSanctuary(x, z) {
+      return (this.world.realm === 'light' || this.world.realm === 'dark') &&
+        this.world.isSacred(x, z) && !this.lockedGateAt(x, z);
+    }
+    creatureDamage(amount) {
+      const { armor, inventory, player } = this.state;
+      const reduction = inventory[armor] ? items[armor]?.armor || 0 : 0;
+      const damage = Math.max(1, Math.round(amount * (100 - reduction) / 100));
+      player.health = Math.max(this.world.realm === 'home' ? 25 : 0, player.health - damage);
+      return damage;
+    }
     collides(x, y, z) {
       for (let xx = Math.floor(x - .29); xx <= Math.floor(x + .29); xx++) for (let zz = Math.floor(z - .29); zz <= Math.floor(z + .29); zz++) for (let yy = Math.floor(y + .001); yy <= Math.floor(y + 1.74); yy++) {
         const block = blocks[this.world.get(xx, yy, zz)];
@@ -153,7 +183,7 @@
       return false;
     }
     get portalBlock() {
-      return this.state.realm === 'reach' ? B.echoPortal : B.portal;
+      return B[W.realms.portalKeys[this.state.realm]];
     }
     standingPortal() {
       const p = this.state.player;
@@ -248,6 +278,10 @@
       this.state.inventory = inv;
       return true;
     }
+    wildSeedAt(x, z) {
+      const seeds = D.provisions.wildSeeds;
+      return seeds[W.hash(x, z, this.world.seed) % seeds.length];
+    }
     miningSpeed(b, tool) {
       return 1 + (tool?.tool || 0) * .4 + (tool?.axe && b.key === 'log' ? 3 : 0) + (tool?.shovel && ['dirt', 'sand', 'clay', 'grass'].includes(b.key) ? 4 : 0);
     }
@@ -283,6 +317,7 @@
       if (b.key === 'leaves' || b.key === 'berryBush') {
         delta.fiber = 2;
         delta.seed = 1;
+        delta[this.wildSeedAt(hit.x, hit.z)] = 1;
       }
       const inv = change(this.state.inventory, delta);
       if (!inv) return this.notify('Your pack is full.');
@@ -304,7 +339,8 @@
       if (item?.food) return this.eat(id);
       if (item?.boat) return this.launchBoat(id);
       if (id === 'sailMantle') return this.notify('Carry the mantle in your pack and hold Space as you fall to slow your descent.');
-      if (item?.weapon) return this.notify('Hold left click while aiming at a nearby creature to strike with this tool.');
+      if (item?.armor) return this.equipArmor(id);
+      if (item?.weapon) return this.notify(`Aim at a creature within ${item.range || 3.2} m and hold left click to attack.`);
       if (!item?.block) return this.notify('This item is used through crafting or E interactions.');
       const hit = this.target();
       if (!hit) return this.notify('Aim at a nearby surface (within 5½ blocks).');
@@ -313,7 +349,7 @@
       if (this.world.get(x, y, z) || y < 1 || y >= C.height - 1) return this.notify('That space is occupied or outside building height.');
       if (x < p.x + .3 && x + 1 > p.x - .3 && z < p.z + .3 && z + 1 > p.z - .3 && y < p.y + 1.8 && y + 1 > p.y) return this.notify('Step back before placing a block here.');
       if (Math.hypot(x, z) > this.world.limits.warning) return this.notify('Build inside the sheltered archipelago.');
-      if (['portal','echoPortal'].includes(id) && item.block !== this.portalBlock) return this.notify('Tideglass portals belong in the archipelago. Echo portals belong in the Reach.');
+      if (Object.values(W.realms.portalKeys).includes(id) && item.block !== this.portalBlock) return this.notify('This pad belongs on another chart. Place ' + blocks[this.portalBlock].name + ' here.');
       if (item.block === this.portalBlock && (Math.hypot(x + .5, z + .5) >= this.world.limits.warning || this.world.get(x, y + 1, z))) return this.notify('Place portals in sheltered waters with headroom above.');
       if (Object.keys(this.state.placed).length >= 12000) return this.notify('Camp block limit reached (12,000).');
       if (item.category === 'storage' && Object.values(this.state.placed).filter(v => v === B.chest).length >= 64) return this.notify('The archipelago supports 64 storage chests.');
@@ -408,10 +444,10 @@
         return true;
       }
       if (id === 'sunwheel') {
-        const destination = this.state.realm === 'reach' ? this.world.gates[0] : this.state.camp;
+        const destination = this.state.realm !== 'home' ? this.world.gates[0] : this.state.camp;
         const dx = destination.x - p.x, dz = destination.z - p.z;
         const degrees = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360;
-        this.notify('Sunwheel sight · ' + (this.state.realm === 'reach' ? 'return crossing ' : 'camp ') + Math.round(Math.hypot(dx, dz)) + ' m away · bearing ' + (Math.round(degrees) % 360) + '° clockwise from north.');
+        this.notify('Sunwheel sight · ' + (this.state.realm !== 'home' ? 'return crossing ' : 'camp ') + Math.round(Math.hypot(dx, dz)) + ' m away · bearing ' + (Math.round(degrees) % 360) + '° clockwise from north.');
         return true;
       }
       if (id === 'nightjarChimes') {
@@ -449,14 +485,10 @@
       }
       if (id === 'berryBush') {
         if ((this.state.harvests[k] || 0) > this.state.time) return this.notify('Berries are regrowing. Return in a minute or two.');
-        if (this.give({
-          berry: 4,
-          fiber: 2,
-          seed: 1
-        })) {
-          this.state.harvests[k] = this.state.time + 100;
-          this.notify('Picked sunberries. The bush will regrow.');
-        }
+        const seed = this.wildSeedAt(hit.x, hit.z);
+        if (!this.give({ berry: 4, fiber: 2, seed: 1, [seed]: 1 })) return false;
+        this.state.harvests[k] = this.state.time + 100;
+        this.notify(`Picked sunberries and found ${items[seed].name.toLowerCase()}. The bush will regrow.`);
         return true;
       }
       if (id === 'bambooPlanter') {
@@ -471,35 +503,33 @@
       if (id === 'farmland') {
         const crop = this.state.crops[k];
         if (crop && this.state.time >= crop.ready) {
-          if (this.give({
-            [crop.type]: 3,
-            seed: 2
-          })) {
-            delete this.state.crops[k];
-            this.state.stats.harvest++;
-            this.notify('Harvest gathered. E plants the next crop.');
-          }
+          if (!this.give({ [crop.type]: 3, [D.provisions.crops[crop.type].seed]: 2 })) return false;
+          delete this.state.crops[k];
+          this.state.stats.harvest++;
+          this.notify('Harvest gathered. E plants the next crop.');
           return true;
         }
         if (crop) {
           if (this.selected() === 'wateringCan' && this.state.inventory.wateringCan && !crop.watered) {
-            crop.ready = Math.max(this.state.time + 5, crop.ready - 40);
+            crop.ready = Math.min(crop.ready, Math.max(this.state.time + 5, crop.ready - 40));
             crop.watered = true;
-            return this.notify('Watered: growth accelerated by 40 seconds.');
+            this.notify(`Watered. ${items[crop.type].name} will be ready in ${Math.ceil(crop.ready - this.state.time)} seconds.`);
+            return true;
           }
           return this.notify(`${items[crop.type].name}: ready in ${Math.ceil(crop.ready - this.state.time)} seconds. Select watering can to tend.`);
         }
-        if (!this.state.inventory.seed) return this.notify('Find seeds in bushes or leaves.');
+        const selected = this.selected();
+        const seed = items[selected]?.crop ? selected : 'seed';
+        if (!this.state.inventory[seed]) return this.notify('Gather seeds from leaves or bushes. Select a seed in your pack to plant it.');
         if (Object.keys(this.state.crops).length >= 512) return this.notify('Garden limit reached.');
-        this.give({
-          seed: -1
-        });
+        const type = items[seed].crop || ((hit.x + hit.z) % 2 === 0 ? 'carrot' : 'grain');
+        if (!this.give({ [seed]: -1 })) return false;
         this.state.crops[k] = {
-          type: (hit.x + hit.z) % 2 === 0 ? 'carrot' : 'grain',
-          ready: this.state.time + 110,
+          type,
+          ready: this.state.time + D.provisions.crops[type].seconds,
           watered: false
         };
-        this.notify('Garden planted. Roots and grain alternate by bed position.');
+        this.notify(`Planted ${items[type].name}. Watering speeds up growth.`);
         return true;
       }
       if (id === 'bed' || id === 'silkBed') {
@@ -533,7 +563,8 @@
           this.fishAt = {
             x: p.x,
             y: p.y,
-            z: p.z
+            z: p.z,
+            depth: C.sea - this.world.surfaceHeight(Math.floor(x), Math.floor(z))
           };
           this.notify('Line cast. Stay close for six seconds…');
         }
@@ -566,16 +597,20 @@
       return this.notify('E: pick berries, garden, fish, read landmarks, use furniture or board a nearby vessel.');
     }
     transfer(k, id, amount, toChest) {
-      if (this.state.status !== 'alive' || !items[id] || !Number.isInteger(amount) || amount < 1 || amount > C.stack || this.state.placed[k] !== B.chest) return false;
+      if (this.state.status !== 'alive' || !Object.hasOwn(items, id) || this.state.placed[k] !== B.chest) return false;
       const [x, y, z] = decodeKey(k);
       if (distance(this.state.player, {
         x,
         y,
         z
       }) > 7) return false;
-      const ck = 'chest:' + k,
-        store = this.state.harvests[ck] || {},
-        a = change(this.state.inventory, {
+      const ck = 'chest:' + k;
+      const store = this.state.harvests[ck] || {};
+      const limit = transferLimit(this.state.inventory, store, id, toChest, this.state.armor);
+      if (amount === 'all') amount = limit;
+      if (!Number.isInteger(amount) || amount < 1 || amount > limit)
+        return this.notify('Not enough transferable items or destination space.');
+      const a = change(this.state.inventory, {
           [id]: toChest ? -amount : amount
         }),
         b = change(store, {
@@ -642,7 +677,7 @@
       this.state.disaster = 0;
       this.paused = false;
       this.fishing = 0;
-      this.notify(this.state.realm === 'reach' ? 'The fracture storm has caught you. Your expedition ends here.' : vessel ? 'Swept overboard! Your vessel drifts back to the warning buoys.' : 'The outer sea has caught you. You will wake at home.');
+      this.notify(this.state.realm !== 'home' ? 'The fracture storm has caught you. Your expedition ends here.' : vessel ? 'Swept overboard! Your vessel drifts back to the warning buoys.' : 'The outer sea has caught you. You will wake at home.');
       return true;
     }
     step(input = {}, dt = 1 / 60) {
@@ -683,7 +718,7 @@
           nz = p.z + dz / steps;
         if (!this.crossBoundary(nx, nz) || s.status === 'disaster') return;
         if (boat) {
-          if (!this.world.solid(nx, C.sea, nz) && !this.world.solid(nx, C.sea + 1, nz)) {
+          if (!this.lockedGateAt(nx, nz) && !this.world.solid(nx, C.sea, nz) && !this.world.solid(nx, C.sea + 1, nz)) {
             s.stats.sailed += Math.hypot(nx - p.x, nz - p.z);
             p.x = nx;
             p.z = nz;
@@ -696,6 +731,11 @@
               z: p.z
             };
             dest[axis] += v;
+            if (this.lockedGateAt(dest.x, dest.z)) {
+              const warning = 'A guardian seals this sanctuary. Defeat it to enter.';
+              if (this.message !== warning) this.notify(warning);
+              continue;
+            }
             if (!this.collides(dest.x, dest.y, dest.z)) p[axis] += v;else if ((this.grounded || swimming) && !this.collides(dest.x, p.y + 1.01, dest.z) && !this.collides(p.x, p.y + 1.01, p.z)) {
               p[axis] += v;
               p.y += 1.01;
@@ -727,7 +767,7 @@
           if (!this.collides(p.x, p.y + dy / vs, p.z)) p.y += dy / vs;else {
             if (this.velocity < 0) {
               this.grounded = true;
-              if (this.velocity < -13) p.health = Math.max(s.realm === 'reach' ? 0 : 25, p.health - Math.abs(this.velocity) * .6);
+              if (this.velocity < -13) p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - Math.abs(this.velocity) * .6);
             }
             this.velocity = 0;
             break;
@@ -743,8 +783,8 @@
       p.food = Math.max(0, p.food - dt * .013);
       const cold = bi?.id === 'frost' && !s.inventory.coat && s.buff === 0;
       p.warmth = clamp(p.warmth + dt * (cold ? -.5 : .9), 0, 100);
-      if (p.food < 10 || p.warmth < 10) p.health = Math.max(s.realm === 'reach' ? 0 : 25, p.health - dt * .1);else p.health = Math.min(100, p.health + dt * .2);
-      if (s.realm === 'reach') {
+      if (p.food < 10 || p.warmth < 10) p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - dt * .1);else p.health = Math.min(100, p.health + dt * .2);
+      if (s.realm !== 'home') {
         const hazard = this.world.hazardAt(p.x, p.y, p.z);
         if (hazard) p.health = Math.max(0, p.health - hazard.damage * dt);
         if (p.health <= 0) { s.status = 'dead'; return; }
@@ -759,15 +799,12 @@
           this.fishing -= dt;
           if (this.fishing <= 0) {
             this.fishing = 0;
-            const n = s.stats.fish;
-            if (!this.give(n % 4 === 3 ? {
-              fish: 1,
-              pearl: 1
-            } : {
-              fish: 1
-            })) return;
+            const species = D.provisions.catchFish(this.world.realm, this.fishAt.depth, Math.random());
+            const reward = { [species]: 1 };
+            if (s.stats.fish % 4 === 3) reward.pearl = 1;
+            if (!this.give(reward)) return;
             s.stats.fish++;
-            this.notify(n % 4 === 3 ? 'A silverfin and a lustre pearl!' : 'Caught a silverfin. Every fourth catch brings a pearl.');
+            this.notify(`Caught ${items[species].name}${reward.pearl ? ' and a lustre pearl' : ''}.`);
           }
         }
       }
@@ -777,6 +814,7 @@
     Game,
     fresh,
     change,
+    transferLimit,
     total,
     distance
   };

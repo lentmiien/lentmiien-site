@@ -26,8 +26,8 @@ class Simulation {
     this.homeLayout = data.homeLayout;
     this.online = new Map();
     this.realms = {};
-    for (const name of ['home', 'reach']) {
-      const saved = name === 'home' ? data : data.reach;
+    for (const name of ['home', ...State.EXPEDITIONS]) {
+      const saved = name === 'home' ? data : data[name];
       const shared = State.fields(saved, State.SHARED);
       const world = new W.World(data.seed, saved.edits, undefined, name, this.homeLayout);
       const region = { world, shared, changes: new Map(), cropChanges: new Set(), facingChanges: new Set() };
@@ -45,7 +45,7 @@ class Simulation {
     }
     this.shared = this.realms.home.shared;
     this.world = this.realms.home.world;
-    this.realms.reach.shared.expedition.projects = this.shared.expedition.projects;
+    for (const name of State.EXPEDITIONS) this.realms[name].shared.expedition.projects = this.shared.expedition.projects;
     this.world.sky.prepare();
     this.treasures = [
       ...this.world.soundings.map(s => s.chest),
@@ -190,6 +190,9 @@ class Simulation {
       case 'select':
         s.selected = a.slot;
         break;
+      case 'equip':
+        ok = g.equipArmor(a.item);
+        break;
       case 'assign':
         if (s.inventory[a.item]) s.hotbar[a.slot] = a.item;
         else ok = g.notify('Gather this item before equipping it.');
@@ -280,11 +283,11 @@ class Simulation {
       }
     }
   }
-  enterRealm(g, name) {
+  enterRealm(g, name, gateId) {
     const { shared, world } = this.realms[name];
     g.world = world;
     Object.assign(g.state, shared, { realm: name });
-    Object.assign(g.state.player, world.gateArrival(), { boat: null });
+    Object.assign(g.state.player, world.gateArrival(gateId), { boat: null });
     this.resetControls(g);
     g.nearbyStations = null;
     g.encounters.actors = [];
@@ -294,9 +297,12 @@ class Simulation {
   }
   checkpoint() {
     return State.encode({
-      version: 2,
+      version: State.VERSION,
       homeLayout: this.homeLayout,
-      reach: { edits: this.realms.reach.world.serialize(), ...this.realms.reach.shared },
+      ...Object.fromEntries(State.EXPEDITIONS.map(name => {
+        const { world, shared } = this.realms[name];
+        return [name, { edits: world.serialize(), ...shared }];
+      })),
       seed: this.seed,
       time: this.time,
       edits: this.world.serialize(),
@@ -327,7 +333,7 @@ class Simulation {
       facingChanges.clear();
       return { blocks, crops, facings };
     };
-    return { ...collect(this.realms.home), reach: collect(this.realms.reach) };
+    return { ...collect(this.realms.home), ...Object.fromEntries(State.EXPEDITIONS.map(name => [name, collect(this.realms[name])])) };
   }
   frame(g, delta, savedAt) {
     const s = g.state,
@@ -336,6 +342,7 @@ class Simulation {
     const self = {
       ...State.fields(s, [
         'inventory',
+        'armor',
         'hotbar',
         'selected',
         'discoveries',
@@ -359,6 +366,7 @@ class Simulation {
       .filter(o => o !== g && o.world === g.world)
       .map(o => ({
         ...flag(o.crew.number),
+        armor: o.state.armor,
         ...State.fields(o.state.player, ['x', 'y', 'z', 'yaw', 'pitch', 'boat'])
       }));
     const frame = {
@@ -374,8 +382,10 @@ class Simulation {
       quest: s.quest,
       bases: s.realm === 'home' ? this.bases() : [],
       boats: s.boats,
-      actors: g.encounters.actors.filter(a => a.alive).map(a => [a.id, a.island, a.x, a.y, a.z, !!a.winding]),
-      delta: s.realm === 'reach' ? delta.reach : State.fields(delta, ['blocks', 'crops', 'facings']),
+      actors: g.encounters.actors.filter(a => a.alive).map(a => [
+        a.id, a.island, a.x, a.y, a.z, !!a.winding || !!a.mark, a.mark || null, (a.exposedUntil || 0) > this.time
+      ]),
+      delta: s.realm === 'home' ? State.fields(delta, ['blocks', 'crops', 'facings']) : delta[s.realm],
       savedAt
     };
     if (g.pendingArrival) {
