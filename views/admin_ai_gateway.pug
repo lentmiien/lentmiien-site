@@ -10,7 +10,6 @@ block content
   - const overviewData = dashboard.chartData || {};
   - const logWindow = overviewData.logWindow || {};
   - const hasLlmChart = Array.isArray(overviewData.llmThroughput) && overviewData.llmThroughput.length;
-  - const hasOcrTimingChart = Array.isArray(overviewData.ocrTimings) && overviewData.ocrTimings.length;
   - const hasTtsChart = Array.isArray(overviewData.ttsBackends) && overviewData.ttsBackends.length;
   - const autoStop = dashboard.autoStop || null;
   - const containers = Array.isArray(dashboard.containers) ? dashboard.containers : [];
@@ -478,88 +477,52 @@ block content
         else
           p.text-muted.mb-0 No LLM log entries yet.
       details.panel.gateway-disclosure
-        summary.panel__title OCR VRAM Usage
-        if hasOcrTimingChart
-          .chart-shell#ocrTimingChart
-        p.panel__subtitle VRAM change against pixels processed and max tokens.
+        summary.panel__title OCR jobs by model
         if logInsights.ocr
-          ul.limits-list
-            li Avg VRAM delta: #{logInsights.ocr.avgVramDeltaDisplay || 'N/A'}
-            li Peak VRAM delta: #{logInsights.ocr.maxVramDeltaDisplay || 'N/A'}
-            li Avg pixels processed: #{formatNumber(logInsights.ocr.avgPixelCount)}
-            li Avg max new tokens: #{formatNumber(logInsights.ocr.avgMaxNewTokens)}
-            if typeof logInsights.ocr.avgImageMegapixels === 'number'
-              li Avg image size: #{formatFixed(logInsights.ocr.avgImageMegapixels, 3)} MP
-            if typeof logInsights.ocr.avgObservedBytesPerPixel === 'number'
-              li Observed bytes/pixel: #{formatNumber(logInsights.ocr.avgObservedBytesPerPixel)}
-            if typeof logInsights.ocr.avgEstimatedMaxInputMp === 'number'
-              li Est. max input capacity: #{formatFixed(logInsights.ocr.avgEstimatedMaxInputMp, 2)} MP
-            if typeof logInsights.ocr.avgMinFreeVramMib === 'number'
-              li Avg min free VRAM: #{formatFixed(logInsights.ocr.avgMinFreeVramMib, 0)} MiB
-          if typeof logInsights.ocr.avgDurationSec === 'number' || typeof logInsights.ocr.avgQueueSec === 'number' || typeof logInsights.ocr.avgUpstreamDurationSec === 'number' || typeof logInsights.ocr.upstreamSuccessRate === 'number' || typeof logInsights.ocr.avgFetchDurationSec === 'number'
-            h5.mt-3.mb-2 Latency & upstream
-            ul.limits-list
-              if typeof logInsights.ocr.avgDurationSec === 'number'
-                li Avg duration: #{formatFixed(logInsights.ocr.avgDurationSec, 2)} s
-              if typeof logInsights.ocr.avgUpstreamDurationSec === 'number'
-                li Upstream duration: #{formatFixed(logInsights.ocr.avgUpstreamDurationSec, 2)} s
-              if typeof logInsights.ocr.avgQueueSec === 'number'
-                li Avg queue wait: #{formatFixed(logInsights.ocr.avgQueueSec, 3)} s
-              if typeof logInsights.ocr.avgFetchDurationSec === 'number'
-                li Job summary fetch: #{formatFixed(logInsights.ocr.avgFetchDurationSec, 3)} s
-              if typeof logInsights.ocr.upstreamSuccessRate === 'number'
-                li Upstream success: #{formatPercent(logInsights.ocr.upstreamSuccessRate)}
-          if logInsights.ocr.pixelBuckets && logInsights.ocr.pixelBuckets.length
-            h5.mt-3.mb-2 VRAM by pixel count
-            .table-responsive
-              table.table.table-dark.table-sm.mb-2
-                thead
+          - const models = logInsights.ocr.models;
+          p.panel__subtitle #{logInsights.ocr.sampleCount} OCR jobs in the latest #{logInsights.totalEntries} gateway entries. Measurements cover successful jobs with recorded values. Partial samples show the number measured.
+          mixin ocrMetric(label, field, statistic, digits, divisor = 1)
+            tr
+              th(scope='row')= label
+              each item in models
+                - const metric = item[field];
+                td
+                  if metric
+                    = formatFixed(metric[statistic] / divisor, digits)
+                    if metric.count < item.succeeded
+                      small.text-muted  (#{metric.count} measured)
+                  else
+                    | N/A
+          .table-responsive
+            table.table.table-dark.table-sm.mb-0(aria-label='Recent OCR jobs by model')
+              thead
+                tr
+                  th(scope='col') Metric
+                  each item in models
+                    th(scope='col')= item.model
+              tbody
+                tr
+                  th(scope='row') Successful / total jobs
+                  each item in models
+                    td #{item.succeeded} / #{item.jobs}
+                +ocrMetric('Median duration (s)', 'duration', 'median', 2)
+                +ocrMetric('P95 duration (s)', 'duration', 'p95', 2)
+                +ocrMetric('Avg queue wait (s)', 'queue', 'average', 3)
+                +ocrMetric('Avg upstream time (s)', 'upstream', 'average', 2)
+                +ocrMetric('Avg processed image (MP)', 'image', 'average', 2)
+                +ocrMetric('Avg output token limit', 'tokenLimit', 'average', 0)
+                +ocrMetric('Avg response (KiB)', 'response', 'average', 2, 1024)
+                +ocrMetric('Avg start-to-peak VRAM increase (MiB)', 'vramIncrease', 'average', 1, 1048576)
+                +ocrMetric('Highest observed VRAM usage (MiB)', 'peakVram', 'max', 1, 1048576)
+                if models.some(item => item.tasks.length)
                   tr
-                    th Pixel bucket
-                    th Avg VRAM delta
-                    th Avg pixels
-                    th Samples
-                tbody
-                  each bucket in logInsights.ocr.pixelBuckets
-                    tr
-                      td= bucket.label
-                      td= bucket.avgVramDeltaDisplay
-                      td= formatNumber(bucket.avgPixels)
-                      td= bucket.count
-          if logInsights.ocr.tokenBuckets && logInsights.ocr.tokenBuckets.length
-            h5.mt-3.mb-0 VRAM by max new tokens
-            .table-responsive
-              table.table.table-dark.table-sm.mb-0
-                thead
-                  tr
-                    th Token bucket
-                    th Avg VRAM delta
-                    th Avg max tokens
-                    th Samples
-                tbody
-                  each bucket in logInsights.ocr.tokenBuckets
-                    tr
-                      td= bucket.label
-                      td= bucket.avgVramDeltaDisplay
-                      td= formatNumber(bucket.avgMaxTokens)
-                      td= bucket.count
-          if logInsights.ocr.timings && logInsights.ocr.timings.length
-            h5.mt-3.mb-2 OCR pipeline timings
-            .table-responsive
-              table.table.table-dark.table-sm.mb-0
-                thead
-                  tr
-                    th Stage
-                    th Avg (s)
-                    th P95 (s)
-                tbody
-                  each timing in logInsights.ocr.timings
-                    tr
-                      td= timing.label
-                      td= formatFixed(timing.average, 3)
-                      td= formatFixed(timing.p95, 3)
+                    th(scope='row') Recorded tasks (jobs)
+                    each item in models
+                      td= item.tasks.map(([task, count]) => task + ' (' + count + ')').join(', ') || 'N/A'
+        else if dashboard.errors && dashboard.errors.logsRaw
+          p.text-muted.mb-0 Gateway history unavailable.
         else
-          p.text-muted.mb-0 No OCR log entries yet.
+          p.text-muted.mb-0 No OCR jobs in the recent gateway history.
       details.panel.gateway-disclosure
         summary.panel__title Music generation VRAM usage
         if logInsights.music && logInsights.music.models

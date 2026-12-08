@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const express = require('express');
+const pug = require('pug');
 const { RoleModel } = require('../../database');
 const { createMonitoringService } = require('../../services/aiGatewayMonitoringService');
 const logger = require('../../utils/logger');
@@ -15,7 +16,7 @@ const raw = {
 };
 function loadController() {
   http = { get: jest.fn(async url => {
-    const paths = { '/health': 'health', '/containers': 'containers', '/gpu/queue': 'queue', '/gpu/reservation': 'reservation' };
+    const paths = { '/logs/tail': 'logs', '/health': 'health', '/containers': 'containers', '/gpu/queue': 'queue', '/gpu/reservation': 'reservation' };
     return { data: raw[paths[new URL(url).pathname]] || {} };
   }), post: jest.fn(), delete: jest.fn() };
   const context = { exports: {}, __dirname: path.resolve('controllers'), process: { env: {} }, console, setTimeout, require: name => {
@@ -107,4 +108,46 @@ test('dashboard reuses existing snapshots for monitoring without additional call
   const monitoringPaths = ['/health', '/containers', '/gpu/queue', '/gpu/reservation'];
   for (const endpoint of monitoringPaths) expect(http.get.mock.calls.filter(([url]) => new URL(url).pathname === endpoint)).toHaveLength(1);
   expect(res.set).toHaveBeenCalledWith('Cache-Control', 'private, no-store, max-age=0');
+});
+
+test('compares OCR history by executed model and shows measurement coverage', async () => {
+  const paddle = { route: 'ocr', ocr_model: 'paddleocr-vl-1.8', ocr_model_requested: 'auto', status_code: 200 };
+  raw.logs = [
+    { ...paddle, duration_sec: 2, queue_wait_sec: 0, response_bytes: 0, upstream_duration_sec: 0,
+      gpu_before: { vram_used_bytes: 100 }, gpu_peak_vram_used_bytes: 100,
+      scale_info: { new_pixels: 1500000, orig_pixels: 2000000 },
+      upstream_request_params: { task: 'table', prompt: 'PRIVATE PROMPT' } },
+    { ...paddle, duration_sec: '4', queue_wait_sec: null, upstream_duration_sec: ' ', response_bytes: false,
+      gpu_peak_vram_used_bytes: null },
+    { ...paddle, status_code: 503, duration_sec: 80 },
+    { route: 'ocr', status_code: 200, hunyuanocr_stats_summary: {
+      image_pixels: { megapixels: 2 }, request: { max_new_tokens: 512 },
+    } },
+    { route: 'ocr', status_code: 400, ocr_model_requested: 'unknown-request' },
+    { route: 'llm_chat', model: 'language-model', status_code: 200 },
+  ].map(row => JSON.stringify(row)).join('\n');
+  const res = { set: jest.fn().mockReturnThis(), render: jest.fn() };
+  try {
+    await controller.ai_gateway_dashboard({}, res);
+  } finally {
+    delete raw.logs;
+  }
+  const { dashboard } = res.render.mock.calls[0][1];
+  expect(dashboard.logInsights.ocr).toMatchObject({
+    sampleCount: 5,
+    models: [
+      { model: 'hunyuanocr', image: { average: 2 }, tokenLimit: { average: 512 } },
+      { model: 'paddleocr-vl-1.8', jobs: 3, succeeded: 2, duration: { median: 2, p95: 4 },
+        queue: { average: 0, count: 1 }, upstream: { average: 0, count: 1 }, response: { average: 0, count: 1 },
+        image: { average: 1.5 }, vramIncrease: { average: 0, count: 1 }, peakVram: { max: 100, count: 1 },
+        tasks: [['table', 1]], tokenLimit: null },
+      { model: 'Unrecorded model', jobs: 1, succeeded: 0, duration: null },
+    ],
+  });
+  const html = pug.renderFile('views/admin_ai_gateway.pug', { dashboard, permissions: [], bookmarks: [], htmlPaths: [] });
+  expect(html).toContain('5 OCR jobs in the latest 6 gateway entries');
+  expect(html).toContain('2 / 3');
+  expect(html).toContain('(1 measured)');
+  expect(html).toContain('table (1)');
+  expect(html).not.toContain('PRIVATE PROMPT');
 });

@@ -16,7 +16,6 @@
   const chartData = payload.chartData || {};
   const routeOverview = Array.isArray(chartData.routeOverview) ? chartData.routeOverview : [];
   const llmThroughput = Array.isArray(chartData.llmThroughput) ? chartData.llmThroughput : [];
-  const ocrTimings = Array.isArray(chartData.ocrTimings) ? chartData.ocrTimings : [];
   const ttsBackends = Array.isArray(chartData.ttsBackends) ? chartData.ttsBackends : [];
   let gpuTimeline = chartData.gpuTimeline || {};
   let gpu = payload.gpu || {};
@@ -708,92 +707,6 @@
     appendLegend(container, [
       { label: 'Generation tok/s', color: '#38bdf8' },
       { label: 'Prompt tok/s', color: '#f59e0b' },
-    ]);
-  };
-
-  const renderOcrTimingChart = () => {
-    const container = document.getElementById('ocrTimingChart');
-    if (!container) {
-      return;
-    }
-
-    const data = ocrTimings
-      .filter((entry) => entry && ((entry.average || 0) > 0 || (entry.p95 || 0) > 0))
-      .slice();
-
-    if (!data.length) {
-      showEmpty(container, 'No OCR timing summaries yet.');
-      return;
-    }
-
-    const values = data.flatMap((entry) => [entry.average, entry.p95]).filter((value) => value !== null && value !== undefined && value > 0);
-    const minValue = d3.min(values) || 0.001;
-    const maxValue = d3.max(values) || 1;
-    const width = container.clientWidth || 560;
-    const height = Math.max(250, data.length * 48 + 48);
-    const margin = { top: 18, right: 70, bottom: 44, left: 160 };
-    const innerWidth = width - margin.left - margin.right;
-    const innerHeight = height - margin.top - margin.bottom;
-    const yScale = d3.scaleBand()
-      .domain(data.map((d) => d.label || d.stage))
-      .range([0, innerHeight])
-      .padding(0.34);
-    const xScale = d3.scaleLog()
-      .domain([minValue * 0.8, maxValue * 1.2])
-      .range([0, innerWidth]);
-    const tickValues = [0.001, 0.01, 0.1, 1, 10, 100]
-      .filter((value) => value >= xScale.domain()[0] && value <= xScale.domain()[1]);
-    const resolvedTickValues = tickValues.length ? tickValues : xScale.ticks(6);
-
-    container.innerHTML = '';
-
-    const svg = d3.select(container)
-      .append('svg')
-      .attr('width', width)
-      .attr('height', height);
-
-    const chart = svg.append('g')
-      .attr('transform', `translate(${margin.left},${margin.top})`);
-
-    drawVerticalGrid(chart, xScale, innerHeight, resolvedTickValues);
-
-    chart.selectAll('line.range')
-      .data(data)
-      .join('line')
-      .attr('class', 'range')
-      .attr('x1', (d) => xScale(Math.min(d.average || minValue, d.p95 || minValue)))
-      .attr('x2', (d) => xScale(Math.max(d.average || minValue, d.p95 || minValue)))
-      .attr('y1', (d) => (yScale(d.label || d.stage) || 0) + yScale.bandwidth() / 2)
-      .attr('y2', (d) => (yScale(d.label || d.stage) || 0) + yScale.bandwidth() / 2)
-      .attr('stroke', 'rgba(148, 163, 184, 0.45)')
-      .attr('stroke-width', 2);
-
-    chart.selectAll('circle.avg')
-      .data(data.filter((d) => (d.average || 0) > 0))
-      .join('circle')
-      .attr('class', 'avg')
-      .attr('cx', (d) => xScale(d.average))
-      .attr('cy', (d) => (yScale(d.label || d.stage) || 0) + yScale.bandwidth() / 2)
-      .attr('r', 5.5)
-      .attr('fill', '#38bdf8');
-
-    chart.selectAll('circle.p95')
-      .data(data.filter((d) => (d.p95 || 0) > 0))
-      .join('circle')
-      .attr('class', 'p95')
-      .attr('cx', (d) => xScale(d.p95))
-      .attr('cy', (d) => (yScale(d.label || d.stage) || 0) + yScale.bandwidth() / 2)
-      .attr('r', 5.5)
-      .attr('fill', '#f59e0b');
-
-    chart.append('g').call(d3.axisLeft(yScale));
-    chart.append('g')
-      .attr('transform', `translate(0,${innerHeight})`)
-      .call(d3.axisBottom(xScale).tickValues(resolvedTickValues).tickFormat(axisTickSeconds));
-
-    appendLegend(container, [
-      { label: 'Average stage time', color: '#38bdf8' },
-      { label: 'P95 stage time', color: '#f59e0b' },
     ]);
   };
 
@@ -1721,10 +1634,6 @@
   const safeLlmChart = safeRender(renderLlmThroughputChart, 'LLM throughput chart');
   safeLlmChart();
   resizeCallbacks.push(safeLlmChart);
-
-  const safeOcrChart = safeRender(renderOcrTimingChart, 'OCR timing chart');
-  safeOcrChart();
-  resizeCallbacks.push(safeOcrChart);
 
   const safeTtsChart = safeRender(renderTtsRtfChart, 'TTS RTF chart');
   safeTtsChart();

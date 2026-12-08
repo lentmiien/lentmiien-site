@@ -2000,6 +2000,16 @@ function buildGatewayWaiterStats(metricsByName, healthData) {
   return waiters;
 }
 
+function logNumber(value) {
+  if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function logIdentifier(value) {
+  return typeof value === 'string' && /^[a-z0-9][a-z0-9._-]{0,95}$/i.test(value) ? value : null;
+}
+
 function normalizeLogEntry(rawEntry) {
   if (!rawEntry || typeof rawEntry !== 'object') {
     return null;
@@ -2009,9 +2019,9 @@ function normalizeLogEntry(rawEntry) {
   const resolvedTsMs = tsMs !== null ? tsMs * 1000 : null;
   const gpuBefore = rawEntry.gpu_before || rawEntry.gpuBefore;
   const gpuAfter = rawEntry.gpu_after || rawEntry.gpuAfter;
-  const gpuBeforeUsedBytes = asNumber(gpuBefore?.vram_used_bytes);
-  const gpuAfterUsedBytes = asNumber(gpuAfter?.vram_used_bytes);
-  const gpuPeakUsedBytes = asNumber(rawEntry.gpu_peak_vram_used_bytes);
+  const gpuBeforeUsedBytes = logNumber(gpuBefore?.vram_used_bytes);
+  const gpuAfterUsedBytes = logNumber(gpuAfter?.vram_used_bytes);
+  const gpuPeakUsedBytes = logNumber(rawEntry.gpu_peak_vram_used_bytes);
   const gpuTotalBytes = asNumber(gpuBefore?.vram_total_bytes)
     || asNumber(gpuAfter?.vram_total_bytes)
     || asNumber(rawEntry.gpu_total_bytes);
@@ -2028,15 +2038,15 @@ function normalizeLogEntry(rawEntry) {
     return Math.max(0, target - gpuBeforeUsedBytes);
   })();
   const scaleInfo = rawEntry.scale_info || {};
-  const newPixels = asNumber(scaleInfo.new_pixels);
-  const newW = asNumber(scaleInfo.new_w);
-  const newH = asNumber(scaleInfo.new_h);
-  const origPixels = asNumber(scaleInfo.orig_pixels);
-  const origW = asNumber(scaleInfo.orig_w);
-  const origH = asNumber(scaleInfo.orig_h);
+  const newPixels = logNumber(scaleInfo.new_pixels);
+  const newW = logNumber(scaleInfo.new_w);
+  const newH = logNumber(scaleInfo.new_h);
+  const origPixels = logNumber(scaleInfo.orig_pixels);
+  const origW = logNumber(scaleInfo.orig_w);
+  const origH = logNumber(scaleInfo.orig_h);
   const hunyuanSummary = rawEntry.hunyuanocr_stats_summary || rawEntry.hunyuan_stats_summary;
-  const hunyuanPixels = asNumber(hunyuanSummary?.image_pixels?.pixels);
-  const hunyuanMegapixels = asNumber(hunyuanSummary?.image_pixels?.megapixels);
+  const hunyuanPixels = logNumber(hunyuanSummary?.image_pixels?.pixels);
+  const hunyuanMegapixels = logNumber(hunyuanSummary?.image_pixels?.megapixels);
   const computedNewPixels = (() => {
     if (newPixels !== null && newPixels !== undefined) return newPixels;
     if (newW !== null && newH !== null) return newW * newH;
@@ -2050,46 +2060,27 @@ function normalizeLogEntry(rawEntry) {
     : (computedNewPixels !== null && computedNewPixels !== undefined ? computedNewPixels / 1000000 : null);
   const llmStats = normalizeAiGatewayLlmStats(rawEntry);
   const upstreamStatusCode = asNumber(rawEntry.upstream_status_code || rawEntry.upstreamStatusCode);
-  const upstreamDurationSec = asNumber(rawEntry.upstream_duration_sec || rawEntry.upstreamDurationSec);
-  const hunyuanEstimate = hunyuanSummary?.estimate || {};
-  const observedBytesPerPixel = asNumber(hunyuanEstimate.observed_bytes_per_pixel);
-  const estimatedMaxInputPixels = asNumber(hunyuanEstimate.estimated_max_input_pixels_based_on_free_vram);
-  const estimatedMaxInputMp = asNumber(hunyuanEstimate.estimated_max_input_megapixels_based_on_free_vram);
-  const baselineFreeMib = asNumber(hunyuanEstimate.baseline_free_mib);
-  const minFreeVramMib = asNumber(hunyuanSummary?.gpu?.memory_monitor?.min_free_mib);
-  const maxUsedVramMib = asNumber(hunyuanSummary?.gpu?.memory_monitor?.max_used_mib);
-  const hunyuanTimings = {};
-  if (hunyuanSummary?.timings_s && typeof hunyuanSummary.timings_s === 'object') {
-    Object.entries(hunyuanSummary.timings_s).forEach(([key, value]) => {
-      const numeric = asNumber(value);
-      if (numeric !== null && numeric !== undefined) {
-        hunyuanTimings[key] = numeric;
-      }
-    });
-  }
-  const hunyuanFetchDurationSec = asNumber(rawEntry.hunyuanocr_stats_fetch?.duration_sec);
-  const hunyuanFileSizeBytes = asNumber(hunyuanSummary?.request?.file_size_bytes);
-  const hunyuanMaxNewTokens = asNumber(hunyuanSummary?.request?.max_new_tokens);
-  const responseBytes = asNumber(rawEntry.response_bytes || rawEntry.responseBytes);
-
+  const upstreamDurationSec = logNumber(rawEntry.upstream_duration_sec ?? rawEntry.upstreamDurationSec);
   return {
     tsMs: resolvedTsMs,
     isoTime: resolvedTsMs ? new Date(resolvedTsMs).toISOString() : null,
     route: rawEntry.route || 'unknown',
     statusCode: rawEntry.status_code || rawEntry.status,
-    durationSec: asNumber(rawEntry.duration_sec),
-    queueWaitSec: asNumber(rawEntry.queue_wait_sec),
+    durationSec: logNumber(rawEntry.duration_sec),
+    queueWaitSec: logNumber(rawEntry.queue_wait_sec),
     upstreamStatusCode,
     upstreamDurationSec,
     backend: rawEntry.backend,
-    model: rawEntry.model,
+    model: rawEntry.route === 'ocr'
+      ? logIdentifier(rawEntry.ocr_model) || logIdentifier(rawEntry.model) || (hunyuanSummary ? 'hunyuanocr' : null)
+      : rawEntry.model,
+    ocrTask: rawEntry.route === 'ocr' ? logIdentifier(rawEntry.upstream_request_params?.task) : null,
     provider: rawEntry.provider,
     language: rawEntry.language,
     voiceId: rawEntry.voice_id,
     textChars: asNumber(rawEntry.text_chars),
     audioDurationSec: asNumber(rawEntry.audio_duration_sec),
     rtf: asNumber(rawEntry.rtf),
-    responseBytes: asNumber(rawEntry.response_bytes || rawEntry.response_bytes_approx),
     promptChars: asNumber(rawEntry.prompt_chars),
     assistantChars: asNumber(rawEntry.ollama_stats?.assistant_chars || rawEntry.assistant_chars),
     promptTokens: llmStats.promptTokens,
@@ -2099,22 +2090,12 @@ function normalizeLogEntry(rawEntry) {
     genTokPerSec: llmStats.genTokPerSec,
     inputBytes: asNumber(rawEntry.input_bytes),
     sentBytes: asNumber(rawEntry.sent_bytes),
-    responseBytes,
+    responseBytes: logNumber(rawEntry.response_bytes ?? rawEntry.responseBytes),
     scaled: rawEntry.scaled,
     pixelCount: computedNewPixels,
     imageMegapixels: pixelMegapixels,
     maxNewTokensReq: asNumber(rawEntry.max_new_tokens_req),
-    maxNewTokensSent: asNumber(rawEntry.max_new_tokens_sent),
-    hunyuanObservedBytesPerPixel: observedBytesPerPixel,
-    hunyuanEstimatedMaxInputPixels: estimatedMaxInputPixels,
-    hunyuanEstimatedMaxInputMp: estimatedMaxInputMp,
-    hunyuanBaselineFreeMib: baselineFreeMib,
-    hunyuanMinFreeVramMib: minFreeVramMib,
-    hunyuanMaxUsedVramMib: maxUsedVramMib,
-    hunyuanTimings: Object.keys(hunyuanTimings).length ? hunyuanTimings : null,
-    hunyuanFetchDurationSec,
-    hunyuanFileSizeBytes,
-    hunyuanMaxNewTokens,
+    maxNewTokensSent: logNumber(rawEntry.max_new_tokens_sent ?? hunyuanSummary?.request?.max_new_tokens),
     outputCount: asNumber(rawEntry.output_count),
     workflowId: rawEntry.workflow_id,
     promptId: rawEntry.prompt_id,
@@ -2381,189 +2362,36 @@ function buildLlmLogStats(entries) {
 }
 
 function buildOcrLogStats(entries) {
-  if (!entries.length) {
-    return null;
-  }
+  if (!entries.length) return null;
+  const groups = Map.groupBy(entries, entry => entry.model || 'Unrecorded model');
 
-  const stageOrder = ['read_image', 'preprocess', 'model_to_gpu', 'inputs_to_device', 'generate', 'decode', 'model_to_cpu', 'total'];
-  const stageLabels = {
-    read_image: 'Read image',
-    preprocess: 'Preprocess',
-    model_to_gpu: 'Model to GPU',
-    inputs_to_device: 'Inputs to device',
-    generate: 'Generate',
-    decode: 'Decode',
-    model_to_cpu: 'Model to CPU',
-    total: 'Total pipeline',
-  };
-  const pixelBuckets = [
-    { label: '<=0.5 MP', max: 500000 },
-    { label: '0.5-1.5 MP', max: 1500000 },
-    { label: '1.5-3 MP', max: 3000000 },
-    { label: '3+ MP', max: Infinity },
-  ];
-  const tokenBuckets = [
-    { label: '<=512 tokens', max: 512 },
-    { label: '513-1024 tokens', max: 1024 },
-    { label: '1025-2048 tokens', max: 2048 },
-    { label: '2049+ tokens', max: Infinity },
-  ];
-
-  const pixelBucketData = pixelBuckets.map((bucket) => ({ ...bucket, vramDeltas: [], pixelCounts: [], count: 0 }));
-  const tokenBucketData = tokenBuckets.map((bucket) => ({ ...bucket, vramDeltas: [], tokens: [], count: 0 }));
-  const vramDeltas = [];
-  const pixelCounts = [];
-  const megapixels = [];
-  const maxTokens = [];
-  const durations = [];
-  const queueValues = [];
-  const upstreamDurations = [];
-  const upstreamStatuses = [];
-  const observedBytesPerPixelValues = [];
-  const estimatedMaxMpValues = [];
-  const minFreeVramValues = [];
-  const fetchDurations = [];
-  const responseBytes = [];
-  const fileSizes = [];
-  const timingValues = new Map();
-
-  entries.forEach((entry) => {
-    if (entry.vramDeltaBytes !== null && entry.vramDeltaBytes !== undefined) vramDeltas.push(entry.vramDeltaBytes);
-    if (entry.pixelCount !== null && entry.pixelCount !== undefined) {
-      pixelCounts.push(entry.pixelCount);
-      if (entry.imageMegapixels === null || entry.imageMegapixels === undefined) {
-        megapixels.push(entry.pixelCount / 1000000);
-      }
-    }
-    if (entry.imageMegapixels !== null && entry.imageMegapixels !== undefined) megapixels.push(entry.imageMegapixels);
-    const maxTokensValue = entry.maxNewTokensSent !== null && entry.maxNewTokensSent !== undefined
-      ? entry.maxNewTokensSent
-      : entry.hunyuanMaxNewTokens;
-    if (maxTokensValue !== null && maxTokensValue !== undefined) maxTokens.push(maxTokensValue);
-    if (entry.durationSec !== null && entry.durationSec !== undefined) durations.push(entry.durationSec);
-    if (entry.queueWaitSec !== null && entry.queueWaitSec !== undefined) queueValues.push(entry.queueWaitSec);
-    if (entry.upstreamDurationSec !== null && entry.upstreamDurationSec !== undefined) upstreamDurations.push(entry.upstreamDurationSec);
-    if (entry.upstreamStatusCode !== null && entry.upstreamStatusCode !== undefined) upstreamStatuses.push(entry.upstreamStatusCode);
-    if (entry.hunyuanObservedBytesPerPixel !== null && entry.hunyuanObservedBytesPerPixel !== undefined) {
-      observedBytesPerPixelValues.push(entry.hunyuanObservedBytesPerPixel);
-    }
-    if (entry.hunyuanEstimatedMaxInputMp !== null && entry.hunyuanEstimatedMaxInputMp !== undefined) {
-      estimatedMaxMpValues.push(entry.hunyuanEstimatedMaxInputMp);
-    } else if (entry.hunyuanEstimatedMaxInputPixels !== null && entry.hunyuanEstimatedMaxInputPixels !== undefined) {
-      estimatedMaxMpValues.push(entry.hunyuanEstimatedMaxInputPixels / 1000000);
-    }
-    if (entry.hunyuanMinFreeVramMib !== null && entry.hunyuanMinFreeVramMib !== undefined) {
-      minFreeVramValues.push(entry.hunyuanMinFreeVramMib);
-    }
-    if (entry.hunyuanFetchDurationSec !== null && entry.hunyuanFetchDurationSec !== undefined) {
-      fetchDurations.push(entry.hunyuanFetchDurationSec);
-    }
-    if (entry.responseBytes !== null && entry.responseBytes !== undefined) {
-      responseBytes.push(entry.responseBytes);
-    }
-    if (entry.hunyuanFileSizeBytes !== null && entry.hunyuanFileSizeBytes !== undefined) {
-      fileSizes.push(entry.hunyuanFileSizeBytes);
+  const models = Array.from(groups, ([model, jobs]) => {
+    const successful = jobs.filter(job => job.statusCode >= 200 && job.statusCode < 300);
+    const measured = value => Number.isFinite(value) && value >= 0;
+    const stats = field => summarizeNumbers(successful.map(job => job[field]).filter(measured));
+    const peakSamples = successful.filter(job => measured(job.gpuBeforeUsedBytes) && measured(job.gpuPeakVramUsedBytes));
+    const tasks = new Map();
+    for (const job of successful) {
+      if (job.ocrTask) tasks.set(job.ocrTask, (tasks.get(job.ocrTask) || 0) + 1);
     }
 
-    if (entry.hunyuanTimings && typeof entry.hunyuanTimings === 'object') {
-      Object.entries(entry.hunyuanTimings).forEach(([stage, value]) => {
-        if (value === null || value === undefined) {
-          return;
-        }
-        if (!timingValues.has(stage)) {
-          timingValues.set(stage, []);
-        }
-        timingValues.get(stage).push(value);
-      });
-    }
-
-    if (entry.pixelCount !== null && entry.pixelCount !== undefined && entry.vramDeltaBytes !== null && entry.vramDeltaBytes !== undefined) {
-      const bucket = findBucket(pixelBucketData, entry.pixelCount);
-      if (bucket) {
-        bucket.count += 1;
-        bucket.vramDeltas.push(entry.vramDeltaBytes);
-        bucket.pixelCounts.push(entry.pixelCount);
-      }
-    }
-
-    if (maxTokensValue !== null && maxTokensValue !== undefined && entry.vramDeltaBytes !== null && entry.vramDeltaBytes !== undefined) {
-      const bucket = findBucket(tokenBucketData, maxTokensValue);
-      if (bucket) {
-        bucket.count += 1;
-        bucket.vramDeltas.push(entry.vramDeltaBytes);
-        bucket.tokens.push(maxTokensValue);
-      }
-    }
-  });
-
-  const vramStats = summarizeNumbers(vramDeltas);
-  const upstreamDurationStats = summarizeNumbers(upstreamDurations);
-  const observedBytesPerPixelStats = summarizeNumbers(observedBytesPerPixelValues);
-  const estimatedMaxMpStats = summarizeNumbers(estimatedMaxMpValues);
-  const minFreeVramStats = summarizeNumbers(minFreeVramValues);
-  const fetchDurationStats = summarizeNumbers(fetchDurations);
-  const responseBytesStats = summarizeNumbers(responseBytes);
-  const fileSizeStats = summarizeNumbers(fileSizes);
-  const megapixelStats = summarizeNumbers(megapixels);
-  const upstreamSuccessRate = upstreamStatuses.length
-    ? upstreamStatuses.filter((code) => code >= 200 && code < 300).length / upstreamStatuses.length
-    : null;
-  const pixelSummaries = pixelBucketData.filter((bucket) => bucket.count > 0).map((bucket) => ({
-    label: bucket.label,
-    count: bucket.count,
-    avgVramDeltaBytes: average(bucket.vramDeltas),
-    avgVramDeltaDisplay: average(bucket.vramDeltas) !== null ? formatBytes(average(bucket.vramDeltas)) : 'N/A',
-    avgPixels: average(bucket.pixelCounts),
-  }));
-  const tokenSummaries = tokenBucketData.filter((bucket) => bucket.count > 0).map((bucket) => ({
-    label: bucket.label,
-    count: bucket.count,
-    avgVramDeltaBytes: average(bucket.vramDeltas),
-    avgVramDeltaDisplay: average(bucket.vramDeltas) !== null ? formatBytes(average(bucket.vramDeltas)) : 'N/A',
-    avgMaxTokens: average(bucket.tokens),
-  }));
-  const timingSummaries = Array.from(timingValues.entries()).map(([stage, values]) => {
-    const stats = summarizeNumbers(values);
     return {
-      stage,
-      label: stageLabels[stage] || stage,
-      average: stats?.average || null,
-      p95: stats?.p95 || null,
+      model,
+      jobs: jobs.length,
+      succeeded: successful.length,
+      duration: stats('durationSec'),
+      queue: stats('queueWaitSec'),
+      upstream: stats('upstreamDurationSec'),
+      image: stats('imageMegapixels'),
+      tokenLimit: stats('maxNewTokensSent'),
+      response: stats('responseBytes'),
+      peakVram: stats('gpuPeakVramUsedBytes'),
+      vramIncrease: summarizeNumbers(peakSamples.map(job => job.vramDeltaBytes)),
+      tasks: Array.from(tasks).sort(([a], [b]) => a.localeCompare(b)),
     };
-  }).sort((a, b) => {
-    const aIndex = stageOrder.indexOf(a.stage);
-    const bIndex = stageOrder.indexOf(b.stage);
-    const aRank = aIndex === -1 ? Number.MAX_SAFE_INTEGER : aIndex;
-    const bRank = bIndex === -1 ? Number.MAX_SAFE_INTEGER : bIndex;
-    if (aRank !== bRank) {
-      return aRank - bRank;
-    }
-    return (a.label || '').localeCompare(b.label || '');
-  });
+  }).sort((a, b) => a.model.localeCompare(b.model));
 
-  return {
-    sampleCount: entries.length,
-    avgVramDeltaBytes: vramStats?.average || null,
-    avgVramDeltaDisplay: vramStats?.average !== null && vramStats?.average !== undefined ? formatBytes(vramStats.average) : 'N/A',
-    maxVramDeltaBytes: vramStats?.max || null,
-    maxVramDeltaDisplay: vramStats?.max !== null && vramStats?.max !== undefined ? formatBytes(vramStats.max) : 'N/A',
-    avgPixelCount: average(pixelCounts),
-    avgImageMegapixels: megapixelStats?.average || null,
-    avgMaxNewTokens: average(maxTokens),
-    avgDurationSec: average(durations),
-    avgQueueSec: average(queueValues),
-    avgUpstreamDurationSec: upstreamDurationStats?.average || null,
-    upstreamSuccessRate,
-    avgObservedBytesPerPixel: observedBytesPerPixelStats?.average || null,
-    avgEstimatedMaxInputMp: estimatedMaxMpStats?.average || null,
-    avgMinFreeVramMib: minFreeVramStats?.average || null,
-    avgResponseBytes: responseBytesStats?.average || null,
-    avgFileSizeBytes: fileSizeStats?.average || null,
-    avgFetchDurationSec: fetchDurationStats?.average || null,
-    pixelBuckets: pixelSummaries,
-    tokenBuckets: tokenSummaries,
-    timings: timingSummaries,
-  };
+  return { sampleCount: entries.length, models };
 }
 
 function buildComfyLogStats(entries) {
@@ -2834,16 +2662,6 @@ function buildGatewayTtsChartData(logInsights) {
     avgAudioSec: backend.avgAudioSec,
     avgDurationSec: backend.avgDurationSec,
     avgQueueSec: backend.avgQueueSec,
-  }));
-}
-
-function buildGatewayOcrTimingChartData(logInsights) {
-  const timings = Array.isArray(logInsights?.ocr?.timings) ? logInsights.ocr.timings : [];
-  return timings.map((timing) => ({
-    stage: timing.stage,
-    label: timing.label,
-    average: timing.average,
-    p95: timing.p95,
   }));
 }
 
@@ -3512,7 +3330,6 @@ function buildAiGatewayDashboard(rawData) {
   const logWindow = buildGatewayLogWindow(logs);
   const routeOverview = buildGatewayRouteOverview(logs, gpu.totalBytes);
   const llmChartData = buildGatewayLlmChartData(logInsights);
-  const ocrTimingChartData = buildGatewayOcrTimingChartData(logInsights);
   const ttsChartData = buildGatewayTtsChartData(logInsights);
   const limits = normalizeGatewayLimits(rawData.limits);
   let musicCatalog = null;
@@ -3672,7 +3489,6 @@ function buildAiGatewayDashboard(rawData) {
       logWindow,
       routeOverview,
       llmThroughput: llmChartData,
-      ocrTimings: ocrTimingChartData,
       ttsBackends: ttsChartData,
     },
   };
