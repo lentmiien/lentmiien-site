@@ -55,6 +55,8 @@ function reachColor(block, x, y, radius) {
     case 'sunburst': return radius < 2 || (radius > 3 && radius < 5) || diagonal > 9 && (x === y || x === 15 - y) ? '#fff0aa' : null;
     case 'geode': return diagonal < 3 ? '#e3cff4' : diagonal < 5 ? '#9078bd' : diagonal === 6 ? '#637998' : null;
     case 'crescent': return radius <= 6 && Math.hypot(x - 10, y - 6) > 5 ? '#c6c5dc' : null;
+    case 'rosette': return (x + 2*y) % 11 === 3 || (x + 14 - y) % 9 === 4 ? '#f9d786' : null;
+    case 'vesper': return (x + Math.floor(y / 3) * 2) % 9 === 3 || y % 6 === 1 && x % 5 === 0 ? '#a2d1c7' : null;
     case 'sunPad': return radius > 7 ? '#88694b' : radius < 3 || radius > 5 && radius < 6 || x === y || x === 15 - y ? '#fff0b2' : '#db964b';
     case 'moonPad': return radius > 7 ? '#4c425c' : radius > 6 ? '#94a4bb' :
       radius <= 4.5 && Math.hypot(x - 9.5, y - 6) > 3.8 ? '#d8d6ef' : '#655883';

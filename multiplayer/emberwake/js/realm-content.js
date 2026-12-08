@@ -294,6 +294,95 @@
         hint: 'In the Violet Teeth, stand beneath the fossil ribs and inspect the altar.', loot: { duskMoss: 6, eclipseTile: 4 } }
     ]
   };
+  // Survey entrances and receipt IDs stay fixed across checkpoints. Each return trip
+  // follows a field clue from the side room to a different part of the working.
+  const surveys = {
+    light: [
+      { id: 'heliostatWorks', name: 'Heliostat Works', x: -159, z: 114,
+        hint: 'Find the twin amber lamps west of Sundial Field. The loading ramp runs east.',
+        side: 'Counterweight Store', vault: 'The Master Dial',
+        sideHint: 'At the first fork take the short southern gallery. Search the benches where the weights were tended.',
+        vaultHint: 'Return to the main descent. Beyond the dial hall, follow the gold stripe past the mineral cutting face.' },
+      { id: 'pearlFoundry', name: 'Pearlglass Foundry', x: 61, z: 47,
+        hint: 'Cross the inlet west of the Split Lens. Twin lamps on pearl pillars flank the slope.',
+        side: 'Annealing Ledger', vault: 'The Lost Spectrum',
+        sideHint: 'The little annealing room is reached by the southern fork above the main furnace.',
+        vaultHint: 'In the deep mirror hall follow the northern branch. Bring the loupe to read the colour trapped in the glass.' },
+      { id: 'saltAqueduct', name: 'The Dry Aqueduct', x: -186, z: -66,
+        hint: 'Walk northwest of Sundial Field to the two survey lamps on the chalk shelf.',
+        side: 'Sluice Keeper’s Roll', vault: 'The Last Water Clock',
+        sideHint: 'Take the side channel below the entrance and look beyond the stone water line.',
+        vaultHint: 'Follow the dry flume through the deep hall and across its divided channel. Inspect the clock with your loupe.' },
+      { id: 'parallax', name: 'Parallax Observatory', x: 110, z: -116,
+        hint: 'Search north of the Sea of Mirrors, east of High Meridian. Follow the paired survey lights underground.',
+        side: 'The Lens Inventory', vault: 'The Parallax Ephemeris',
+        sideHint: 'Follow the upper fork north before the main ramp doubles back beneath you.',
+        vaultHint: 'Beyond the suspended lens, take the striped passage. The last chart combines all three earlier observations.' }
+    ],
+    dark: [
+      { id: 'reedChoir', name: 'Reed Choir Works', x: 32, z: 123,
+        hint: 'Walk west from the Veiled Mere to the two blue lamps above a descending tunnel.',
+        side: 'Reed Cutter’s Ledger', vault: 'The First Chord',
+        sideHint: 'Follow the short southern fork to the benches where the organ reeds were cut.',
+        vaultHint: 'Return to the downward ramp. Pass the row of stone pipes and trace the violet stripe to the choir loft.' },
+      { id: 'boneKiln', name: 'The Bone Kilns', x: -165, z: 47,
+        hint: 'West of the Violet Teeth, two blue lamp posts mark the kiln descent.',
+        side: 'The Clay Impression', vault: 'The Fired Canticle',
+        sideHint: 'Before reaching the kilns branch south. The tally lies beyond the benches in the drying room.',
+        vaultHint: 'Take the marked passage beyond the deep firing chamber. Sound the echo fork inside the reliquary.' },
+      { id: 'siltEngine', name: 'Silt Engine House', x: -170, z: -105,
+        hint: 'Find the paired lamps northwest of the Violet Teeth, below the broken volcanic rim.',
+        side: 'The Pump Register', vault: 'The Low Harmonic',
+        sideHint: 'The short side tunnel opens into the old valve room beside the settling trench.',
+        vaultHint: 'Cross the narrow floor of the pump hall and follow the dark rails to the engine. Bring the echo fork.' },
+      { id: 'nightArchive', name: 'The Night Archive', x: 125, z: -89,
+        hint: 'Start east of the Sunken Belfry. Look for two lights on the slope above the northeastern marsh.',
+        side: 'The Wax Catalogue', vault: 'The Unbroken Chorus',
+        sideHint: 'Before the main passage turns south, follow the north fork to the cataloguing shelves.',
+        vaultHint: 'Below the great resonator, the marked winding gallery leads to a score deciphered with all three earlier songs.' }
+    ]
+  };
+  for (const [realm, list] of Object.entries(surveys)) {
+    const tool = realm === 'light' ? 'facetLoupe' : 'echoFork';
+    for (const [i, survey] of list.entries()) {
+      survey.record = survey.id + 'Record';
+      const sketch = survey.id + 'Sketch';
+      caches[realm].push({
+        id: sketch, survey: survey.id, name: survey.side, hint: survey.sideHint,
+        loot: { [realm === 'light' ? 'chalkPearl' : 'violetTuff']: 4, torch: 3 }
+      }, {
+        id: survey.record, survey: survey.id, name: survey.vault, hint: survey.vaultHint,
+        requires: [sketch, ...(i === 3 ? list.slice(0, 3).map(s => s.record) : [])],
+        tool: i ? tool : null,
+        loot: { [realm === 'light' ? 'lumenShard' : 'umberShard']: 3, [realm === 'light' ? 'sunDisk' : 'eclipseTile']: 4 }
+      });
+    }
+  }
+  // Restoring each surface landmark gives the whole crew a permanent field station.
+  const settings = { light: ['North', 'East', 'South', 'West'], dark: ['Low C', 'E-flat', 'G', 'High C'] };
+  const fieldworks = {
+    strandHeliostat: { name: 'Heliostat forge', stations: ['bench', 'forge'],
+      stages: [{ sunstone: 18, redwoodBoards: 8 }, { iron: 4, lumenShard: 8, sunDisk: 4 }] },
+    strandLens: { name: 'Glaziers’ mess', stations: ['campfire', 'rangeStove'],
+      stages: [{ chalkPearl: 16, glass: 8 }, { dawnKoi: 3, lanternBean: 6, copper: 3 }] },
+    gloamPipes: { name: 'Mere cookhouse', stations: ['campfire', 'rangeStove'],
+      stages: [{ nightstone: 16, redwoodBoards: 8 }, { veilEel: 3, emberBeet: 6, iron: 3 }] },
+    gloamChoir: { name: 'Resonance workshop', stations: ['bench', 'forge'],
+      stages: [{ violetTuff: 18, rope: 6 }, { umberShard: 8, eclipseTile: 4, iron: 4 }] }
+  };
+  function habitatsFor(realm) {
+    const districts = regionsFor(realm);
+    if (realm !== 'light' && realm !== 'dark') return districts;
+    const creatures = districts.filter(r => !r.species.guardian);
+    const extra = surveys[realm].flatMap((survey, i) => {
+      const district = creatures[i % creatures.length];
+      return ['approach', 'depths'].map(layer => ({
+        ...district, id: survey.id + '-' + layer, surveyId: survey.id, layer,
+        x: survey.x, z: survey.z, count: layer === 'depths' ? 3 : 4
+      }));
+    });
+    return [...districts, ...extra];
+  }
   const sacredRadius = 8;
   const homeSites = [...gates.home, ...caches.home];
   // The existing fixed sites occupy small reserves that cannot host a new
@@ -399,5 +488,5 @@
       '.'
     );
   }
-  return { names, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue };
+  return { names, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue };
 });

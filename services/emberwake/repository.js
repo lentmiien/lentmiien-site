@@ -48,7 +48,7 @@ class Repository {
     }
     if (row.schemaVersion !== 1) throw problem('CHECKPOINT_INVALID');
     return {
-      data: State.decode(row.payload),
+      data: State.decode(row.payload, now),
       paused: row.paused,
       revision: row.revision,
       savedAt: +row.savedAt || 0,

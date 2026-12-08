@@ -47,6 +47,12 @@ function validAction(a) {
       return (
         shape(a, ['op', 'item', 'count']) && D.recipes.some(r => r.id === a.item) && integer(a.count, 1, 20)
       );
+    case 'interpretSurvey':
+      return shape(a, ['op', 'settings']) && Array.isArray(a.settings) && a.settings.length === 3 &&
+        [0, 1, 2].every(i => integer(a.settings[i], 0, 3));
+    case 'restoreSite':
+      return shape(a, ['op', 'site', 'stage']) && typeof a.site === 'string' &&
+        a.site.length <= 32 && integer(a.stage, 0, 1);
     case 'travel':
       return (
         shape(a, ['op', 'exit']) && typeof a.exit === 'string' && /^-?\d{1,4},\d{1,2},-?\d{1,4}$/.test(a.exit)

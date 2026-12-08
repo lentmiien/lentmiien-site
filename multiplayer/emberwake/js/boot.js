@@ -188,6 +188,12 @@ function crossingTasks() {
 }
 function expeditionPage() {
   content.className = 'notes';
+  const { quest, inventory, realm, expedition } = game.state;
+  if (W.realms.surveys[realm]) {
+    surveyNotes();
+    guardianNotes(realm, expedition);
+    return;
+  }
   content.append(el('h3', 'The crossing to Wayfarer’s Reach'));
   const list = el('ol', undefined, 'objective-list');
   for (const [done, title, clue] of crossingTasks()) {
@@ -198,7 +204,6 @@ function expeditionPage() {
   content.append(list, el('h3', 'Beyond the keystone'));
   paragraph('Bring a weapon, cooked food, light and a pick. The Reach is one wild continent. Its creatures can kill, and glowing mineral vents burn underfoot. Walk away from the glow or mine the vent. Losing an expedition returns you to your home pennant with your pack.');
   paragraph('Use the arrival keystone to retrace your crossing. Each chart has its own craftable travel pad. Place two outside sacred ground, then step onto one to choose your exit.');
-  const { quest, inventory, realm, expedition } = game.state;
   if (!quest.restored) return;
   content.append(el('h3', 'The expedition key'));
   for (const relic of W.realms.expeditionFinds) {
@@ -216,14 +221,98 @@ function expeditionPage() {
   for (const find of W.realms.caches[ledger].filter(c => !W.realms.expeditionFinds.includes(c.id))) {
     paragraph((quest.finds.includes(find.id) ? '✓ ' : '○ ') + find.name + ' · ' + find.hint);
   }
-  if (realm === 'light' || realm === 'dark') {
-    const guardian = game.world.regions.find(r => r.species?.guardian);
-    content.append(el('h3', guardian.species.name));
-    paragraph(expedition.guardianDefeated
-      ? '✓ The crew has opened the guardian’s precinct. Its arch awaits a future crossing. The guardian can return, but the precinct stays open.'
-      : 'The guardian bars the final arch. Each wound lasts when you retreat or return home. Defeat it once to open the precinct for the whole crew.');
-    paragraph('Equip armor in your pack. Watch the guardian’s warning, move out of its strike, then attack while it recovers. Inside an open portal precinct, creatures lose sight of you and you can still fire out.');
+}
+const surveyChoices = new Map();
+function surveyNotes() {
+  const { realm, inventory, quest, expedition } = game.state;
+  const light = realm === 'light';
+  const sites = W.realms.surveys[realm];
+  const caches = game.world.wayCaches;
+  const hit = game.target();
+  const facing = hit?.id === D.ids.wayCoffer && caches.find(c => W.key(...c.chest) === W.key(hit.x, hit.y, hit.z));
+  const last = sites.at(-1);
+  const final = caches.find(c => c.id === last.record);
+  if (facing?.id === final.id && !quest.finds.includes(final.id) &&
+      final.requires.every(id => quest.finds.includes(id)) && inventory[final.tool]) {
+    content.append(el('h3', final.name));
+    paragraph(light ? 'Set the three rings to the bearings you recorded below.' : 'Tune the three pipes to the notes you recorded below.');
+    const settings = W.realms.settings[realm];
+    const choiceKey = game.world.seed + realm;
+    if (!surveyChoices.has(choiceKey)) surveyChoices.set(choiceKey, ['', '', '']);
+    const choices = surveyChoices.get(choiceKey);
+    const submit = button('Submit readings', () => act({ op: 'interpretSurvey', settings: choices.map(Number) }));
+    const ready = () => { submit.disabled = choices.includes(''); };
+    sites.slice(0, 3).forEach((site, i) => {
+      const label = el('label', site.name + ' ');
+      const select = el('select');
+      select.setAttribute('aria-label', site.name + ' reading');
+      select.append(new Option('Choose…', ''), ...settings.map((text, n) => new Option(text, n)));
+      select.value = choices[i];
+      select.addEventListener('change', () => { choices[i] = select.value; ready(); });
+      label.append(select);
+      paragraph('').append(label);
+    });
+    ready();
+    content.append(submit);
   }
+  function showProjects() {
+    content.append(el('h3', 'Crew restorations'));
+    for (const c of caches.filter(c => W.realms.fieldworks[c.id])) {
+      const project = W.realms.fieldworks[c.id];
+      const stage = expedition.fieldworks[c.id] || 0;
+      content.append(el('strong', project.name + ' · ' + stage + '/' + project.stages.length));
+      paragraph(c.name + ' · ' + c.hint);
+      if (stage) paragraph('Available nearby to every sailor: ' + project.stations.slice(0, stage).map(id => D.items[id].name).join(', ') + '.');
+      if (stage === project.stages.length) continue;
+      const cost = project.stages[stage];
+      paragraph('Next delivery adds a ' + D.items[project.stations[stage]].name + '. Bring ' +
+        Object.entries(cost).map(([id, qty]) => qty + ' × ' + D.items[id].name + ' (' + (inventory[id] || 0) + ' carried)').join(', ') + '.');
+      if (quest.finds.includes(c.id) && facing?.id === c.id)
+        content.append(button('Deliver supplies', () => act({ op: 'restoreSite', site: c.id, stage })));
+      else paragraph('Inspect the coffer with E, then face it and open Expedition to deliver supplies.');
+    }
+  }
+  if (W.realms.fieldworks[facing?.id]) showProjects();
+  content.append(el('h3', 'Cave surveys'));
+  paragraph('The triangles on the chart mark four survey entrances. Each has a side ledger and a deep instrument. ' +
+    'Carry a copper pick for the seams, follow the inlaid passage, and watch the glowing crust at the cutting.');
+  const tool = D.items[final.tool].name;
+  paragraph('Refine ' + (light ? 'heliodor with copper into Sunfire foil' : 'vesperite with iron into Resonant steel') +
+    ' at a forge. Use it at a workbench to make the ' + tool + ' for the later readings.');
+  for (const [i, site] of sites.entries()) {
+    const read = quest.finds.includes(site.record);
+    content.append(el('strong', (read ? '✓ ' : '') + site.name));
+    paragraph(site.hint);
+    for (const id of [site.id + 'Sketch', site.record]) {
+      const c = caches.find(c => c.id === id);
+      paragraph((quest.finds.includes(id) ? '✓ ' : '○ ') + c.name + ' · ' +
+        (c.relocated ? 'The original plinth was excavated. Find the reserve coffer at the arrival keystone.' : c.hint));
+    }
+    if (read && i < 3) paragraph((light ? 'Recorded bearing · ' : 'Recorded note · ') +
+      W.realms.settings[realm][game.world.surveyReading(site)]);
+  }
+  const complete = quest.finds.includes(last.record);
+  paragraph((complete ? '✓ Design recovered. Craft the ' : 'Combine the first three readings at the final coffer to learn the ') +
+    D.items[light ? 'strandAstrolabe' : 'gloamOrgan'].name + (complete ? ' at an artisan table.' : ' design.'));
+  if (!W.realms.fieldworks[facing?.id]) showProjects();
+}
+function guardianNotes(realm, expedition) {
+  const guardian = game.world.regions.find(r => r.species?.guardian);
+  content.append(el('h3', guardian.species.name));
+  paragraph(expedition.guardianDefeated
+    ? '✓ The crew has opened the guardian’s precinct. Its arch awaits a future crossing. The guardian can return, but the precinct stays open.'
+    : 'The guardian bars the final arch. Defeat it once to open the precinct for the whole crew.');
+  const record = expedition.creatures[guardian.id + ':0'];
+  if (record?.recoveryAt) {
+    const date = new Date(record.recoveryAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    paragraph((record.health ? 'The guardian recovers all its health on ' : 'The guardian returns on ') + date + ' (your local time).');
+  } else {
+    paragraph('The first wound starts a 24-hour hunt for the whole crew. At the deadline, the guardian returns to full health, even if the harbor has been empty.');
+  }
+  paragraph(realm === 'light'
+    ? 'The Stag leads a moving target. When the crown stops tracking, change course. Cross a row of three suns from front to back and keep clear of its hooves at impact.'
+    : 'The Bell aims down your path. Break sideways out of a single fault, or diagonally between crossing faults. Its toll also hits anyone standing at its feet.');
+  paragraph('Wear armor in your pack. Strike during the brief glow after a cast for double damage. Inside an open portal precinct, creatures lose sight of you and you can still fire out.');
 }
 function objectives() {
   const s = game.state;
@@ -643,7 +732,11 @@ function chartPage() {
   }
   for (const cave of game.world.networks) {
     ctx.fillStyle = '#ffc247';
+    ctx.strokeStyle = '#322b2a';
+    ctx.lineWidth = 3;
+    ctx.strokeText('▲', map(cave.entrance[0]), map(cave.entrance[2]));
     ctx.fillText('▲', map(cave.entrance[0]), map(cave.entrance[2]));
+    ctx.lineWidth = 1;
   }
   for (const gate of game.world.gates) {
     ctx.fillStyle = gate.future ? '#dec3a3' : '#b1ffff';
@@ -690,8 +783,11 @@ function chartPage() {
   for (const gate of game.world.gates) {
     paragraph((gate.future ? (gate.guarded && !game.state.expedition.guardianDefeated ? '◆ Guardian’s precinct · ' : '◆ Dormant arch · ') : '◇ Crossing · ') + gate.name + ' · ' + gate.x + ', ' + gate.z, notes);
   }
+  for (const site of W.realms.surveys[game.state.realm] || []) {
+    paragraph('▲ ' + site.name + ' · ' + site.x + ', ' + site.z, notes);
+  }
   paragraph(
-    'The chart and live local map reflect mining and building. The local map shows individual blocks. North is up (−Z). White arrow: you. Colored circles mark home claims. Dots mark sailors in this realm. ▲ Safe cave entrances. ✦ Tidekeeper landmarks. Dashed rings: warning waters and the fatal outer boundary.',
+    'The chart and live local map reflect mining and building. The local map shows individual blocks. North is up (−Z). White arrow: you. Colored circles mark home claims. Dots mark sailors in this realm. ▲ Cave entrances. ✦ Tidekeeper landmarks. Dashed rings: warning waters and the fatal outer boundary.',
     notes
   );
   for (const i of [...game.world.regions, ...game.world.sky.sites]) {
@@ -1020,7 +1116,7 @@ addEventListener('keydown', event => {
       audio.effect(
         instrument === 'nightjarChimes'
           ? 'nightjar'
-          : ['gramophone', 'reedOrgan'].includes(instrument)
+          : ['gramophone', 'reedOrgan', 'gloamOrgan'].includes(instrument)
             ? 'music'
             : 'use'
       );
@@ -1079,13 +1175,17 @@ function hud(now) {
     if (guardian) {
       details.push(`${guardian.species.name} · ${s.expedition.creatures[guardian.id]?.health ?? guardian.species.health}/${guardian.species.health} HP`);
       if (guardian.mark && window.EWActors.insideCast(guardian, p) && !sanctuary)
-        details.push(guardian.species.form === 'bell' ? 'Sidestep the fault!' : 'Run out of the sunfall!');
+        details.push(s.time < guardian.cast.lockAt ? 'Tracking your path…' : window.EWActors.castWarning(guardian.cast));
       else if (guardian.exposed) details.push('Exposed · double damage');
     }
     encounter.textContent = details.join(' · ');
   }
   const objective = onExpedition() ? null : objectives().find(o => !o[0]);
-  $('objectiveText').textContent = onExpedition()
+  const surveys = W.realms.surveys[s.realm];
+  $('objectiveText').textContent = surveys
+    ? surveys.filter(site => s.quest.finds.includes(site.record)).length + '/4 cave surveys · ' +
+      Object.values(s.expedition.fieldworks).filter(stage => stage === 2).length + '/2 landmarks restored. Clues in Expedition.'
+    : onExpedition()
     ? realmName() + ' · ' + W.realms.caches[s.realm].filter(c => s.quest.finds.includes(c.id)).length + ' / ' + W.realms.caches[s.realm].length + ' caches. Clues in Expedition.'
     : objective ? objective[1] + '. ' + objective[2] : 'Consult Expedition to follow the keystone trail.';
   const radius = Math.hypot(p.x, p.z);
@@ -1250,7 +1350,7 @@ function applyFrame(f) {
   peers = f.peers;
   game.peers = peers;
   bases = f.bases;
-  game.encounters.actors = f.actors.map(([id, island, x, y, z, winding, mark, exposed]) => ({
+  game.encounters.actors = f.actors.map(([id, island, x, y, z, winding, cast, exposed]) => ({
     id,
     island,
     x,
@@ -1259,9 +1359,10 @@ function applyFrame(f) {
     alive: true,
     home: { x },
     winding,
-    mark,
+    cast,
+    mark: cast && !cast.landed ? cast.aim : null,
     exposed,
-    species: game.world.regions.find(i => i.id === island)?.species || window.EWActors.mite
+    species: game.world.habitats.find(i => i.id === island)?.species || window.EWActors.mite
   }));
   for (const [x, y, z, id, placed] of f.delta.blocks) {
     game.world.set(x, y, z, id);
@@ -1296,6 +1397,7 @@ function applyFrame(f) {
     const movingChart =
       ['Crew', 'Chart'].includes(tab) && performance.now() - lastChart > 1500 && peers.length > 0;
     if (movingChart) lastChart = performance.now();
+    const hunt = tab === 'Expedition' && Object.values(s.expedition.creatures).find(c => c.recoveryAt);
     const signature = JSON.stringify([
       s.inventory,
       s.hotbar,
@@ -1308,7 +1410,10 @@ function applyFrame(f) {
       s.quest,
       s.base,
       s.expedition.projects,
-      s.expedition.guardianDefeated
+      s.expedition.fieldworks,
+      s.expedition.guardianDefeated,
+      hunt?.recoveryAt,
+      hunt?.health === 0
     ]);
     if (uiSignature !== signature || f.delta.blocks.length || rosterChanged || saved || movingChart) {
       if (tab === 'Craft' && refreshCraft) refreshCraft();

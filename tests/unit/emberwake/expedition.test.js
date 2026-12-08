@@ -426,3 +426,103 @@ test('a Reach-era checkpoint keeps receipts, structures and position as both exp
     expect(() => State.encode(bad)).toThrow();
   }
 });
+
+test.each(['light', 'dark'])('%s survey instruments require local readings and award the personal design once', realm => {
+  const sea = fresh(), a = sea.connect(alice);
+  sea.enterRealm(a, realm);
+  const sites = W.realms.surveys[realm];
+  const cache = id => a.world.wayCaches.find(c => c.id === id);
+  const final = cache(sites.at(-1).record);
+  const readings = sites.slice(0, 3).map(site => a.world.surveyReading(site));
+  const submit = settings => sea.action(a, { op: 'interpretSurvey', settings }).ok;
+  expect(validAction({ op: 'interpretSurvey', settings: readings })).toBe(true);
+  for (const bad of [null, [0, -1, 1], [0, 1, 2, 3], ['0', 1, 2], new Array(3)]) {
+    expect(validAction({ op: 'interpretSurvey', settings: bad })).toBe(false);
+  }
+  const design = D.recipes.find(r => r.out === (realm === 'light' ? 'strandAstrolabe' : 'gloamOrgan'));
+  expect(a.recipeStatus(design).reason).toMatch(/four cave surveys/);
+  expect(use(a, final.chest).ok).toBe(false);
+  expect(submit(readings)).toBe(false);
+  for (const [i, site] of sites.entries()) {
+    const ledger = cache(site.id + 'Sketch'), record = cache(site.record);
+    expect(aim(a, ledger.chest)).toBe(true);
+    expect(submit(readings)).toBe(false);
+    expect(a.state.quest.finds).not.toContain(ledger.id);
+    expect(use(a, ledger.chest).ok).toBe(true);
+    expect(use(a, ledger.chest).ok).toBe(false);
+    if (i === 1) {
+      expect(use(a, record.chest).message).toContain(D.items[record.tool].name);
+      a.give({ [record.tool]: 1 });
+    }
+    if (site !== sites.at(-1)) expect(use(a, record.chest).ok).toBe(true);
+  }
+  expect(use(a, final.chest).message).toContain('combine');
+  const stock = a.state.inventory;
+  expect(submit([(readings[0] + 1) % 4, ...readings.slice(1)])).toBe(false);
+  expect(a.state.inventory).toBe(stock);
+  a.state.inventory = { [final.tool]: 1, plank: D.C.stack, log: D.C.stack - 1 };
+  expect(submit(readings)).toBe(false);
+  expect(a.state.quest.finds).not.toContain(final.id);
+  a.state.inventory = stock;
+  expect(submit(readings)).toBe(true);
+  expect(submit(readings)).toBe(false);
+  expect(a.recipeStatus(design).reason).toContain(D.items.artisans.name);
+  expect(a.state.expedition.guardianDefeated).toBe(false);
+  const b = sea.connect(bob);
+  sea.enterRealm(b, realm);
+  expect(b.state.quest.finds).toEqual([]);
+  expect(b.recipeStatus(design).reason).toMatch(/four cave surveys/);
+
+  // Validate the durable receipt and the reconstruction of the recorded bearings from the seed.
+  sea.enterRealm(a, 'home');
+  sea.enterRealm(b, 'home');
+  Object.assign(a.state.quest, { restored: true, expeditionOpen: true });
+  a.state.quest.finds.push(...W.realms.caches.home.map(c => c.id), ...W.realms.expeditionFinds);
+  const checkpoint = sea.checkpoint();
+  const rejoin = new Simulation(State.decode(checkpoint)).connect(alice);
+  expect(rejoin.state.quest.finds).toContain(final.id);
+  expect(sites.slice(0, 3).map(site => rejoin.sea.realms[realm].world.surveyReading(site))).toEqual(readings);
+  const invalid = JSON.parse(checkpoint);
+  invalid.crew[0].data.quest.finds = invalid.crew[0].data.quest.finds.filter(id => id !== sites[0].record);
+  expect(() => State.validate(invalid)).toThrow();
+});
+
+test.each(['light', 'dark'])('%s field stations accept supplies at their coffer once and serve both sailors', realm => {
+  const sea = fresh(), a = sea.connect(alice), b = sea.connect(bob);
+  sea.enterRealm(a, realm);
+  sea.enterRealm(b, realm);
+  for (const site of a.world.wayCaches.filter(c => W.realms.fieldworks[c.id])) {
+    const project = W.realms.fieldworks[site.id];
+    const delivery = stage => ({ op: 'restoreSite', site: site.id, stage });
+    expect(aim(a, site.chest)).toBe(true);
+    expect(sea.action(a, delivery(0)).ok).toBe(false);
+    expect(use(a, site.chest).ok).toBe(true);
+    expect(use(b, site.chest).ok).toBe(true);
+    for (const [i, required] of project.stages.entries()) {
+      expect(validAction(delivery(i))).toBe(true);
+      expect(b.stations().has(project.stations[i])).toBe(false);
+      expect(sea.action(a, delivery(i)).ok).toBe(false);
+      a.give(required);
+      b.give(required);
+      const saved = { ...b.state.inventory };
+      expect(sea.action(a, { ...delivery(i), site: 'wrong' }).ok).toBe(false);
+      expect(sea.action(a, delivery(i)).ok).toBe(true);
+      expect(sea.action(b, delivery(i)).ok).toBe(false);
+      expect(b.state.inventory).toEqual(saved);
+      expect(b.stations().has(project.stations[i])).toBe(true);
+      expect(b.state.expedition.fieldworks[site.id]).toBe(i + 1);
+    }
+    Object.assign(b.state.player, b.world.gateArrival());
+    expect(b.stations().has(project.stations[1])).toBe(false);
+    expect(validAction(delivery(2))).toBe(false);
+  }
+  for (const g of [a, b]) {
+    sea.enterRealm(g, 'home');
+    Object.assign(g.state.quest, { restored: true, expeditionOpen: true });
+    g.state.quest.finds.push(...W.realms.caches.home.map(c => c.id), ...W.realms.expeditionFinds);
+  }
+  const save = JSON.parse(sea.checkpoint());
+  expect(Object.values(State.validate(save)[realm].expedition.fieldworks)).toEqual([2, 2]);
+  save[realm].expedition.fieldworks.invalid = 1;
+  expect(() => State.validate(save)).toThrow();
+});

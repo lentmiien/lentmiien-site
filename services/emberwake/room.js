@@ -39,7 +39,7 @@ class Room {
         });
       throw error;
     }
-    this.sea = new Simulation(saved.data);
+    this.sea = new Simulation(saved.data, this.now);
     this.revision = saved.revision;
     this.until = saved.until;
     this.savedAt = saved.savedAt;

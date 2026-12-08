@@ -1,4 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
+import { GuardianEffects } from './guardian-effects.js';
 import { CrewAvatars } from './crew-avatars.js';
 const D = window.EWData,
   W = window.EWWorld,
@@ -252,19 +253,13 @@ export class Renderer {
           this.scene.add(ring);
           return { ring, gate };
         });
-        const bell = this.game.world.realm === 'dark';
-        const shape = bell ? this.actorGeometry :
-          new THREE.CylinderGeometry(window.EWActors.sunfallRadius, window.EWActors.sunfallRadius, 1.6, 40, 1, true);
-        this.castMarker = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({
-          color: bell ? '#dc9cff' : '#ffd45c', transparent: true, side: THREE.DoubleSide, depthWrite: false
-        }));
-        this.scene.add(this.castMarker);
+        this.guardianEffects = new GuardianEffects(this.scene, this.game.world.realm === 'dark');
       }
     }
     for (const { ring, gate } of this.gateRings || []) {
       ring.material.color.set(this.game.lockedGateAt(gate.x, gate.z) ? '#ff7956' : '#7fe7c6');
     }
-    if (this.castMarker) this.castMarker.visible = false;
+    let cast = null;
     for (const mesh of this.actorMeshes.values()) mesh.visible = false;
     for (const actor of this.game.encounters.actors) {
       let group = this.actorMeshes.get(actor.id);
@@ -277,28 +272,22 @@ export class Renderer {
         const box = (x, y, z, sx, sy, sz, material) => {
           const mesh = new THREE.Mesh(this.actorGeometry, materials[material]);
           mesh.position.set(x, y, z); mesh.scale.set(sx, sy, sz); group.add(mesh);
+          return mesh;
         };
-        box(0, .43, 0, .9, .6, .8, 0);
-        box(0, .78, 0, .65, .25, .6, 1);
-        for (const sign of [-1, 1]) {
-          switch (actor.species.form) {
-            case 'ears': box(sign * .2, .94, .08, .14, .48, .2, 1); break;
-            case 'claws': box(sign * .49, .45, -.43, .27, .33, .38, 1); break;
-            case 'leaf': box(sign * .22, .78, .14, .38, .28, .9, 1); break;
-            case 'wings': box(sign * .48, .69, 0, .22, .62, .82, 1); break;
-          }
-          box(sign * .22, .62, -.42, .12, .16, .08, 2);
-          box(sign * .49, .16, -.22, .24, .18, .18, 1);
-          box(sign * .49, .16, .22, .24, .18, .18, 1);
-          if (actor.species.form === 'antlers') {
-            box(sign * .28, .99, -.18, .1, .46, .1, 1);
-            box(sign * .42, 1.15, -.18, .33, .08, .1, 1);
-            box(sign * .53, 1.25, -.18, .08, .26, .1, 1);
-            box(sign * .22, .2, .17, .13, .38, .15, 0);
-          } else if (actor.species.form === 'bell') {
-            box(0, .36, 0, 1.08, .17, .98, 1);
-            box(sign * .4, .64, -.1, .12, .48, .68, 0);
-            box(sign * .15, .98, .03, .13, .28, .18, 1);
+        if (actor.species.guardian) this.shapeGuardian(actor.species.form, box);
+        else {
+          box(0, .43, 0, .9, .6, .8, 0);
+          box(0, .78, 0, .65, .25, .6, 1);
+          for (const sign of [-1, 1]) {
+            switch (actor.species.form) {
+              case 'ears': box(sign * .2, .94, .08, .14, .48, .2, 1); break;
+              case 'claws': box(sign * .49, .45, -.43, .27, .33, .38, 1); break;
+              case 'leaf': box(sign * .22, .78, .14, .38, .28, .9, 1); break;
+              case 'wings': box(sign * .48, .69, 0, .22, .62, .82, 1); break;
+            }
+            box(sign * .22, .62, -.42, .12, .16, .08, 2);
+            box(sign * .49, .16, -.22, .24, .18, .18, 1);
+            box(sign * .49, .16, .22, .24, .18, .18, 1);
           }
         }
         // The Reach field guide uses five silhouettes. Keep their bodies inside
@@ -323,8 +312,11 @@ export class Renderer {
       group.visible = actor.alive;
       if (actor.species.guardian) {
         group.scale.setScalar(2.5);
-        this.actorMaterials.get(actor.island)[1].emissive.set(actor.exposed ? '#e48b51' : '#35223f');
-        if (actor.mark) this.showGuardianCast(actor);
+        const trim = this.actorMaterials.get(actor.island)[1];
+        const charged = actor.cast && !actor.cast.landed;
+        trim.emissive.set(actor.exposed ? '#ee9360' : actor.species.form === 'bell' ? '#b387ed' : '#ffc863');
+        trim.emissiveIntensity = charged ? .7 + .3 * Math.sin(this.game.state.time * 16) : actor.exposed ? .7 : .13;
+        cast = actor.cast;
       }
       group.rotation.x += ((actor.winding ? -.28 : 0) - group.rotation.x) * .3;
       group.position.set(actor.x, actor.y + Math.sin(this.game.state.time * 5 + actor.home.x) * .035, actor.z);
@@ -332,20 +324,41 @@ export class Renderer {
       if (!this.game.isSanctuary(p.x, p.z))
         group.rotation.y = Math.atan2(p.x - actor.x, p.z - actor.z) + Math.PI;
     }
+    this.guardianEffects?.render(cast, this.game.state.time);
   }
-  showGuardianCast(actor) {
-    const marker = this.castMarker;
-    const [x, y, z] = actor.mark;
-    marker.visible = true;
-    marker.material.opacity = .34 + .13 * Math.sin(this.game.state.time * 16);
-    if (actor.species.form === 'bell') {
-      const dx = x - actor.x, dz = z - actor.z, length = Math.hypot(dx, dz) || 1;
-      marker.rotation.y = Math.atan2(dx, dz);
-      marker.scale.set(window.EWActors.faultWidth * 2, 1.4, length + 5);
-      marker.position.set(actor.x + dx / length * (length + 3) / 2, y + .7,
-        actor.z + dz / length * (length + 3) / 2);
+  shapeGuardian(form, box) {
+    if (form === 'antlers') {
+      box(0, .55, .10, .41, .40, .72, 0);
+      box(0, .77, -.17, .26, .41, .28, 0).rotation.x = -.25;
+      box(0, .93, -.30, .28, .25, .33, 0);
+      box(0, .86, -.49, .19, .12, .16, 2);
+      for (const side of [-1, 1]) {
+        for (const z of [-.14, .34]) {
+          box(side * .14, .25, z, .11, .42, .12, 0);
+          box(side * .14, .065, z - .02, .12, .12, .15, 2);
+        }
+        box(side * .135, .95, -.42, .045, .05, .06, 1);
+        box(side * .205, 1.00, -.22, .16, .09, .11, 0).rotation.z = side * .4;
+        box(side * .17, 1.13, -.26, .065, .32, .07, 1).rotation.z = -side * .5;
+        box(side * .34, 1.27, -.25, .30, .062, .07, 1).rotation.z = side * .35;
+        for (const offset of [.24, .39, .48])
+          box(side * offset, 1.36 + offset * .1, -.25, .055, offset * .4, .061, 1).rotation.z = -side * .14;
+      }
     } else {
-      marker.position.set(x, y + .8, z);
+      // An open, suspended bell: four lips leave a visible gap for the striker.
+      box(0, .15, 0, .18, .22, .18, 1);
+      box(0, .32, 0, .09, .34, .09, 2);
+      for (const side of [-1, 1]) {
+        box(0, .36, side * .36, .91, .105, .16, 1);
+        box(side * .38, .36, 0, .15, .105, .63, 1);
+        box(0, .49, side * .29, .74, .23, .13, 0);
+        box(side * .31, .49, 0, .12, .23, .49, 0);
+      }
+      box(0, .68, 0, .59, .24, .54, 0);
+      box(0, .82, 0, .50, .065, .48, 1);
+      box(0, .89, 0, .34, .1, .32, 0);
+      for (const side of [-1, 1]) box(side * .105, 1.015, 0, .065, .17, .10, 1);
+      box(0, 1.105, 0, .26, .065, .10, 1);
     }
   }
   makeContinentalHorizon() {

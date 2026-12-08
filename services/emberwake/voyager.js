@@ -149,7 +149,7 @@ class Voyager extends Game {
     if (!gate) return this.notify('The crossing is out of reach.');
     if (gate.future) {
       if (gate.guarded && !this.state.expedition.guardianDefeated)
-        return this.notify('The guardian still holds this crossing. Its wounds persist between challenges.');
+        return this.notify('The guardian still holds this crossing. Your crew has 24 hours from the first wound to defeat it.');
       return this.notify(gate.hint);
     }
     const s = this.state;
@@ -178,31 +178,58 @@ class Voyager extends Game {
       this.world.gates.find(g => g.id === destination.gate).name + '.');
     return true;
   }
+  restoreSite(id, expectedStage) {
+    const s = this.state, hit = this.target();
+    const site = hit?.id === D.ids.wayCoffer && this.world.wayCaches.find(c =>
+      c.id === id && c.chest.join(',') === key(hit.x, hit.y, hit.z));
+    const project = site && realms.fieldworks[id];
+    if (!project || !s.quest.finds.includes(id) || s.player.boat !== null)
+      return this.notify('Find the landmark’s coffer, then face it on foot to deliver supplies.');
+    const progress = s.expedition.fieldworks;
+    const stage = progress[id] || 0;
+    if (stage !== expectedStage || stage >= project.stages.length)
+      return this.notify('The crew has already made this delivery.');
+    const delta = Object.fromEntries(Object.entries(project.stages[stage]).map(([item, n]) => [item, -n]));
+    if (!this.give(delta)) return this.notify('Bring all the supplies listed in Expedition for this delivery.');
+    s.expedition.fieldworks = { ...progress, [id]: stage + 1 };
+    // Each visitor holds the same expedition object. Replace the stage map to invalidate cached stations.
+    this.notify(project.name + ' · ' + D.items[project.stations[stage]].name + ' now available to the crew.');
+    return true;
+  }
   interact() {
     this.openChest = null;
     const p = this.state.player,
       hit = this.target();
     if (p.boat === null && hit && [D.ids.reachGate, D.ids.dormantGate].includes(hit.id))
       return this.useCrossing(hit);
-    if (p.boat === null && hit?.id === D.ids.wayCoffer) {
-      const cache = this.world.wayCaches.find(c => c.chest.join(',') === key(hit.x, hit.y, hit.z));
-      if (!cache || this.state.quest.finds.includes(cache.id))
-        return this.notify('Your journal already records this cache.');
-      if (!this.give(cache.loot)) return false;
-      this.state.quest.finds.push(cache.id);
-      this.notify(
-        cache.name +
-          ' · recovered ' +
-          Object.entries(cache.loot)
-            .map(([id, n]) => n + ' × ' + D.items[id].name)
-            .join(', ')
-      );
-      return true;
-    }
+    if (p.boat === null && hit?.id === D.ids.wayCoffer) return this.readCache(hit);
     if (p.boat === null && !this.canBuild(hit?.x ?? p.x, hit?.z ?? p.z))
       return this.denied(hit?.x ?? p.x, hit?.z ?? p.z);
     if (hit?.id === D.ids.baseMarker) return this.notify('Your base pennant · mine it to move your claim.');
     return super.interact();
+  }
+  readCache(hit, settings) {
+    const cache = this.state.player.boat === null && hit?.id === D.ids.wayCoffer &&
+      this.world.wayCaches.find(c => c.chest.join(',') === key(hit.x, hit.y, hit.z));
+    const surveys = realms.surveys[this.state.realm];
+    const finalVault = surveys && cache && cache.id === surveys.at(-1).record;
+    if (!cache || (settings && !finalVault)) return this.notify('Face the final survey coffer on foot to take a reading.');
+    const { finds } = this.state.quest;
+    if (finds.includes(cache.id))
+      return this.notify(realms.fieldworks[cache.id] ? 'Open Expedition while facing this coffer to see the crew’s restoration.' : 'Your journal already records this cache.');
+    const missing = cache.requires?.find(id => !finds.includes(id));
+    if (missing) return this.notify('First record ' + this.world.wayCaches.find(c => c.id === missing).name + ' in your survey.');
+    if (cache.tool && !this.state.inventory[cache.tool]) return this.notify('Bring the ' + D.items[cache.tool].name + ' to read this survey.');
+    if (finalVault) {
+      if (!settings) return this.notify('Keep facing the coffer and open Expedition to combine your three readings.');
+      if (!surveys.slice(0, 3).every((site, i) => this.world.surveyReading(site) === settings[i]))
+        return this.notify('The readings disagree. Check the order of the three entries in Expedition.');
+    }
+    if (!this.give(cache.loot)) return false;
+    finds.push(cache.id);
+    this.notify(cache.name + ' · recovered ' + Object.entries(cache.loot)
+      .map(([id, n]) => n + ' × ' + D.items[id].name).join(', '));
+    return true;
   }
   accessibleChest() {
     if (!this.openChest || this.state.status !== 'alive') return null;

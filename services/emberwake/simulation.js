@@ -2,7 +2,7 @@
 const D = require('../../multiplayer/emberwake/js/data');
 const W = require('../../multiplayer/emberwake/js/world');
 const G = require('../../multiplayer/emberwake/js/game');
-const { Encounters } = require('../../multiplayer/emberwake/js/actors');
+const { Encounters, recoverGuardian } = require('../../multiplayer/emberwake/js/actors');
 const { baseRadius } = require('../../multiplayer/emberwake/js/soundings');
 const { Voyager } = require('./voyager');
 const State = require('./state');
@@ -20,7 +20,9 @@ function flag(number) {
   };
 }
 class Simulation {
-  constructor(data) {
+  constructor(data, now = Date.now) {
+    this.now = now;
+    this.guardians = [];
     this.seed = data.seed;
     this.time = data.time;
     this.homeLayout = data.homeLayout;
@@ -32,6 +34,8 @@ class Simulation {
       const world = new W.World(data.seed, saved.edits, undefined, name, this.homeLayout);
       const region = { world, shared, changes: new Map(), cropChanges: new Set(), facingChanges: new Set() };
       this.realms[name] = region;
+      const guardian = world.regions.find(r => r.species?.guardian);
+      if (guardian) this.guardians.push({ creatures: shared.expedition.creatures, id: guardian.id + ':0', health: guardian.species.health });
       world.turnsAt = (x, y, z) => shared.facings[W.key(x, y, z)] || 0;
       world.onEdit = (x, y, z, id) => {
         const k = W.key(x, y, z);
@@ -61,6 +65,7 @@ class Simulation {
     );
     this.habitats = new Map();
     this.order = 0;
+    this.refreshGuardians();
   }
   bases() {
     const bases = [];
@@ -178,6 +183,12 @@ class Simulation {
       case 'craft':
         ok = g.craft(a.item, a.count);
         break;
+      case 'interpretSurvey':
+        ok = g.readCache(g.target(), a.settings);
+        break;
+      case 'restoreSite':
+        ok = g.restoreSite(a.site, a.stage);
+        break;
       case 'travel':
         ok = g.travelPortal(a.exit);
         break;
@@ -205,16 +216,19 @@ class Simulation {
     }
     return { ok, message: g.message, chest: a.op === 'use' ? g.accessibleChest() : null };
   }
-  // One set of animals per inhabited island. Whichever visitor is nearest the
-  // habitat guides its movement. Every visitor sees and hits the same animals.
+  refreshGuardians() {
+    const now = this.now();
+    for (const { creatures, id, health } of this.guardians) recoverGuardian(creatures[id], health, now);
+  }
+  // Each inhabited habitat has a single encounter shared by its visitors.
   wildlife(dt) {
+    this.refreshGuardians();
     const groups = new Map();
     for (const g of this.online.values()) {
       g.encounters.actors = [];
       if (g.state.status !== 'alive') continue;
-      const p = g.state.player,
-        island = g.world.habitatAt(p.x, p.z);
-      if (island) {
+      const p = g.state.player;
+      for (const island of g.world.nearbyHabitats(p.x, p.y, p.z)) {
         if (!groups.has(island)) groups.set(island, []);
         groups.get(island).push(g);
       }
@@ -224,9 +238,9 @@ class Simulation {
       visitors.sort((a, b) => dist(a) - dist(b));
       const actors = this.habitats.get(island.id) || new Encounters(visitors[0]);
       actors.game = visitors[0];
-      actors.step(dt, visitors);
+      actors.step(dt, visitors, island);
       this.habitats.set(island.id, actors);
-      for (const g of visitors) g.encounters.actors = actors.actors;
+      for (const g of visitors) g.encounters.actors.push(...actors.actors);
     }
     const active = new Set([...groups.keys()].map(i => i.id));
     for (const id of this.habitats.keys()) if (!active.has(id)) this.habitats.delete(id);
@@ -383,7 +397,7 @@ class Simulation {
       bases: s.realm === 'home' ? this.bases() : [],
       boats: s.boats,
       actors: g.encounters.actors.filter(a => a.alive).map(a => [
-        a.id, a.island, a.x, a.y, a.z, !!a.winding || !!a.mark, a.mark || null, (a.exposedUntil || 0) > this.time
+        a.id, a.island, a.x, a.y, a.z, !!a.winding || !!a.mark, a.cast || null, (a.exposedUntil || 0) > this.time
       ]),
       delta: s.realm === 'home' ? State.fields(delta, ['blocks', 'crops', 'facings']) : delta[s.realm],
       savedAt

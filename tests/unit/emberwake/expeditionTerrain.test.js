@@ -66,7 +66,7 @@ test.each(['light', 'dark'])('%s geology, caves, pigment and edit-aware map rema
   const sample = world => Buffer.from(world.generate(-2, 1));
   expect(sample(w)).toEqual(sample(same));
   expect(sample(w)).not.toEqual(sample(other));
-  expect(w.networks).toHaveLength(2);
+  expect(w.networks).toHaveLength(4);
   for (const cave of w.networks) {
     const [x, y, z] = cave.entrance;
     expect(w.solid(x, y - 1, z)).toBe(true);
@@ -102,6 +102,14 @@ test('the equinox catalog preserves Reach IDs and every material and recipe has 
       for (const id of Object.keys(r.species.loot)) sources.add(id);
     }
     for (const c of w.wayCaches) for (const id of Object.keys(c.loot)) sources.add(id);
+    for (const cave of w.networks) {
+      const [x, y, z] = cave.cutting;
+      for (let dx = -3; dx <= 2; dx++)
+        for (let dy = 0; dy <= 2; dy++) {
+          const block = D.blocks[w.get(x + dx, y + dy, z - 4)];
+          if (block.drop) sources.add(block.drop);
+        }
+    }
   }
   for (const id of W.realms.expeditionFinds) sources.add(id);
   for (const [out, count, cost, station] of catalog.recipes) {
@@ -110,4 +118,87 @@ test('the equinox catalog preserves Reach IDs and every material and recipe has 
     expect(Object.keys(cost).filter(id => !sources.has(id))).toEqual([]);
     sources.add(out);
   }
+});
+
+// Walk the actual chunk voxels, taking single-block steps in the marked corridors.
+// The search stops at walls, steep drops and low ceilings, even where two tunnels overlap.
+function walkSurvey(w, cave) {
+  const corridors = new Set();
+  for (const path of cave.paths) {
+    for (let j = 1; j < path.length; j++) {
+      const a = path[j - 1], b = path[j], steps = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]));
+      for (let t = 0; t <= steps; t++) {
+        const x = a[0] + Math.round((b[0] - a[0]) * t / steps);
+        const z = a[2] + Math.round((b[2] - a[2]) * t / steps);
+        for (let dx = -4; dx <= 4; dx++)
+          for (let dz = -4; dz <= 4; dz++) corridors.add((x + dx) + ',' + (z + dz));
+      }
+    }
+  }
+  const queue = [cave.entrance], tried = new Set(), reached = new Set();
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y, z] = queue[i];
+    reached.add(W.key(x, y, z));
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, nz = z + dz;
+      if (!corridors.has(nx + ',' + nz)) continue;
+      for (const ny of [y, y + 1, y - 1]) {
+        const position = W.key(nx, ny, nz);
+        if (tried.has(position)) continue;
+        tried.add(position);
+        if (w.solid(nx, ny - 1, nz) && !w.solid(nx, ny, nz) && !w.solid(nx, ny + 1, nz)) queue.push([nx, ny, nz]);
+      }
+    }
+  }
+  return reached;
+}
+test.each([1, 741092])('all eight surveys connect their workshops, guarded halls, quarries and vaults on foot, seed %i', seed => {
+  for (const name of ['light', 'dark']) {
+    const g = enter(seed, name), w = g.world, light = name === 'light';
+    const ore = D.blocks[D.ids[light ? 'heliodorSeam' : 'vesperSeam']];
+    expect(ore.tier).toBe(D.items.copperPick.tool);
+    for (const cave of w.networks) {
+      const walk = walkSurvey(w, cave);
+      const [ex, ey, ez] = cave.entrance;
+      for (const dz of [-3, 3]) expect(w.get(ex, ey + 4, ez + dz)).toBe(D.ids[light ? 'auroralLamp' : 'choirLamp']);
+      for (const p of [cave.workshop, cave.chamber, cave.cutting, cave.vault]) {
+        expect({ site: cave.surveyId, reachable: walk.has(W.key(...p)) }).toEqual({ site: cave.surveyId, reachable: true });
+      }
+      const [x, y, z] = cave.cutting;
+      expect(w.surfaceHeight(x, z)).toBeGreaterThan(y + 5);
+      const wall = Array.from({ length: 6 }, (_, i) => w.get(x - 3 + i, y + 1, z - 4));
+      expect(wall.filter(id => id === ore.id)).toHaveLength(4);
+      expect(w.hazardAt(x + .5, y + .01, z + 1.5)).toBeNull();
+      expect(w.hazardAt(x - 2.5, y + .01, z + 1.5)?.damage).toBeGreaterThan(0);
+      w.set(x - 3, y - 1, z + 1, 0);
+      expect(w.hazardAt(x - 2.5, y + .01, z + 1.5)).toBeNull();
+      const depths = w.habitats.find(h => h.surveyId === cave.surveyId && h.posts);
+      const scouts = w.habitats.find(h => h.surveyId === cave.surveyId && h.layer === 'approach');
+      for (const [habitat, minimum] of [[depths, 3], [scouts, 2]]) {
+        g.encounters.step(0, [], habitat);
+        expect(g.encounters.actors.filter(a => a.alive).length).toBeGreaterThanOrEqual(minimum);
+      }
+    }
+  }
+});
+
+test('an older build covering a survey plinth keeps its blocks and the survey remains obtainable after reload', () => {
+  const seed = 741092, name = 'light', w = enter(seed, name).world;
+  const [site] = w.wayCaches.filter(c => c.survey);
+  const [x, y, z] = site.chest;
+  w.set(x, y, z, D.ids.chest);
+  const updated = new W.World(seed, w.serialize(), undefined, name);
+  expect(updated.get(x, y, z)).toBe(D.ids.chest);
+  const replacement = updated.wayCaches.find(c => c.id === site.id);
+  expect(replacement.chest).not.toEqual(site.chest);
+  expect(updated.get(...replacement.chest)).toBe(D.ids.wayCoffer);
+  expect(new W.World(seed, updated.serialize(), undefined, name).wayCaches).toEqual(updated.wayCaches);
+  // The original crew excavated every candidate position in this room.
+  for (let dz = 0; dz < 5; dz++) for (let dx = -2; dx <= 2; dx++) w.set(x + dx, y, z + dz, 0);
+  const reserve = new W.World(seed, w.serialize(), undefined, name);
+  const recovered = reserve.wayCaches.find(c => c.id === site.id);
+  expect(recovered.relocated).toBe(true);
+  expect(reserve.get(...recovered.chest)).toBe(D.ids.wayCoffer);
+  expect(reserve.isSacred(recovered.chest[0], recovered.chest[2])).toBe(true);
+  expect(reserve.get(x, y, z)).toBe(0);
 });

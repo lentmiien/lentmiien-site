@@ -4,12 +4,14 @@ const D = require('../../multiplayer/emberwake/js/data');
 const Soundings = require('../../multiplayer/emberwake/js/soundings');
 const W = require('../../multiplayer/emberwake/js/world');
 
+const { guardianWindowMs } = require('../../multiplayer/emberwake/js/actors');
+
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_CREW = 64;
 const MAX_ONLINE = 8;
 const LEGACY_SHARED = ['placed', 'crops', 'harvests', 'boats', 'expedition'];
 const SHARED = [...LEGACY_SHARED, 'facings'];
-const VERSION = 3;
+const VERSION = 4;
 const EXPEDITIONS = ['reach', 'light', 'dark'];
 const PERSONAL = [
   'player',
@@ -58,7 +60,7 @@ function emptyRegion(realm) {
       projects: Object.fromEntries(Object.keys(D.projects).map(id => [id, 0])),
       defeated: 0,
       creatures: {},
-      ...(W.realms.gates[realm]?.some(g => g.guarded) ? { guardianDefeated: false } : {})
+      ...(W.realms.gates[realm]?.some(g => g.guarded) ? { guardianDefeated: false, fieldworks: {} } : {})
     }
   };
 }
@@ -152,9 +154,7 @@ function migrateArchipelago(s) {
   };
   return upgraded;
 }
-function migrate(s) {
-  if (s?.version === 1) s = migrateArchipelago(s);
-  if (s?.version !== 2) return s;
+function migrateReach(s) {
   exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'reach', 'crew']);
   valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW);
   const crew = s.crew.map(r => {
@@ -165,6 +165,30 @@ function migrate(s) {
     return { ...r, data: { ...r.data, armor: null, quest: { ...r.data.quest, expeditionOpen: false } } };
   });
   return { ...s, version: VERSION, light: emptyRegion('light'), dark: emptyRegion('dark'), crew };
+}
+function migrate(s, now) {
+  if (s?.version === 1) s = migrateArchipelago(s);
+  if (s?.version === 2) s = migrateReach(s);
+  if (s?.version !== 3) return s;
+  const upgraded = { ...s, version: VERSION };
+  for (const realm of ['light', 'dark']) {
+    const region = s[realm], e = region?.expedition;
+    exact(e, ['projects', 'defeated', 'creatures', 'guardianDefeated']);
+    valid(plain(e.creatures));
+    const expedition = { ...e, fieldworks: {}, creatures: { ...e.creatures } };
+    upgraded[realm] = { ...region, expedition };
+    const guardian = W.realms.regionsFor(realm).find(r => r.species?.guardian);
+    const id = guardian.id + ':0';
+    if (!Object.hasOwn(e.creatures, id)) continue;
+    const old = e.creatures[id];
+    exact(old, ['health', 'respawn']);
+    valid(integer(old.health, 0, guardian.species.health) && finite(old.respawn, 0, s.time + 301));
+    valid(old.health > 0 ? old.respawn === 0 : e.guardianDefeated && old.respawn > 0);
+    // No first-hit date existed in v3. Give ongoing encounters a full window.
+    const recoveryAt = old.health === guardian.species.health ? 0 : now + guardianWindowMs;
+    expedition.creatures[id] = { health: old.health, recoveryAt };
+  }
+  return upgraded;
 }
 function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
   const extent = W.realms.limitsFor(realm).extent;
@@ -246,33 +270,42 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
         finite(b.yaw, -Math.PI, Math.PI)
     );
   const e = s.expedition;
-  const habitats = W.realms.regionsFor(realm);
+  const habitats = W.realms.habitatsFor(realm);
   const guardian = habitats.find(i => i.species?.guardian);
   const expeditionFields = ['projects', 'defeated', 'creatures'];
-  if (guardian) expeditionFields.push('guardianDefeated');
+  if (guardian) expeditionFields.push('guardianDefeated', 'fieldworks');
   exact(e, expeditionFields);
   if (guardian) valid(typeof e.guardianDefeated === 'boolean');
+  if (guardian) {
+    valid(plain(e.fieldworks));
+    for (const [id, stage] of Object.entries(e.fieldworks)) {
+      valid(W.realms.caches[realm].some(site => site.id === id) && Object.hasOwn(W.realms.fieldworks, id));
+      valid(integer(stage, 1, W.realms.fieldworks[id].stages.length));
+    }
+  }
   exact(e.projects, Object.keys(D.projects));
   for (const [id, n] of Object.entries(e.projects)) valid(integer(n, 0, D.projects[id].length));
   valid(integer(e.defeated, 0, 1e10) && plain(e.creatures));
   const actors = new Map(
     habitats
       .filter(i => i.enemies)
-      .flatMap(i => Array.from({ length: i.species?.guardian ? 1 : 6 }, (_, n) => [i.id + ':' + n, i.species?.health || 3]))
+      .flatMap(i => Array.from({ length: i.count || (i.species?.guardian ? 1 : 6) }, (_, n) => [i.id + ':' + n, i.species?.health || 3]))
   );
-  for (const [id, v] of Object.entries(e.creatures))
-    valid(
-      actors.has(id) && plain(v) && integer(v.health, 0, actors.get(id)) && finite(v.respawn, 0, time + 301)
-    );
-  if (guardian) {
-    const record = e.creatures[guardian.id + ':0'];
-    valid(!e.guardianDefeated || !!record);
-    if (record) valid(record.health > 0 ? record.respawn === 0 : e.guardianDefeated && record.respawn > 0);
+  const guardianId = guardian && guardian.id + ':0';
+  for (const [id, v] of Object.entries(e.creatures)) {
+    valid(actors.has(id) && plain(v) && integer(v.health, 0, actors.get(id)));
+    if (id === guardianId) {
+      exact(v, ['health', 'recoveryAt']);
+      valid(integer(v.recoveryAt, 0, 8640000000000000));
+      valid((v.health === guardian.species.health) === (v.recoveryAt === 0));
+      valid(v.health > 0 || e.guardianDefeated);
+    } else valid(finite(v.respawn, 0, time + 301));
   }
+  if (guardian && e.guardianDefeated) valid(!!e.creatures[guardianId]);
   return markers;
 }
-function validate(s) {
-  s = migrate(s);
+function validate(s, now = Date.now()) {
+  s = migrate(s, now);
   exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', ...EXPEDITIONS, 'crew']);
   valid(s.version === VERSION && integer(s.seed, 0, 2147483647) && finite(s.time, 0, 1e10));
   valid(W.realms.validHomeLayout(s.homeLayout));
@@ -313,6 +346,10 @@ function validate(s) {
         (!p.quest.restored || seals.every(id => p.quest.finds.includes(id)))
     );
     valid(p.quest.restored || p.quest.finds.every(id => seals.includes(id)));
+    for (const cache of [...W.realms.caches.light, ...W.realms.caches.dark]) {
+      if (cache.requires && p.quest.finds.includes(cache.id))
+        valid(cache.requires.every(id => p.quest.finds.includes(id)));
+    }
     valid(p.realm === 'home' || (p.quest.restored && p.base));
     valid(typeof p.quest.expeditionOpen === 'boolean');
     if (p.quest.expeditionOpen) valid(p.quest.restored && W.realms.expeditionFinds.every(id => p.quest.finds.includes(id)));
@@ -381,9 +418,9 @@ function encode(s) {
   valid(Buffer.byteLength(raw) <= MAX_BYTES);
   return raw;
 }
-function decode(raw) {
+function decode(raw, now) {
   valid(typeof raw === 'string' && Buffer.byteLength(raw) <= MAX_BYTES);
-  return validate(JSON.parse(raw));
+  return validate(JSON.parse(raw), now);
 }
 module.exports = {
   VERSION,

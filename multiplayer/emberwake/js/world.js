@@ -94,7 +94,9 @@
     let lo = Infinity,
       hi = -Infinity;
     for (const c of networks) {
-      if (Math.abs(x - c.entrance[0]) > 90 || Math.abs(z - c.entrance[2]) > 35) continue;
+      if (c.bounds) {
+        if (x < c.bounds.minX || x > c.bounds.maxX || z < c.bounds.minZ || z > c.bounds.maxZ) continue;
+      } else if (Math.abs(x - c.entrance[0]) > 90 || Math.abs(z - c.entrance[2]) > 35) continue;
       for (const path of c.paths) for (let j = 1; j < path.length; j++) {
         const a = path[j - 1],
           b = path[j],
@@ -124,15 +126,9 @@
       this.sky = realm === 'home' ? new SkyTerrain(seed, skyLayout, noise) : {
         sites: [], vaults: new Map(), profile: () => null, prepare() {}
       };
-      const Terrain = realm === 'light' || realm === 'dark' ? ExpeditionTerrain : RealmTerrain;
-      this.survey = new Terrain(this, noise, hash, homeLayout);
-      this.gates = this.survey.gates;
-      this.wayCaches = this.survey.wayCaches;
       this.edits = new Map();
       this.chunks = new Map();
       this.dirty = new Set();
-      this.networks = realm === 'home' ? caves(seed) : this.survey.networks;
-      this.soundings = realm === 'home' ? soundings.sites(seed, column) : [];
       this.revision = 0;
       this.editCount = 0;
       this.editedColumns = new Set();
@@ -144,6 +140,22 @@
         const [cx, cz] = ck.split(',').map(Number);
         for (const index of map.keys()) this.editedColumns.add(`${cx * 16 + index % 16},${cz * 16 + Math.floor(index / 16) % 16}`);
       }
+      const Terrain = realm === 'light' || realm === 'dark' ? ExpeditionTerrain : RealmTerrain;
+      this.survey = new Terrain(this, noise, hash, homeLayout);
+      this.gates = this.survey.gates;
+      this.wayCaches = this.survey.wayCaches;
+      this.networks = realm === 'home' ? caves(seed) : this.survey.networks;
+      this.habitats = realms.habitatsFor(realm).map(site => {
+        if (!site.surveyId) return site;
+        const cave = this.networks.find(c => c.surveyId === site.surveyId);
+        const [x, , z] = cave.entrance;
+        if (site.layer === 'approach') return { ...site, x, z };
+        // Keep the spawns on a carved floor on the way to each underground reward.
+        const main = cave.paths[0];
+        const posts = [main[Math.floor(main.length / 2)], cave.chamber, cave.vault];
+        return { ...site, x: cave.chamber[0], z: cave.chamber[2], posts };
+      });
+      this.soundings = realm === 'home' ? soundings.sites(seed, column) : [];
     }
     chunkKey(x, z) {
       return `${Math.floor(x / C.chunk)},${Math.floor(z / C.chunk)}`;
@@ -189,6 +201,18 @@
         return closest;
       }
       return this.regions.find(i => i.enemies && Math.hypot(x - i.x, z - i.z) <= 120);
+    }
+    surveyReading(site) {
+      return hash(site.x, site.z, this.seed) % realms.settings[this.realm].length;
+    }
+    nearbyHabitats(x, y, z) {
+      if (this.realm !== 'light' && this.realm !== 'dark') {
+        const site = this.habitatAt(x, z);
+        return site ? [site] : [];
+      }
+      return this.habitats.filter(site => site.posts
+        ? site.posts.some(([px, py, pz]) => Math.abs(y - py) < 12 && Math.hypot(x - px, z - pz) < 42)
+        : Math.hypot(x - site.x, z - site.z) < (site.species.guardian ? 66 : site.layer ? 52 : 66));
     }
     waterAt(x, y, z) {
       // Existing ocean stays wet under bridges; mined land can open new water columns.

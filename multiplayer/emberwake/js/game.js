@@ -215,16 +215,23 @@
     }
     stations() {
       const p = this.state.player, revision = this.world.revision;
+      const fieldworks = this.state.expedition.fieldworks;
       const cached = this.nearbyStations;
-      if (cached && cached.revision === revision && cached.x === p.x && cached.y === p.y && cached.z === p.z) return cached.set;
+      if (cached && cached.fieldworks === fieldworks && cached.revision === revision && cached.x === p.x && cached.y === p.y && cached.z === p.z) return cached.set;
       const set = new Set();
       for (const [k, v] of Object.entries(this.state.placed)) {
         const [x, y, z] = decodeKey(k);
         if (Math.hypot(x + .5 - p.x, y - p.y, z + .5 - p.z) < 7 && (!this.canBuild || this.canBuild(x,z))) set.add(blocks[v].key);
       }
+      for (const [site, stage] of Object.entries(fieldworks || {})) {
+        const [x, y, z] = this.world.wayCaches.find(c => c.id === site).chest;
+        if (Math.hypot(x + .5 - p.x, y - p.y, z + .5 - p.z) < 7) {
+          for (const station of W.realms.fieldworks[site].stations.slice(0, stage)) set.add(station);
+        }
+      }
       if (set.has('rangeStove')) set.add('galley');
       if (set.has('galley')) set.add('campfire');
-      this.nearbyStations = {x:p.x, y:p.y, z:p.z, revision, set};
+      this.nearbyStations = {x:p.x, y:p.y, z:p.z, revision, fieldworks, set};
       return set;
     }
     recipeStatus(recipe, count = 1) {
@@ -240,6 +247,9 @@
         ok: false,
         reason: 'Choose 1–20 batches'
       };
+      const surveyRealm = { strandAstrolabe: 'light', gloamOrgan: 'dark' }[recipe.out];
+      if (surveyRealm && !W.realms.surveys[surveyRealm].every(site => this.state.quest.finds.includes(site.record)))
+        return { ok: false, reason: 'Complete all four cave surveys in ' + W.realms.names[surveyRealm] };
       if (recipe.station && !this.stations().has(recipe.station)) return {
         ok: false,
         reason: `Place ${items[recipe.station].name} within 7 blocks`
@@ -550,7 +560,7 @@
           p.warmth = 100;
         }
         if (['picnic', 'galley', 'teaTable'].includes(id)) p.food = Math.max(70, p.food);
-        this.notify(`${items[id].name} · ${items[id].category} · quality ${items[id].quality}. ${id === 'telescope' ? 'Survey distant islands on the chart.' : ['gramophone', 'reedOrgan'].includes(id) ? 'A music-box melody drifts over your camp.' : 'Contributes to a varied, thoughtfully arranged camp.'}`);
+        this.notify(`${items[id].name} · ${items[id].category} · quality ${items[id].quality}. ${id === 'telescope' ? 'Survey distant islands on the chart.' : ['gramophone', 'reedOrgan', 'gloamOrgan'].includes(id) ? 'A music-box melody drifts over your camp.' : 'Contributes to a varied, thoughtfully arranged camp.'}`);
         return true;
       }
       if (this.selected() === 'rod' && this.state.inventory.rod) {

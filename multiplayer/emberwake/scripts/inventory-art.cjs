@@ -35,7 +35,12 @@ function itemArt(item) {
     case 'fiber': return line('M14 52q3-20 16-38m-14 38q15-25 35-32m-31 33q18-9 27-24', c, 5) + path('M23 34q-10-8-6-17 10 5 10 13zM33 29q-1-14 11-21 0 10-11 21z', leaf) + line('M11 45l13 7', brass, 3);
     case 'resin': case 'amber': return path('M32 6q1 11 12 21 12 12 5 22-8 12-22 6-15-6-9-20 3-8 14-29z', c) + line('M23 37q-5 10 3 13', cream, 4);
     case 'coal': return path('M7 38l7-16 14-8 16 4 12 11-5 18-23 8-17-6z', c) + path('M28 17l3 17-15-7zM14 46l17-11 16 11-19 5z', '#889199');
-    case 'copper': case 'iron': return ingot(c);
+    case 'facetLoupe': return line('M15 52l14-15', wood, 6) + dot(38, 24, 15, c) + dot(38, 24, 10, '#a1c9c8') + line('M32 25l8-7m-3 11 6-5', cream, 2);
+    case 'echoFork': return line('M20 54l12-26m-16-9 9 8q6 5 10 1l12-19m-23 9L32 6', c, 5) + line('M13 20l11-15', c, 4) + line('M37 30l13-5', cream, 2);
+    case 'heliodor': return gem(c) + line('M19 39l7-14 11 1 5-9', brass, 2);
+    case 'vesperite': return path('M6 38l14-19 12 4 14-9 12 18-17 15-25 6z', c) + line('M14 41l14-12 5 6 13-13', '#dbe9f2', 3);
+    case 'sunFoil': return path('M8 32l30-17 18 12-31 23z', c) + path('M8 37l17 15 31-22v4L25 57 8 42z', brass) + line('M18 33l18-10', cream, 2);
+    case 'hushSteel': case 'copper': case 'iron': return ingot(c);
     case 'crystal': case 'jade': case 'sunOpal': return gem(c);
     case 'cloth': return path('M7 33l27-18 23 12-27 23z', c) + path('M7 33l23 12 27-18v8L30 55 7 42z', '#b99778') + line('M12 34l18 9 21-14m-35 9 12 6', cream, 2);
     case 'rope': return line('M48 17q-7-14-24-5T8 34q1 12 16 11t22-17q2-12-9-12T17 30q-2 7 4 9 7 2 15-9l-2 12q0 10 16 11', '#755740', 7) + line('M48 17q-7-14-24-5T8 34q1 12 16 11t22-17q2-12-9-12T17 30q-2 7 4 9 7 2 15-9l-2 12q0 10 16 11', c, 4);

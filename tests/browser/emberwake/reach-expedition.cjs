@@ -1,8 +1,9 @@
-// Long journeys, a workbench, supplies and the last hit of each boss fight are staged. Personal
-// claims, crafting, gate travel, facing changes and the border run on the live server.
+// Long journeys, supplies, the first three cave readings and the last guardian hit are staged.
+// Players claim the final cave's ledger, solve its instrument and deliver supplies through the UI.
 const assert = require('node:assert/strict');
 const D = require('../../../multiplayer/emberwake/js/data');
 const W = require('../../../multiplayer/emberwake/js/world');
+const { guardianWindowMs } = require('../../../multiplayer/emberwake/js/actors');
 
 module.exports = async function expedition({ page, observer, host, aim, until, capture }) {
   const sea = host.room.sea, g = sea.online.get(host.users.alice._id);
@@ -37,6 +38,53 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
     await approach(site.x, site.y, site.z);
     await page.keyboard.press('e');
     await page.waitForFunction(r => crewQA.game.state.realm === r && crewQA.scene.game === crewQA.game, realm);
+  }
+  async function openExpedition() {
+    await page.keyboard.press('j');
+    await page.getByRole('button', { name: 'Expedition', exact: true }).click();
+    await page.getByRole('heading', { name: 'Cave surveys' }).waitFor();
+  }
+  async function explore(realm) {
+    const field = g.world.wayCaches.find(c => W.realms.fieldworks[c.id]);
+    const project = W.realms.fieldworks[field.id];
+    assert(g.give(project.stages[0]));
+    await approach(...field.chest);
+    await page.keyboard.press('e');
+    await until(() => g.state.quest.finds.includes(field.id), 'landmark coffer not recorded');
+    const pack = { ...g.state.inventory };
+    await openExpedition();
+    await page.getByRole('button', { name: 'Deliver supplies' }).click();
+    await until(() => g.state.expedition.fieldworks[field.id] === 1, 'field restoration missing');
+    for (const [id, n] of Object.entries(project.stages[0])) assert.equal(g.state.inventory[id] || 0, pack[id] - n);
+    assert(g.stations().has(project.stations[0]));
+    await page.getByText(project.name + ' · 1/2', { exact: true }).waitFor();
+    await capture(page, realm + '-restoration');
+    await play();
+
+    const sites = W.realms.surveys[realm];
+    // Seed earlier visits, including their side-ledger prerequisites. Both final caches are live claims.
+    for (const site of sites.slice(0, 3)) g.state.quest.finds.push(site.id + 'Sketch', site.record);
+    const last = sites.at(-1);
+    const sketch = g.world.wayCaches.find(c => c.id === last.id + 'Sketch');
+    const vault = g.world.wayCaches.find(c => c.id === last.record);
+    assert(g.give({ [vault.tool]: 1 }));
+    await approach(...sketch.chest);
+    await page.keyboard.press('e');
+    await until(() => g.state.quest.finds.includes(sketch.id), 'last cave ledger missing');
+    await approach(...vault.chest);
+    await page.keyboard.press('e');
+    await openExpedition();
+    const entries = await page.getByText(/^Recorded (bearing|note) · /).allTextContents();
+    assert.equal(entries.length, 3);
+    for (const [i, entry] of entries.entries()) {
+      await page.getByLabel(sites[i].name + ' reading').selectOption({ label: entry.split(' · ')[1] });
+    }
+    await capture(page, realm + '-survey-puzzle');
+    await page.getByRole('button', { name: 'Submit readings' }).click();
+    await until(() => g.state.quest.finds.includes(vault.id), 'final survey design missing');
+    await page.getByText(/^✓ Design recovered/).waitFor();
+    await play();
+    return { restored: field.id, finalLedger: sketch.id, interpreted: vault.id };
   }
 
   await page.bringToFront();
@@ -119,6 +167,7 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
   assert((await act({ op: 'assign', item: 'reedBow', slot: 0 })).ok);
   assert((await act({ op: 'select', slot: 0 })).ok);
   await gate(departure, 'reach');
+  const surveys = {};
   for (const route of routes) {
     const realm = route.destination.realm;
     await gate(route, realm);
@@ -128,16 +177,42 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
     await page.getByText(W.realms.names[realm], { exact: true }).first().waitFor();
     await capture(page, realm + '-chart');
     await play();
+    surveys[realm] = await explore(realm);
     const guardian = g.world.regions.find(r => r.species.guardian);
+    // Stage a rested sailor for the live spell and the finishing blow below.
+    g.state.player.health = 100;
     await shift(guardian.x + .5, g.world.surfaceHeight(guardian.x, guardian.z + 15) + 1, guardian.z + 15.5);
     await until(() => g.encounters.actors.some(a => a.alive && a.species.guardian), 'guardian did not appear');
     const enemy = g.encounters.actors.find(a => a.species.guardian);
-    await until(async () => {
-      await aim(page, enemy.x, enemy.y + 1.35, enemy.z);
-      return g.encounters.target()?.id === enemy.id;
-    }, 'guardian out of sight');
+    const [spell] = await Promise.all([
+      page.evaluate(id => new Promise((resolve, reject) => {
+        let start;
+        // Observe decoded socket frames independently of the software renderer's FPS.
+        function receive() {
+          const a = crewQA.game.encounters.actors.find(a => a.id === id);
+          if (a?.mark && !a.cast.landed) start = a.cast.start;
+          if (a?.cast?.landed && a.cast.start === start && a.exposed) {
+            clearTimeout(timeout);
+            crewQA.socket.off('state', receive);
+            resolve({ bell: a.cast.bell, areas: EWActors.castShapes(a.cast).length });
+          }
+        }
+        const timeout = setTimeout(() => {
+          crewQA.socket.off('state', receive);
+          reject(Error('Guardian warning and impact did not arrive'));
+        }, 15000);
+        crewQA.socket.on('state', receive);
+        receive();
+      }), enemy.id),
+      until(async () => {
+        await aim(page, enemy.x, enemy.y + 1.35, enemy.z);
+        return g.encounters.target()?.id === enemy.id;
+      }, 'guardian out of sight')
+    ]);
+    assert.equal(spell.bell, realm === 'dark');
+    assert(spell.areas >= 2);
     await capture(page, realm + '-guardian');
-    g.state.expedition.creatures[enemy.id].health = 1;
+    Object.assign(g.state.expedition.creatures[enemy.id], { health: 1, recoveryAt: Date.now() + guardianWindowMs });
     await page.mouse.down();
     try {
       await until(async () => {
@@ -170,5 +245,5 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
   assert(g.state.quest.restored);
   assert(Math.hypot(g.state.player.x - 100.5, g.state.player.z - .5) < 3);
   return { sealsRecovered: 3, craftedKeyAndDrawer: true, quarterTurnSeenByPeer: true, localPeers: true,
-    vault: cache.id, expeditionKey: true, armored: true, guardians: routes.length, dormantArches: true, roundTrip: true, ashFrontRespawn: true, metrics };
+    vault: cache.id, expeditionKey: true, armored: true, surveys, guardians: routes.length, dormantArches: true, roundTrip: true, ashFrontRespawn: true, metrics };
 };

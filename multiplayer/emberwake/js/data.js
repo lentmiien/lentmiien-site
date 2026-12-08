@@ -563,6 +563,7 @@
   provisions.recipes.forEach(args => recipe(...args));
 
   const directional = new Set([
+    'armillary', 'archiveOrgan',
     'stair', 'glass', 'fence', 'oven', 'shelf', 'bed', 'canopy', 'chair', 'sofa', 'telescope',
     'trellis', 'pennant', 'strings', 'fanlight', 'awning', 'organ', 'sailLamp', 'carillon',
     'range', 'sink', 'counter', 'hutch', 'mirror', 'rocker', 'shutters', 'nightstand', 'hooks', 'chartCase'

@@ -5,24 +5,62 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (D) {
   'use strict';
   const mite = { name: 'Pebble mite', form: 'mite', speed: 1.3, colors: ['#bd9862', '#efd08a'], loot: { fossil: 1, amber: 1 } };
-  const sunfallRadius = 2.8, faultWidth = 1.7;
-  // A cast fixes its footprint at the warning. The dark fault continues
-  // four blocks beyond the marked sailor; either attack reaches every height.
-  function insideCast(a, p) {
-    if (!a.mark) return false;
-    const [x, , z] = a.mark;
-    if (a.species.form !== 'bell') return Math.hypot(p.x - x, p.z - z) <= sunfallRadius;
-    const dx = x - a.x, dz = z - a.z, length = Math.hypot(dx, dz);
-    if (length < .01) return Math.hypot(p.x - x, p.z - z) <= faultWidth;
-    const along = ((p.x - a.x) * dx + (p.z - a.z) * dz) / length;
-    const across = ((p.x - a.x) * dz - (p.z - a.z) * dx) / length;
-    return along >= -1 && along <= length + 4 && Math.abs(across) <= faultWidth;
+  const sunfallRadius = 4.15, faultWidth = 2.7, guardRadius = 3.55;
+  // Ground warnings and authoritative hits use the same horizontal footprints.
+  // The point of impact stays fixed during the final dodge window.
+  function castShapes(cast) {
+    const [ox, oy, oz] = cast.origin, [x, y, z] = cast.aim;
+    const angle = Math.atan2(x - ox, z - oz);
+    const sx = Math.sin(angle), cz = Math.cos(angle);
+    const shapes = [{ kind: 'disc', x: ox, y: oy, z: oz, radius: guardRadius }];
+    if (cast.bell) {
+      const length = Math.hypot(x - ox, z - oz) + 9;
+      shapes.push({ kind: 'fault', angle, x: ox + sx * (length / 2 - 1), y, z: oz + cz * (length / 2 - 1), length, width: faultWidth * 2 });
+      if (cast.double) shapes.push({ kind: 'fault', angle: angle + Math.PI / 2, x, y, z, length: 24, width: faultWidth * 2 });
+    } else {
+      shapes.push({ kind: 'disc', x, y, z, radius: sunfallRadius });
+      if (cast.double) {
+        for (const side of [-7, 7]) shapes.push({ kind: 'disc', x: x + side * cz, y, z: z - side * sx, radius: sunfallRadius });
+      }
+    }
+    return shapes;
   }
+  function insideCast(actor, p) {
+    if (!actor.mark || !actor.cast) return false;
+    return castShapes(actor.cast).some(shape => {
+      const dx = p.x - shape.x, dz = p.z - shape.z;
+      if (shape.kind === 'disc') return Math.hypot(dx, dz) <= shape.radius;
+      const sin = Math.sin(shape.angle), cos = Math.cos(shape.angle);
+      return Math.abs(dx * sin + dz * cos) <= shape.length / 2 &&
+        Math.abs(dx * cos - dz * sin) <= shape.width / 2;
+    });
+  }
+  function castWarning(cast) {
+    if (cast.bell) return cast.double ? 'Crossing faults! Cut diagonally between the lanes.' : 'Resonant fault! Break to the side.';
+    return cast.double ? 'Three suns! Cross the row of crowns.' : 'Sunfall! Break away from the crown.';
+  }
+  const guardianWindowMs = 24 * 60 * 60 * 1000;
+
+  function recoverGuardian(record, maxHealth, now) {
+    if (record?.recoveryAt && now >= record.recoveryAt) {
+      record.health = maxHealth;
+      record.recoveryAt = 0;
+    }
+  }
+
   class Encounters {
     constructor(game) { this.game = game; this.actors = []; this.nextSwing = 0; }
     homeGround(x, z, island, home) {
       const world = this.game.world, reach = world.realm !== 'home';
       if ((world.realm === 'light' || world.realm === 'dark') && world.isSacred(x, z)) return null;
+      if (island.posts) {
+        if (Math.hypot(x - home.x, z - home.z) > 22) return null;
+        for (const dy of [0, 1, -1, 2, -2, 3, -3]) {
+          const y = home.y + dy;
+          if (world.solid(x, y - .1, z) && !world.solid(x, y, z) && !world.solid(x, y + 1, z)) return y;
+        }
+        return null;
+      }
       if (Math.hypot((x - island.x) / island.rx, (z - island.z) / island.rz) > .72 || Math.hypot(x - home.x, z - home.z) > (reach ? 32 : 13)) return null;
       if (reach) {
         // A canopy or overhead gallery is no reason to put a ground animal
@@ -40,41 +78,62 @@
       if (y <= D.C.sea + 1 || y > D.C.height - 2 || !world.solid(x, y - .1, z) || world.solid(x, y + .5, z)) return null;
       return y;
     }
-    step(dt, visitors = [this.game]) {
+    step(dt, visitors = [this.game], habitat) {
       const g = this.game, s = g.state, p = s.player;
-      const island = g.world.habitatAt(p.x, p.z), reach = g.world.realm !== 'home';
+      const island = habitat || g.world.habitatAt(p.x, p.z), reach = g.world.realm !== 'home';
       if (!island) { this.actors = []; return; }
       if (this.actors[0]?.island !== island.id) {
         this.actors = [];
         const guardian = island.species?.guardian;
-        for (let n = 0; n < (guardian ? 1 : 6); n++) {
-          const spacing = reach ? 19 : 13, depth = reach ? 19 : 10;
+        for (let n = 0; n < (island.count || (guardian ? 1 : 6)); n++) {
+          const spacing = island.layer ? 7 : reach ? 19 : 13, depth = island.layer ? 8 : reach ? 19 : 10;
           const home = guardian ? { x: island.x + .5, z: island.z + .5 } :
             { x: island.x + (n % 3 - 1) * spacing + .5, z: island.z - depth + Math.floor(n / 3) * depth * 2 + .5 };
+          if (island.posts) {
+            const [x, y, z] = island.posts[n];
+            Object.assign(home, { x: x + .5, y, z: z + .5 });
+          }
           this.actors.push({ id: `${island.id}:${n}`, island: island.id, species: island.species || mite, home, x: home.x, z: home.z, y: 0, alive: false, nextBump: 0 });
         }
       }
       for (const a of this.actors) {
         const maxHealth = a.species.health || 3;
-        const record = s.expedition.creatures[a.id] ||= { health: maxHealth, respawn: 0 };
-        if (!record.health && s.time >= record.respawn) {
-          record.health = maxHealth; record.respawn = 0;
-          Object.assign(a, { x: a.home.x, z: a.home.z, mark: null, winding: false, exposedUntil: 0 });
+        const guardian = !!a.species.guardian;
+        const record = s.expedition.creatures[a.id] ||= guardian
+          ? { health: maxHealth, recoveryAt: 0 }
+          : { health: maxHealth, respawn: 0 };
+        if (guardian && !g.sharedEncounters) recoverGuardian(record, maxHealth, Date.now());
+        if (!guardian && !record.health && s.time >= record.respawn) {
+          record.health = maxHealth;
+          record.respawn = 0;
+          a.alive = false;
+        }
+        if (!a.alive && record.health) {
+          Object.assign(a, { x: a.home.x, z: a.home.z, winding: false, nextBump: 0 });
+          if (guardian) Object.assign(a, { mark: null, cast: null, sample: null, castTarget: null,
+            nextDouble: false, nextCast: 0, exposedUntil: 0 });
         }
         const floor = this.homeGround(a.x, a.z, island, a.home);
         a.alive = record.health > 0 && floor !== null;
         if (!a.alive) continue;
         a.y = floor;
-        const guardian = !!a.species.guardian;
         let targetGame = null, distance = guardian ? 48 : reach ? 23 : 9;
         for (const visitor of visitors) {
           const sailor = visitor.state.player;
           if (visitor.state.status !== 'alive' || sailor.health <= 0 || visitor.isSanctuary(sailor.x, sailor.z)) continue;
           if (!guardian && (sailor.boat !== null || Math.abs(sailor.y - a.y) > (reach ? 4 : 2))) continue;
           const d = Math.hypot(a.x - sailor.x, a.z - sailor.z);
+          // A second sailor crossing the guardian's line cannot steal an
+          // ongoing wind-up. It follows the initial target until aim locks.
+          if (a.mark && a.castTarget === visitor && d < 48) { targetGame = visitor; distance = d; break; }
           if (d < distance) { targetGame = visitor; distance = d; }
         }
-        const chase = !!targetGame, dest = chase ? targetGame.state.player : a.home;
+        const chase = !!targetGame;
+        let dest = chase ? targetGame.state.player : a.home;
+        if (!chase && island.layer === 'approach') {
+          const phase = s.time / 10 + a.home.x;
+          dest = { x: a.home.x + 9 * Math.cos(phase), z: a.home.z + 7 * Math.sin(phase) };
+        }
         if (guardian && this.guardianCast(a, targetGame, visitors)) continue;
         const len = Math.hypot(dest.x - a.x, dest.z - a.z);
         if (len > (chase ? 1.15 : .2)) {
@@ -105,31 +164,50 @@
     }
     guardianCast(a, target, visitors) {
       const now = this.game.state.time, bell = a.species.form === 'bell';
-      if (!target) {
-        a.mark = null;
-        return false;
-      }
+      if (a.cast?.landed && now - a.cast.impactAt > .75) a.cast = null;
+      const p = target?.state.player, previous = a.sample;
+      a.sample = p ? { target, x: p.x, z: p.z, time: now } : null;
       if (a.mark) {
-        if (now >= a.impactAt) {
+        const cast = a.cast;
+        if (p && target === a.castTarget && now <= cast.lockAt) {
+          // Infer velocity from real server positions. Ignore warps and stale samples.
+          let leadX = 0, leadZ = 0;
+          const elapsed = now - (previous?.time ?? now);
+          if (previous?.target === target && elapsed > 0 && elapsed <= .15) {
+            const vx = (p.x - previous.x) / elapsed, vz = (p.z - previous.z) / elapsed;
+            if (Math.hypot(vx, vz) <= 18) {
+              const lead = Math.min(.56, 4 / (Math.hypot(vx, vz) || 1));
+              leadX = vx * lead;
+              leadZ = vz * lead;
+            }
+          }
+          cast.aim = a.mark = [p.x + leadX, p.y, p.z + leadZ];
+        }
+        if (now >= cast.impactAt) {
           for (const visitor of visitors) {
-            const p = visitor.state.player;
-            if (visitor.state.status !== 'alive' || p.health <= 0 || visitor.isSanctuary(p.x, p.z) || !insideCast(a, p)) continue;
+            const sailor = visitor.state.player;
+            if (visitor.state.status !== 'alive' || sailor.health <= 0 || visitor.isSanctuary(sailor.x, sailor.z) || !insideCast(a, sailor)) continue;
             const damage = visitor.creatureDamage(a.species.damage);
             visitor.notify(`${bell ? 'The rupture' : 'Sunfall'} struck you (−${damage}). The guardian is exposed!`);
           }
+          cast.landed = true;
           a.mark = null;
-          a.exposedUntil = now + (bell ? 2.1 : 1.7);
-          a.nextCast = a.exposedUntil + 1.3;
+          a.castTarget = null;
+          a.exposedUntil = now + (bell ? 1.15 : 1);
+          a.nextCast = a.exposedUntil + .95;
         }
         return true;
       }
+      if (!target) return false;
       if (now < (a.exposedUntil || 0)) return true;
       if (now < (a.nextCast || 0)) return false;
-      const p = target.state.player;
       a.mark = [p.x, p.y, p.z];
       a.winding = false;
-      a.impactAt = now + (bell ? 1.25 : 1.05);
-      target.notify(bell ? 'The Hollow Bell sounds. Sidestep the violet fault!' : 'A sunfall circles your feet. Run beyond the ring!');
+      a.castTarget = target;
+      a.cast = { bell, double: !!a.nextDouble, origin: [a.x, a.y, a.z], aim: a.mark,
+        start: now, lockAt: now + .4, impactAt: now + (bell ? 1.4 : 1.35), landed: false };
+      a.nextDouble = !a.nextDouble;
+      target.notify(castWarning(a.cast));
       return true;
     }
     target() {
@@ -158,10 +236,17 @@
       this.nextSwing = s.time + (weapon?.swing || .55);
       const damage = (weapon?.weapon || 1) * (s.time < a.exposedUntil ? 2 : 1);
       if (!record || record.health <= 0) return true;
+      if (a.species.guardian) {
+        const now = g.sea ? g.sea.now() : Date.now();
+        recoverGuardian(record, a.species.health, now);
+        if (!record.recoveryAt) record.recoveryAt = now + guardianWindowMs;
+      }
       if (record.health <= damage) {
         const gathered = g.give(a.species.loot);
         if (!gathered && !a.species.guardian) return true;
-        record.health = 0; record.respawn = s.time + 300; a.alive = false;
+        record.health = 0;
+        if (!a.species.guardian) record.respawn = s.time + 300;
+        a.alive = false;
         if (a.species.guardian) {
           s.expedition.guardianDefeated = true;
           g.notify(`${a.species.name} defeated. The portal sanctuary is open to the crew.` +
@@ -177,5 +262,5 @@
       return true;
     }
   }
-  return { Encounters, mite, insideCast, sunfallRadius, faultWidth };
+  return { Encounters, mite, insideCast, castShapes, castWarning, guardianWindowMs, recoverGuardian };
 });
