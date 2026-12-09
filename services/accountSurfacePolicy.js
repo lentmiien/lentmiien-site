@@ -21,6 +21,7 @@ const { ROLE_BUNDLES: DISASTER_BUNDLES, READ: DISASTER_READ } = require('../util
 const { ROLE_BUNDLES: HEALTH_CHECK_BUNDLES } = require('../utils/healthCheckPolicy');
 const { BUNDLES: VAULT_BUNDLES, READ: VAULT_READ } = require('./documentVault/policy');
 const { READ: SECRET_VAULT_READ, BUNDLES: SECRET_VAULT_BUNDLES } = require('../utils/secretVaultPolicy');
+const jsonVault = require('../utils/jsonVaultPolicy');
 const BASE = ['dashboard.account.read', 'dashboard.preferences.write'];
 const ADMIN = ['dashboard.operations.read', 'dashboard.personal.read', 'dashboard.personal.write', 'dashboard.embedding.search', 'finance.account.close'];
 const ROLE_BUNDLES = { admin: [...BASE, ...ADMIN], family: BASE, user: BASE };
@@ -28,7 +29,7 @@ const PERSONAL_PATH = /^\/(?:accounting|budget|receipt|payroll|health)(?:\/|$)|^
 const GROUPS = ['Chat & knowledge', 'Create & generate', 'Documents & utilities', 'Plan & household', 'Personal account', 'Content & learning', 'Operations', 'Administration'];
 function groupFor(item) {
   const p = item.href;
-  if (p === '/secret-vault' || p === '/settings' || p.startsWith('/health-check') || PERSONAL_PATH.test(p)) return GROUPS[4];
+  if (p === '/secret-json-vault' || p === '/secret-vault' || p === '/settings' || p.startsWith('/health-check') || PERSONAL_PATH.test(p)) return GROUPS[4];
   if (/^\/admin\/(runpod|ai-gateway|tapo|disasters|ask-lennart)/.test(p) || p === '/codex') return GROUPS[6];
   if (p.startsWith('/admin') || p === '/tmp-files' || p === '/codex-log-review') return GROUPS[7];
   if (/^\/chat/.test(p)) return GROUPS[0];
@@ -42,6 +43,7 @@ NAVIGATION.push({ id: 'experimental_models', href: '/admin/experimental-models',
 NAVIGATION.push({ id: 'user_settings', href: '/settings', label: 'User settings', src: '/i/product.svg', capability: 'account.profile.read', subgroup: 'Account' });
 NAVIGATION.push({ id: 'smallest_box', href: '/binpacking-smallest', label: 'Smallest Box Finder', src: '/i/binpacking.svg', capability: 'packing.container.read', subgroup: 'Packing tools' });
 NAVIGATION.push({ id: 'multi_box', href: '/binpacking-multi', label: 'Multi-box Packer', src: '/i/binpacking.svg', capability: 'packing.container.read', subgroup: 'Packing tools' });
+NAVIGATION.push({ id: 'secret_json_vault', href: '/secret-json-vault', label: 'Secret JSON vault', src: '/i/product.svg', capability: jsonVault.READ, subgroup: 'Account' });
 NAVIGATION.push({ id: 'secret_vault', href: '/secret-vault', label: 'Secret vault', src: '/i/product.svg', capability: SECRET_VAULT_READ, subgroup: 'Account' });
 NAVIGATION.push({ id: 'insurance', href: '/insurance/', label: 'Insurance', src: '/i/receipt.svg', capability: VAULT_READ });
 NAVIGATION.push({ id: 'document_vault', href: '/document-vault/', label: 'Document vault', src: '/i/receipt.svg', capability: VAULT_READ });
@@ -109,7 +111,7 @@ async function resolvePolicy(user, roleModel, ownerId) {
   return {
     user, isAdmin: user.type_user === 'admin', isOwner: ownerMatches(user, ownerId),
     capabilities: [...new Set([...assigned, ...roleBundleCapabilities(user, HEALTH_CHECK_BUNDLES), ...roleBundleCapabilities(user, DISASTER_BUNDLES), ...roleBundleCapabilities(user, ROLE_BUNDLES), ...roleBundleCapabilities(user, USER_SETTINGS_ROLE_BUNDLES),
-      ...roleBundleCapabilities(user, HARDWARE_BUNDLES), ...roleBundleCapabilities(user, VAULT_BUNDLES), ...roleBundleCapabilities(user, SECRET_VAULT_BUNDLES), ...roleBundleCapabilities(user, PACKING_ROLE_BUNDLES), ...roleBundleCapabilities(user, LOCAL_AI_BUNDLES), ...roleBundleCapabilities(user, COMMONS_ROLE_BUNDLES), ...roleBundleCapabilities(user, TARIC_ROLE_BUNDLES), ...roleBundleCapabilities(user, MIIEN_ROLE_CAPABILITY_BUNDLES), ...roleBundleCapabilities(user, CHAT_TOOL_ROLE_CAPABILITY_BUNDLES), ...roleBundleCapabilities(user, CODEX_ROLE_CAPABILITY_BUNDLES), ...roleBundleCapabilities(user, RUNPOD_ROLE_CAPABILITY_BUNDLES)])],
+      ...roleBundleCapabilities(user, HARDWARE_BUNDLES), ...roleBundleCapabilities(user, VAULT_BUNDLES), ...roleBundleCapabilities(user, SECRET_VAULT_BUNDLES), ...roleBundleCapabilities(user, jsonVault.BUNDLES), ...roleBundleCapabilities(user, PACKING_ROLE_BUNDLES), ...roleBundleCapabilities(user, LOCAL_AI_BUNDLES), ...roleBundleCapabilities(user, COMMONS_ROLE_BUNDLES), ...roleBundleCapabilities(user, TARIC_ROLE_BUNDLES), ...roleBundleCapabilities(user, MIIEN_ROLE_CAPABILITY_BUNDLES), ...roleBundleCapabilities(user, CHAT_TOOL_ROLE_CAPABILITY_BUNDLES), ...roleBundleCapabilities(user, CODEX_ROLE_CAPABILITY_BUNDLES), ...roleBundleCapabilities(user, RUNPOD_ROLE_CAPABILITY_BUNDLES)])],
   };
 }
 function allows(policy, item) {

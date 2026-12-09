@@ -29,7 +29,7 @@ const { BUNDLES: secretVault } = require('./secretVaultPolicy');
 
 const catalog = {
   'Account & dashboard': [
-    ...account, ...secretVault.user, SECURITY_CAPABILITY, ...dashboard.admin.filter(key => key.startsWith('dashboard.')),
+    ...account, ...secretVault.user, ...require('./jsonVaultPolicy').BUNDLES.user, SECURITY_CAPABILITY, ...dashboard.admin.filter(key => key.startsWith('dashboard.')),
     'admin.password_reminders.request',
   ],
   'AI gateway & models': ['openai', 'embedding', decisions, 'ai_gateway.monitor.read', 'ai.model_cards.manage', batchManage],

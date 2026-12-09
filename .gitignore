@@ -56,3 +56,4 @@ __pycache__/
 # Ephemeral private Experimental Models lab staging
 /private_data/experimental-models/
 /private_data/secret-vault/
+/private_data/secret-json-vault/

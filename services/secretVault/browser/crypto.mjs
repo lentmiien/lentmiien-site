@@ -70,32 +70,36 @@ export async function seal(keys, notes, owner, revision) {
   }
 }
 
-export async function unseal(keys, envelope, owner) {
+export async function openJson(keys, envelope, owner) {
   if (envelope.version !== 1) throw new Error('Unknown vault version');
   const key = await aesKey(await keys.reader.decap(decode(envelope.capsule)), 'decrypt');
   const bytes = new Uint8Array(await crypto.subtle.decrypt(
     parameters(decode(envelope.iv), owner, envelope.revision), key, decode(envelope.ciphertext)
   ));
   try {
-    const notes = JSON.parse(new TextDecoder().decode(bytes));
-    if (!Array.isArray(notes) || notes.length > 100 || !notes.every(note =>
-      typeof note?.title === 'string' && typeof note.body === 'string')) throw new Error('Invalid notebook');
-    const seen = new Set();
-    for (const note of notes) {
-      if (note.attachments === undefined) continue;
-      if (!Array.isArray(note.attachments) || note.attachments.length + seen.size > 8) throw new Error('Invalid attachments');
-      for (const entry of note.attachments) {
-        if (!entry || typeof entry.name !== 'string' || !entry.name || typeof entry.id !== 'string'
-          || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(entry.id)
-          || seen.has(entry.id) || typeof entry.key !== 'string' || decode(entry.key).length !== 32
-          || typeof entry.iv !== 'string' || decode(entry.iv).length !== 12) throw new Error('Invalid attachment');
-        seen.add(entry.id);
-      }
-    }
-    return notes;
+    return JSON.parse(new TextDecoder().decode(bytes));
   } finally {
     bytes.fill(0);
   }
+}
+
+export async function unseal(keys, envelope, owner) {
+  const notes = await openJson(keys, envelope, owner);
+  if (!Array.isArray(notes) || notes.length > 100 || !notes.every(note =>
+    typeof note?.title === 'string' && typeof note.body === 'string')) throw new Error('Invalid notebook');
+  const seen = new Set();
+  for (const note of notes) {
+    if (note.attachments === undefined) continue;
+    if (!Array.isArray(note.attachments) || note.attachments.length + seen.size > 8) throw new Error('Invalid attachments');
+    for (const entry of note.attachments) {
+      if (!entry || typeof entry.name !== 'string' || !entry.name || typeof entry.id !== 'string'
+        || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(entry.id)
+        || seen.has(entry.id) || typeof entry.key !== 'string' || decode(entry.key).length !== 32
+        || typeof entry.iv !== 'string' || decode(entry.iv).length !== 12) throw new Error('Invalid attachment');
+      seen.add(entry.id);
+    }
+  }
+  return notes;
 }
 
 function fileParameters(owner, id, iv) {

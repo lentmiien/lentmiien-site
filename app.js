@@ -210,7 +210,7 @@ const isEmbeddingGemma2Path = req => /^\/admin\/embeddinggemma2(?:\/|$)/i.test(r
 const isDecisionsPath = req => /^\/admin\/decisions(?:\/|$)/i.test(req.path);
 const isToolTestPath = req => /^\/admin\/tools\/test\/?$/i.test(req.path);
 const isOcrPdfHandoffPath = req => /^\/ocr\/jobs\/from-pdf\/?$/i.test(req.path);
-const isDocumentToolPath = req => /^\/(?:document-vault|secret-vault|insurance)(?:\/|$)/i.test(req.path);
+const isDocumentToolPath = req => /^\/(?:document-vault|secret-vault|secret-json-vault|insurance)(?:\/|$)/i.test(req.path);
 const isLocalAiPath = req => /^\/local-ai(?:\/|$)/i.test(req.path);
 const isPackingToolPath = req => /^\/binpacking-(?:smallest|multi)(?:\/|$)/i.test(req.path);
 const isMiienPath = req => /^\/chat5\/miien(?:\/|$)/i.test(req.path);
@@ -286,6 +286,7 @@ passport.deserializeUser((id, done) => {
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'pug');
 app.use('/two-factor', require('./routes/twoFactor').createTwoFactorRouter());
+app.use('/secret-json-vault', require('./routes/jsonVault').createRouter());
 app.use('/secret-vault', require('./routes/secretVault').createRouter());
 app.use('/emberwake-online', require('./routes/emberwake').createEmberwakeRouter());
 

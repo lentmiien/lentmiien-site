@@ -1,0 +1,13 @@
+#app > section, #compose {
+  margin-block: 1rem;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: .7rem;
+}
+#app h2 { margin-top: 0; }
+#app details, #inputs > div, #detail:not(:empty) { margin-top: 1rem; border-top: 1px solid var(--divider); padding-top: 1rem; }
+#app summary { color: var(--accent); cursor: pointer; }
+#app button { margin: .4rem .4rem .2rem 0; }
+#app textarea { min-height: 5rem; }
+#detail pre, #results button { white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; max-width: 100%; }

@@ -220,6 +220,7 @@ module.exports = {
   InsuranceClaim, InsurancePlan, InsuranceBatch,
   DocumentVault,
   SecretVault,
+  JsonVault: require('./models/jsonVault'),
   PackingJob,
   PackingSharedCatalog,
   ServiceCredential,
