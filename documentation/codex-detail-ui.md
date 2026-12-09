@@ -8,6 +8,19 @@ The four existing page/JSON read handlers add `promptHtml` and `responseHtml` af
 
 Session cards retain status, Open/Cancel/Retry, live progress and the entire response while collapsed. Native disclosures contain the prompt, metadata and token breakdown. Disclosure nodes/open state and unchanged response nodes survive polling. Follow-up is collapsed initially and retains form state while toggled. Process Details is removed only from the session view; its turn-page markup and event controls are unchanged.
 
+## Recovering a follow-up blocked by an active writer
+
+Use the **thread ID** in the error and log into the turn's execution target as the Codex execution account. On Linux, inspect the current kernel lock and its process ancestry:
+
+```sh
+thread_id='<thread ID from the error>'
+lslocks --notruncate --noheadings --output PID,COMMAND,MODE,PATH | grep -F "/thread-writer-locks/$thread_id.lock"
+# Substitute the PID from the matching row.
+pstree -sp 12345
+```
+
+If the owner is working, let it finish. A desktop client can keep a thread open while idle and reacquire it after login. If its app server is the owner, release the session in that client, or quit the client after checking for other work. Run the lock query again and retry the failed turn once the owner has released it. Leave lock files and session history in place. If the error persists with no matching lock, verify the execution host, account and Codex home before taking further action.
+
 ## Validation and release
 
 Use the focused transcript, detail-client, request-controls and event/remaining-usage Jest suites, then the full suite with coverage. The optional `tests/browser/codexDetails.smoke.js` uses synthetic local HTTP fixtures and an externally installed Playwright/Chromium, without importing app.js or contacting MongoDB. It exercises phone/desktop widths, keyboard disclosures, Markdown, controls, polling and the retained turn Process Details UI.

@@ -262,6 +262,36 @@ describe('CodexLocalRunner', () => {
   });
 
   describe('app-server lifecycle', () => {
+    test.each(['stderr', 'rpc'])('explains a writer conflict reported through %s before sending a follow-up', async (source) => {
+      const child = createFakeChild();
+      spawn.mockReturnValue(child);
+      const log = jest.spyOn(logger, 'error').mockResolvedValue();
+      const runner = new CodexLocalRunner({ binaryPath: 'codex-test' });
+      const result = runner.runTurn(createRunInput({
+        turn: { kind: 'followup_action' },
+        session: { codexThreadId: 'thread-123' },
+      }));
+      respond(child, await waitForMessage(child, (m) => m.method === 'initialize'), {});
+      const resume = await waitForMessage(child, (m) => m.method === 'thread/resume');
+      const conflict = 'thread-store conflict: thread thread-123 already has an active writer';
+      if (source === 'stderr') {
+        child.stderr.emit('data', Buffer.from(`\x1b[31mERROR\x1b[0m ${conflict}\n`));
+        rejectRequest(child, resume);
+      } else {
+        child.stdout.emit('data', Buffer.from(JSON.stringify({
+          id: resume.id, error: { code: -32603, message: conflict },
+        }) + '\n'));
+      }
+      await expect(result).resolves.toMatchObject({
+        status: 'failed',
+        errorMessage: expect.stringContaining('The prompt was not sent.'),
+      });
+      expect(writtenMessages(child).some((m) => m.method === 'turn/start')).toBe(false);
+      expect(log).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+        metadata: expect.objectContaining({ threadId: 'thread-123' }),
+      }));
+    });
+
     test('initializes, starts a thread, and records the completed turn', async () => {
       const child = createFakeChild();
       const onEvent = jest.fn().mockResolvedValue();

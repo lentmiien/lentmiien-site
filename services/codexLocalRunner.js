@@ -1,5 +1,6 @@
 const os = require('os');
 const path = require('path');
+const { stripVTControlCharacters } = require('node:util');
 const { spawn } = require('child_process');
 
 const codexToolService = require('./codexToolService');
@@ -472,6 +473,9 @@ class CodexLocalRunner {
     let timedOut = false;
     let cancelled = false;
     let childError = null;
+    let resumingThread = false;
+    let resumeWriterConflict = false;
+    const writerConflictText = `thread-store conflict: thread ${session?.codexThreadId} already has an active writer`;
     let terminalTurn = null;
     let childClosed = false;
     const trackBatchProcessGroup = process.env.LOCAL_AI_BATCH_ENABLED === 'true'
@@ -706,6 +710,9 @@ class CodexLocalRunner {
             return;
           }
           if (parsed.error) {
+            if (pending.method === 'thread/resume' && String(parsed.error.message).includes(writerConflictText)) {
+              resumeWriterConflict = true;
+            }
             pending.reject(createProtocolError(pending.method, parsed.error));
           } else {
             pending.resolve(parsed.result || {});
@@ -866,8 +873,16 @@ class CodexLocalRunner {
             : terminalStatus === 'completed'
               ? 'succeeded'
               : 'failed';
-        const stderrText = stderrChunks.join('').trim();
+        const stderrText = stripVTControlCharacters(stderrChunks.join('')).trim();
         const terminalError = terminalTurn?.error?.message || '';
+        let errorMessage = terminalError || stderrText || childError?.message || '';
+        if (status === 'failed' && resumingThread && (resumeWriterConflict || stderrText.includes(writerConflictText))) {
+          errorMessage = `Codex could not resume thread ${session.codexThreadId} because another process holds its writer lock on the execution target. The prompt was not sent. Close the session in the owning client (including ChatGPT Desktop), then retry. On Linux, use lslocks to identify the owner.`;
+          Promise.resolve(logger.error('Codex thread resume blocked by an active writer on the execution target', {
+            category: 'codex_tool',
+            metadata: { turnId: runKey, threadId: session.codexThreadId, targetId: turn.targetId },
+          })).catch(() => {});
+        }
         let batchTerminationProven = false;
         if (trackBatchProcessGroup && child?.pid) {
           // Closing the transport alone is insufficient. The entire dedicated local
@@ -889,7 +904,7 @@ class CodexLocalRunner {
           durationMs: Date.now() - startedAt,
           errorMessage: status === 'succeeded'
             ? ''
-            : clipText(terminalError || stderrText || childError?.message || '', 1800),
+            : clipText(errorMessage, 1800),
           commandSummary: command.commandSummary,
         });
       };
@@ -985,6 +1000,7 @@ class CodexLocalRunner {
           ...(threadModelProvider ? { modelProvider: threadModelProvider } : {}),
         };
         const isFollowup = String(turn.kind || '').startsWith('followup_');
+        resumingThread = isFollowup;
         const threadResponse = isFollowup
           ? await sendRequest('thread/resume', {
             ...threadParams,
@@ -992,6 +1008,7 @@ class CodexLocalRunner {
             excludeTurns: true,
           })
           : await sendRequest('thread/start', threadParams);
+        resumingThread = false;
         await reportThreadId(threadResponse?.thread?.id);
         if (!codexThreadId) {
           throw new Error('Codex app server did not return a thread id.');
