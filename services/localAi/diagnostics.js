@@ -1,5 +1,5 @@
 // Never copy messages, stacks, paths, server replies, or arbitrary error fields.
-const operations = new WeakMap();
+const { withErrorOperation: operation, errorOperation } = require('../../utils/errorDiagnostics');
 const classes = new Map([
   ['TypeError', 'type_error'], ['ReferenceError', 'reference_error'],
   ['MongooseError', 'mongoose_error'], ['ValidationError', 'validation_error'],
@@ -24,15 +24,8 @@ const reasonCodes = new Set(['admission_index_invalid', 'coordinator_fenced', 'j
   'input_preparation_busy', 'input_preparation_fenced', 'retained_input_record_quota', 'retained_input_bytes_quota',
   'batch_media_disabled', 'input_quota_config', 'invalid_artifact_id', 'forbidden', 'private_media_delivery_busy',
   'csrf_rejected', 'idempotency_key_required']);
-async function operation(name, action) {
-  try { return await action(); }
-  catch (error) {
-    if (error && typeof error === 'object' && !operations.has(error)) operations.set(error, name);
-    throw error;
-  }
-}
 function errorDiagnostic(error, fallbackOperation) {
-  const result = { operation: operations.get(error) || fallbackOperation, reasonClass: classes.get(error?.name) || 'unexpected_error' };
+  const result = { operation: errorOperation(error, fallbackOperation), reasonClass: classes.get(error?.name) || 'unexpected_error' };
   if (Number.isInteger(error?.code)) result.mongoCode = error.code;
   if (systemCodes.has(error?.code)) { result.systemCode = error.code; result.reasonClass = 'system_error'; }
   if (syscalls.has(error?.syscall)) result.syscall = error.syscall;

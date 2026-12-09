@@ -165,7 +165,8 @@ function createAmiAmiUploadService({ jobModel, itemModel, attemptMissingItemScra
         throw new Error('Unexpected fallback outcome');
       }
       await recordResult(job, code, result);
-      if (result.status === 'failed') await log('warning', 'AmiAmi list import item fetch failed', { jobId: job.jobId, itemCode: code });
+      // The shared lookup logs the provider warning once. Keep the job correlation for review.
+      if (result.status === 'failed') await log('debug', 'AmiAmi list import item fetch failed', { jobId: job.jobId, itemCode: code });
       reportedStorageFailure = false;
     } catch (_) {
       if (job) {

@@ -16,6 +16,7 @@ describe('durable Codex activity ownership', () => {
     expect(turnModel.findOneAndUpdate.mock.invocationCallOrder[0]).toBeLessThan(gateway.request.mock.invocationCallOrder[0]);
     await jest.advanceTimersByTimeAsync(30000);
     expect(gateway.request).toHaveBeenLastCalledWith('POST', `/batch/activities/${state.id}/heartbeat`, { coordinator_id: 'coordinator', generation: 1 });
+    gateway.request.mockResolvedValueOnce({ id: state.id, coordinator_id: 'coordinator', generation: 1, status: 'released' });
     await activity.finish(state, true);
     expect(gateway.request).toHaveBeenLastCalledWith('POST', `/batch/activities/${state.id}/release`, { coordinator_id: 'coordinator', generation: 1, agent_terminated: true });
   });
@@ -37,6 +38,28 @@ describe('durable Codex activity ownership', () => {
     await expect(activity.begin('turn', 'coordinator')).rejects.toThrow('GPU is reserved');
     expect(turnModel.updateOne).toHaveBeenCalledWith(expect.objectContaining({ 'batchActivity.state': 'registering' }), { $set: { 'batchActivity.state': 'not_admitted', 'batchActivity.terminationProven': true } }, expect.any(Object));
     expect(gateway.request).toHaveBeenCalledTimes(1);
+  });
+  test('does not release after a proof write loses its ownership match', async () => {
+    jest.useFakeTimers();
+    const state = await activity.begin('turn', 'coordinator');
+    turnModel.updateOne.mockResolvedValueOnce({ matchedCount: 0 });
+    await expect(activity.finish(state, true)).rejects.toMatchObject({ code: 'activity_owner_conflict' });
+    expect(turnModel.updateOne).toHaveBeenLastCalledWith(expect.objectContaining({
+      _id: 'turn', 'batchActivity.id': state.id, 'batchActivity.coordinatorId': 'coordinator', 'batchActivity.generation': 1,
+    }), expect.any(Object), expect.any(Object));
+    expect(gateway.request.mock.calls.some(call => call[1].endsWith('/release'))).toBe(false);
+  });
+  test.each(['active', 'released'])('checks an ambiguous release reply against the same Gateway activity (%s)', async status => {
+    jest.useFakeTimers();
+    const state = await activity.begin('turn', 'coordinator');
+    gateway.request.mockResolvedValueOnce({}).mockResolvedValueOnce({ activities: [
+      { id: state.id, coordinator_id: 'coordinator', generation: 1, status },
+    ] });
+    const finish = activity.finish(state, true);
+    if (status === 'released') await expect(finish).resolves.toBeUndefined();
+    else await expect(finish).rejects.toMatchObject({ code: 'activity_release_unconfirmed' });
+    expect(gateway.request).toHaveBeenLastCalledWith('GET', '/batch/activities');
+    expect(turnModel.updateOne.mock.lastCall[1].$set['batchActivity.state']).toBe(status === 'released' ? 'released' : 'release_pending');
   });
   test('disabled feature leaves existing launch path alone', async () => {
     process.env.LOCAL_AI_BATCH_ENABLED = 'false'; expect(await activity.begin('turn', 'coordinator')).toBeNull(); expect(gateway.request).not.toHaveBeenCalled();

@@ -39,7 +39,7 @@ function fixture(existing = []) {
   const fetch = jest.fn().mockResolvedValue({ status: 'fetched' });
   const retry = jest.fn().mockResolvedValue({ status: 'fetched' });
   const authorizeCreator = jest.fn().mockResolvedValue(true);
-  const logger = { warning: jest.fn(), error: jest.fn() };
+  const logger = { warning: jest.fn(), error: jest.fn(), debug: jest.fn() };
   let available = true;
   const deps = { jobModel, itemModel, attemptMissingItemScrape: fetch, retryFailedItemScrape: retry, authorizeCreator,
     logger, now: () => clock, ready: () => available };
@@ -76,7 +76,7 @@ test('failed base queues each distinct original size at the tail and successful 
   for (let i = 0; i < 3; i += 1) { f.advance(DELAY_MS); await f.service.tick(); }
   expect(f.fetch.mock.calls).toEqual([['GOODS-1'], ['FIGURE-2'], ['GOODS-1-S001'], ['GOODS-1-S002']]);
   expect(await f.service.status()).toMatchObject({ state: 'completed', fetched: 3, failed: 0, failures: [], cursor: 3 });
-  expect(f.logger.warning).toHaveBeenCalledWith('AmiAmi list import item fetch failed', expect.objectContaining({ category: 'amiami-upload' }));
+  expect(f.logger.debug).toHaveBeenCalledWith('AmiAmi list import item fetch failed', expect.objectContaining({ category: 'amiami-upload' }));
 });
 
 test('successful base does not fetch size variants, and R/D failures never retry their originals', async () => {
@@ -389,7 +389,7 @@ test('processes one item per tick, persists the 60-second delay, continues failu
   await f.service.tick();
   expect(await f.service.status()).toMatchObject({ state: 'completed', fetched: 1, failed: 1, skippedExisting: 1, cursor: 3 });
   expect(f.fetch.mock.calls.map(args => args[0])).toEqual(['FIGURE-1', 'FIGURE-2', 'FIGURE-3']);
-  expect(f.logger.warning).toHaveBeenCalledTimes(1);
+  expect(f.logger.debug).toHaveBeenCalledTimes(1);
 });
 
 test('delay starts after the request finishes, also across new jobs', async () => {
@@ -506,7 +506,7 @@ test('failure samples stay bounded and exclude the fallback raw item payload', a
   expect(JSON.stringify(job)).not.toContain('secret');
 });
 
-test('integrates the existing fallback with one request, insert-only persistence and an existence recheck', async () => {
+test('records each lookup once, including one warning and placeholder for a provider rejection', async () => {
   const { createAmiAmiItemFallbackService } = require('../../services/amiamiItemFallbackService');
   const stored = new Map();
   const query = execute => ({ lean() { return this; }, exec: async () => execute() });
@@ -517,19 +517,32 @@ test('integrates the existing fallback with one request, insert-only persistence
       return stored.get(gcode);
     }),
   };
-  const detail = jest.fn(async gcode => ({ item: { gcode } }));
+  const { AmiAmiRequestError } = require('../../utils/amiamiDiagnostics');
+  const detail = jest.fn(async gcode => {
+    if (gcode === 'FIGURE-3') throw new AmiAmiRequestError('http', {
+      phase: 'detail', target: 'https://api.amiami.com/api/v1.0/item', itemCode: gcode, attempts: 1, startedAt: Date.now(),
+    }, { status: 400, headers: { 'content-type': 'application/json' } });
+    return { item: { gcode } };
+  });
   const fallback = createAmiAmiItemFallbackService({ itemModel, fetchDetail: detail,
     normalize: data => data.item, serviceLogger: f.logger });
   f.fetch.mockImplementation(code => fallback.attemptMissingItemScrape(code));
-  await f.service.submit(html('TOY-RBT-9417', 'FIGURE-2'), creator);
+  const { jobId } = await f.service.submit(html('TOY-RBT-9417', 'FIGURE-2', 'FIGURE-3'), creator);
   // A separate writer adds the second code after upload filtering.
   stored.set('FIGURE-2', { gcode: 'FIGURE-2', details: { itemName: 'Existing product' } });
-  await f.service.tick(); f.advance(DELAY_MS); await f.service.tick();
-  expect(detail).toHaveBeenCalledTimes(1);
+  for (let i = 0; i < 3; i++) { await f.service.tick(); f.advance(DELAY_MS); }
+  expect(detail).toHaveBeenCalledTimes(2);
   expect(detail).toHaveBeenCalledWith('TOY-RBT-9417', { detailRetries: 0, retryDelayMs: 0 });
   expect(stored.get('TOY-RBT-9417')).toMatchObject({ detailStatus: 'fetched', details: { gcode: 'TOY-RBT-9417' } });
   expect(stored.get('FIGURE-2').details.itemName).toBe('Existing product');
-  expect(await f.service.status()).toMatchObject({ state: 'completed', fetched: 1, skippedExisting: 1 });
+  expect(stored.get('FIGURE-3')).toMatchObject({ detailStatus: 'error', details: null });
+  expect(f.logger.warning.mock.calls).toEqual([['AmiAmi API fallback scrape failed', expect.objectContaining({
+    metadata: expect.objectContaining({ gcode: 'FIGURE-3', diagnostic: expect.objectContaining({ status: 400, attempts: 1, retryable: false }) }),
+  })]]);
+  expect(f.logger.debug.mock.calls).toEqual([['AmiAmi list import item fetch failed', {
+    category: 'amiami-upload', metadata: { jobId, itemCode: 'FIGURE-3' },
+  }]]);
+  expect(await f.service.status()).toMatchObject({ state: 'completed', fetched: 1, skippedExisting: 1, failed: 1 });
 });
 
 test('importing a retired code skips it even with failed-item retries enabled', async () => {

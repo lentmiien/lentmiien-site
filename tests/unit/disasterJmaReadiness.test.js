@@ -198,6 +198,17 @@ test.each(['extra.xml', 'extra_l.xml'])('stale or malformed %s is not a successf
   expect((await h.poll()).counters.warningReady).toBe(false);
 });
 
+test('a quiet interval with fresh feeds and no local bulletin keeps the dashboard unknown', async () => {
+  const h = harness();
+  for (const minutes of [0, 15]) {
+    jest.setSystemTime(+now + minutes * 60000);
+    for (const name of feedNames) h.responses.set(base + name, atom([], new Date()));
+    expect((await h.poll()).counters).toMatchObject({ warningReady: true, warningFeedErrors: 0 });
+    expect(h.warnings()).toMatchObject({ label: 'Local warning status unavailable', active: [] });
+  }
+  expect(h.logger.warning).not.toHaveBeenCalled();
+});
+
 test.each([
   ['invalid_xml', '<feed><broken></feed>', null],
   ['missing_metadata', '<feed/>', null],

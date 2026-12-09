@@ -458,11 +458,13 @@ and children ended, an authorized operator can run:
 node scripts/local-ai-admin.js reconcile-activity ADMIN_USER_ID TURN_ID --old-coordinator-and-agent-terminated CONFIRMED
 ```
 
-This lists current ownership, recovers with the observed generation and a stable new
-coordinator ID, persists the new association/proof, then releases. Repeating after a
-lost reply reconciles instead of guessing generations. Never use it merely to clear
-an inconvenient blocker. Locally persisted `release_pending` with real termination
-proof is automatically reconciled by the batch worker, even when dispatch is off.
+The command checks the listed activity against the coordinator and generation in
+the turn. After takeover it reads ownership again and must persist proof on the
+matching turn before sending the release. A retry recognizes the same recovery
+coordinator at the next generation following a lost reply. An
+`activity_owner_conflict` requires a fresh ownership review. The batch worker
+reconciles locally persisted `release_pending` records with termination proof,
+including when dispatch is off.
 
 For a Site dispatcher on a different host/namespace, first actually fence the old
 process. Use the holder ID shown in the scheduler panel, then:

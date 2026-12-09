@@ -9,7 +9,7 @@ const logger = require('../../utils/logger');
 const { MessageInboxService } = require('../../services/messageInboxService');
 
 describe('MessageInboxService privacy-safe logging', () => {
-  test('does not put sender addresses or provider message IDs in successful logs', async () => {
+  test('keeps sender addresses, domains and provider message IDs out of successful logs', async () => {
     class MessageModel {
       constructor(payload) {
         Object.assign(this, payload, { _id: 'mongo-id' });
@@ -47,7 +47,6 @@ describe('MessageInboxService privacy-safe logging', () => {
     expect(logger.debug).toHaveBeenCalledWith('Inbox message saved', {
       category: 'message_inbox',
       metadata: {
-        senderDomain: 'example.com',
         retentionDays: 90,
         hasEmbedding: false,
         hasHighQualityEmbedding: false,
@@ -55,6 +54,6 @@ describe('MessageInboxService privacy-safe logging', () => {
     });
     const serializedLog = JSON.stringify(logger.debug.mock.calls);
     expect(serializedLog).not.toContain('provider-message-id-123');
-    expect(serializedLog).not.toContain('private.person@example.com');
+    expect(serializedLog.toLowerCase()).not.toContain('example.com');
   });
 });

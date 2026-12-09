@@ -1461,7 +1461,7 @@ exports.batteryDashboard = async (req, res) => {
 
 exports.ignoreLocationGroup = async (req, res) => {
   try {
-    const settings = await updateMinuteLoggerLocationGroupIgnoredStatus({
+    await updateMinuteLoggerLocationGroupIgnoredStatus({
       groupKey: req.body?.groupKey,
       ignored: true,
     }, {
@@ -1472,7 +1472,6 @@ exports.ignoreLocationGroup = async (req, res) => {
       category: 'minute-logger',
       metadata: {
         groupKey: REDACTED_COORDINATES,
-        user: req.user?.name || 'unknown',
       },
     });
 
@@ -1511,7 +1510,7 @@ exports.unignoreLocationGroup = async (req, res) => {
   const redirectPath = '/admin/minute-logger/ignored';
 
   try {
-    const settings = await updateMinuteLoggerLocationGroupIgnoredStatus({
+    await updateMinuteLoggerLocationGroupIgnoredStatus({
       groupKey: req.body?.groupKey,
       ignored: false,
     }, {
@@ -1522,7 +1521,6 @@ exports.unignoreLocationGroup = async (req, res) => {
       category: 'minute-logger',
       metadata: {
         groupKey: REDACTED_COORDINATES,
-        user: req.user?.name || 'unknown',
       },
     });
 
@@ -1599,7 +1597,6 @@ exports.updateLocationGroupSettings = async (req, res) => {
         groupKey: REDACTED_COORDINATES,
         hasName: Boolean(settings.name),
         hideCoordinates: settings.hideCoordinates,
-        user: req.user?.name || 'unknown',
       },
     });
 

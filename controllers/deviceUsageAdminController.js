@@ -266,7 +266,6 @@ exports.updateSettings = async (req, res) => {
         learningFreeMinutes: settings.learningFreeMinutes,
         homeworkGateEnabled: settings.homeworkGateEnabled,
         maxVolume: settings.maxVolume,
-        user: req.user?.name || 'unknown',
       },
     });
 

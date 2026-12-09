@@ -78,6 +78,31 @@ describe('private staging lifecycle', () => {
     await new LabStore({ root }).sweep();
     expect(await fs.readdir(root)).toEqual([]);
   });
+  test.each(['manifest', 'asset'])('a temporary %s read failure during recovery preserves the session', async part => {
+    const binding = randomUUID();
+    const session = await store.create(owner, binding);
+    const asset = await store.upload(owner, binding, session.id, file(png));
+    const restarted = new LabStore({ root });
+    const read = restarted.safeRead.bind(restarted);
+    const name = part === 'manifest' ? 'session.json' : asset.id + '.png';
+    const busy = Object.assign(new Error('private path'), { code: 'EBUSY' });
+    const mock = jest.spyOn(restarted, 'safeRead').mockImplementation((directory, fileName, limit) => {
+      if (fileName === name) throw busy;
+      return read(directory, fileName, limit);
+    });
+    await expect(restarted.sweep()).rejects.toBe(busy);
+    mock.mockRestore();
+    expect((await restarted.get(owner, binding, session.id)).assets).toEqual([expect.objectContaining({ id: asset.id })]);
+  });
+  test.each(['json', 'schema', 'asset'])('recovery still removes confirmed invalid %s data', async part => {
+    const binding = randomUUID();
+    const session = await store.create(owner, binding);
+    const asset = await store.upload(owner, binding, session.id, file(png));
+    const name = part === 'asset' ? asset.id + '.png' : 'session.json';
+    await fs.writeFile(path.join(root, session.id, name), part === 'schema' ? '{}' : 'broken');
+    await new LabStore({ root }).sweep();
+    expect(await fs.readdir(root)).toEqual([]);
+  });
   test('serializes clear with active storage work without manual retry', async () => {
     const binding = randomUUID(), s = await store.create(owner, binding);
     let release;
@@ -333,17 +358,25 @@ test('static delivery guard blocks aliases into lab storage', async () => {
   } finally { spy.mockRestore(); }
 });
 
-test('cleanup scheduler runs at startup, retries failures and reports only safe diagnostics', async () => {
-  jest.useFakeTimers();
-  const sweep = jest.fn().mockRejectedValueOnce(new Error('synthetic-private-secret')).mockResolvedValue(undefined);
+test('cleanup retries an expired session after a storage error and logs only its stage and code', async () => {
+  const session = await store.create(owner, randomUUID());
+  store.now = () => session.expiresAt;
+  const privateError = Object.assign(new Error('synthetic-private-secret'), { code: 'EPERM', path: root });
+  jest.spyOn(store, 'purge').mockRejectedValueOnce(privateError);
+  const sweep = jest.spyOn(store, 'sweep');
+  jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
   const schedule = require('../../schedulers/experimentalModelsCleanup');
   let handle;
   try {
-    handle = schedule({ sweep });
-    await jest.advanceTimersByTimeAsync(0);
-    expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('cleanup failed'), { category: 'experimental_models' });
+    handle = schedule(store);
+    await expect(sweep.mock.results[0].value).rejects.toBe(privateError);
+    expect(logger.error.mock.calls).toEqual([[expect.stringContaining('cleanup failed'), {
+      category: 'experimental_models', metadata: { stage: 'session.purge_expired', code: 'EPERM' },
+    }]]);
+    expect(await fs.readdir(root)).toEqual([session.id]);
     await jest.advanceTimersByTimeAsync(LIMITS.sweepMs);
     expect(sweep).toHaveBeenCalledTimes(2);
-    expect(JSON.stringify(logger.error.mock.calls)).not.toContain('synthetic-private-secret');
+    await sweep.mock.results[1].value;
+    expect(await fs.readdir(root)).toEqual([]);
   } finally { clearInterval(handle); jest.useRealTimers(); }
 });

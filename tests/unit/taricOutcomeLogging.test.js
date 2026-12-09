@@ -5,6 +5,34 @@ const { createWorker } = require('../../services/taric/worker');
 const { createService } = require('../../services/taric/service');
 const query = value => ({ maxTimeMS() { return this; }, lean() { return this; }, limit() { return this; }, exec: async () => value });
 
+test.each([
+  ['lease.acquire', { name: 'MongoServerSelectionError', cause: { code: 'ECONNREFUSED' } }, 'ECONNREFUSED'],
+  ['request.claim', { name: 'MongoServerError', code: 91 }, 'MongoDB_91'],
+  ['request.claim', { name: 'PRIVATE_ERROR', code: 'PRIVATE_CODE' }, 'UNKNOWN'],
+])('reports a bounded storage failure at %s and retries on the next tick', async (stage, fields, storageCode) => {
+  const privateError = Object.assign(new Error('private connection string'), fields, { stage: 'PRIVATE_STAGE' });
+  const models = {
+    Control: { findOneAndUpdate: jest.fn(() => query({})), updateOne: jest.fn(() => query({ matchedCount: 1 })) },
+    Run: { find: () => query([]), findOneAndUpdate: () => query(null) },
+    Request: { updateMany: () => query({ modifiedCount: 0 }), findOneAndUpdate: jest.fn(() => query(null)) },
+  };
+  const claim = stage === 'lease.acquire' ? models.Control.findOneAndUpdate : models.Request.findOneAndUpdate;
+  claim.mockImplementationOnce(() => { throw privateError; });
+  const worker = createWorker({ models, now: Date.now });
+  worker.start();
+  try {
+    await worker.tick();
+    expect(logger.warning.mock.calls).toEqual([[expect.any(String), {
+      category: 'taric', metadata: { code: 'STORAGE_FAILED', operation: 'worker', stage, storageCode, transport: null,
+        inferenceDispatched: undefined },
+    }]]);
+    expect(models.Control.updateOne).toHaveBeenCalledTimes(stage === 'lease.acquire' ? 0 : 1);
+    await worker.tick();
+    expect(claim).toHaveBeenCalledTimes(2);
+    expect(logger.warning).toHaveBeenCalledTimes(1);
+  } finally { worker.stop(); }
+});
+
 test.each(['EVIDENCE_NOT_FOUND', 'CATALOG_REJECTED', 'STORAGE_FAILED', 'PROVIDER_FAILED'])(
   '%s retains request failure semantics and logs at the appropriate application level', async code => {
     const missingEvidence = code === 'EVIDENCE_NOT_FOUND';

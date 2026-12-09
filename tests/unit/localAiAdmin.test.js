@@ -85,6 +85,7 @@ describe('operator Codex activity recovery', () => {
   beforeEach(() => {
     jest.spyOn(process.stdout, 'write').mockImplementation(() => true);
     Turn.findById.mockReturnValue({ lean: async () => ({ batchActivity: { id: 'codex_test', coordinatorId: 'old', generation: 1 } }) });
+    Turn.updateOne.mockResolvedValue({ matchedCount: 1 });
   });
   afterEach(() => jest.restoreAllMocks());
   test('initialize reconciles safe admission releases after provisioning indexes and authorization', async () => {
@@ -107,11 +108,48 @@ describe('operator Codex activity recovery', () => {
     await main(args);
     expect(service.gateway.request.mock.calls.filter(call => call[1].endsWith('/recover'))).toHaveLength(1);
     expect(service.gateway.request).toHaveBeenLastCalledWith('POST', '/batch/activities/codex_test/release', { coordinator_id: 'reconcile_codex_test', generation: 2, agent_terminated: true });
-    expect(Turn.updateOne).toHaveBeenLastCalledWith({ _id: 'turn' }, { $set: { 'batchActivity.state': 'released', 'batchActivity.terminationProven': true } }, expect.any(Object));
+    expect(Turn.updateOne).toHaveBeenLastCalledWith(expect.objectContaining({ _id: 'turn',
+      'batchActivity.id': 'codex_test', 'batchActivity.coordinatorId': 'reconcile_codex_test', 'batchActivity.generation': 2 }),
+    { $set: expect.objectContaining({ 'batchActivity.state': 'released', 'batchActivity.terminationProven': true }) }, expect.any(Object));
+  });
+  test.each([
+    ['foreign', 1, 'active'], ['old', 2, 'active'], ['foreign', 1, 'released'],
+    ['reconcile_codex_test', 3, 'active'], ['old', 1, 'unknown'],
+  ])('refuses an unexpected listed owner, generation or status (%s, %i, %s)', async (coordinator_id, generation, status) => {
+    service.gateway.request.mockResolvedValueOnce({ activities: [{ id: 'codex_test', coordinator_id, generation, status }] });
+    await expect(main(['reconcile-activity', 'admin', 'turn', '--old-coordinator-and-agent-terminated', 'CONFIRMED']))
+      .rejects.toMatchObject({ code: 'activity_owner_conflict' });
+    expect(service.gateway.request).toHaveBeenCalledTimes(1);
+    expect(Turn.updateOne).not.toHaveBeenCalled();
   });
   test('missing remote activity is not proof of release', async () => {
     service.gateway.request.mockResolvedValueOnce({ activities: [] });
     await expect(main(['reconcile-activity', 'admin', 'turn', '--old-coordinator-and-agent-terminated', 'CONFIRMED'])).rejects.toMatchObject({ code: 'activity_missing_do_not_assume_released' });
     expect(service.gateway.request).toHaveBeenCalledTimes(1);
+  });
+  test('rechecks the transferred generation and requires a matching proof write before release', async () => {
+    const old = { id: 'codex_test', coordinator_id: 'old', generation: 1, status: 'active' };
+    const recovered = { ...old, coordinator_id: 'reconcile_codex_test', generation: 2 };
+    const args = ['reconcile-activity', 'admin', 'turn', '--old-coordinator-and-agent-terminated', 'CONFIRMED'];
+    service.gateway.request.mockResolvedValueOnce({ activities: [old] }).mockResolvedValueOnce(recovered)
+      .mockResolvedValueOnce({ activities: [recovered] });
+    Turn.updateOne.mockResolvedValueOnce({ matchedCount: 0 });
+    await expect(main(args)).rejects.toMatchObject({ code: 'activity_owner_conflict' });
+    expect(service.gateway.request.mock.calls.map(call => call[1])).toEqual([
+      '/batch/activities', '/batch/activities/codex_test/recover', '/batch/activities',
+    ]);
+    expect(Turn.updateOne).toHaveBeenCalledWith({
+      _id: 'turn', 'batchActivity.id': old.id, 'batchActivity.coordinatorId': 'old', 'batchActivity.generation': 1,
+    }, { $set: { 'batchActivity.coordinatorId': recovered.coordinator_id, 'batchActivity.generation': 2,
+      'batchActivity.terminationProven': true, 'batchActivity.state': 'release_pending' } }, expect.any(Object));
+  });
+  test('reconciles an already released activity without sending a Gateway mutation', async () => {
+    service.gateway.request.mockResolvedValueOnce({ activities: [{ id: 'codex_test',
+      coordinator_id: 'reconcile_codex_test', generation: 2, status: 'released' }] });
+    await main(['reconcile-activity', 'admin', 'turn', '--old-coordinator-and-agent-terminated', 'CONFIRMED']);
+    expect(service.gateway.request).toHaveBeenCalledTimes(1);
+    expect(Turn.updateOne).toHaveBeenCalledWith(expect.objectContaining({ 'batchActivity.coordinatorId': 'old', 'batchActivity.generation': 1 }),
+      { $set: { 'batchActivity.coordinatorId': 'reconcile_codex_test', 'batchActivity.generation': 2,
+        'batchActivity.terminationProven': true, 'batchActivity.state': 'released' } }, expect.any(Object));
   });
 });

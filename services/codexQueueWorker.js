@@ -10,7 +10,7 @@ const codexToolService = require('./codexToolService');
 const CodexLocalRunner = require('./codexLocalRunner');
 const { CodexTurnEventStore } = require('./codexTurnEventStore');
 const CodexGpuReservation = require('./codexGpuReservation');
-const { CodexActivity } = require('./localAi/codexActivity');
+const { CodexActivity, updateOwnedActivity } = require('./localAi/codexActivity');
 const logger = require('../utils/logger');
 
 function addMilliseconds(date, ms) {
@@ -957,9 +957,9 @@ class CodexQueueWorker {
         onThreadId,
         onTurnStarted,
         onBatchProcessStarted: batchActivity ? async (processInfo) => {
-          await CodexTurn.updateOne({ _id: turn._id, 'batchActivity.id': batchActivity.id },
-            { $set: { 'batchActivity.process': { ...processInfo, host: require('os').hostname(), observedAt: new Date() } } },
-            { writeConcern: { w: 'majority', j: true } });
+          await updateOwnedActivity(CodexTurn, turn._id, batchActivity, {
+            'batchActivity.process': { ...processInfo, host: require('os').hostname(), observedAt: new Date() },
+          }, 'active');
         } : undefined,
         isCancellationRequested,
       });

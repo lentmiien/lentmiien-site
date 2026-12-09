@@ -56,14 +56,6 @@ class MessageInboxService {
     return String(value).trim().toLowerCase();
   }
 
-  emailDomain(value) {
-    const normalized = this.normalizeEmail(value);
-    const separator = normalized.lastIndexOf('@');
-    return separator >= 0 && separator < normalized.length - 1
-      ? normalized.slice(separator + 1)
-      : 'unknown';
-  }
-
   normalizeLabels(labels) {
     const stored = [];
     const normalized = [];
@@ -241,7 +233,6 @@ class MessageInboxService {
     logger.debug('Inbox message saved', {
       category: 'message_inbox',
       metadata: {
-        senderDomain: this.emailDomain(normalizedFrom),
         retentionDays: policy.retentionDays,
         hasEmbedding: !!doc.hasEmbedding,
         hasHighQualityEmbedding: !!doc.hasHighQualityEmbedding,

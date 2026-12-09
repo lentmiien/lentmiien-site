@@ -4,6 +4,8 @@ const path = require('path');
 const { randomUUID } = require('crypto');
 const { AsyncLocalStorage } = require('async_hooks');
 const sharp = require('sharp');
+const { ZodError } = require('zod');
+const { withErrorOperation } = require('../../utils/errorDiagnostics');
 const { validateWav } = require('./contracts');
 const { referenceError } = require('./referenceDiagnostics');
 const { assertNoSymlinks, assertTrustedStorage, within } = require('../gptImageStorageService');
@@ -37,6 +39,10 @@ function storageRoot() {
   return configuredRoot === undefined ? path.resolve(__dirname, '../../private_data/experimental-models') : resolveStorageRoot(configuredRoot);
 }
 const extension = asset => ({ 'image/png': 'png', 'application/json': 'json', 'audio/wav': 'wav' })[asset.mime];
+class InvalidStagingData extends Error {}
+function invalidOrMissing(error) {
+  return error instanceof InvalidStagingData || error?.code === 'ENOENT';
+}
 // One process owns the store. Leases prevent removal during requests and streams.
 class LabStore {
   constructor({ root, now = Date.now, limits = LIMITS, appLogger = logger, maxWaiters = 32, lockTimeoutMs = 30000 } = {}) {
@@ -114,7 +120,7 @@ class LabStore {
     await assertNoSymlinks(directory);
     const file = path.join(directory, name);
     const stat = await fs.lstat(file);
-    if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1 || stat.size > maxBytes) throw new Error('Unsafe lab file');
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1 || stat.size > maxBytes) throw new InvalidStagingData('Unsafe lab file');
     const handle = await fs.open(file, constants.O_RDONLY | (constants.O_NOFOLLOW || 0));
     try {
       const opened = await handle.stat();
@@ -127,8 +133,13 @@ class LabStore {
     try { return await handle.readFile(); } finally { await handle.close(); }
   }
   async initialize() {
-    await this.checkRoot();
+    await withErrorOperation('storage.check_root', () => this.checkRoot());
     if (this.ready) return;
+    await withErrorOperation('session.restore', () => this.restoreSessions());
+    this.ready = true;
+    await this.sweepUnlocked();
+  }
+  async restoreSessions() {
     const entries = await fs.readdir(this.root, { withFileTypes: true });
     if (entries.length > this.limits.globalSessions) throw new Error('Lab directory count exceeds limit');
     this.sessions.clear();
@@ -137,10 +148,12 @@ class LabStore {
       const directory = this.directory(entry.name);
       let session;
       try {
-        session = sessionSchema.parse(JSON.parse(await this.safeRead(directory, 'session.json', 262144)));
+        const manifest = await withErrorOperation('manifest.read', () => this.safeRead(directory, 'session.json', 262144));
+        session = sessionSchema.parse(JSON.parse(manifest));
         if (session.id !== entry.name || session.expiresAt !== session.createdAt + this.limits.ttlMs
-          || new Set(session.assets.map(asset => asset.id)).size !== session.assets.length) throw new Error('Invalid manifest');
-      } catch (_) {
+          || new Set(session.assets.map(asset => asset.id)).size !== session.assets.length) throw new InvalidStagingData('Invalid manifest');
+      } catch (error) {
+        if (!invalidOrMissing(error) && !(error instanceof SyntaxError) && !(error instanceof ZodError)) throw error;
         // The process no longer holds requests or local file handles. Recovery never
         // replays generation or attempts to delete Gateway voices.
         await this.purgeDirectory(entry.name);
@@ -164,16 +177,15 @@ class LabStore {
       // Missing or unsafe asset data invalidates this local-only session.
       try {
         for (const asset of session.assets) {
-          const bytes = await this.safeRead(directory, `${asset.id}.${extension(asset)}`, this.limits.fileBytes);
-          if (bytes.length !== asset.bytes) throw new Error('Invalid asset length');
+          const bytes = await withErrorOperation('asset.read', () => this.safeRead(directory, `${asset.id}.${extension(asset)}`, this.limits.fileBytes));
+          if (bytes.length !== asset.bytes) throw new InvalidStagingData('Invalid asset length');
         }
-      } catch (_) {
+      } catch (error) {
+        if (!invalidOrMissing(error)) throw error;
         await this.purge(session);
         this.logger.warning('Removed damaged Experimental Models staging session during recovery', { category: 'experimental_models' });
       }
     }
-    this.ready = true;
-    await this.sweepUnlocked();
   }
   async save(session) {
     const directory = this.directory(session.id);
@@ -248,8 +260,8 @@ class LabStore {
     for (const session of this.sessions.values()) {
       if (session.deletePending || session.expiresAt <= this.now()) {
         session.deletePending = true; this.cancelQueued(session);
-        if (!this.leases.get(session.id)) await this.purge(session);
-        else await this.save(session);
+        if (!this.leases.get(session.id)) await withErrorOperation('session.purge_expired', () => this.purge(session));
+        else await withErrorOperation('session.save_pending', () => this.save(session));
       }
     }
   }

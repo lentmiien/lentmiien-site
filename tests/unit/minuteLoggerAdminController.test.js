@@ -581,7 +581,6 @@ describe('minuteLoggerAdminController.dashboard', () => {
           groupKey: '[redacted]',
           hasName: true,
           hideCoordinates: true,
-          user: 'admin-user',
         },
       }
     );
@@ -673,7 +672,6 @@ describe('minuteLoggerAdminController.ignoredLocationGroups', () => {
         category: 'minute-logger',
         metadata: {
           groupKey: '[redacted]',
-          user: 'admin-user',
         },
       }
     );
@@ -711,7 +709,6 @@ describe('minuteLoggerAdminController.ignoredLocationGroups', () => {
         category: 'minute-logger',
         metadata: {
           groupKey: '[redacted]',
-          user: 'admin-user',
         },
       }
     );

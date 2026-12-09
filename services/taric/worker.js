@@ -1,7 +1,8 @@
 const logger = require('../../utils/logger');
 const { TaricError, fail } = require('../../utils/taricContracts');
 const { hash, lexical } = require('../../utils/taricProtocol');
-const { errorStatus } = require('../../utils/taricDiagnostics');
+const { errorStatus, STAGES } = require('../../utils/taricDiagnostics');
+const { storageFailureCode } = require('../../utils/errorDiagnostics');
 const { benchmarkRunMode, benchmarkConfiguration, runtimeReady, testAdapterConfig } = require('./gate');
 const { query, id, SCOPES } = require('./service');
 function createWorker(service, { authorizeAdmin = async () => false, ready = () => true,
@@ -44,9 +45,10 @@ function createWorker(service, { authorizeAdmin = async () => false, ready = () 
     const expected = ['EVIDENCE_NOT_FOUND', 'CATALOG_REJECTED'].includes(code);
     const identifiers = Object.fromEntries(['requestId', 'runId', 'correlationId']
       .filter(key => /^[a-f0-9]{32}$/.test(context[key] || '')).map(key => [key, context[key]]));
-    logger[expected ? 'notice' : 'warning'](expected ? 'TARIC tool outcome recorded' : 'TARIC background operation requires follow-up', { category: 'taric', metadata: { operation, code, ...identifiers, transport: errorStatus(error.transport),
-      stage: require('../../utils/taricDiagnostics').STAGES.has(error.stage) ? error.stage : undefined,
-      inferenceDispatched: typeof error.inferenceDispatched === 'boolean' ? error.inferenceDispatched : undefined } });
+    logger[expected ? 'notice' : 'warning'](expected ? 'TARIC tool outcome recorded' : 'TARIC background operation requires follow-up', { category: 'taric', metadata: { operation, code, ...identifiers, transport: errorStatus(error?.transport),
+      stage: STAGES.has(error?.stage) ? error.stage : context.stage,
+      ...(code === 'STORAGE_FAILED' ? { storageCode: storageFailureCode(error) } : {}),
+      inferenceDispatched: typeof error?.inferenceDispatched === 'boolean' ? error.inferenceDispatched : undefined } });
     return code;
   }
   async function processRequest(r, holder) {
@@ -281,11 +283,13 @@ function createWorker(service, { authorizeAdmin = async () => false, ready = () 
     if (busy || stopped || !ready()) return;
     busy = true; const holder = id(); let held = false; let heartbeat; let renewing = false; let renewal = Promise.resolve();
     controller = new AbortController();
+    const context = { stage: 'lease.acquire' };
     try {
       const lease = await query(Control.findOneAndUpdate({ _id: 'inference', blocked: { $ne: true }, until: { $lte: date() } },
         { $set: { holder, until: new Date(service.now() + leaseMs) } }, { returnDocument: 'after' }));
       if (!lease) {
         if (service.now() - lastBootstrapWarning > 3600000) {
+          context.stage = 'lease.inspect';
           const control = await query(Control.findById('inference'));
           if (!control) { lastBootstrapWarning = service.now(); logger.warning('TARIC worker awaits explicit bootstrap/index initialization', { category: 'taric' }); }
         }
@@ -306,24 +310,47 @@ function createWorker(service, { authorizeAdmin = async () => false, ready = () 
         })();
       }, Math.max(1, Math.floor(leaseMs / 3)));
       heartbeat.unref?.();
+      context.stage = 'request.recover';
       const orphans = await Request.updateMany({ state: 'running', active: true }, { $set: { state: 'interrupted', active: false,
         result: null, error: 'INTERRUPTED', finishedAt: date() } }).exec();
-      const orphanCount = await orphanRuns(holder) + (localWorker ? await localWorker.orphan(holder) : 0);
+      context.stage = 'benchmark.recover';
+      let orphanCount = await orphanRuns(holder);
+      if (localWorker) {
+        context.stage = 'local_reprocess.recover';
+        orphanCount += await localWorker.orphan(holder);
+      }
+      context.stage = 'lease.hold';
       if (lease.sessionId) { await hold(holder, 'RECOVERY_REQUIRED'); return; }
       if (orphans.modifiedCount || orphanCount) { if (orphans.modifiedCount) await hold(holder, 'INTERRUPTED'); return; }
+      context.stage = 'request.claim';
       const request = await query(Request.findOneAndUpdate({ state: 'queued', active: true },
         { $set: { state: 'running', fence: holder } }, { returnDocument: 'after', sort: { createdAt: 1, _id: 1 } }));
-      if (request) return await processRequest(request, holder);
+      if (request) {
+        context.stage = 'request.process';
+        context.requestId = request._id;
+        return await processRequest(request, holder);
+      }
+      context.stage = 'batch.enqueue';
       if (await service.batches?.enqueueNext(() => fence(holder))) return;
+      context.stage = 'benchmark.claim';
       const run = await query(Run.findOneAndUpdate({ active: true, state: { $in: ['pending', 'running'] }, fence: null },
         { $set: { state: 'running', fence: holder } }, { returnDocument: 'after', sort: { lastYieldAt: 1, createdAt: 1, _id: 1 } }));
-      if (run) return await processRun(run, holder);
+      if (run) {
+        context.stage = 'benchmark.process';
+        context.runId = run._id;
+        return await processRun(run, holder);
+      }
       if (localWorker) {
+        context.stage = 'local_reprocess.claim';
         const localRun = await query(service.models.Reprocess.findOneAndUpdate({ active: true, state: { $in: ['queued', 'running'] }, fence: null },
           { $set: { state: 'running', fence: holder } }, { returnDocument: 'after', sort: { lastYieldAt: 1, createdAt: 1, _id: 1 } }));
-        if (localRun) await localWorker.process(localRun, holder);
+        if (localRun) {
+          context.stage = 'local_reprocess.process';
+          context.runId = localRun._id;
+          await localWorker.process(localRun, holder);
+        }
       }
-    } catch (e) { report(e, 'worker'); }
+    } catch (e) { report(e, 'worker', context); }
     finally {
       clearInterval(heartbeat); await renewal;
       if (held) {

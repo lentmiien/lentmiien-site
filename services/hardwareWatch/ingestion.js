@@ -66,7 +66,12 @@ async function pollSources(signal, { fetch = fetchFeed, now = () => new Date(), 
       if (!result.unchanged) Object.assign(health, { validatorUrl: result.validatorUrl, etag: result.etag, modified: result.modified });
     }
     const update = Object.fromEntries(Object.entries(health).map(([key, value]) => ['sources.$.' + key, value]));
-    await Settings.updateOne(current, { $set: update });
+    const saved = await Settings.updateOne(current, { $set: update });
+    if (result && source.failures > 0 && saved.modifiedCount === 1) {
+      log.notice('Hardware Watch feed polling recovered', {
+        category: 'hardware_watch', metadata: { sourceId: String(source._id), previousFailures: source.failures, outcome: health.outcome },
+      });
+    }
   }
 }
 module.exports = { pollSources, ingestArticles };

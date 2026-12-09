@@ -23,7 +23,7 @@ suite('Hardware Watch on disposable MongoDB', () => {
   const at = new Date('2026-11-08T12:00:00Z');
   const now = () => new Date(at);
   const signal = new AbortController().signal;
-  const log = { warning: jest.fn(), error: jest.fn() };
+  const log = { warning: jest.fn(), error: jest.fn(), notice: jest.fn() };
   const specs = Object.fromEntries(Object.keys(SPECS).map(key => [key, null]));
   const makeItems = (report, stage = 'announced') => parseAnalysis(JSON.stringify({ items: [{
     name: report.sourceKind === 'official' ? 'GeForce RTX Fixture' : 'RTX Fixture', manufacturer: 'NVIDIA',
@@ -122,6 +122,16 @@ suite('Hardware Watch on disposable MongoDB', () => {
     expect((await settings.readSettings()).sources[0]).toMatchObject({ etag: null, checkedAt: null });
     for (let index = 0; index < 3; index++) { time += POLL_MS; await poll(); }
     expect(fetch).toHaveBeenCalledTimes(4); // Second failure backed off through the following scan.
+    expect(log.notice).not.toHaveBeenCalled();
+    fetch.mockResolvedValue({ articles: rows, validatorUrl: 'https://other.example.com/feed', etag: '"tag"' });
+    time += POLL_MS;
+    await poll();
+    expect((await settings.readSettings()).sources[0]).toMatchObject({ failures: 0, outcome: 'ok', lastSuccessAt: clock() });
+    time += POLL_MS;
+    await poll();
+    expect(log.notice.mock.calls).toEqual([['Hardware Watch feed polling recovered', {
+      category: 'hardware_watch', metadata: { sourceId: String(saved._id), previousFailures: 2, outcome: 'ok' },
+    }]]);
     await settings.removeSource(String(saved._id));
     await settings.initialize(at);
     expect((await settings.readSettings()).sources).toEqual([]);

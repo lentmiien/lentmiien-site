@@ -7,8 +7,44 @@ const Role = require('../models/role');
 const User = require('../models/useraccount');
 const logger = require('../utils/logger');
 const Turn = require('../models/codex_turn');
-const DURABLE = { writeConcern: { w: 'majority', j: true } };
+const { updateOwnedActivity, releaseOwnedActivity } = require('../services/localAi/codexActivity');
 const { CAP, ID, problem } = require('../services/localAi/policy');
+
+async function reconcileActivity(turnId) {
+  const turn = await Turn.findById(turnId).lean();
+  if (!turn?.batchActivity) throw problem('activity_not_found', 404);
+  const owner = turn.batchActivity;
+  const coordinator = `reconcile_${owner.id}`;
+  if (!owner.coordinatorId || !Number.isSafeInteger(owner.generation) || owner.generation < 1) throw problem('activity_owner_conflict', 409);
+  async function readOwner() {
+    const list = await service.gateway.request('GET', '/batch/activities');
+    const remote = list.activities.find(a => a.id === owner.id);
+    if (!remote) throw problem('activity_missing_do_not_assume_released', 409);
+    const sameOwner = remote.coordinator_id === owner.coordinatorId && remote.generation === owner.generation;
+    // A lost recovery reply may have already transferred this exact generation.
+    const recovered = owner.coordinatorId !== coordinator && remote.coordinator_id === coordinator && remote.generation === owner.generation + 1;
+    if ((!sameOwner && !recovered) || !['active', 'released'].includes(remote.status)) throw problem('activity_owner_conflict', 409);
+    return remote;
+  }
+  let remote = await readOwner();
+  if (remote.status === 'active' && remote.coordinator_id !== coordinator) {
+    await service.gateway.request('POST', `/batch/activities/${owner.id}/recover`, {
+      coordinator_id: coordinator, generation: owner.generation, previous_coordinator_terminated: true,
+    });
+    remote = await readOwner();
+    if (remote.coordinator_id !== coordinator) throw problem('activity_owner_conflict', 409);
+  }
+  const proof = { 'batchActivity.coordinatorId': remote.coordinator_id, 'batchActivity.generation': remote.generation,
+    'batchActivity.terminationProven': true };
+  let storedOwner = owner;
+  if (remote.status === 'active') {
+    await updateOwnedActivity(Turn, turnId, owner, { ...proof, 'batchActivity.state': 'release_pending' });
+    storedOwner = { id: owner.id, coordinatorId: remote.coordinator_id, generation: remote.generation };
+    await releaseOwnedActivity(service.gateway, storedOwner);
+  }
+  await updateOwnedActivity(Turn, turnId, storedOwner, { ...proof, 'batchActivity.state': 'released' });
+}
+
 async function main(argv) {
   const [command, actor, subject, argument, proof] = argv;
   let actorId = actor;
@@ -54,26 +90,7 @@ async function main(argv) {
     process.stdout.write(JSON.stringify({ revoked: result.matchedCount === 1 }) + '\n');
   } else {
     if (argument !== '--old-coordinator-and-agent-terminated' || proof !== 'CONFIRMED') throw problem('operator_must_prove_old_coordinator_and_entire_agent_tree_terminated');
-    const turn = await Turn.findById(subject).lean();
-    if (!turn?.batchActivity) throw problem('activity_not_found', 404);
-    const association = turn.batchActivity;
-    const list = await service.gateway.request('GET', '/batch/activities');
-    const remote = list.activities.find(a => a.id === association.id);
-    if (!remote) throw problem('activity_missing_do_not_assume_released', 409);
-    if (remote.status === 'active') {
-      // New coordinator is deterministic across lost recovery replies. Never steal merely stale ownership.
-      const coordinator = `reconcile_${association.id}`;
-      let generation = remote.generation;
-      if (remote.coordinator_id !== coordinator) {
-        const recovered = await service.gateway.request('POST', `/batch/activities/${association.id}/recover`, {
-          coordinator_id: coordinator, generation, previous_coordinator_terminated: true,
-        });
-        generation = recovered.generation;
-      }
-      await Turn.updateOne({ _id: subject }, { $set: { batchActivity: { ...association, coordinatorId: coordinator, generation, terminationProven: true, state: 'release_pending' } } }, DURABLE);
-      await service.gateway.request('POST', `/batch/activities/${association.id}/release`, { coordinator_id: coordinator, generation, agent_terminated: true });
-    }
-    await Turn.updateOne({ _id: subject }, { $set: { 'batchActivity.state': 'released', 'batchActivity.terminationProven': true } }, DURABLE);
+    await reconcileActivity(subject);
     process.stdout.write('Activity release reconciled.\n');
   }
   logger.notice('Local AI administration completed', { category: 'local_ai', metadata: { command, actorId } });
@@ -85,7 +102,8 @@ function reportFailure(error) {
     'unauthorized', 'forbidden', 'unsupported_capability', 'user_not_found', 'invalid_token_id', 'invalid_token_request',
     'operator_must_prove_old_coordinator_terminated', 'coordinator_changed',
     'operator_must_prove_old_coordinator_and_entire_agent_tree_terminated', 'activity_not_found',
-    'activity_missing_do_not_assume_released', 'batch_auth_unconfigured', 'invalid_gateway_origin', 'gateway_unreachable']);
+    'activity_missing_do_not_assume_released', 'activity_owner_conflict', 'activity_release_unconfirmed',
+    'batch_auth_unconfigured', 'invalid_gateway_origin', 'gateway_unreachable']);
   const code = safeCodes.has(error?.code) ? error.code : 'administration_failed';
   logger.error('Local AI administration failed', { category: 'local_ai', metadata: { code } });
   process.stderr.write(`${code}\n`);
