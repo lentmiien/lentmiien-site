@@ -55,6 +55,8 @@ export class Renderer {
     this.headlight = new THREE.PointLight('#ffe4b2', 16, 16, 1.1);
     this.scene.add(this.headlight);
     this.waterRevision = -1;
+    this.refinedWater = new Set();
+    this.changedColumns = new Map();
     this.waterNext = 0;
     const oceanGeometry = new THREE.BufferGeometry();
     this.ocean = new THREE.Mesh(oceanGeometry, new THREE.MeshPhongMaterial({
@@ -62,6 +64,7 @@ export class Renderer {
       transparent: true,
       opacity: .86,
       shininess: 85,
+      forceSinglePass: true,
       side: THREE.DoubleSide,
       specular: '#d9efdf'
     }));
@@ -196,21 +199,61 @@ export class Renderer {
     this.cloudMaterial.opacity = .12 + day * .48;
     for (const material of this.horizonMaterials) material.color.setScalar(.4 + day * .6);
   }
+  invalidateColumn(x, z) {
+    this.changedColumns.set(x + ',' + z, [x, z]);
+  }
+  updateHorizonColumn(x, z) {
+    for (const tile of this.distant) {
+      const col = (x - tile.x) / tile.stride, row = (z - tile.z) / tile.stride;
+      if (!Number.isInteger(col) || !Number.isInteger(row) ||
+          col < 0 || row < 0 || col >= tile.width || row >= tile.height) continue;
+      const geometry = tile.mesh.geometry;
+      const positions = geometry.attributes.position;
+      const index = row * tile.width + col;
+      const h = this.game.world.mapColumn(x, z).h;
+      positions.setY(index, this.continent ? h + .2 : Math.max(11.7, h + .1));
+      positions.needsUpdate = true;
+      geometry.boundingSphere = null;
+    }
+  }
   updateWater() {
     const world = this.game.world, p = this.game.state.player;
     const region = `${Math.floor(p.x / 32)},${Math.floor(p.z / 32)}`;
     if (this.waterRevision === world.revision && this.waterRegion === region || performance.now() < this.waterNext) return;
+    const first = this.waterRevision < 0, moved = this.waterRegion !== region;
     this.waterRegion = region;
     this.waterRevision = world.revision;
     this.waterNext = performance.now() + 400;
-    const fine = new Set(), coarse = new Set(), water = [];
-    for (const key of world.editedColumns) {
-      const [x, z] = key.split(',').map(Number);
-      if (Math.abs(x - p.x) > 112 || Math.abs(z - p.z) > 112) continue;
-      fine.add(`${Math.floor(x / 8)},${Math.floor(z / 8)}`);
-      coarse.add(`${Math.floor(x / 32)},${Math.floor(z / 32)}`);
+    const fine = new Set(), coarse = new Set();
+    // Only nearby edits refine the water surface. Query their chunk buckets
+    // directly so a large settlement on another island costs nothing here.
+    for (let cz = Math.floor((p.z - 112) / 16); cz <= Math.floor((p.z + 112) / 16); cz++) {
+      for (let cx = Math.floor((p.x - 112) / 16); cx <= Math.floor((p.x + 112) / 16); cx++) {
+        const edits = world.edits.get(cx + ',' + cz);
+        if (!edits) continue;
+        for (const index of edits.keys()) {
+          const x = cx * 16 + index % 16, z = cz * 16 + Math.floor(index / 16) % 16;
+          if (Math.abs(x - p.x) > 112 || Math.abs(z - p.z) > 112) continue;
+          fine.add(`${Math.floor(x / 8)},${Math.floor(z / 8)}`);
+          coarse.add(`${Math.floor(x / 32)},${Math.floor(z / 32)}`);
+        }
+      }
     }
-    const quad = (x, z, step) => water.push(x, 0, z + step, x + step, 0, z + step, x + step, 0, z, x, 0, z + step, x + step, 0, z, x, 0, z);
+    let rebuild = first || (this.continent && moved) || fine.size !== this.refinedWater.size;
+    for (const key of fine) if (!this.refinedWater.has(key)) rebuild = true;
+    for (const [x, z] of this.changedColumns.values()) {
+      this.updateHorizonColumn(x, z);
+      if (fine.has(`${Math.floor(x / 8)},${Math.floor(z / 8)}`)) rebuild = true;
+    }
+    this.changedColumns.clear();
+    this.refinedWater = fine;
+    if (!rebuild) return;
+    const water = [], indices = [];
+    const quad = (x, z, step) => {
+      const i = water.length / 3;
+      water.push(x, 0, z + step, x + step, 0, z + step, x + step, 0, z, x, 0, z);
+      indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
+    };
     const span = this.continent ? 160 : D.C.extent + 128;
     const cx = this.continent ? Math.floor(p.x / 32) * 32 : 0;
     const cz = this.continent ? Math.floor(p.z / 32) * 32 : 0;
@@ -225,19 +268,12 @@ export class Renderer {
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(water, 3));
-    geometry.computeVertexNormals();
+    geometry.setIndex(indices);
+    const normals = new Float32Array(water.length);
+    for (let i = 1; i < normals.length; i += 3) normals[i] = 1;
+    geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
     this.ocean.geometry.dispose();
     this.ocean.geometry = geometry;
-    // On the continent only edited columns can change the skyline. The coarse
-    // vertices were initialized from the same chart sample at construction.
-    if (this.continent && (this.horizonRevision === world.revision || !world.editCount)) return;
-    this.horizonRevision = world.revision;
-    for (const { mesh } of this.distant) {
-      const position = mesh.geometry.attributes.position;
-      for (let n = 0; n < position.count; n++) position.setY(n, Math.max(this.continent ? 0 : 11.7, world.mapColumn(position.getX(n), position.getZ(n)).h + .1));
-      position.needsUpdate = true;
-      mesh.geometry.computeBoundingSphere();
-    }
   }
   updateActors() {
     if (!this.actorMeshes) {
@@ -388,26 +424,30 @@ export class Renderer {
       geo.setIndex(indices);
       const mesh = new THREE.Mesh(geo, material);
       this.far.add(mesh);
-      this.distant.push({ island: { x: cx, z: cz }, mesh });
+      this.distant.push({ island: { x: cx, z: cz }, mesh, x, z, stride, width, height: width });
     }
   }
   makeDistant() {
     for (const island of D.islands) {
-      const positions = [],
-        colors = [];
-      for (let z = island.z - island.rz - 10; z < island.z + island.rz + 10; z += 8) for (let x = island.x - island.rx - 10; x < island.x + island.rx + 10; x += 8) {
-        const pts = [[x, z], [x + 8, z], [x, z + 8], [x + 8, z], [x + 8, z + 8], [x, z + 8]];
-        const col = new THREE.Color(island.color).lerp(new THREE.Color('#7dabad'), .55);
-        for (const [px, pz] of pts) {
-          const h = W.column(px, pz, this.game.state.seed).h;
-          positions.push(px, Math.max(11.7, h + .1), pz);
-          colors.push(col.r, col.g, col.b);
+      const positions = [], indices = [];
+      const stride = 8, x = island.x - island.rx - 10, z = island.z - island.rz - 10;
+      const width = Math.ceil((2 * island.rx + 20) / stride) + 1;
+      const height = Math.ceil((2 * island.rz + 20) / stride) + 1;
+      const color = new THREE.Color(island.color).lerp(new THREE.Color('#7dabad'), .55);
+      const colors = [];
+      for (let row = 0; row < height; row++) for (let col = 0; col < width; col++) {
+        const px = x + col * stride, pz = z + row * stride;
+        positions.push(px, Math.max(11.7, this.game.world.mapColumn(px, pz).h + .1), pz);
+        colors.push(color.r, color.g, color.b);
+        if (col < width - 1 && row < height - 1) {
+          const i = row * width + col;
+          indices.push(i, i + 1, i + width, i + 1, i + width + 1, i + width);
         }
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-      geo.computeVertexNormals();
+      geo.setIndex(indices);
       const mat = new THREE.MeshBasicMaterial({
         vertexColors: true,
         side: THREE.DoubleSide,
@@ -415,10 +455,7 @@ export class Renderer {
       });
       const mesh = new THREE.Mesh(geo, mat);
       this.far.add(mesh);
-      this.distant.push({
-        island,
-        mesh
-      });
+      this.distant.push({ island, mesh, x, z, stride, width, height });
     }
   }
   updateSkyHorizon() {
@@ -629,6 +666,39 @@ export class Renderer {
       this.cropGroup.add(mesh);
     }
   }
+  updateLights(p) {
+    const cx = Math.floor(p.x / 16), cz = Math.floor(p.z / 16);
+    // Cache the candidates for every viewpoint in this chunk. Only the
+    // nearest six can illuminate the scene; their ordering still follows the player.
+    if (this.lightChunkX !== cx || this.lightChunkZ !== cz || this.lightRevision !== this.game.world.revision) {
+      this.lightChunkX = cx;
+      this.lightChunkZ = cz;
+      this.lightRevision = this.game.world.revision;
+      this.nearbyLights = [];
+      for (const [key, id] of Object.entries(this.game.state.placed)) {
+        if (D.blocks[id].category !== 'light') continue;
+        const [x, y, z] = W.decodeKey(key);
+        if (x >= cx * 16 - 20 && x < cx * 16 + 36 && z >= cz * 16 - 20 && z < cz * 16 + 36)
+          this.nearbyLights.push({ x, y, z, id, dist: 0 });
+      }
+    } else if (this.lightX === p.x && this.lightZ === p.z) return;
+    this.lightX = p.x;
+    this.lightZ = p.z;
+    const lights = [];
+    for (const light of this.nearbyLights) {
+      light.dist = (light.x - p.x) ** 2 + (light.z - p.z) ** 2;
+      if (light.dist < 400) lights.push(light);
+    }
+    lights.sort((a, b) => a.dist - b.dist);
+    this.lamps.forEach((l, n) => {
+      l.visible = !!lights[n];
+      if (lights[n]) {
+        const a = lights[n];
+        l.position.set(a.x + .5, a.y + 1.2, a.z + .5);
+        l.color.set(D.blocks[a.id].lightColor || (a.id === D.ids.prismLamp ? '#83e8e3' : '#ffd293'));
+      }
+    });
+  }
   render(dt = 0) {
     this.crew.update(this.game.peers || [],dt);
     const started = performance.now();
@@ -696,30 +766,7 @@ export class Renderer {
         mesh.material.opacity = Math.min(1, Math.max(0, (d - 145) / 40));
       }
     }
-    const lights = [];
-    for (const [k, id] of Object.entries(s.placed)) {
-      const b = D.blocks[id];
-      if (b.category === 'light') {
-        const [x, y, z] = W.decodeKey(k),
-          dist = Math.hypot(x - p.x, z - p.z);
-        if (dist < 20) lights.push({
-          x,
-          y,
-          z,
-          dist,
-          id
-        });
-      }
-    }
-    lights.sort((a, b) => a.dist - b.dist);
-    this.lamps.forEach((l, n) => {
-      l.visible = !!lights[n];
-      if (lights[n]) {
-        const a = lights[n];
-        l.position.set(a.x + .5, a.y + 1.2, a.z + .5);
-        l.color.set(D.blocks[a.id].lightColor || (a.id === D.ids.prismLamp ? '#83e8e3' : '#ffd293'));
-      }
-    });
+    this.updateLights(p);
     this.clouds.position.x = Math.sin(s.time / 180) * 12;
     this.renderer.info.reset();
     this.renderer.clear();

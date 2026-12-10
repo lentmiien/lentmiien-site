@@ -133,9 +133,24 @@
     v: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]],
     shade: .73
   }];
+  const opaqueCube = D.blocks.map(block => block.id && !shapes[block.shape]);
+  const atlasUVs = D.blocks.map(({ id }) => {
+    const x = id % 8 * 16, y = Math.floor(id / 8) * 16;
+    const left = (x + .5) / D.atlas.width, right = (x + 15.5) / D.atlas.width;
+    const top = 1 - (y + .5) / D.atlas.height, bottom = 1 - (y + 15.5) / D.atlas.height;
+    return [left, bottom, right, bottom, right, top, left, top];
+  });
+  const white = [1, 1, 1], forest = [.58, .83, .7], tropic = [.9, 1, .73], other = [.85, .95, 1];
   function mesh(world, cx, cz, minY = 0) {
-    const biome = [];
-    for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) biome[z * 16 + x] = world.column(cx * 16 + x, cz * 16 + z).island?.id;
+    const tints = [];
+    function foliageTint(x, z) {
+      const i = z * 16 + x;
+      if (!tints[i]) {
+        const biome = world.column(cx * 16 + x, cz * 16 + z).island?.id;
+        tints[i] = biome === 'forest' ? forest : biome === 'tropic' ? tropic : other;
+      }
+      return tints[i];
+    }
     const positions = [],
       normals = [],
       uvs = [],
@@ -150,24 +165,16 @@
     const at = (x, y, z) => y < 0 ? 1 : y >= D.C.height ? 0 : x < 0 ? left[y * 256 + z * 16 + 15] : x > 15 ? right[y * 256 + z * 16] : z < 0 ? front[y * 256 + 240 + x] : z > 15 ? back[y * 256 + x] : data[y * 256 + z * 16 + x];
     function box(x, y, z, id, shape, full, tile = id) {
       for (const face of faces) {
-        const nb = at(x + face.n[0], y + face.n[1], z + face.n[2]);
-        if (full && nb && !shapes[D.blocks[nb].shape]) continue;
-        const index = positions.length / 3,
-          tx = tile % 8,
-          ty = Math.floor(tile / 8),
-          u0 = (tx * 16 + .5) / D.atlas.width,
-          u1 = (tx * 16 + 15.5) / D.atlas.width,
-          v0 = 1 - (ty * 16 + 15.5) / D.atlas.height,
-          v1 = 1 - (ty * 16 + .5) / D.atlas.height;
-        const uv = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+        if (full && opaqueCube[at(x + face.n[0], y + face.n[1], z + face.n[2])]) continue;
+        const index = positions.length / 3;
+        const tint = id === D.ids.grass || id === D.ids.leaves ? foliageTint(x, z) : white;
+        const r = face.shade * tint[0], g = face.shade * tint[1], b = face.shade * tint[2];
+        uvs.push(...atlasUVs[tile]);
         for (let k = 0; k < 4; k++) {
           const v = face.v[k];
           positions.push(cx * 16 + x + shape[0] + v[0] * (shape[3] - shape[0]), y + shape[1] + v[1] * (shape[4] - shape[1]), cz * 16 + z + shape[2] + v[2] * (shape[5] - shape[2]));
-          normals.push(...face.n);
-          uvs.push(...uv[k]);
-          const shade = face.shade,
-            tint = [D.ids.grass, D.ids.leaves].includes(id) ? biome[z * 16 + x] === 'forest' ? [.58, .83, .7] : biome[z * 16 + x] === 'tropic' ? [.9, 1, .73] : [.85, .95, 1] : [1, 1, 1];
-          colors.push(shade * tint[0], shade * tint[1], shade * tint[2]);
+          normals.push(face.n[0], face.n[1], face.n[2]);
+          colors.push(r, g, b);
         }
         indices.push(index, index + 1, index + 2, index, index + 2, index + 3);
       }

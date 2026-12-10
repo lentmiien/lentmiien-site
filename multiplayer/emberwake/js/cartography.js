@@ -33,5 +33,53 @@
     }
     return { data, width: size, height: size };
   }
-  return { color, raster };
+  // Retain just the visible local map. Adjacent views share all but the
+  // newly exposed rows and columns, and overlays never touch these pixels.
+  class LocalChart {
+    constructor(world, size = 128) {
+      this.world = world;
+      this.size = size;
+      this.edited = new Set();
+      this.data = null;
+    }
+    invalidate(x, z) {
+      if (this.data && x >= this.left && x < this.left + this.size && z >= this.top && z < this.top + this.size)
+        this.edited.add((z - this.top) * this.size + x - this.left);
+    }
+    raster(centerX, centerZ) {
+      const size = this.size;
+      const left = Math.floor(centerX - size / 2), top = Math.floor(centerZ - size / 2);
+      const dx = left - this.left, dz = top - this.top;
+      // Apply edits in the previous view's coordinates before copying overlap.
+      for (const pixel of this.edited) {
+        this.data.set(color(this.world, this.left + pixel % size, this.top + Math.floor(pixel / size)), pixel * 4);
+      }
+      this.edited.clear();
+      if (!this.data || Math.abs(dx) >= size || Math.abs(dz) >= size) {
+        this.data = raster(this.world, size, size, centerX, centerZ).data;
+      } else if (dx || dz) {
+        const next = new Uint8ClampedArray(this.data.length);
+        const from = Math.max(0, -dx), to = Math.min(size, size - dx);
+        for (let z = 0; z < size; z++) {
+          const oldZ = z + dz;
+          const overlap = oldZ >= 0 && oldZ < size;
+          if (overlap) {
+            const start = (oldZ * size + from + dx) * 4;
+            next.set(this.data.subarray(start, start + (to - from) * 4), (z * size + from) * 4);
+          }
+          for (let x = 0; x < size; x++) {
+            if (overlap && x >= from && x < to) continue;
+            const offset = (z * size + x) * 4;
+            next.set(color(this.world, left + x, top + z), offset);
+            next[offset + 3] = 255;
+          }
+        }
+        this.data = next;
+      }
+      this.left = left;
+      this.top = top;
+      return { data: this.data, width: size, height: size };
+    }
+  }
+  return { color, raster, LocalChart };
 });

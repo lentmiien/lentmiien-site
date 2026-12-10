@@ -86,8 +86,32 @@ async function run() {
         };
       });
       const visualOnly = before === JSON.stringify(game.state);
+      // Cruise past an edited island, approach it, then edit again without moving.
+      game.world.onEdit = (x, y, z) => view.invalidateColumn(x, z);
+      const tile = view.distant[0], { x, z } = tile;
+      const refresh = () => {
+        view.waterNext = 0;
+        view.updateWater();
+        view.updateLights(p);
+        return view.ocean.geometry;
+      };
+      const initial = refresh();
+      p.x += 64;
+      const cruise = refresh() === initial;
+      const key = EWWorld.key(x, 68, z);
+      game.world.set(x, 68, z, EWData.ids.lantern);
+      game.state.placed[key] = EWData.ids.lantern;
+      const remote = refresh() === initial;
+      const height = tile.mesh.geometry.attributes.position.getY(0);
+      Object.assign(p, { x, z });
+      const near = refresh();
+      const lit = view.lamps[0].visible && view.lamps[0].position.x === x + .5;
+      game.world.set(x, 68, z, 0);
+      delete game.state.placed[key];
+      const edited = refresh() !== near;
+      const removed = !view.lamps[0].visible && tile.mesh.geometry.attributes.position.getY(0) < height;
       target.dispose(); ink.dispose(); view.dispose();
-      return { boats: report, daylight, visualOnly };
+      return { boats: report, daylight, visualOnly, coast: { cruise, remote, height, approach: near !== initial, lit, edited, removed } };
     });
     console.log(results);
     for (const result of Object.values(results.boats)) {
@@ -101,6 +125,9 @@ async function run() {
     assert.ok(day.ambient > night.ambient && night.ambient > 0);
     assert.deepEqual(nextDay, day);
     assert.equal(results.visualOnly, true);
+    assert.deepEqual(results.coast, {
+      cruise: true, remote: true, height: Math.fround(68.1), approach: true, lit: true, edited: true, removed: true
+    });
   } finally {
     await browser?.close();
     await new Promise(resolve => server.close(resolve));

@@ -1150,7 +1150,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 addEventListener('pagehide', () => socket?.disconnect());
-let miniSignature = '',
+let miniChart, miniSignature = '',
   miniNext = 0;
 function hud(now) {
   const s = game.state,
@@ -1239,7 +1239,7 @@ function hud(now) {
       `:${s.seed}:${Math.floor(p.x)}:${Math.floor(p.z)}:${game.world.revision}:${p.yaw.toFixed(1)}`;
     if (miniSignature !== signature) {
       miniSignature = signature;
-      const raster = window.EWChart.raster(game.world, 128, 128, Math.floor(p.x), Math.floor(p.z)),
+      const raster = miniChart.raster(p.x, p.z),
         ctx = $('miniMap').getContext('2d');
       ctx.putImageData(new ImageData(raster.data, 128, 128), 0, 0);
       for (const o of peers) {
@@ -1311,6 +1311,11 @@ function installArrival(snapshot) {
   previousRenderer?.dispose();
   game = next;
   renderer = new Renderer(canvas, game);
+  miniChart = new window.EWChart.LocalChart(game.world);
+  game.world.onEdit = (x, y, z) => {
+    miniChart.invalidate(x, z);
+    renderer.invalidateColumn(x, z);
+  };
   portalLatch = null;
   baseMap = null;
   hotSignature = miniSignature = uiSignature = '';
