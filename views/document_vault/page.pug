@@ -49,6 +49,8 @@ block content
         a(href=target + '/image', target='_blank', rel='noreferrer') Open full size
       .scan-frame
         img(src=target + '/preview', alt='Scanned page ' + position)
+      if hasOriginalPdf
+        a(href=target + '/original-pdf') Download original PDF
       details.source
         summary Original OCR text
         pre= page.ocrText == null ? 'OCR has not finished.' : page.ocrText

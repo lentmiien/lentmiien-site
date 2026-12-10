@@ -22,7 +22,7 @@ const duplicates = require('../services/documentVault/duplicates');
 const base = '/document-vault';
 const mutationForm = express.urlencoded({ extended: false, limit: '420kb', parameterLimit: 36 });
 const smallForm = express.urlencoded({ extended: false, limit: '2kb', parameterLimit: 4 });
-const uploadForm = multer({ storage: multer.memoryStorage(), limits: {
+const uploadForm = multer({ storage: multer.memoryStorage(), defParamCharset: 'utf8', limits: {
   files: MAX_PAGES, fileSize: MAX_FILE + 1, fields: 102, fieldSize: 100, fieldNameSize: 40, parts: MAX_PAGES + 103,
 } }).array('scans', MAX_PAGES);
 
@@ -100,7 +100,7 @@ function createRouter({ repository = repo, queueService = queue, roleModel = Rol
   router.post(['/upload', '/upload/from-pdf'], requireCap(INTAKE), pdfForm, csrf.requireToken, throttle(12), async (req, res) => {
     const fromPdf = req.path.toLowerCase().replace(/\/$/, '') === '/upload/from-pdf';
     if (!fromPdf) {
-      if (!req.is('multipart/form-data')) throw new VaultError(415, 'Choose image files to upload.');
+      if (!req.is('multipart/form-data')) throw new VaultError(415, 'Choose a PDF or image scans to upload.');
       const size = Number(req.get('content-length'));
       if (!Number.isSafeInteger(size) || size < 1) throw new VaultError(411, 'Send the batch with its content length.');
       if (size > MAX_BATCH + 64 * 1024) throw new VaultError(413, 'The batch exceeds 32 MiB.');
@@ -160,6 +160,10 @@ function createRouter({ repository = repo, queueService = queue, roleModel = Rol
       }
     }
     res.render('document_vault/page', { ...detail, periods, catalogRevision, suggestVaultStorage, tagKey: specialTags.tagKey, recommendationMessage: recommendations.message, section: detail.filed ? 'archive' : detail.page.state === 'review' ? 'review' : 'queue' });
+  });
+  router.get('/pages/:id/original-pdf', async (req, res) => {
+    const pdf = await repository.originalPdf(req.params.id, req.user._id);
+    res.attachment(pdf.filename).type('application/pdf').send(pdf.bytes);
   });
   router.get(['/pages/:id/image', '/pages/:id/preview'], async (req, res) => {
     const scan = await repository.image(req.params.id, req.user._id, req.path.endsWith('/preview'));
@@ -247,7 +251,7 @@ function createRouter({ repository = repo, queueService = queue, roleModel = Rol
     }
     if (error instanceof multer.MulterError || error.type === 'entity.too.large' || error.type === 'parameters.too.many') {
       status = 413;
-      message = 'Upload up to 12 images, 8 MiB each and 32 MiB per batch. Check the number and size of form fields.';
+      message = 'Upload one PDF or up to 12 scans, 8 MiB per file and 32 MiB per batch. Check the number and size of form fields.';
     }
     if (status >= 500) logger.error('Document vault request failed; check storage and database availability', {
       category: 'document_vault', metadata: { operation: req.route?.path || 'vault', errorName: error.name },

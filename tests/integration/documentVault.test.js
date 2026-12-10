@@ -129,6 +129,58 @@ suite('Document vault with standalone MongoDB', () => {
       ...fields, tags: tags.join(', '), catalogRevision: '1', decision: 'dispose', revision: page.revision, ...changes,
     }));
   }
+  test.each([1, 2])('archives a %i-page PDF once and scopes the original to readers of every page', async count => {
+    const pdf = require('../fixtures/vaultPdf')(count);
+    const form = batch(0);
+    const filename = count === 1 ? '領収書.pdf' : 'receipt.pdf';
+    form.append('scans', new Blob([pdf], { type: 'application/pdf' }), filename);
+    expect((await request('delegate', '/upload', form, false)).status).toBe(403);
+    expect((await request('delegate', '/upload', form)).status).toBe(201);
+    expect((await request('delegate', '/upload', form)).status).toBe(201);
+    expect(await Group.countDocuments()).toBe(1);
+    const group = await Group.findOne();
+    expect(group.pages).toHaveLength(count);
+    expect(group.jobs.map(job => String(job.pageId))).toEqual(group.pages.map(page => String(page._id)));
+    const page = '/pages/' + group.pages[0]._id;
+    const original = page + '/original-pdf';
+    expect(await (await request('owner', page)).text()).toContain('Download original PDF');
+    expect((await request('owner', page + '/image')).headers.get('content-type')).toBe('image/jpeg');
+    const download = await request('delegate', original);
+    expect(download.headers.get('content-type')).toBe('application/pdf');
+    const disposition = download.headers.get('content-disposition');
+    expect(disposition).toMatch(/^attachment;/);
+    expect(disposition).toContain(encodeURIComponent(filename));
+    expect(download.headers.get('cache-control')).toContain('no-store');
+    expect(Buffer.from(await download.arrayBuffer())).toEqual(pdf);
+    expect((await request('viewer', original)).status).toBe(404);
+    expect((await request('admin', original)).status).toBe(404);
+    await Group.updateOne({ _id: group._id }, { $set: { 'pages.0.state': 'stored', 'pages.0.filedAt': new Date() } });
+    expect((await request('delegate', '/pages/' + group.pages.at(-1)._id + '/original-pdf')).status).toBe(404);
+    expect((await request('viewer', original)).status).toBe(count === 1 ? 200 : 404);
+    if (count > 1) {
+      await Group.updateOne({ _id: group._id }, { $set: { 'pages.1.state': 'stored' } });
+      expect((await request('viewer', original)).status).toBe(200);
+    }
+  });
+
+  test('keeps the original private after duplicate removal and cleans it up with the last page', async () => {
+    // Recovery can encounter a group after the page removal was saved but before media cleanup.
+    const removed = new mongoose.Types.ObjectId();
+    const group = await Group.create({ ownerId: users.owner._id, uploaderId: users.delegate._id, state: 'ready',
+      pages: [{ filename: 'page-2.jpg' }], originalPdf: { filename: 'original.pdf', pageCount: 2 },
+      duplicateEffects: [{ removePage: removed }] });
+    await Scan.create({ _id: group._id, groupId: group._id, mime: 'application/pdf', bytes: require('../fixtures/vaultPdf')(2) });
+    const duplicates = require('../../services/documentVault/duplicates');
+    await duplicates.recover();
+    const url = '/pages/' + group.pages[0]._id + '/original-pdf';
+    expect((await request('delegate', url)).status).toBe(404);
+    expect((await request('owner', url)).status).toBe(200);
+    await Group.updateOne({ _id: group._id }, { $set: { pages: [] }, $push: { duplicateEffects: { removePage: group.pages[0]._id } } });
+    await duplicates.recover();
+    expect(await Scan.exists({ groupId: group._id })).toBeNull();
+    expect(await Group.exists({ _id: group._id })).toBeNull();
+  });
+
   test('configures separate tag periods and locks ended periods against reopening', async () => {
     await TagCatalog.deleteMany({});
     const route = '/special-tags';

@@ -5,6 +5,7 @@ const User = require('../../models/useraccount');
 const logger = require('../../utils/logger');
 const { MAX_PAGES, MAX_BATCH, INTAKE, PAGE_SIZE, VaultError, validId, sameId } = require('./policy');
 const { enqueue, syncNextJob, canRead, canManage, isFiled, filingLocked, EDIT_WINDOW, restoreExpired } = require('./workflow');
+const { selectedPdf, convertPdf } = require('./pdf');
 const { validateScan, makePreview } = require('./scans');
 
 const missing = () => new VaultError(404, 'Document not found.');
@@ -75,6 +76,7 @@ async function upload(actorId, ownerId, viewers, files, uploadKey) {
   if (await User.countDocuments({ _id: { $in: ids } }) !== ids.length) throw new VaultError(422, 'One of the selected accounts is unavailable.');
   if (!files?.length || files.length > MAX_PAGES) throw new VaultError(422, 'Choose one to twelve page scans.');
   if (files.reduce((sum, f) => sum + f.size, 0) > MAX_BATCH) throw new VaultError(413, 'The batch exceeds 32 MiB.');
+  const pdf = selectedPdf(files);
   const manifest = files.map(file => [
     file.originalname, file.mimetype, createHash('sha256').update(file.buffer).digest('hex'),
   ]);
@@ -93,6 +95,11 @@ async function upload(actorId, ownerId, viewers, files, uploadKey) {
     throw new VaultError(429, 'Your intake queue is full. Try again after some batches have finished.');
   }
   const group = new Group({ uploaderId: actorId, ownerId, viewerIds, uploadKey, uploadDigest });
+  if (pdf) {
+    files = await convertPdf(pdf);
+    const stem = pdf.originalname.slice(0, -4).replace(/[\x00-\x1f\x7f/\\]/gu, '');
+    group.originalPdf = { filename: [...stem].slice(0, 196).join('') + '.pdf', pageCount: files.length };
+  }
   const previews = [];
   for (const file of files) {
     const filename = await validateScan(file);
@@ -106,9 +113,11 @@ async function upload(actorId, ownerId, viewers, files, uploadKey) {
     throw error;
   }
   try {
-    await Scan.insertMany(group.pages.map((page, index) => ({
+    const records = group.pages.map((page, index) => ({
       _id: page._id, groupId: group._id, mime: files[index].mimetype, preview: previews[index], bytes: files[index].buffer,
-    })));
+    }));
+    if (pdf) records.push({ _id: group._id, groupId: group._id, mime: pdf.mimetype, bytes: pdf.buffer });
+    await Scan.insertMany(records);
     // Only this atomic publication makes the entire batch visible and runnable.
     const published = await Group.updateOne({ _id: group._id, state: 'uploading' },
       { $set: { state: 'ready', nextJobAt: group.jobs[0].queuedAt } });
@@ -199,11 +208,27 @@ async function detail(pageId, userId, review = false) {
     summary: group.description, summaryState: group.summaryState, summaryIssue: group.summaryIssue,
     failedSummaryReply: manage && review && group.pages.every(p => canRead(group, p, userId)) ? group.failedSummaryReply : undefined,
     descriptionRevision: group.descriptionRevision, pageCount: group.pages.length,
+    hasOriginalPdf: canReadOriginalPdf(group, userId),
     position: group.pages.indexOf(page) + 1,
     siblings: group.pages.flatMap((p, index) => canRead(group, p, userId) ? [
       { id: String(p._id), number: index + 1, title: p.title || p.filename, current: sameId(p._id, pageId) },
     ] : []),
   };
+}
+function canReadOriginalPdf(group, userId) {
+  if (!group.originalPdf?.filename || !group.pages.length) return false;
+  // Removed duplicate pages were filed. Their contents remain in the original.
+  if (group.originalPdf.pageCount !== group.pages.length &&
+      !sameId(group.ownerId, userId) && !group.viewerIds.some(id => sameId(id, userId))) return false;
+  return group.pages.every(page => canRead(group, page, userId));
+}
+async function originalPdf(pageId, userId) {
+  const group = await Group.findOne(pageScope(pageId, userId))
+    .select('ownerId uploaderId viewerIds pages.state pages.filedAt originalPdf').lean();
+  if (!group || !canReadOriginalPdf(group, userId)) throw missing();
+  const scan = await Scan.findOne({ _id: group._id, groupId: group._id, mime: 'application/pdf' }).select('+bytes');
+  if (!scan) throw new Error('Missing original vault PDF.');
+  return { filename: group.originalPdf.filename, bytes: scan.bytes };
 }
 const previewJobs = new Map();
 async function image(pageId, userId, preview = false) {
@@ -230,4 +255,4 @@ async function image(pageId, userId, preview = false) {
   try { return await previewJobs.get(pageId); }
   finally { previewJobs.delete(pageId); }
 }
-module.exports = { upload, directory, list, detail, image, mutate, pageScope, cleanInterruptedUploads, restoreExpiredRedos };
+module.exports = { upload, directory, list, detail, image, originalPdf, mutate, pageScope, cleanInterruptedUploads, restoreExpiredRedos };

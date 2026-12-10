@@ -91,6 +91,25 @@ async function listImageEntries(jobId) {
   return images;
 }
 
+function renderJpegPages(source, output, first, last, options = {}, signal) {
+  return poppler.pdfToCairo(source, output, {
+    jpegFile: true, firstPageToConvert: first, lastPageToConvert: last, ...options,
+  }, { signal });
+}
+
+// Use private input and stream each raster back to the caller without creating a public converter job.
+async function* privatePdfPages(source, maxPages) {
+  const signal = AbortSignal.timeout(60000);
+  const info = await poppler.pdfInfo(source, { printAsJson: true }, { signal });
+  const count = Number(info.pages);
+  if (!Number.isSafeInteger(count) || count < 1) throw new Error('Invalid PDF page count.');
+  if (count > maxPages) throw new RangeError('PDF page limit exceeded.');
+  for (let page = 1; page <= count; page++) {
+    const data = await renderJpegPages(source, undefined, page, page, { singleFile: true, scalePageTo: 2400 }, signal);
+    yield Buffer.from(data, 'latin1');
+  }
+}
+
 async function convertPdfToImages({ sourcePath, originalName, owner, maxPages }) {
   if (!sourcePath) {
     throw new Error('PDF source path is required for conversion');
@@ -106,12 +125,7 @@ async function convertPdfToImages({ sourcePath, originalName, owner, maxPages })
   const lastPage = totalPages ? Math.min(totalPages, pageLimit) : pageLimit;
 
   const outputFile = path.join(jobDir, 'page');
-  await poppler.pdfToCairo(sourcePath, outputFile, {
-    jpegFile: true,
-    singleFile: false,
-    firstPageToConvert: 1,
-    lastPageToConvert: lastPage,
-  });
+  await renderJpegPages(sourcePath, outputFile, 1, lastPage);
 
   const images = await listImageEntries(jobId);
 
@@ -198,6 +212,7 @@ async function deleteJob(jobId) {
 
 module.exports = {
   PDF_TEMP_ROOT,
+  privatePdfPages,
   validJobId,
   convertPdfToImages,
   loadJobManifest,

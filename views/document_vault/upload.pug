@@ -2,14 +2,14 @@ extends ../document_vault_layout
 
 block content
   header.section-head
-    h1 Upload scans
-    p Choose one image per page. Files in the same upload stay together.
+    h1 Upload documents
+    p Choose one PDF or one image per page. Every PDF page is converted to JPG in order, and the original PDF stays with the group.
   form#vault-upload.panel.upload-form(method='post', action=base + '/upload', enctype='multipart/form-data', data-csrf=csrfToken)
     input(type='hidden', name='uploadKey', value=uploadKey)
     .fields
-      label(for='scans') Page scans
-      input#scans(type='file', name='scans', accept='.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp', multiple, required, aria-describedby='file-help')
-      small#file-help JPEG, PNG or WebP · Up to 12 pages · 8 MiB per page · 32 MiB per upload
+      label(for='scans') PDF or page scans
+      input#scans(type='file', name='scans', accept='.pdf,application/pdf,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp', multiple, required, aria-describedby='file-help')
+      small#file-help PDF, JPEG, PNG or WebP · Up to 12 pages · 8 MiB per file · 32 MiB per upload
       ol#page-order.file-order(aria-label='Page order')
     .rule
     .fields

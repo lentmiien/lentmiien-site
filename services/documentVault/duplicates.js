@@ -118,7 +118,10 @@ async function flush(group) {
     await Group.updateOne({ _id: group._id, 'duplicateEffects._id': effect._id },
       { $pull: { duplicateEffects: { _id: effect._id } }, $inc: { __v: 1 } });
   }
-  await Group.deleteOne({ _id: group._id, state: 'ready', pages: { $size: 0 }, 'duplicateEffects.0': { $exists: false } });
+  if (!group.pages.length) {
+    if (group.originalPdf?.filename) await Scan.deleteOne({ _id: group._id, groupId: group._id });
+    await Group.deleteOne({ _id: group._id, state: 'ready', pages: { $size: 0 }, 'duplicateEffects.0': { $exists: false } });
+  }
 }
 
 async function decide(id, actor, body) {

@@ -14,7 +14,7 @@ block content
       .heading-row
         h1= archive ? 'Document archive' : reviewing ? 'Review queue' : 'Work queue'
         if archive && intake
-          a.action.primary(href=base + '/upload') Upload scans
+          a.action.primary(href=base + '/upload') Upload documents
         else if reviewing && rows.length
           a.action.primary(href=base + '/review/next') Review next page
         else if !archive

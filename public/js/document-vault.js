@@ -8,6 +8,7 @@
     const order = form.querySelector('#page-order');
     const submit = form.querySelector('button[type=submit]');
     let files = [];
+    const isPdf = file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     function showOrder() {
       order.replaceChildren();
       files.forEach((file, index) => {
@@ -34,7 +35,9 @@
       files = Array.from(input.files);
       const invalid = files.length > 12 || files.some(f => f.size > 8 * 1024 * 1024)
         || files.reduce((sum, f) => sum + f.size, 0) > 32 * 1024 * 1024;
-      input.setCustomValidity(invalid ? 'Choose up to 12 pages, 8 MiB each and 32 MiB in total.' : '');
+      const mixed = files.length > 1 && files.some(isPdf);
+      input.setCustomValidity(mixed ? 'Choose a single PDF or a batch of image scans.'
+        : invalid ? 'Choose up to 12 pages, 8 MiB per file and 32 MiB in total.' : '');
       input.reportValidity();
       showOrder();
     });
@@ -42,7 +45,7 @@
       event.preventDefault();
       if (submit.disabled) return;
       submit.disabled = true;
-      status.textContent = 'Uploading pages…';
+      status.textContent = files.some(isPdf) ? 'Uploading PDF and converting pages…' : 'Uploading pages…';
       try {
         const data = new FormData(form);
         data.delete('scans');

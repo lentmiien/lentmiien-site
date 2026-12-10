@@ -50,6 +50,7 @@ const group = new Schema({
   viewerIds: [id],
   uploadKey: String,
   uploadDigest: String,
+  originalPdf: { filename: String, pageCount: Number },
   state: { type: String, enum: ['uploading', 'ready', 'discarding'], default: 'uploading' },
   pages: [page],
   jobs: [job],
