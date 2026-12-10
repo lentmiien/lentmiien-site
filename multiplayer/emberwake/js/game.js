@@ -197,8 +197,23 @@
       this.lastPortal = here;
       return entered;
     }
+    portalOrigin() {
+      const here = this.standingPortal();
+      if (here) {
+        this.travelEntrance = here;
+        return here;
+      }
+      const origin = this.travelEntrance;
+      if (!origin) return null;
+      const [x, y, z] = decodeKey(origin), p = this.state.player;
+      // Allow a short overshoot while movement stops and the sailor chooses an exit.
+      if (this.state.status !== 'alive' || p.boat !== null || this.state.placed[origin] !== this.portalBlock ||
+          Math.abs(p.y - (y + .18)) > 1 || Math.hypot(p.x - x - .5, p.z - z - .5) > 2.5)
+        this.travelEntrance = null;
+      return this.travelEntrance;
+    }
     travelPortal(destination) {
-      const origin = this.standingPortal();
+      const origin = this.portalOrigin();
       if (!origin || destination === origin || this.state.placed[destination] !== this.portalBlock) return this.notify('Stand on a portal and choose another placed portal.');
       const [x, y, z] = decodeKey(destination);
       const arrival = { x: x + .5, y: y + .18, z: z + .5 };
@@ -209,6 +224,7 @@
       this.grounded = true;
       this.fishing = 0;
       this.mineProgress = 0;
+      this.travelEntrance = null;
       this.lastPortal = destination;
       this.notify('Arrived through the portal. Step off and back on to travel again.');
       return true;

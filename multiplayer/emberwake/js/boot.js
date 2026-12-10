@@ -312,7 +312,7 @@ function guardianNotes(realm, expedition) {
   paragraph(realm === 'light'
     ? 'The Stag leads a moving target. When the crown stops tracking, change course. Cross a row of three suns from front to back and keep clear of its hooves at impact.'
     : 'The Bell aims down your path. Break sideways out of a single fault, or diagonally between crossing faults. Its toll also hits anyone standing at its feet.');
-  paragraph('Wear armor in your pack. Strike during the brief glow after a cast for double damage. Inside an open portal precinct, creatures lose sight of you and you can still fire out.');
+  paragraph('Wear armor in your pack. Strike during the brief glow after a cast for double damage. Inside an open portal precinct, creatures lose sight of you. Step outside to attack.');
 }
 function objectives() {
   const s = game.state;
@@ -772,7 +772,7 @@ function chartPage() {
     ctx.fill();
   }
   const picking = tab === 'Portal crossings';
-  const exits = portalMarkers(ctx, map, picking ? game.standingPortal() : null);
+  const exits = portalMarkers(ctx, map, picking ? game.lastPortal : null);
   if (picking) {
     portalChart(canvas, notes, exits);
     return;
@@ -1199,7 +1199,7 @@ function hud(now) {
   const target = game.target(),
     actor = game.encounters.target();
   $('targetLabel').textContent = actor
-    ? `${actor.species.name} · ${s.expedition.creatures[actor.id]?.health ?? '–'}/${actor.species.health || 3} · hold left click`
+    ? `${actor.species.name} · ${s.expedition.creatures[actor.id]?.health ?? '–'}/${actor.species.health || 3} · ${sanctuary ? 'leave sanctuary to attack' : 'hold left click'}`
     : target
       ? D.blocks[target.id].name +
         (D.blocks[target.id].category ||

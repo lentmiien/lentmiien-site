@@ -129,6 +129,7 @@ class Simulation {
     return g;
   }
   resetControls(g) {
+    g.travelEntrance = null;
     g.inputMask = 0;
     g.inputAt = 0;
     g.inputSeq = 0;
@@ -261,6 +262,7 @@ class Simulation {
       g.state.time = this.time - dt;
       if (g.state.player.health <= 0) g.state.status = 'dead';
       g.step(input, dt);
+      g.portalOrigin();
       g.state.time = this.time;
       if (g.state.status === 'dead' || g.state.player.health <= 0) {
         g.respawn();

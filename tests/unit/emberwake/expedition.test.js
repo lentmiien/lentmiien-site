@@ -200,6 +200,16 @@ test('local portal types are exclusive, and the Reach storm survives disconnect 
     expect(build(a, local, 40, 70, 40)).toBe(true);
     expect(build(a, local, 44, 70, 40)).toBe(true);
     Object.assign(a.state.player, { x: 40.5, y: 70.18, z: 40.5 });
+    sea.tick(.05, 2900);
+    a.state.player.x = 36;
+    sea.tick(.05, 2950);
+    a.state.player.x = 41.6;
+    expect(sea.action(a, { op: 'travel', exit: '44,70,40' }).ok).toBe(false);
+    Object.assign(a.state.player, { x: 40.5, y: 70.18 });
+    sea.tick(.05, 3000);
+    a.state.player.x = 41.6;
+    expect(a.standingPortal()).toBeNull();
+    expect(sea.action(a, { op: 'travel', exit: '40,70,40' }).ok).toBe(false);
     expect(sea.action(a, { op: 'travel', exit: '44,70,40' }).ok).toBe(true);
     expect(a.state.player.x).toBe(44.5);
     expect(use(a, gatePoint(w.gates[0])).ok).toBe(true);

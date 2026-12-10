@@ -281,6 +281,7 @@ class Voyager extends Game {
     this.mineProgress = 0;
     this.fishing = 0;
     this.openChest = null;
+    this.travelEntrance = null;
     this.lastPortal = this.standingPortal();
   }
   returnCamp() {

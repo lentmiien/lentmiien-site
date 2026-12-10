@@ -28,7 +28,7 @@ Each realm has native stone, ore, building recipes and a trophy furnishing. Brin
 
 Watch the Stag’s sunfall ring and step outside it. Sidestep the Bell’s violet fault. Both guardians can strike across obstacles and elevation changes. After a cast lands, the guardian takes double damage for a short time. All sailors in the same realm fight the same guardian. Its wounds persist through retreat, player death and checkpoints. The first defeat permanently opens its portal precinct for everyone. The guardian can return after five minutes of active world time. The keystone inside remains dormant until a later expansion.
 
-The two new worlds’ arrival precincts are sanctuaries from the start. The final precinct becomes a sanctuary after the first victory. Creatures lose sight of anyone inside and cannot damage them there. You can still shoot out of the precinct. A Heliograph or Vesper pad built elsewhere links travel stops only within its own realm.
+The two new worlds’ arrival precincts are sanctuaries from the start. The final precinct becomes a sanctuary after the first victory. Creatures lose sight of anyone inside and cannot damage them there. Step outside the precinct to attack a creature. A Heliograph or Vesper pad built elsewhere links travel stops only within its own realm.
 
 ## Fishing, gardens and storage
 

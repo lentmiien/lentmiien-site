@@ -130,7 +130,7 @@ test.each(['light', 'dark'])('%s wounds survive retreats and reloads, first defe
   const health = g.state.player.health;
   shoot();
   wildlife(3);
-  expect(g.state.expedition.creatures[boss.id].health).toBe(boss.species.health - 10);
+  expect(g.state.expedition.creatures[boss.id]).toEqual({ health: boss.species.health, recoveryAt: 0 });
   expect(g.state.player.health).toBe(health);
   expect(boss.mark).toBeFalsy();
 });

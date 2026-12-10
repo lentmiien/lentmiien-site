@@ -230,6 +230,11 @@
     hit() {
       const g = this.game, s = g.state, a = this.target();
       if (!a || s.status !== 'alive' || g.paused) return false;
+      if (g.isSanctuary(s.player.x, s.player.z)) {
+        const message = 'Leave the sanctuary to attack creatures.';
+        if (g.message !== message) g.notify(message);
+        return true; // Consume the swing so it cannot mine through the creature.
+      }
       if (s.time < this.nextSwing) return true;
       const record = s.expedition.creatures[a.id], held = g.selected();
       const weapon = s.inventory[held] && D.items[held];
