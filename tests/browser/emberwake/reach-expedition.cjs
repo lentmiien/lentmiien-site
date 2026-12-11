@@ -44,6 +44,42 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
     await page.getByRole('button', { name: 'Expedition', exact: true }).click();
     await page.getByRole('heading', { name: 'Cave surveys' }).waitFor();
   }
+  async function crossFrontier(arch) {
+    const realm = arch.destination.realm;
+    const f = W.realms.frontiers[realm];
+    const claim = async id => {
+      const c = g.world.wayCaches.find(c => c.id === id);
+      await approach(...c.chest);
+      assert((await act({ op: 'use' })).ok, id);
+    };
+    async function craftAtStation(id, earned) {
+      const r = D.recipes.find(recipe => recipe.out === id);
+      const [x, z] = [36, 40], y = g.world.top(x, z);
+      assert(g.world.set(x, y, z, D.ids[r.station]));
+      g.state.placed[W.key(x, y, z)] = D.ids[r.station];
+      for (const [item, n] of Object.entries(r.cost)) if (!earned.includes(item)) assert(g.give({ [item]: n }));
+      await shift(x + .5, y + 1, z + .5);
+      assert((await act({ op: 'craft', item: id, count: 1 })).ok, id);
+    }
+    for (const id of f.keyFinds) await claim(id);
+    await craftAtStation(f.key, f.keyFinds);
+    await gate(arch, realm);
+    await page.keyboard.press('j');
+    await page.getByRole('button', { name: 'Expedition', exact: true }).click();
+    await page.getByRole('heading', { name: 'The arena ward' }).waitFor();
+    await capture(page, realm + '-field-notes');
+    await play();
+    await approach(...g.world.wardLock);
+    assert.equal((await act({ op: 'use' })).ok, false);
+    for (const id of f.wardFinds) await claim(id);
+    await craftAtStation(f.writ, f.wardFinds);
+    await approach(...g.world.wardLock);
+    assert((await act({ op: 'use' })).ok);
+    assert(g.wardOpen());
+    await capture(page, realm + '-ward');
+    await gate(g.world.gates[0], f.origin);
+    assert(Math.hypot(g.state.player.x - arch.x, g.state.player.z - arch.z) < 5);
+  }
   async function explore(realm) {
     const field = g.world.wayCaches.find(c => W.realms.fieldworks[c.id]);
     const project = W.realms.fieldworks[field.id];
@@ -228,6 +264,7 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
     assert(g.isSanctuary(g.state.player.x, g.state.player.z));
     assert.equal((await act({ op: 'use' })).ok, false);
     assert.equal(g.state.realm, realm);
+    await crossFrontier(finalGate);
     await gate(g.world.gates[0], 'reach');
     assert(Math.hypot(g.state.player.x - route.x, g.state.player.z - route.z) < 5);
   }
@@ -245,5 +282,6 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
   assert(g.state.quest.restored);
   assert(Math.hypot(g.state.player.x - 100.5, g.state.player.z - .5) < 3);
   return { sealsRecovered: 3, craftedKeyAndDrawer: true, quarterTurnSeenByPeer: true, localPeers: true,
-    vault: cache.id, expeditionKey: true, armored: true, surveys, guardians: routes.length, dormantArches: true, roundTrip: true, ashFrontRespawn: true, metrics };
+    vault: cache.id, expeditionKey: true, armored: true, surveys, guardians: routes.length,
+    frontiers: g.state.quest.frontierOpen, wards: g.state.quest.wards, roundTrip: true, ashFrontRespawn: true, metrics };
 };

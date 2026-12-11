@@ -44,7 +44,12 @@ class Simulation {
           delete shared.facings[k];
           region.facingChanges.add(k);
         }
-        for (const g of this.online.values()) if (g.world === world && g.mineKey === k) g.mineProgress = 0;
+        for (const g of this.online.values()) {
+          if (g.world === world && g.mineKey === k) g.mineProgress = 0;
+          const camp = g.state.camp;
+          if (name === 'home' && g.state.base && Math.abs(y - camp.y) <= 14 && Math.hypot(x - camp.x, z - camp.z) <= 24)
+            g.campRating = null;
+        }
       };
     }
     this.shared = this.realms.home.shared;
@@ -334,7 +339,7 @@ class Simulation {
     return {
       ...flag(g.crew.number),
       bases: g.state.realm === 'home' ? this.bases() : [],
-      state: { ...g.state, edits: g.world.serialize(), harvests: {} }
+      state: { ...g.state, homeComfort: g.luxury(), edits: g.world.serialize(), harvests: {} }
     };
   }
   takeDelta() {
@@ -372,6 +377,7 @@ class Simulation {
         'settings',
         'quest'
       ]),
+      homeComfort: g.luxury(),
       skyFinds: s.sky.finds,
       chest,
       stock: chest ? s.harvests['chest:' + chest] || {} : {},
@@ -393,6 +399,7 @@ class Simulation {
       buff: s.buff,
       mining: g.mineProgress,
       fishing: g.fishing,
+      resonance: g.resonance,
       peers,
       realm: s.realm,
       quest: s.quest,

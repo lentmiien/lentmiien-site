@@ -6,7 +6,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 async function run() {
   const app = express();
-  const modules = ['expansions', 'spectrum', 'sky-isles', 'reach-catalog', 'expedition-catalog', 'provisions', 'data', 'sky-terrain', 'soundings', 'realm-content', 'realm-terrain', 'expedition-terrain', 'world', 'cartography', 'mesher', 'actors', 'game'];
+  const modules = ['expansions', 'spectrum', 'sky-isles', 'reach-catalog', 'expedition-catalog', 'frontier-catalog', 'provisions', 'data', 'sky-terrain', 'soundings', 'realm-content', 'realm-terrain', 'expedition-terrain', 'frontier-terrain', 'world', 'cartography', 'mesher', 'actors', 'game'];
   app.get('/', (_req, res) => res.send('<canvas></canvas>' + modules.map(m => '<script src="/js/' + m + '.js"></script>').join('')));
   app.use(express.static(path.resolve(__dirname, '../../../multiplayer/emberwake')));
   const server = await new Promise(resolve => {

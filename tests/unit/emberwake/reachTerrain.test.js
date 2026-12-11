@@ -56,7 +56,7 @@ test('the five climate districts share a large seeded continent, river and rim',
   expect(w.limits.warning).toBeLessThan(w.limits.danger);
   expect(w.limits.danger).toBeLessThan(w.limits.border);
 });
-test('all four charts spawn beside protected keystones; only the two guardian arches remain sealed', () => {
+test('all six charts have protected keystones and reciprocal crossings up to the two sealed frontier arches', () => {
   const charts = Object.keys(W.realms.names).map(name => new W.World(seed, {}, undefined, name));
   for (const w of charts) {
     const p = w.gateArrival(),
@@ -74,7 +74,7 @@ test('all four charts spawn beside protected keystones; only the two guardian ar
     }
   }
   const dormant = charts.flatMap(w => w.gates.filter(g => g.future).map(g => [w.realm, g.id, g.guarded]));
-  expect(dormant).toEqual([['light', 'horizon', true], ['dark', 'horizon', true]]);
+  expect(dormant).toEqual([['glass', 'horizon', true], ['loom', 'horizon', true]]);
   for (const w of charts) {
     for (const gate of w.gates.filter(g => g.destination)) {
       const next = charts.find(nextWorld => nextWorld.realm === gate.destination.realm);

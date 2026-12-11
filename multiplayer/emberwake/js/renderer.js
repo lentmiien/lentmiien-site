@@ -8,7 +8,9 @@ const skies = {
   home: { day: '#87b8bc', dusk: '#d09d88', night: '#283951', water: '#338f99', storm: '#263d4f' },
   reach: { day: '#a6b3bc', dusk: '#c88e78', night: '#302f49', water: '#509498', storm: '#71493e' },
   light: { day: '#cce3dc', dusk: '#f4b877', night: '#405674', water: '#70bdb3', storm: '#92745a' },
-  dark: { day: '#9b98b9', dusk: '#b58aa3', night: '#332c4c', water: '#657baa', storm: '#5a475f' }
+  dark: { day: '#9b98b9', dusk: '#b58aa3', night: '#332c4c', water: '#657baa', storm: '#5a475f' },
+  glass: { day: '#e5d8b6', dusk: '#eda475', night: '#424b58', water: '#69beb4', storm: '#a08c6e' },
+  loom: { day: '#a3b6c8', dusk: '#aa89af', night: '#303651', water: '#687b9c', storm: '#514e70' }
 };
 export class Renderer {
   constructor(canvas, game) {
@@ -280,7 +282,9 @@ export class Renderer {
       this.actorMeshes = new Map();
       this.actorGeometry = new THREE.BoxGeometry(1, 1, 1);
       this.actorMaterials = new Map();
-      if (['light', 'dark'].includes(this.game.world.realm)) {
+      const realm = this.game.world.realm;
+      const frontier = W.realms.frontiers[realm];
+      if (W.realms.surveys[realm] || frontier) {
         this.gateRings = this.game.world.gates.map(gate => {
           const radius = W.realms.sacredRadius;
           const ring = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1.1, 64, 1, true),
@@ -289,11 +293,23 @@ export class Renderer {
           this.scene.add(ring);
           return { ring, gate };
         });
-        this.guardianEffects = new GuardianEffects(this.scene, this.game.world.realm === 'dark');
+        this.guardianEffects = new GuardianEffects(this.scene, realm === 'dark' || realm === 'loom');
+        if (frontier) {
+          const { x, z, radius } = frontier.arena;
+          this.wardRing = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 6, 96, 1, true),
+            new THREE.MeshBasicMaterial({ color: realm === 'glass' ? '#fbd58c' : '#bdbafc',
+              transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+          this.wardRing.position.set(x + .5, this.game.world.surfaceHeight(x, z) + 4, z + .5);
+          this.scene.add(this.wardRing);
+        }
       }
     }
     for (const { ring, gate } of this.gateRings || []) {
       ring.material.color.set(this.game.lockedGateAt(gate.x, gate.z) ? '#ff7956' : '#7fe7c6');
+    }
+    if (this.wardRing) {
+      this.wardRing.visible = !this.game.wardOpen();
+      this.wardRing.material.opacity = .2 + .06 * Math.sin(this.game.state.time * 1.5);
     }
     let cast = null;
     for (const mesh of this.actorMeshes.values()) mesh.visible = false;
@@ -380,6 +396,29 @@ export class Renderer {
         for (const offset of [.24, .39, .48])
           box(side * offset, 1.36 + offset * .1, -.25, .055, offset * .4, .061, 1).rotation.z = -side * .14;
       }
+    } else if (form === 'scarab') {
+      box(0, .48, .04, .72, .36, .83, 2);
+      for (const side of [-1, 1]) {
+        box(side * .18, .69, .10, .34, .25, .68, 0).rotation.z = -side * .12;
+        for (const z of [-.23, .04, .31]) {
+          box(side * .39, .35, z, .24, .10, .11, 1).rotation.z = side * .36;
+          box(side * .49, .21, z, .08, .28, .10, 0).rotation.z = -side * .17;
+        }
+        box(side * .20, .55, -.41, .11, .09, .10, 1);
+        box(side * .15, .66, -.48, .08, .26, .11, 1).rotation.z = -side * .32;
+      }
+      box(0, .83, .10, .055, .065, .65, 1);
+    } else if (form === 'manta') {
+      box(0, .51, 0, .30, .24, .82, 0);
+      for (const side of [-1, 1]) {
+        for (let j = 0; j < 3; j++)
+          box(side * (.22 + .12 * j), .52 + .06 * j, .06 * j, .15, .12, .63 - .16 * j, j === 2 ? 1 : 0)
+            .rotation.z = side * .22;
+        box(side * .11, .61, -.35, .065, .07, .07, 1);
+        box(side * .12, .46, -.43, .06, .17, .18, 1);
+      }
+      box(0, .56, .44, .075, .09, .34, 1).rotation.x = -.22;
+      box(0, .65, .59, .06, .22, .08, 2);
     } else {
       // An open, suspended bell: four lips leave a visible gap for the striker.
       box(0, .15, 0, .18, .22, .18, 1);

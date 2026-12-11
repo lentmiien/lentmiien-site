@@ -24,12 +24,15 @@
   function total(inv) {
     return Object.values(inv).reduce((a, b) => a + b, 0);
   }
-  function transferLimit(pack, chest, id, toChest, armor) {
+  function chestCapacity(blockId) {
+    return blocks[blockId]?.storage || 0;
+  }
+  function transferLimit(pack, chest, id, toChest, armor, capacity = chestCapacity(B.chest)) {
     const source = toChest ? pack : chest;
     const destination = toChest ? chest : pack;
     const available = (source[id] || 0) - (toChest && armor === id ? 1 : 0);
     return Math.max(0, Math.min(available, C.stack - (destination[id] || 0),
-      (toChest ? 4000 : C.pack) - total(destination)));
+      (toChest ? capacity : C.pack) - total(destination)));
   }
   function change(inv, delta, limit = C.pack) {
     const next = {
@@ -43,13 +46,56 @@
     }
     return total(next) <= limit ? next : null;
   }
+  function campComfort(placed, base) {
+    const seen = new Set(),
+      categories = new Set(),
+      zones = new Set();
+    let points = 0,
+      builds = 0,
+      roof = 0;
+    const active = base && placed[base] === B.baseMarker;
+    const [cx, cy, cz] = active ? decodeKey(base) : [0, 0, 0];
+    const c = { x: cx + .5, y: cy + 1, z: cz + .5 };
+    for (const [k, id] of Object.entries(active ? placed : {})) {
+      const [x, y, z] = decodeKey(k);
+      if (Math.hypot(x - c.x, z - c.z) > 24 || Math.abs(y - c.y) > 14) continue;
+      const b = blocks[id];
+      if (b.category && !seen.has(id)) {
+        points += b.quality;
+        seen.add(id);
+        categories.add(b.category);
+        zones.add(`${Math.floor((x - c.x) / 5)},${Math.floor((z - c.z) / 5)}`);
+      } else if (!b.category) {
+        builds++;
+        if (y > c.y + 2) roof++;
+      }
+    }
+    const architecture = Math.min(12, Math.floor(builds / 8)) + Math.min(6, Math.floor(roof / 4));
+    points += architecture + Math.min(12, Math.max(0, categories.size - 2) * 2) + Math.min(8, zones.size * 2);
+    return {
+      points,
+      varieties: seen.size,
+      categories: categories.size,
+      architecture,
+      rank: points >= 135 ? 'Tidekeeper sanctuary' : points >= 95 ? 'Island estate' : points >= 60 ? 'Coastal retreat' : points >= 30 ? 'Welcoming homestead' : 'Beach camp'
+    };
+  }
+  const comfortStep = 20, maxCampLevel = 11;
+  function campBonuses(points) {
+    const earned = Math.min(maxCampLevel - 1, Math.floor(points / comfortStep));
+    return { level: 1 + earned, maxHealth: 100 + 3 * earned, strength: 3 * earned, resistance: 2 * earned };
+  }
+  const resonanceSites = {
+    glass: { node: 'hourglassGeode', reward: 'chronoSand' },
+    loom: { node: 'fulguriteSpool', reward: 'stormFilament' }
+  };
   function fresh(seed = 741092) {
     const w = new World(seed),
       p = w.spawn();
     return {
       version: C.version,
       realm: 'home',
-      quest: { restored: false, expeditionOpen: false, finds: [] },
+      quest: { restored: false, expeditionOpen: false, finds: [], frontierOpen: [], wards: [] },
       facings: {},
       sky: D.sky.layoutFor(),
       expedition: { projects: { reed: 0, amber: 0 }, defeated: 0, creatures: {} },
@@ -114,6 +160,7 @@
       this.messageSerial = 0;
       this.fishing = 0;
       this.fishAt = null;
+      this.resonance = null;
       this.validatePosition();
       this.lastPortal = this.standingPortal();
     }
@@ -159,18 +206,29 @@
       this.notify(id ? `Wearing ${items[id].name} · ${items[id].armor}% less creature damage.` : 'Armor removed.');
       return true;
     }
+    wardOpen() {
+      return this.state.quest.wards.includes(this.world.realm);
+    }
+    sealedArenaAt(x, z) {
+      return this.world.arenaAt(x, z) && !this.wardOpen();
+    }
+    canFightGuardian(actor) {
+      if (!W.realms.frontiers[this.world.realm] || !actor.species.guardian) return true;
+      const p = this.state.player;
+      return this.wardOpen() && this.world.arenaAt(p.x, p.z) && this.world.arenaAt(actor.x, actor.z);
+    }
     lockedGateAt(x, z) {
-      return (this.world.realm === 'light' || this.world.realm === 'dark') &&
-        !this.state.expedition.guardianDefeated && this.world.guardianGateAt(x, z);
+      return this.sealedArenaAt(x, z) ||
+        (!this.state.expedition.guardianDefeated && this.world.guardianGateAt(x, z));
     }
     isSanctuary(x, z) {
-      return (this.world.realm === 'light' || this.world.realm === 'dark') &&
+      return this.state.expedition.guardianDefeated !== undefined &&
         this.world.isSacred(x, z) && !this.lockedGateAt(x, z);
     }
     creatureDamage(amount) {
       const { armor, inventory, player } = this.state;
       const reduction = inventory[armor] ? items[armor]?.armor || 0 : 0;
-      const damage = Math.max(1, Math.round(amount * (100 - reduction) / 100));
+      const damage = Math.max(1, Math.round(amount * (1 - reduction / 100) * (1 - this.campStats().resistance / 100)));
       player.health = Math.max(this.world.realm === 'home' ? 25 : 0, player.health - damage);
       return damage;
     }
@@ -217,12 +275,14 @@
       if (!origin || destination === origin || this.state.placed[destination] !== this.portalBlock) return this.notify('Stand on a portal and choose another placed portal.');
       const [x, y, z] = decodeKey(destination);
       const arrival = { x: x + .5, y: y + .18, z: z + .5 };
+      if (this.lockedGateAt(arrival.x, arrival.z)) return this.notify('This exit is behind a sealed ward.');
       if (this.world.get(x, y, z) !== this.portalBlock || Math.hypot(arrival.x, arrival.z) >= this.world.limits.warning ||
           this.collides(arrival.x, arrival.y, arrival.z)) return this.notify('Exit obstructed or outside sheltered waters. Choose another portal.');
       Object.assign(this.state.player, arrival);
       this.velocity = 0;
       this.grounded = true;
       this.fishing = 0;
+      this.resonance = null;
       this.mineProgress = 0;
       this.travelEntrance = null;
       this.lastPortal = destination;
@@ -367,7 +427,7 @@
       if (id === 'sailMantle') return this.notify('Carry the mantle in your pack and hold Space as you fall to slow your descent.');
       if (item?.armor) return this.equipArmor(id);
       if (item?.weapon) return this.notify(`Aim at a creature within ${item.range || 3.2} m and hold left click to attack.`);
-      if (!item?.block) return this.notify('This item is used through crafting or E interactions.');
+      if (!item?.block || blocks[item.block].generatedOnly) return this.notify('This item is used through crafting or E interactions.');
       const hit = this.target();
       if (!hit) return this.notify('Aim at a nearby surface (within 5½ blocks).');
       const [x, y, z] = hit.prev,
@@ -378,7 +438,7 @@
       if (Object.values(W.realms.portalKeys).includes(id) && item.block !== this.portalBlock) return this.notify('This pad belongs on another chart. Place ' + blocks[this.portalBlock].name + ' here.');
       if (item.block === this.portalBlock && (Math.hypot(x + .5, z + .5) >= this.world.limits.warning || this.world.get(x, y + 1, z))) return this.notify('Place portals in sheltered waters with headroom above.');
       if (Object.keys(this.state.placed).length >= 12000) return this.notify('Camp block limit reached (12,000).');
-      if (item.category === 'storage' && Object.values(this.state.placed).filter(v => v === B.chest).length >= 64) return this.notify('The archipelago supports 64 storage chests.');
+      if (chestCapacity(item.block) && Object.values(this.state.placed).filter(chestCapacity).length >= 64) return this.notify('The archipelago supports 64 storage chests.');
       if (id === 'bambooPlanter' && !Object.hasOwn(this.state.harvests, key(x, y, z)) && Object.keys(this.state.harvests).length >= 4096) return this.notify('Active garden timer limit reached. Harvest existing nurseries first.');
       if (!this.world.set(x, y, z, item.block)) return this.notify('World edit limit reached.');
       this.give({
@@ -396,7 +456,7 @@
         [id]: -1
       });
       this.state.player.food = clamp(this.state.player.food + items[id].food, 0, 100);
-      this.state.player.health = clamp(this.state.player.health + 15, 0, 100);
+      this.state.player.health = clamp(this.state.player.health + 15, 0, this.campStats().maxHealth);
       this.state.buff = Math.max(this.state.buff, items[id].buff || 0);
       this.notify(`Enjoyed ${items[id].name}`);
       return true;
@@ -426,7 +486,7 @@
     restoreProject(island) {
       const progress = this.state.expedition.projects[island.id], stage = D.projects[island.id]?.[progress];
       if (!stage) {
-        this.state.player.health = 100;
+        this.state.player.health = this.campStats().maxHealth;
         this.state.player.food = Math.max(80, this.state.player.food);
         this.state.buff = 300;
         return this.notify(`${island.landmark} restored. Rest, refreshment and five minutes of warmth await every visit.`);
@@ -452,6 +512,7 @@
       const hit = this.target(),
         id = hit ? blocks[hit.id].key : null,
         k = hit ? key(hit.x, hit.y, hit.z) : null;
+      if (id && id === resonanceSites[this.state.realm]?.node) return this.soundNode(k);
       if (id === 'tideCoffer') {
         const find = this.world.soundings.find(site => site.chest.join(',') === k);
         if (!find || this.state.salvaged.includes(find.id)) return this.notify('Your journal already records this find. Other crew can still open it.');
@@ -560,19 +621,19 @@
       }
       if (id === 'bed' || id === 'silkBed') {
         p.food = Math.max(60, p.food);
-        p.health = 100;
+        p.health = this.campStats().maxHealth;
         p.warmth = 100;
         this.notify('Rested and refreshed. Your harbor pennant marks your return point.');
         return true;
       }
-      if (id === 'chest') {
+      if (hit && chestCapacity(hit.id)) {
         this.openChest = k;
         this.notify('Chest opened. Move items between pack and chest.');
         return true;
       }
       if (id && items[id].category) {
         if (['bath', 'fountain', 'jadeBath', 'basinSink'].includes(id)) {
-          p.health = 100;
+          p.health = this.campStats().maxHealth;
           p.warmth = 100;
         }
         if (['picnic', 'galley', 'teaTable'].includes(id)) p.food = Math.max(70, p.food);
@@ -596,7 +657,7 @@
         }
         return true;
       }
-      const nearby = this.state.boats.filter(b => Math.hypot(b.x - p.x, b.z - p.z) < 3.5);
+      const nearby = this.state.boats.filter(b => Math.hypot(b.x - p.x, b.z - p.z) < 3.5 && !this.lockedGateAt(b.x, b.z));
       const boat = nearby.find(b => !this.boatOccupied?.(b.id));
       if (!boat && nearby.length) return this.notify('Another voyager is at the helm.');
       if (boat) {
@@ -622,8 +683,36 @@
       }
       return this.notify('E: pick berries, garden, fish, read landmarks, use furniture or board a nearby vessel.');
     }
+    soundNode(k) {
+      const s = this.state, site = resonanceSites[s.realm];
+      if (this.selected() !== 'soundingMallet' || !s.inventory.soundingMallet)
+        return this.notify('Select a sounding mallet, then press E twice to catch the returning note.');
+      if ((s.harvests[k] || 0) > s.time)
+        return this.notify(`The node is quiet. Try again in ${Math.ceil(s.harvests[k] - s.time)} seconds.`);
+      const attempt = this.resonance;
+      if (!attempt || attempt.key !== k || attempt.realm !== s.realm || s.time > attempt.close) {
+        // Each node has a distinct response time. Only the server starts and judges the window.
+        const [x, , z] = decodeKey(k);
+        const open = s.time + 2 + (W.hash(x, z, this.world.seed) % 11) / 10;
+        this.resonance = { key: k, realm: s.realm, open, close: open + 1 };
+        this.notify('Listen for the returning note. Press E on this node when it rings.');
+        return true;
+      }
+      if (s.time < attempt.open) {
+        this.resonance = null;
+        return this.notify('Too early. Strike once to sound the node again.');
+      }
+      if (!Object.hasOwn(s.harvests, k) && Object.keys(s.harvests).length >= 16384)
+        return this.notify('Too many active harvests on this chart. Try again after a node has recharged.');
+      if (!this.give({ [site.reward]: 3 })) return false;
+      s.harvests[k] = s.time + 90;
+      this.resonance = null;
+      this.notify(`Caught the resonance · 3 × ${items[site.reward].name}. The node recharges in 90 seconds.`);
+      return true;
+    }
     transfer(k, id, amount, toChest) {
-      if (this.state.status !== 'alive' || !Object.hasOwn(items, id) || this.state.placed[k] !== B.chest) return false;
+      const capacity = chestCapacity(this.state.placed[k]);
+      if (this.state.status !== 'alive' || !Object.hasOwn(items, id) || !capacity) return false;
       const [x, y, z] = decodeKey(k);
       if (distance(this.state.player, {
         x,
@@ -632,7 +721,7 @@
       }) > 7) return false;
       const ck = 'chest:' + k;
       const store = this.state.harvests[ck] || {};
-      const limit = transferLimit(this.state.inventory, store, id, toChest, this.state.armor);
+      const limit = transferLimit(this.state.inventory, store, id, toChest, this.state.armor, capacity);
       if (amount === 'all') amount = limit;
       if (!Number.isInteger(amount) || amount < 1 || amount > limit)
         return this.notify('Not enough transferable items or destination space.');
@@ -641,7 +730,7 @@
         }),
         b = change(store, {
           [id]: toChest ? amount : -amount
-        }, 4000);
+        }, capacity);
       if (!a || !b) return this.notify('Not enough items or destination is full.');
       this.state.inventory = a;
       this.state.harvests[ck] = b;
@@ -658,35 +747,10 @@
       return true;
     }
     luxury() {
-      const c = this.state.camp,
-        seen = new Set(),
-        categories = new Set(),
-        zones = new Set();
-      let points = 0,
-        builds = 0,
-        roof = 0;
-      for (const [k, id] of Object.entries(this.state.placed)) {
-        const [x, y, z] = decodeKey(k);
-        if (Math.hypot(x - c.x, z - c.z) > 24 || Math.abs(y - c.y) > 14) continue;
-        const b = blocks[id];
-        if (b.category && !seen.has(id)) {
-          points += b.quality;
-          seen.add(id);
-          categories.add(b.category);
-          zones.add(`${Math.floor((x - c.x) / 5)},${Math.floor((z - c.z) / 5)}`);
-        } else if (!b.category) {
-          builds++;
-          if (y > c.y + 2) roof++;
-        }
-      }
-      points += Math.min(12, Math.floor(builds / 8)) + Math.min(6, Math.floor(roof / 4)) + Math.min(12, Math.max(0, categories.size - 2) * 2) + Math.min(8, zones.size * 2);
-      return {
-        points,
-        varieties: seen.size,
-        categories: categories.size,
-        architecture: Math.min(18, Math.floor(builds / 8) + Math.min(6, Math.floor(roof / 4))),
-        rank: points >= 135 ? 'Tidekeeper sanctuary' : points >= 95 ? 'Island estate' : points >= 60 ? 'Coastal retreat' : points >= 30 ? 'Welcoming homestead' : 'Beach camp'
-      };
+      return this.state.homeComfort || campComfort(this.state.placed, this.state.base);
+    }
+    campStats() {
+      return campBonuses(this.luxury().points);
     }
     crossBoundary(nx, nz) {
       if (Math.hypot(nx, nz) < this.world.limits.border) return true;
@@ -724,6 +788,11 @@
         }
       }
       s.buff = Math.max(0, s.buff - dt);
+      const { maxHealth, resistance } = this.campStats();
+      p.health = Math.min(maxHealth, p.health);
+      const exposure = 1 - resistance / 100;
+      if (this.resonance && (s.time > this.resonance.close || this.selected() !== 'soundingMallet'))
+        this.resonance = null;
       const swimming = this.world.waterAt(p.x, p.y, p.z),
         boat = s.boats.find(b => b.id === p.boat),
         baseSpeed = boat ? items[boat.type].boat : swimming ? 4.2 : input.sprint ? 7 : 4.7,
@@ -758,7 +827,9 @@
             };
             dest[axis] += v;
             if (this.lockedGateAt(dest.x, dest.z)) {
-              const warning = 'A guardian seals this sanctuary. Defeat it to enter.';
+              const warning = this.sealedArenaAt(dest.x, dest.z)
+                ? 'The arena ward holds. Consult Expedition, then bring your writ to the ward lock.'
+                : 'A guardian seals this sanctuary. Defeat it to enter.';
               if (this.message !== warning) this.notify(warning);
               continue;
             }
@@ -793,7 +864,7 @@
           if (!this.collides(p.x, p.y + dy / vs, p.z)) p.y += dy / vs;else {
             if (this.velocity < 0) {
               this.grounded = true;
-              if (this.velocity < -13) p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - Math.abs(this.velocity) * .6);
+              if (this.velocity < -13) p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - Math.abs(this.velocity) * .6 * exposure);
             }
             this.velocity = 0;
             break;
@@ -809,10 +880,10 @@
       p.food = Math.max(0, p.food - dt * .013);
       const cold = bi?.id === 'frost' && !s.inventory.coat && s.buff === 0;
       p.warmth = clamp(p.warmth + dt * (cold ? -.5 : .9), 0, 100);
-      if (p.food < 10 || p.warmth < 10) p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - dt * .1);else p.health = Math.min(100, p.health + dt * .2);
+      if (p.food < 10 || p.warmth < 10) p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - dt * .1 * exposure);else p.health = Math.min(maxHealth, p.health + dt * .2);
       if (s.realm !== 'home') {
         const hazard = this.world.hazardAt(p.x, p.y, p.z);
-        if (hazard) p.health = Math.max(0, p.health - hazard.damage * dt);
+        if (hazard) p.health = Math.max(0, p.health - hazard.damage * dt * exposure);
         if (p.health <= 0) { s.status = 'dead'; return; }
       }
       if (s.status === 'alive' && !this.sharedEncounters) this.encounters.step(dt);
@@ -841,6 +912,12 @@
     fresh,
     change,
     transferLimit,
+    chestCapacity,
+    campComfort,
+    campBonuses,
+    comfortStep,
+    maxCampLevel,
+    resonanceSites,
     total,
     distance
   };

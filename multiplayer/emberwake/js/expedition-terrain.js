@@ -25,7 +25,10 @@
       const surveys = R.surveys[this.world.realm];
       this.networks = surveys.map((survey, i) => this.surveyCave(survey, i));
       for (const gate of R.gates[this.world.realm]) this.gate(gate, true, [this.masonry, this.inlay]);
-      R.caches[this.world.realm].filter(site => !site.survey).forEach((site, i) => this.landmark(site, i));
+      R.caches[this.world.realm].filter(site => !site.survey).forEach((site, i) => {
+        if (site.gate) this.surveyVault(site);
+        else this.landmark(site, i);
+      });
       this.networks.forEach((cave, i) => this.surveyRooms(cave, i));
       for (const cave of this.networks) {
         const [x, y, z] = cave.entrance;

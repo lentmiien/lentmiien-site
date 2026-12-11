@@ -177,6 +177,12 @@ test('migration preserves ongoing wounds, awards a full wall-clock window, and r
   shared.harvests['chest:0,54,0'] = { lumenShard: 5 };
   const old = JSON.parse(voyage.checkpoint());
   old.version = 3;
+  delete old.glass;
+  delete old.loom;
+  for (const sailor of old.crew) {
+    delete sailor.data.quest.frontierOpen;
+    delete sailor.data.quest.wards;
+  }
   delete old.light.expedition.fieldworks;
   delete old.dark.expedition.fieldworks;
   const guardian = W.realms.regionsFor('light').find(r => r.species?.guardian);
@@ -190,7 +196,9 @@ test('migration preserves ongoing wounds, awards a full wall-clock window, and r
   const migrated = State.decode(raw, now);
   expect(migrated.light.expedition.creatures[id]).toEqual({ health: 210, recoveryAt: now + DAY });
   expect(migrated.dark.expedition.creatures[bellId]).toEqual({ health: 0, recoveryAt: now + DAY });
-  expect(migrated.crew).toEqual(old.crew);
+  expect(migrated.crew).toEqual(old.crew.map(sailor => ({
+    ...sailor, data: { ...sailor.data, quest: { ...sailor.data.quest, frontierOpen: [], wards: [] } }
+  })));
   expect(migrated.light.placed).toEqual(old.light.placed);
   expect(migrated.light.edits).toEqual(old.light.edits);
   expect(migrated.light.harvests).toEqual(old.light.harvests);

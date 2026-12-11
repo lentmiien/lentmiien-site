@@ -45,6 +45,31 @@ function skyGrain(grain, x, y) {
 function reachColor(block, x, y, radius) {
   const diagonal = Math.abs(x - 7.5) + Math.abs(y - 7.5);
   switch (block.grain) {
+    case 'evaporite': return (y + Math.round(1.5 * Math.sin(x * Math.PI / 8))) % 6 === 0 ? '#f3d7bf' : null;
+    case 'ripple': return (y + Math.round(2 * Math.sin(x * Math.PI / 8))) % 7 === 0 ? block.key === 'amberDune' ? '#be895a' : '#79849b' : null;
+    case 'ammonite': {
+      const angle = Math.atan2(y - 7.5, x - 7.5);
+      const ring = radius - angle / Math.PI * 1.65;
+      return radius < 7 && Math.abs(ring - Math.round(ring / 3.3) * 3.3) < .72 ? '#b4c2a4' : null;
+    }
+    case 'halite': return x >= 4 && x <= 10 && (y === 6 || y === 12) ||
+      y >= 6 && y <= 12 && (x === 4 || x === 10) || x >= 9 && y < 6 && (y === 2 || x === 13) ? '#d6e8c9' : null;
+    case 'heather': return (x + y * 3) % 13 === 1 ? '#b2a3b5' : (x * 2 + y) % 11 === 0 ? '#3b716e' : null;
+    case 'lightning': return x === (y < 7 ? 10 - Math.floor(y / 2) : 13 - Math.floor(y / 2)) ||
+      y > 6 && y < 11 && x === y - 1 ? '#ddd0fe' : null;
+    case 'coil': return diagonal >= 8 && diagonal <= 10 || y % 4 === 1 && diagonal < 7 ? '#d9cfff' : null;
+    case 'brocade': return diagonal % 7 === 0 ? '#ccb580' : diagonal % 7 === 1 ? '#817da5' : null;
+    case 'wardLatch': return diagonal === 9 || x >= 6 && x <= 9 && y >= 6 && y <= 10 ? '#f9d49c' :
+      diagonal < 7 ? '#39515c' : null;
+    case 'hourglass':
+    case 'hourglassPad': {
+      if (block.grain === 'hourglassPad' && radius >= 7) return '#366c68';
+      const width = Math.abs(y - 7.5);
+      if (y >= 3 && y <= 12 && (Math.abs(x - 7.5) === width || (y === 3 || y === 12) && Math.abs(x - 7.5) < width)) return '#ffdab0';
+      return block.grain === 'hourglassPad' ? '#548e86' : null;
+    }
+    case 'thunderPad': return radius > 7 ? '#485171' : radius > 6 ? '#cac4e8' :
+      y >= 3 && y <= 12 && Math.abs(x - (y < 8 ? 12 - y / 2 : 15 - y / 2)) < 1.7 ? '#f7dfae' : '#786e9f';
     case 'liveGate':
     case 'sealedGate': {
       const lit = block.grain === 'liveGate';
@@ -109,6 +134,14 @@ function quarryIcon(item) {
   }
   if (item.key === 'portal') return '<path fill="#344658" d="M4 33l28-18 28 18v7L32 56 4 40z"/><ellipse cx="32" cy="33" rx="24" ry="13" fill="#dcbb80"/><ellipse cx="32" cy="33" rx="20" ry="10" fill="#86f4db"/><ellipse cx="32" cy="33" rx="12" ry="6" fill="#42739a"/>';
   if (item.key === 'echoPortal') return '<path fill="#514761" d="M4 33l28-18 28 18v7L32 56 4 40z"/><path fill="#bdadd9" d="M6 32l26-15 26 15-26 16z"/><path fill="#ffdb92" d="M13 32l19-11 19 11-19 12z"/><path fill="#7a679c" d="M18 32l14-8 14 8-14 9z"/><path fill="#f8e8b6" d="M26 32l6-4 6 4-6 4z"/>';
+  if (item.key === 'glassPortal' || item.key === 'loomPortal') {
+    const glass = item.key === 'glassPortal';
+    const seal = glass ? '<path d="M-9-11H9L-6 9H6z" fill="none" stroke="#ffe3af" stroke-width="3"/>'
+      : '<path d="M4-14L-10 2h9l-4 12L11-4H3z" fill="#ffe0ab"/>';
+    return '<path fill="' + (glass ? '#356761' : '#494765') + '" d="M3 33l29-17 29 17v7L32 57 3 40z"/>' +
+      '<path fill="' + item.color + '" d="M3 32l29-17 29 17-29 17z"/><g transform="translate(32 32) scale(1 .55)">' +
+      '<circle r="19" fill="' + (glass ? '#568f85' : '#746791') + '"/>' + seal + '</g>';
+  }
   if (item.key === 'lightPortal' || item.key === 'darkPortal') {
     const sun = item.key === 'lightPortal';
     const symbol = sun ? '<circle r="8"/><path fill="none" stroke="#ffe7aa" stroke-width="3" d="M0-16v5m0 22v5m-16-16h5m22 0h5m-27-11 4 4m14 14 4 4m0-22-4 4m-14 14-4 4"/>'

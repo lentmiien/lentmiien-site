@@ -6,7 +6,7 @@ const { validAction } = require('../../../services/emberwake/protocol');
 
 test('water depth and realm weight the catch while silverfin stays available on every chart', () => {
   const { catchFish } = D.provisions;
-  for (const [realm, specialty] of Object.entries({ reach: 'saltglassPerch', light: 'dawnKoi', dark: 'veilEel' })) {
+  for (const [realm, specialty] of Object.entries({ reach: 'saltglassPerch', light: 'dawnKoi', dark: 'veilEel', glass: 'brineChar', loom: 'ribbonRay' })) {
     expect(catchFish(realm, 3, .1)).toBe('fish');
     expect(catchFish(realm, 3, .5)).toBe('lagoonDarter');
     expect(catchFish(realm, 8, .5)).toBe('bluewaterBonito');

@@ -3,6 +3,7 @@
 const D = require('../../multiplayer/emberwake/js/data');
 const Soundings = require('../../multiplayer/emberwake/js/soundings');
 const W = require('../../multiplayer/emberwake/js/world');
+const G = require('../../multiplayer/emberwake/js/game');
 
 const { guardianWindowMs } = require('../../multiplayer/emberwake/js/actors');
 
@@ -11,8 +12,9 @@ const MAX_CREW = 64;
 const MAX_ONLINE = 8;
 const LEGACY_SHARED = ['placed', 'crops', 'harvests', 'boats', 'expedition'];
 const SHARED = [...LEGACY_SHARED, 'facings'];
-const VERSION = 4;
-const EXPEDITIONS = ['reach', 'light', 'dark'];
+const VERSION = 5;
+const FRONTIERS = Object.keys(W.realms.frontiers);
+const EXPEDITIONS = ['reach', 'light', 'dark', ...FRONTIERS];
 const PERSONAL = [
   'player',
   'inventory',
@@ -98,7 +100,8 @@ const forbidden = new Set([
   'tideCoffer',
   'wayCoffer',
   'reachGate',
-  'dormantGate'
+  'dormantGate',
+  ...D.blocks.filter(block => block.generatedOnly).map(block => block.key)
 ]);
 function carry(id) {
   return Object.hasOwn(D.items, id) && !forbidden.has(id);
@@ -119,6 +122,12 @@ function list(arr, allowed) {
       new Set(arr).size === arr.length &&
       arr.every(x => allowed.includes(x))
   );
+}
+function validateBoundCraft(p, parts, item, spent) {
+  if (p.inventory[item]) valid(!spent && p.inventory[item] === 1 && parts.every(id => p.quest.finds.includes(id)));
+  for (const id of parts) {
+    if (p.inventory[id]) valid(!spent && !p.inventory[item] && p.inventory[id] === 1 && p.quest.finds.includes(id));
+  }
 }
 function position(p) {
   valid(plain(p) && finite(p.x, -1536, 1535.99) && finite(p.y, 0, 84) && finite(p.z, -1536, 1535.99));
@@ -164,13 +173,10 @@ function migrateReach(s) {
     valid(['home', 'reach'].includes(r.data.realm));
     return { ...r, data: { ...r.data, armor: null, quest: { ...r.data.quest, expeditionOpen: false } } };
   });
-  return { ...s, version: VERSION, light: emptyRegion('light'), dark: emptyRegion('dark'), crew };
+  return { ...s, version: 4, light: emptyRegion('light'), dark: emptyRegion('dark'), crew };
 }
-function migrate(s, now) {
-  if (s?.version === 1) s = migrateArchipelago(s);
-  if (s?.version === 2) s = migrateReach(s);
-  if (s?.version !== 3) return s;
-  const upgraded = { ...s, version: VERSION };
+function migrateGuardianTimers(s, now) {
+  const upgraded = { ...s, version: 4 };
   for (const realm of ['light', 'dark']) {
     const region = s[realm], e = region?.expedition;
     exact(e, ['projects', 'defeated', 'creatures', 'guardianDefeated']);
@@ -189,6 +195,20 @@ function migrate(s, now) {
     expedition.creatures[id] = { health: old.health, recoveryAt };
   }
   return upgraded;
+}
+function migrate(s, now) {
+  if (s?.version === 1) s = migrateArchipelago(s);
+  if (s?.version === 2) s = migrateReach(s);
+  if (s?.version === 3) s = migrateGuardianTimers(s, now);
+  if (s?.version !== 4) return s;
+  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'reach', 'light', 'dark', 'crew']);
+  valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW);
+  const crew = s.crew.map(r => {
+    const q = r.data.quest;
+    exact(q, ['finds', 'restored', 'expeditionOpen']);
+    return { ...r, data: { ...r.data, quest: { ...q, frontierOpen: [], wards: [] } } };
+  });
+  return { ...s, version: VERSION, ...Object.fromEntries(FRONTIERS.map(id => [id, emptyRegion(id)])), crew };
 }
 function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
   const extent = W.realms.limitsFor(realm).extent;
@@ -223,6 +243,7 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
     }
   }
   valid(plain(s.placed) && Object.keys(s.placed).length <= 12000);
+  valid(Object.values(s.placed).filter(id => G.chestCapacity(id)).length <= 64);
   const markers = new Set();
   for (const [key, id] of Object.entries(s.placed)) {
     coords(key);
@@ -253,8 +274,9 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
   valid(plain(s.harvests) && Object.keys(s.harvests).length <= 16384);
   for (const [key, v] of Object.entries(s.harvests)) {
     if (key.startsWith('chest:')) {
-      valid(s.placed[key.slice(6)] === D.ids.chest);
-      stock(v, 4000);
+      const capacity = G.chestCapacity(s.placed[key.slice(6)]);
+      valid(capacity > 0);
+      stock(v, capacity);
       valid(!v.baseMarker && !Object.keys(v).some(id => boundRelics.has(id)));
     } else valid(/^-?\d{1,4},\d{1,2},-?\d{1,4}$/.test(key) && finite(v, 0, time + 181));
   }
@@ -338,7 +360,7 @@ function validate(s, now = Date.now()) {
     const p = r.data;
     exact(p, [...PERSONAL, 'skyFinds']);
     valid(p.realm === 'home' || EXPEDITIONS.includes(p.realm));
-    exact(p.quest, ['restored', 'finds', 'expeditionOpen']);
+    exact(p.quest, ['restored', 'finds', 'expeditionOpen', 'frontierOpen', 'wards']);
     const seals = W.realms.caches.home.map(c => c.id);
     list(p.quest.finds, Object.values(W.realms.caches).flat().map(c => c.id));
     valid(
@@ -346,7 +368,7 @@ function validate(s, now = Date.now()) {
         (!p.quest.restored || seals.every(id => p.quest.finds.includes(id)))
     );
     valid(p.quest.restored || p.quest.finds.every(id => seals.includes(id)));
-    for (const cache of [...W.realms.caches.light, ...W.realms.caches.dark]) {
+    for (const cache of Object.values(W.realms.caches).flat()) {
       if (cache.requires && p.quest.finds.includes(cache.id))
         valid(cache.requires.every(id => p.quest.finds.includes(id)));
     }
@@ -358,6 +380,20 @@ function validate(s, now = Date.now()) {
       const deepFinds = [...W.realms.caches.light, ...W.realms.caches.dark];
       valid(!deepFinds.some(c => p.quest.finds.includes(c.id)));
     }
+    list(p.quest.frontierOpen, FRONTIERS);
+    list(p.quest.wards, p.quest.frontierOpen);
+    stock(p.inventory);
+    for (const realm of FRONTIERS) {
+      const frontier = W.realms.frontiers[realm];
+      validateBoundCraft(p, frontier.keyFinds, frontier.key, p.quest.frontierOpen.includes(realm));
+      validateBoundCraft(p, frontier.wardFinds, frontier.writ, p.quest.wards.includes(realm));
+      if (p.quest.frontierOpen.includes(realm)) {
+        valid(p.quest.expeditionOpen && s[frontier.origin].expedition.guardianDefeated &&
+          frontier.keyFinds.every(id => p.quest.finds.includes(id)));
+      } else valid(p.realm !== realm && !W.realms.caches[realm].some(c => p.quest.finds.includes(c.id)));
+      if (p.quest.wards.includes(realm)) valid(frontier.wardFinds.every(id => p.quest.finds.includes(id)));
+      else if (p.realm === realm) valid(!W.realms.inArena(realm, p.player.x, p.player.z));
+    }
     position(p.player);
     if (p.realm !== 'home') {
       const extent = W.realms.limitsFor(p.realm).extent;
@@ -365,7 +401,9 @@ function validate(s, now = Date.now()) {
     }
     position(p.camp);
     valid(finite(p.player.yaw, -Math.PI, Math.PI) && finite(p.player.pitch, -1.5, 1.5));
-    for (const key of ['food', 'health', 'warmth']) valid(finite(p.player[key], 0, 100));
+    for (const key of ['food', 'warmth']) valid(finite(p.player[key], 0, 100));
+    const maxHealth = p.player.health > 100 ? G.campBonuses(G.campComfort(s.placed, p.base).points).maxHealth : 100;
+    valid(finite(p.player.health, 0, maxHealth));
     valid(
       ['alive', 'disaster', 'dead'].includes(p.status) && finite(p.disaster, 0, 6.1) && finite(p.buff, 0, 320)
     );
@@ -378,7 +416,6 @@ function validate(s, now = Date.now()) {
       );
       seats.add(p.realm + ':' + boat);
     }
-    stock(p.inventory);
     if (p.armor !== null) {
       valid(typeof p.armor === 'string' && Object.hasOwn(D.items, p.armor) && D.items[p.armor].armor > 0 && p.inventory[p.armor] > 0);
     }

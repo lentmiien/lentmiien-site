@@ -16,6 +16,7 @@
   const realms = typeof module === 'object' ? require('./realm-content.js') : window.EWRealms;
   const RealmTerrain = typeof module === 'object' ? require('./realm-terrain.js') : window.EWRealmTerrain;
   const ExpeditionTerrain = typeof module === 'object' ? require('./expedition-terrain.js') : window.EWExpeditionTerrain;
+  const FrontierTerrain = typeof module === 'object' ? require('./frontier-terrain.js') : window.EWFrontierTerrain;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function hash(x, z, seed = 0) {
     let h = Math.imul(x ^ seed, 374761393) ^ Math.imul(z, 668265263);
@@ -140,10 +141,11 @@
         const [cx, cz] = ck.split(',').map(Number);
         for (const index of map.keys()) this.editedColumns.add(`${cx * 16 + index % 16},${cz * 16 + Math.floor(index / 16) % 16}`);
       }
-      const Terrain = realm === 'light' || realm === 'dark' ? ExpeditionTerrain : RealmTerrain;
+      const Terrain = realms.frontiers[realm] ? FrontierTerrain : realms.surveys[realm] ? ExpeditionTerrain : RealmTerrain;
       this.survey = new Terrain(this, noise, hash, homeLayout);
       this.gates = this.survey.gates;
       this.wayCaches = this.survey.wayCaches;
+      this.wardLock = this.survey.wardLock;
       this.networks = realm === 'home' ? caves(seed) : this.survey.networks;
       this.habitats = realms.habitatsFor(realm).map(site => {
         if (!site.surveyId) return site;
@@ -187,12 +189,13 @@
     isSacred(x, z) {
       return this.gates.some(g => Math.hypot(Math.floor(x) - g.x, Math.floor(z) - g.z) <= realms.sacredRadius);
     }
+    arenaAt(x, z) { return realms.inArena(this.realm, x, z); }
     guardianGateAt(x, z) {
       return this.gates.find(g => g.guarded && Math.hypot(Math.floor(x) - g.x, Math.floor(z) - g.z) <= realms.sacredRadius);
     }
     hazardAt(x, y, z) { return this.survey.hazardAt(x, y, z); }
     habitatAt(x, z) {
-      if (this.realm === 'light' || this.realm === 'dark') {
+      if (realms.surveys[this.realm] || realms.frontiers[this.realm]) {
         let closest, distance = 120;
         for (const region of this.regions) {
           const d = Math.hypot(x - region.x, z - region.z);
@@ -206,7 +209,7 @@
       return hash(site.x, site.z, this.seed) % realms.settings[this.realm].length;
     }
     nearbyHabitats(x, y, z) {
-      if (this.realm !== 'light' && this.realm !== 'dark') {
+      if (!realms.surveys[this.realm] && !realms.frontiers[this.realm]) {
         const site = this.habitatAt(x, z);
         return site ? [site] : [];
       }

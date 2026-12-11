@@ -4,9 +4,10 @@
     typeof module === 'object' ? require('./sky-isles.js') : root.EWSky,
     typeof module === 'object' ? require('./reach-catalog.js') : root.EWReachCatalog,
     typeof module === 'object' ? require('./expedition-catalog.js') : root.EWExpeditionCatalog,
+    typeof module === 'object' ? require('./frontier-catalog.js') : root.EWFrontierCatalog,
     typeof module === 'object' ? require('./provisions.js') : root.EWProvisions);
   if (typeof module === 'object') module.exports = api;else root.EWData = api;
-})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach, expedition, provisions) {
+})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach, expedition, frontier, provisions) {
   'use strict';
 
   const C = {
@@ -21,7 +22,7 @@
     pack: 24000,
     stack: 12000,
     maxEdits: 45000,
-    version: 4
+    version: 5
   };
   const items = {},
     blocks = [{
@@ -139,7 +140,8 @@
     category,
     quality,
     shape,
-    hardness: .35
+    hardness: .35,
+    ...(key === 'chest' ? { storage: 4000 } : {})
   });
   for (const [key, name, color, extra] of [['fiber', 'Plant fiber', '#9dbc71'], ['resin', 'Tree resin', '#deb24f'], ['coal', 'Coal', '#555b66'], ['copper', 'Copper ingot', '#d58c64'], ['iron', 'Iron ingot', '#c0cbd0'], ['crystal', 'Prism crystal', '#99e7e1'], ['cloth', 'Woven cloth', '#e3c99c'], ['rope', 'Braided rope', '#c6b386'], ['shell', 'Pearl shell', '#eccec5'], ['pearl', 'Lustre pearl', '#ece4d5'], ['seed', 'Garden seed', '#bda165'], ['grain', 'Island grain', '#dfc879'], ['berry', 'Sunberry', '#df8587', {
     food: 15
@@ -553,7 +555,7 @@
   }
   block('baseMarker', 'Harbor pennant', '#ed9750', { shape: 'pennant', grain: 'sail' });
   block('tideCoffer', 'Salvager’s coffer', '#64c4bb', { shape: 'coffer', grain: 'coffer', tier: 99 });
-  for (const pack of [reach, expedition]) {
+  for (const pack of [reach, expedition, frontier]) {
     if (blocks.length !== pack.firstBlock) throw new Error('Expedition block IDs changed');
     pack.blocks.forEach(args => block(...args));
     pack.items.forEach(args => item(...args));
@@ -563,7 +565,7 @@
   provisions.recipes.forEach(args => recipe(...args));
 
   const directional = new Set([
-    'armillary', 'archiveOrgan',
+    'annealer', 'galvanicLoom', 'warpScreen', 'windHarp', 'vault', 'armillary', 'archiveOrgan',
     'stair', 'glass', 'fence', 'oven', 'shelf', 'bed', 'canopy', 'chair', 'sofa', 'telescope',
     'trellis', 'pennant', 'strings', 'fanlight', 'awning', 'organ', 'sailLamp', 'carillon',
     'range', 'sink', 'counter', 'hutch', 'mirror', 'rocker', 'shutters', 'nightstand', 'hooks', 'chartCase'

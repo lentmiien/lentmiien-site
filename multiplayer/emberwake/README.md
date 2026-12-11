@@ -7,9 +7,9 @@ Start a new expansion with the [expansion development manual](../../documentatio
 | Change | Start here |
 | --- | --- |
 | New islands, reefs, treasure sites | `js/data.js`, `expansions.js`, `spectrum.js`, `sky-isles.js`, `soundings.js`, then `world.js` and `cartography.js` |
-| Realm geometry, fixed crossings, sanctuary footprints, hazards and exploration sites | `js/realm-content.js`, `realm-terrain.js`, `world.js`, `actors.js` |
+| Realm geometry, fixed crossings, sanctuary footprints, hazards and exploration sites | `js/realm-content.js`, `realm-terrain.js`, `expedition-terrain.js`, `frontier-terrain.js`, `world.js`, `actors.js` |
 | Personal restoration, local portal networks and respawn | `services/emberwake/voyager.js`, `simulation.js`, `state.js`, then `js/game.js` |
-| New blocks, items, recipes, household furniture or icons | `js/reach-catalog.js`, `data.js`, `mesher.js`, `scripts/inventory-art.cjs`, `scripts/generate-assets.cjs` |
+| New blocks, items, recipes, household furniture or icons | `js/reach-catalog.js`, `expedition-catalog.js`, `frontier-catalog.js`, `data.js`, `mesher.js`, `scripts/inventory-art.cjs`, `scripts/generate-assets.cjs` |
 | Movement, interactions or player rewards | `js/game.js` and `services/emberwake/voyager.js` |
 | Shared rules, ownership or persistence | `services/emberwake/simulation.js`, `state.js`, `room.js` and `repository.js` |
 | Controls, menus, chart and crew avatars | `js/boot.js`, `player-motion.mjs`, `renderer.js`, `crew-avatars.js`, `css/` and `views/emberwake/` |

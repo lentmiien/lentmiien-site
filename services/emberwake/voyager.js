@@ -2,7 +2,7 @@
 const D = require('../../multiplayer/emberwake/js/data');
 const { boundRelics } = require('./state');
 const { boxesFor } = require('../../multiplayer/emberwake/js/mesher');
-const { Game } = require('../../multiplayer/emberwake/js/game');
+const { Game, campComfort, chestCapacity } = require('../../multiplayer/emberwake/js/game');
 const { baseRadius, treasureBuffer } = require('../../multiplayer/emberwake/js/soundings');
 const { key, decodeKey, realms } = require('../../multiplayer/emberwake/js/world');
 
@@ -14,13 +14,22 @@ class Voyager extends Game {
     this.paused = false;
     this.sharedEncounters = true;
     this.canBuild = (x, z) =>
-      !this.world.isSacred(x, z) && (this.state.realm !== 'home' || sea.canBuild(crew.number, x, z));
+      !this.world.isSacred(x, z) && !this.sealedArenaAt(x, z) &&
+      (this.state.realm !== 'home' || sea.canBuild(crew.number, x, z));
     this.boatOccupied = id =>
       [...sea.online.values()].some(
         other => other !== this && other.world === this.world && other.state.player.boat === id
       );
   }
+  luxury() {
+    if (!this.campRating || this.ratedBase !== this.state.base) {
+      this.campRating = campComfort(this.sea.shared.placed, this.state.base);
+      this.ratedBase = this.state.base;
+    }
+    return this.campRating;
+  }
   denied(x, z) {
+    if (this.sealedArenaAt(x, z)) return this.notify('The arena ward is sealed. Bring your writ to the ward lock.');
     if (this.world.isSacred(x, z))
       return this.notify('Sacred crossing ground. Its stones and surroundings are protected.');
     return this.notify('A crew base protects this spot. Visitors can explore and take portals.');
@@ -51,6 +60,8 @@ class Voyager extends Game {
       this.state.camp = this.world.spawn();
       this.notify('Pennant recovered. The land is shared again.');
     }
+    if (ok && this.state.realm === 'home')
+      this.state.player.health = Math.min(this.state.player.health, this.campStats().maxHealth);
     return ok;
   }
   place(facing = 0) {
@@ -147,14 +158,14 @@ class Voyager extends Game {
   useCrossing(hit) {
     const gate = this.world.gates.find(g => g.x === hit.x && g.y === hit.y && g.z === hit.z);
     if (!gate) return this.notify('The crossing is out of reach.');
-    if (gate.future) {
-      if (gate.guarded && !this.state.expedition.guardianDefeated)
-        return this.notify('The guardian still holds this crossing. Your crew has 24 hours from the first wound to defeat it.');
-      return this.notify(gate.hint);
-    }
     const s = this.state;
+    if (this.sealedArenaAt(gate.x, gate.z)) return this.denied(gate.x, gate.z);
+    if (gate.guarded && !s.expedition.guardianDefeated)
+      return this.notify('The guardian still holds this crossing. Your crew has 24 hours from the first wound to defeat it.');
+    if (gate.future) return this.notify(gate.hint);
     const destination = gate.destination;
-    const outbound = s.realm === 'home' || (s.realm === 'reach' && destination.realm !== 'home');
+    const frontier = realms.frontiers[destination.realm];
+    const outbound = s.realm === 'home' || (s.realm === 'reach' && destination.realm !== 'home') || !!frontier;
     if (outbound && (!s.base || this.sea.world.get(...decodeKey(s.base)) !== D.ids.baseMarker))
       return this.notify('Plant your own harbor pennant in the archipelago before making the crossing.');
     if (s.realm === 'home' && !s.quest.restored) {
@@ -173,9 +184,28 @@ class Voyager extends Game {
       if (!this.give({ expeditionKey: -1 })) return false;
       s.quest.expeditionOpen = true;
     }
+    if (frontier && !s.quest.frontierOpen.includes(destination.realm)) {
+      if (!s.quest.expeditionOpen || !frontier.keyFinds.every(id => s.quest.finds.includes(id)))
+        return this.notify('Trace both key fragments in your Expedition journal before opening this arch.');
+      if (!s.inventory[frontier.key]) return this.notify('Bring the crafted ' + D.items[frontier.key].name + ' to this keystone.');
+      if (!this.give({ [frontier.key]: -1 })) return false;
+      s.quest.frontierOpen.push(destination.realm);
+    }
     this.sea.enterRealm(this, destination.realm, destination.gate);
     this.notify('Crossed to ' + realms.names[destination.realm] + ' · ' +
       this.world.gates.find(g => g.id === destination.gate).name + '.');
+    return true;
+  }
+  unlockWard(hit) {
+    const s = this.state, frontier = realms.frontiers[s.realm];
+    if (!frontier || this.world.wardLock?.join(',') !== key(hit.x, hit.y, hit.z)) return false;
+    if (this.wardOpen()) return this.notify('The ward already recognizes you. You may enter the arena.');
+    if (!frontier.wardFinds.every(id => s.quest.finds.includes(id)))
+      return this.notify('The lock awaits three witnesses. Follow the treasure clues in Expedition.');
+    if (!s.inventory[frontier.writ]) return this.notify('Fit the crafted ' + D.items[frontier.writ].name + ' to this lock.');
+    if (!this.give({ [frontier.writ]: -1 })) return false;
+    s.quest.wards.push(s.realm);
+    this.notify('Your writ releases the arena ward. The guardian awaits inside.');
     return true;
   }
   restoreSite(id, expectedStage) {
@@ -202,6 +232,7 @@ class Voyager extends Game {
       hit = this.target();
     if (p.boat === null && hit && [D.ids.reachGate, D.ids.dormantGate].includes(hit.id))
       return this.useCrossing(hit);
+    if (p.boat === null && hit?.id === D.ids.wardLock) return this.unlockWard(hit);
     if (p.boat === null && hit?.id === D.ids.wayCoffer) return this.readCache(hit);
     if (p.boat === null && !this.canBuild(hit?.x ?? p.x, hit?.z ?? p.z))
       return this.denied(hit?.x ?? p.x, hit?.z ?? p.z);
@@ -214,6 +245,7 @@ class Voyager extends Game {
     const surveys = realms.surveys[this.state.realm];
     const finalVault = surveys && cache && cache.id === surveys.at(-1).record;
     if (!cache || (settings && !finalVault)) return this.notify('Face the final survey coffer on foot to take a reading.');
+    if (this.lockedGateAt(hit.x, hit.z)) return this.notify('This coffer lies behind the sealed precinct.');
     const { finds } = this.state.quest;
     if (finds.includes(cache.id))
       return this.notify(realms.fieldworks[cache.id] ? 'Open Expedition while facing this coffer to see the crew’s restoration.' : 'Your journal already records this cache.');
@@ -234,7 +266,7 @@ class Voyager extends Game {
   accessibleChest() {
     if (!this.openChest || this.state.status !== 'alive') return null;
     const hit = this.target();
-    return hit?.id === D.ids.chest &&
+    return chestCapacity(hit?.id) &&
       key(hit.x, hit.y, hit.z) === this.openChest &&
       this.canBuild(hit.x, hit.z)
       ? this.openChest
@@ -280,6 +312,7 @@ class Voyager extends Game {
     this.velocity = 0;
     this.mineProgress = 0;
     this.fishing = 0;
+    this.resonance = null;
     this.openChest = null;
     this.travelEntrance = null;
     this.lastPortal = this.standingPortal();
@@ -293,7 +326,7 @@ class Voyager extends Game {
   respawn() {
     const lostExpedition = this.state.realm !== 'home';
     Object.assign(this.state, { status: 'alive', disaster: 0, buff: 0 });
-    Object.assign(this.state.player, { health: 100, food: 100, warmth: 100, boat: null });
+    Object.assign(this.state.player, { health: this.campStats().maxHealth, food: 100, warmth: 100, boat: null });
     this.arriveHome();
     this.notify(
       lostExpedition

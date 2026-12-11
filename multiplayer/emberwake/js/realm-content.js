@@ -105,9 +105,20 @@
     }
   ].map((region) => ({ ...region, enemies: true, rx: 96, rz: 84 }));
 
-  const names = { home: 'Emberwake Isles', reach: 'Wayfarer’s Reach', light: 'The Auroral Strand', dark: 'The Gloam Hollows' };
-  const portalKeys = { home: 'portal', reach: 'echoPortal', light: 'lightPortal', dark: 'darkPortal' };
+  const names = { home: 'Emberwake Isles', reach: 'Wayfarer’s Reach', light: 'The Auroral Strand', dark: 'The Gloam Hollows',
+    glass: 'The Hourglass Sea', loom: 'The Thunderloom' };
+  const portalKeys = { home: 'portal', reach: 'echoPortal', light: 'lightPortal', dark: 'darkPortal', glass: 'glassPortal', loom: 'loomPortal' };
   const expeditionLimits = { extent: 352, warning: 279, danger: 308, border: 334 };
+  const frontiers = {
+    glass: { origin: 'light', key: 'glassKey', keyFinds: ['dawnSpindle', 'dawnWeight'], writ: 'glassWrit',
+      wardFinds: ['glassScute', 'glassEye', 'glassTooth'], arena: { x: 26, z: -145, radius: 36 } },
+    loom: { origin: 'dark', key: 'loomKey', keyFinds: ['duskShuttle', 'duskBobbin'], writ: 'loomWrit',
+      wardFinds: ['loomReed', 'loomComb', 'loomSpool'], arena: { x: -35, z: -150, radius: 36 } }
+  };
+  function inArena(realm, x, z) {
+    const arena = frontiers[realm]?.arena;
+    return !!arena && Math.hypot(x - arena.x - .5, z - arena.z - .5) <= arena.radius;
+  }
   function district(id, name, biome, landmark, x, z, surface, species) {
     return { id, name, biome, landmark, x, z, rx: 100, rz: 92, enemies: true, surface,
       color: D.items[surface].color, species };
@@ -135,6 +146,28 @@
       district('gloamBelfry', 'The Sunken Belfry', 'Nightstone basin', 'The Last Toll', 42, -131,
         'nightstone', { name: 'The Hollow Bell', form: 'bell', colors: ['#6b5978', '#a7cbd0'], speed: 2.4,
           health: 660, damage: 36, loot: { bellClapper: 1, umberShard: 4 }, guardian: true })
+    ],
+    glass: [
+      district('glassMolt', 'The Molting Shore', 'Salt treads', 'The Shell Midden', -108, 108, 'saltCrust',
+        { name: 'Brine fiddler', form: 'claws', colors: ['#c99168', '#feedd1'], speed: 3.2, health: 38, damage: 27, loot: { brineCrystal: 2 } }),
+      district('glassPupil', 'Needle Narrows', 'Fulgurated dunes', 'The Needle Eye', 124, 53, 'amberDune',
+        { name: 'Needlewing', form: 'wings', colors: ['#ab652f', '#7dcac2'], speed: 4.2, health: 32, damage: 29, loot: { fossilGlass: 3 } }),
+      district('glassJaw', 'Saurian Stair', 'Glass fossil beds', 'The Leviathan Jaw', -139, -64, 'fossilGlass',
+        { name: 'Ammonite grazer', form: 'claws', colors: ['#599d93', '#f7ce82'], speed: 2.7, health: 50, damage: 34, loot: { brineCrystal: 3 } }),
+      district('glassGyre', 'The Last Turn', 'Salt amphitheatre', 'The Stillpoint', 26, -145, 'saltCrust',
+        { name: 'The Epoch Scarab', form: 'scarab', colors: ['#366863', '#ffd478'], speed: 3.2,
+          health: 1600, damage: 74, loot: { glassHeart: 1, brineCrystal: 8 }, guardian: true })
+    ],
+    loom: [
+      district('loomReeds', 'The Wind Combs', 'Stormgrass ridges', 'The Aeolian Reeds', 103, 108, 'stormTurf',
+        { name: 'Shuttle kite', form: 'wings', colors: ['#457482', '#e9bcdc'], speed: 4.1, health: 36, damage: 28, loot: { fulgurite: 2 } }),
+      district('loomSelvedge', 'The Selvedge', 'Chalk escarpment', 'The Sky Trellis', -130, 43, 'cloudChalk',
+        { name: 'Ridge runner', form: 'ears', colors: ['#72799d', '#ede0b5'], speed: 3.8, health: 42, damage: 33, loot: { stormSlate: 3 } }),
+      district('loomSpindle', 'The Spindle Fells', 'Braided ravines', 'The Broken Bobbin', 130, -71, 'stormSlate',
+        { name: 'Thunder moth', form: 'wings', colors: ['#535a94', '#acd8e3'], speed: 3.7, health: 46, damage: 30, loot: { fulgurite: 3 } }),
+      district('loomEye', 'Eye of the Loom', 'Lightning court', 'The Quiet Hem', -35, -150, 'cloudChalk',
+        { name: 'The Tempest Ray', form: 'manta', colors: ['#45456b', '#c1e9f5'], speed: 3.5,
+          health: 1750, damage: 78, loot: { stormHeart: 1, fulgurite: 8 }, guardian: true })
     ]
   };
   function regionsFor(realm) { return districts[realm]; }
@@ -186,14 +219,26 @@
     light: [
       { id: 'landing', name: 'First Light', x: -145, z: 137, future: false,
         destination: { realm: 'reach', gate: 'eastDoor' }, hint: 'Return to The Folded Hour in Wayfarer’s Reach.' },
-      { id: 'horizon', name: 'The Daybreak Arch', x: -16, z: -160, future: true, guarded: true,
-        hint: 'The Meridian Stag guards this sanctuary. Beyond its silent keystone lies an uncharted coast.' }
+      { id: 'horizon', name: 'The Daybreak Arch', x: -16, z: -160, future: false, guarded: true,
+        destination: { realm: 'glass', gate: 'landing' }, hint: 'Defeat the Meridian Stag and turn the Hourglass key to cross the salt.' }
     ],
     dark: [
       { id: 'landing', name: 'Evening Watch', x: 141, z: 137, future: false,
         destination: { realm: 'reach', gate: 'northDoor' }, hint: 'Return to The Hushed Aperture in Wayfarer’s Reach.' },
-      { id: 'horizon', name: 'The Midnight Arch', x: 42, z: -147, future: true, guarded: true,
-        hint: 'The Hollow Bell guards this sanctuary. Its keystone awaits a future expedition.' }
+      { id: 'horizon', name: 'The Midnight Arch', x: 42, z: -147, future: false, guarded: true,
+        destination: { realm: 'loom', gate: 'landing' }, hint: 'Defeat the Hollow Bell and turn the Thunderloom key to follow the storm.' }
+    ],
+    glass: [
+      { id: 'landing', name: 'Saltwake Quay', x: -130, z: 158, future: false,
+        destination: { realm: 'light', gate: 'horizon' }, hint: 'The curtain of amber dust leads back to the Daybreak Arch.' },
+      { id: 'horizon', name: 'The Unwound Hour', x: 26, z: -163, future: true, guarded: true,
+        hint: 'The Epoch Scarab guards the still hour. Its far shore awaits another expedition.' }
+    ],
+    loom: [
+      { id: 'landing', name: 'Shuttlefall', x: 124, z: 159, future: false,
+        destination: { realm: 'dark', gate: 'horizon' }, hint: 'The midnight thread leads back to the Midnight Arch.' },
+      { id: 'horizon', name: 'The Uncut Thread', x: -35, z: -168, future: true, guarded: true,
+        hint: 'The Tempest Ray guards the loose end of the storm. Its far shore has yet to be charted.' }
     ]
   };
   const expeditionVaults = [
@@ -208,7 +253,8 @@
     return { ...vault, x: gate.x + vault.dx * 3, z: gate.z + vault.dz * 3, loot: { [vault.id]: 1 } };
   });
   const expeditionFinds = expeditionVaults.map(v => v.id);
-  const boundRelics = ['tideSeal', 'starSeal', 'rootSeal', 'reachKey', ...expeditionFinds, 'expeditionKey'];
+  const boundRelics = ['tideSeal', 'starSeal', 'rootSeal', 'reachKey', ...expeditionFinds, 'expeditionKey',
+    ...Object.values(frontiers).flatMap(f => [...f.keyFinds, f.key, ...f.wardFinds, f.writ])];
   const caches = {
     home: [
       {
@@ -292,6 +338,30 @@
         hint: 'Listen at the stepped choir pipes. A sheltered box rests beneath the tallest pipe.', loot: { umberShard: 4, iron: 3 } },
       { id: 'gloamChoir', name: 'The Last Echo', x: -119, z: 13,
         hint: 'In the Violet Teeth, stand beneath the fossil ribs and inspect the altar.', loot: { duskMoss: 6, eclipseTile: 4 } }
+    ],
+    glass: [
+      { id: 'glassScute', name: 'The First Molt', x: -108, z: 108,
+        hint: 'At the Shell Midden, enter beneath the spiral from the south. The keeper hid a scute below the inner lip.', loot: { glassScute: 1 } },
+      { id: 'glassEye', name: 'The Amber Pupil', x: 124, z: 53,
+        hint: 'Follow the amber dunes east to a needle of glass. Take the narrow stair under its eye.', loot: { glassEye: 1 } },
+      { id: 'glassTooth', name: 'The Last Molar', x: -139, z: -64,
+        hint: 'At Saurian Stair, walk between the ribs of the beached leviathan. Its jaw shelters a coffer.', loot: { glassTooth: 1 } },
+      { id: 'glassFoam', name: 'The Briner’s Pay', x: -151, z: 50, mine: true,
+        hint: 'Find the twin green lamps between the Molting Shore and Saurian Stair. Follow the marked ramp east past the miners’ fossil cutting.', loot: { brineCrystal: 9, glassBricks: 12 } },
+      { id: 'glassNoon', name: 'The Buried Noon', x: 87, z: -87, mine: true,
+        hint: 'Northeast of the pans, two wick lamps mark a brine shaft. Pass its short side drift and search the paying seam.', loot: { fossilMosaic: 12, brineLamp: 2 } }
+    ],
+    loom: [
+      { id: 'loomReed', name: 'The Singing Reed', x: 103, z: 108,
+        hint: 'At the Wind Combs, follow the lowest singing pipe to the coffer among its roots.', loot: { loomReed: 1 } },
+      { id: 'loomComb', name: 'The Weft Comb', x: -130, z: 43,
+        hint: 'Head west across the ravines to the Sky Trellis. Descend the south stair beneath its crossbeam.', loot: { loomComb: 1 } },
+      { id: 'loomSpool', name: 'The Widow’s Spool', x: 130, z: -71,
+        hint: 'Find the Broken Bobbin in the Spindle Fells. Its hollow axle opens south.', loot: { loomSpool: 1 } },
+      { id: 'loomGale', name: 'The Kitewright’s Wages', x: 200, z: 21,
+        hint: 'From the Wind Combs walk east along the cliffs. The easternmost wind harp keeps the kitewright’s wages.', loot: { fulgurite: 9, stormBrick: 12 } },
+      { id: 'loomHem', name: 'The Secret Hem', x: -152, z: -106,
+        hint: 'Climb the northwestern chalk ridge. Slip under the little trellis at the loose end of its threads.', loot: { brocadeTile: 12, stormLantern: 2 } }
     ]
   };
   // Survey entrances and receipt IDs stay fixed across checkpoints. Each return trip
@@ -356,6 +426,20 @@
         tool: i ? tool : null,
         loot: { [realm === 'light' ? 'lumenShard' : 'umberShard']: 3, [realm === 'light' ? 'sunDisk' : 'eclipseTile']: 4 }
       });
+    }
+  }
+  // Both key fragments occupy existing protected gate foundations, including in upgraded worlds.
+  for (const frontier of Object.values(frontiers)) {
+    const realm = frontier.origin, light = realm === 'light';
+    for (const [i, id] of frontier.keyFinds.entries()) {
+      const gate = gates[realm][i];
+      caches[realm].push({ id, name: D.items[id].name, gate: gate.id, x: gate.x, z: gate.z + 3, dx: 0, dz: 1,
+        requires: i ? [frontier.keyFinds[0], surveys[realm][1].record] : [surveys[realm][0].record],
+        hint: i ? 'Carry the first fragment and the ' + (light ? 'Lost Spectrum' : 'Fired Canticle') +
+          ' reading into the defeated guardian’s precinct. Descend under the southern rim of its plinth.'
+          : 'Record ' + (light ? 'the Master Dial' : 'the First Chord') +
+            ' in the first survey. Return to the arrival arch and search beneath the southern stair.',
+        loot: { [id]: 1 } });
     }
   }
   // Restoring each surface landmark gives the whole crew a permanent field station.
@@ -488,5 +572,5 @@
       '.'
     );
   }
-  return { names, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue };
+  return { names, frontiers, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue };
 });

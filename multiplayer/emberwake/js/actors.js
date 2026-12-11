@@ -13,7 +13,19 @@
     const angle = Math.atan2(x - ox, z - oz);
     const sx = Math.sin(angle), cz = Math.cos(angle);
     const shapes = [{ kind: 'disc', x: ox, y: oy, z: oz, radius: guardRadius }];
-    if (cast.bell) {
+    if (cast.form === 'scarab') {
+      // The scarab folds its fan sideways on alternate casts.
+      const sideX = cast.double ? cz : sx, sideZ = cast.double ? -sx : cz;
+      for (const offset of [-4.8, 0, 4.8])
+        shapes.push({ kind: 'disc', x: x + offset * sideX, y, z: z + offset * sideZ, radius: 4.35 });
+    } else if (cast.form === 'manta') {
+      // A lightning warp runs toward the sailor; two cross-threads cut off a retreat.
+      shapes.push({ kind: 'fault', x, y, z, angle, length: 25, width: 5.2 });
+      const tilt = cast.double ? Math.PI / 4 : Math.PI / 2;
+      for (const offset of [-5.8, 5.8])
+        shapes.push({ kind: 'fault', x: x + sx * offset, y, z: z + cz * offset,
+          angle: angle + tilt, length: 20, width: 3.2 });
+    } else if (cast.bell) {
       const length = Math.hypot(x - ox, z - oz) + 9;
       shapes.push({ kind: 'fault', angle, x: ox + sx * (length / 2 - 1), y, z: oz + cz * (length / 2 - 1), length, width: faultWidth * 2 });
       if (cast.double) shapes.push({ kind: 'fault', angle: angle + Math.PI / 2, x, y, z, length: 24, width: faultWidth * 2 });
@@ -36,6 +48,8 @@
     });
   }
   function castWarning(cast) {
+    if (cast.form === 'scarab') return cast.double ? 'Salt fan! Move through its narrow edge.' : 'Fossil wake! Step across the line of shells.';
+    if (cast.form === 'manta') return cast.double ? 'Slant weave! Find a gap between the lightning threads.' : 'Thunder warp! Slip sideways between the cross-threads.';
     if (cast.bell) return cast.double ? 'Crossing faults! Cut diagonally between the lanes.' : 'Resonant fault! Break to the side.';
     return cast.double ? 'Three suns! Cross the row of crowns.' : 'Sunfall! Break away from the crown.';
   }
@@ -52,7 +66,8 @@
     constructor(game) { this.game = game; this.actors = []; this.nextSwing = 0; }
     homeGround(x, z, island, home) {
       const world = this.game.world, reach = world.realm !== 'home';
-      if ((world.realm === 'light' || world.realm === 'dark') && world.isSacred(x, z)) return null;
+      if (reach && world.realm !== 'reach' && world.isSacred(x, z)) return null;
+      if (island.species?.guardian && world.arenaAt(island.x, island.z) && !world.arenaAt(x, z)) return null;
       if (island.posts) {
         if (Math.hypot(x - home.x, z - home.z) > 22) return null;
         for (const dy of [0, 1, -1, 2, -2, 3, -3]) {
@@ -121,6 +136,7 @@
         for (const visitor of visitors) {
           const sailor = visitor.state.player;
           if (visitor.state.status !== 'alive' || sailor.health <= 0 || visitor.isSanctuary(sailor.x, sailor.z)) continue;
+          if (guardian && !visitor.canFightGuardian(a)) continue;
           if (!guardian && (sailor.boat !== null || Math.abs(sailor.y - a.y) > (reach ? 4 : 2))) continue;
           const d = Math.hypot(a.x - sailor.x, a.z - sailor.z);
           // A second sailor crossing the guardian's line cannot steal an
@@ -163,7 +179,7 @@
       }
     }
     guardianCast(a, target, visitors) {
-      const now = this.game.state.time, bell = a.species.form === 'bell';
+      const now = this.game.state.time, form = a.species.form, bell = form === 'bell' || form === 'manta';
       if (a.cast?.landed && now - a.cast.impactAt > .75) a.cast = null;
       const p = target?.state.player, previous = a.sample;
       a.sample = p ? { target, x: p.x, z: p.z, time: now } : null;
@@ -187,8 +203,10 @@
           for (const visitor of visitors) {
             const sailor = visitor.state.player;
             if (visitor.state.status !== 'alive' || sailor.health <= 0 || visitor.isSanctuary(sailor.x, sailor.z) || !insideCast(a, sailor)) continue;
+            if (this.game.world.arenaAt(a.x, a.z) && !visitor.canFightGuardian(a)) continue;
             const damage = visitor.creatureDamage(a.species.damage);
-            visitor.notify(`${bell ? 'The rupture' : 'Sunfall'} struck you (−${damage}). The guardian is exposed!`);
+            const strike = { manta: 'The thunder warp', scarab: 'The fossil wake', bell: 'The rupture' }[form] || 'Sunfall';
+            visitor.notify(`${strike} struck you (−${damage}). The guardian is exposed!`);
           }
           cast.landed = true;
           a.mark = null;
@@ -204,7 +222,7 @@
       a.mark = [p.x, p.y, p.z];
       a.winding = false;
       a.castTarget = target;
-      a.cast = { bell, double: !!a.nextDouble, origin: [a.x, a.y, a.z], aim: a.mark,
+      a.cast = { form, bell, double: !!a.nextDouble, origin: [a.x, a.y, a.z], aim: a.mark,
         start: now, lockAt: now + .4, impactAt: now + (bell ? 1.4 : 1.35), landed: false };
       a.nextDouble = !a.nextDouble;
       target.notify(castWarning(a.cast));
@@ -235,11 +253,23 @@
         if (g.message !== message) g.notify(message);
         return true; // Consume the swing so it cannot mine through the creature.
       }
+      if (a.species.guardian && !g.canFightGuardian(a)) {
+        const message = 'Cross the unlocked ward to challenge this guardian.';
+        if (g.message !== message) g.notify(message);
+        return true;
+      }
       if (s.time < this.nextSwing) return true;
       const record = s.expedition.creatures[a.id], held = g.selected();
       const weapon = s.inventory[held] && D.items[held];
       this.nextSwing = s.time + (weapon?.swing || .55);
-      const damage = (weapon?.weapon || 1) * (s.time < a.exposedUntil ? 2 : 1);
+      const armored = a.species.guardian && (g.world.realm === 'glass' || g.world.realm === 'loom');
+      const resisted = armored && weapon?.breach !== g.world.realm;
+      const power = (weapon?.weapon || 1) * (s.time < a.exposedUntil ? 2 : 1) / (resisted ? 3 : 1);
+      const strength = power * (1 + g.campStats().strength / 100);
+      // Fractional strength gains grant a proportional chance at one extra point
+      // so a new camp level benefits even a small weapon. Saved HP stays integral.
+      const whole = Math.floor(strength);
+      const damage = Math.max(1, whole + (strength > whole && Math.random() < strength - whole ? 1 : 0));
       if (!record || record.health <= 0) return true;
       if (a.species.guardian) {
         const now = g.sea ? g.sea.now() : Date.now();
@@ -262,7 +292,8 @@
         g.notify(`${a.species.name} shooed! Found ${Object.entries(a.species.loot).map(([id, n]) => n + ' × ' + D.items[id].name).join(', ')}.`);
       } else {
         record.health -= damage;
-        g.notify(`${a.species.name} · ${record.health}/${a.species.health || 3} health`);
+        g.notify(`${a.species.name} · ${record.health}/${a.species.health || 3} health` +
+          (resisted ? ' · Its shell resists this weapon.' : ''));
       }
       return true;
     }

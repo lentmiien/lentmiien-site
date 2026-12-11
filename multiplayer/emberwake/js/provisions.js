@@ -33,7 +33,7 @@
     if (roll < .35) return 'fish';
     const coastalFish = depth >= 6 ? 'bluewaterBonito' : 'lagoonDarter';
     if (roll < .65 || realm === 'home') return coastalFish;
-    return { reach: 'saltglassPerch', light: 'dawnKoi', dark: 'veilEel' }[realm] || coastalFish;
+    return { reach: 'saltglassPerch', light: 'dawnKoi', dark: 'veilEel', glass: 'brineChar', loom: 'ribbonRay' }[realm] || coastalFish;
   }
   return {
     crops, wildSeeds, items, catchFish,

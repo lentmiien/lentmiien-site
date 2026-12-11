@@ -189,7 +189,19 @@ function crossingTasks() {
 function expeditionPage() {
   content.className = 'notes';
   const { quest, inventory, realm, expedition } = game.state;
+  const frontier = W.realms.frontiers[realm];
+  if (frontier) {
+    frontierNotes(frontier);
+    guardianNotes(realm, expedition);
+    return;
+  }
   if (W.realms.surveys[realm]) {
+    const [next, route] = Object.entries(W.realms.frontiers).find(([, route]) => route.origin === realm);
+    content.append(el('h3', 'Passage to ' + W.realms.names[next]));
+    for (const id of route.keyFinds) cacheClue(id);
+    paragraph(recipeClue(route.key));
+    paragraph(quest.frontierOpen.includes(next) ? '✓ Your key has opened this crossing.' :
+      'After the crew defeats the guardian, use the keystone with your key. It opens this route permanently for you.');
     surveyNotes();
     guardianNotes(realm, expedition);
     return;
@@ -221,6 +233,39 @@ function expeditionPage() {
   for (const find of W.realms.caches[ledger].filter(c => !W.realms.expeditionFinds.includes(c.id))) {
     paragraph((quest.finds.includes(find.id) ? '✓ ' : '○ ') + find.name + ' · ' + find.hint);
   }
+}
+function cacheClue(id) {
+  const cache = game.world.wayCaches.find(c => c.id === id);
+  paragraph((game.state.quest.finds.includes(id) ? '✓ ' : '○ ') + cache.name + ' · ' + cache.hint);
+}
+function recipeClue(id) {
+  const r = D.recipes.find(r => r.out === id);
+  const cost = Object.entries(r.cost).map(([key, n]) => n + ' × ' + D.items[key].name).join(', ');
+  return 'Craft ' + D.items[id].name + ' at the ' + D.items[r.station].name + ' with ' + cost + '.';
+}
+function frontierNotes(frontier) {
+  const glass = game.state.realm === 'glass';
+  const station = glass ? 'glassKiln' : 'stormFrame';
+  const [x, , z] = game.world.wardLock;
+  content.append(el('h3', 'The arena ward'));
+  paragraph('Three scattered coffers hold the pieces of your writ. Each sailor claims their own set.');
+  for (const id of frontier.wardFinds) cacheClue(id);
+  paragraph(recipeClue(frontier.writ));
+  paragraph(game.wardOpen() ? '✓ The ward recognizes your writ. Enter the arena when you are ready.' :
+    'Approach the south side of the ring at ' + x + ', ' + z + ' and press E on the ward lock to present your writ.');
+  content.append(el('h3', 'Sounding the deposits'));
+  paragraph(recipeClue('soundingMallet'));
+  paragraph('Select the mallet and press E on a ' + D.items[glass ? 'hourglassGeode' : 'fulguriteSpool'].name +
+    '. Keep your aim there and strike again when the note rings true. A successful sounding yields ' +
+    D.items[glass ? 'chronoSand' : 'stormFilament'].name + '. Search for another deposit while the first recharges.');
+  content.append(el('h3', 'Outfitting the hunt'));
+  paragraph(recipeClue(station));
+  paragraph(recipeClue(glass ? 'nacrePlate' : 'stormCord'));
+  paragraph(recipeClue(glass ? 'saltglassGlaive' : 'stormNeedle'));
+  paragraph(recipeClue(glass ? 'nacreMail' : 'stormweaveCoat'));
+  paragraph(recipeClue(W.realms.portalKeys[game.state.realm]) + ' Place two pads to link local stops.');
+  content.append(el('h3', 'Other hidden treasures'));
+  for (const c of game.world.wayCaches) if (!frontier.wardFinds.includes(c.id)) cacheClue(c.id);
 }
 const surveyChoices = new Map();
 function surveyNotes() {
@@ -300,7 +345,7 @@ function guardianNotes(realm, expedition) {
   const guardian = game.world.regions.find(r => r.species?.guardian);
   content.append(el('h3', guardian.species.name));
   paragraph(expedition.guardianDefeated
-    ? '✓ The crew has opened the guardian’s precinct. Its arch awaits a future crossing. The guardian can return, but the precinct stays open.'
+    ? '✓ The crew has opened the guardian’s precinct. ' + game.world.gates.find(g => g.guarded).hint
     : 'The guardian bars the final arch. Defeat it once to open the precinct for the whole crew.');
   const record = expedition.creatures[guardian.id + ':0'];
   if (record?.recoveryAt) {
@@ -309,9 +354,9 @@ function guardianNotes(realm, expedition) {
   } else {
     paragraph('The first wound starts a 24-hour hunt for the whole crew. At the deadline, the guardian returns to full health, even if the harbor has been empty.');
   }
-  paragraph(realm === 'light'
-    ? 'The Stag leads a moving target. When the crown stops tracking, change course. Cross a row of three suns from front to back and keep clear of its hooves at impact.'
-    : 'The Bell aims down your path. Break sideways out of a single fault, or diagonally between crossing faults. Its toll also hits anyone standing at its feet.');
+  if (realm === 'light') paragraph('The Stag leads a moving target. When the crown stops tracking, change course. Cross a row of three suns from front to back and keep clear of its hooves at impact.');
+  else if (realm === 'dark') paragraph('The Bell aims down your path. Break sideways out of a single fault, or diagonally between crossing faults. Its toll also hits anyone standing at its feet.');
+  else paragraph('Only hunters inside the ward can join the fight. The guardian’s shell resists ordinary weapons. Craft the local weapon to pierce it and move clear of the marked ground before impact.');
   paragraph('Wear armor in your pack. Strike during the brief glow after a cast for double damage. Inside an open portal precinct, creatures lose sight of you. Step outside to attack.');
 }
 function objectives() {
@@ -484,7 +529,8 @@ function journalPage() {
 }
 function chestPage(s, k) {
   const stock = s.harvests['chest:' + k] || {};
-  content.append(el('h3', 'Cedar chest'));
+  const block = D.blocks[s.placed[k]], capacity = G.chestCapacity(block.id);
+  content.append(el('h3', block.name));
   const toolbar = el('div', undefined, 'toolbar chest-amounts');
   toolbar.setAttribute('role', 'group');
   toolbar.setAttribute('aria-label', 'Transfer quantity');
@@ -505,13 +551,13 @@ function chestPage(s, k) {
     const source = deposit ? s.inventory : stock;
     const title = deposit ? 'Deposit from pack' : 'Withdraw from chest';
     bin.append(el('h3', title));
-    paragraph(`${G.total(source).toLocaleString()} / ${(deposit ? D.C.pack : 4000).toLocaleString()} items`, bin);
+    paragraph(`${G.total(source).toLocaleString()} / ${(deposit ? D.C.pack : capacity).toLocaleString()} items`, bin);
     const entries = Object.keys(source)
       .filter(id => id !== 'baseMarker' && !W.realms.boundRelics.includes(id))
       .sort((a, b) => D.items[a].name.localeCompare(D.items[b].name));
     if (!entries.length) paragraph(deposit ? 'Your pack has no items to store.' : 'Chest is empty.', bin);
     for (const id of entries) {
-      const limit = G.transferLimit(s.inventory, stock, id, deposit, s.armor);
+      const limit = G.transferLimit(s.inventory, stock, id, deposit, s.armor, capacity);
       const count = chestBatch === 'all' ? limit : Math.min(chestBatch, limit);
       const name = D.items[id].name;
       const entry = button('', () => act({ op: 'transfer', item: id, count: chestBatch === 'all' ? 'all' : count, deposit }), 'chest-item');
@@ -527,7 +573,7 @@ function chestPage(s, k) {
 }
 function packPage() {
   const s = game.state;
-  if (game.openChest && s.placed[game.openChest] === D.ids.chest) {
+  if (game.openChest && G.chestCapacity(s.placed[game.openChest])) {
     chestPage(s, game.openChest);
     return;
   }
@@ -631,6 +677,9 @@ function craftPage() {
       card.append(title);
       const item = D.items[r.out];
       if (item.armor) paragraph(`${item.armor}% less creature damage when worn. Equip in Pack.`, card);
+      if (item.storage) paragraph(`Holds up to ${item.storage.toLocaleString()} items.`, card);
+      if (item.breach) paragraph(`Pierces the guardian’s shell in ${W.realms.names[item.breach]}.`, card);
+      if (r.out === 'soundingMallet') paragraph('Face an Hourglass geode or a Fulgurite spool with the mallet selected. Press E to sound it and E again during the returning note.', card);
       if (item.weapon) paragraph(`${item.weapon} damage · ${item.range || 3.2} m reach · ${item.swing || .55} s per strike`, card);
       paragraph(
         `${r.category} · makes ${r.count * batch}${r.station ? ' · ' + D.items[r.station].name : ' · hand craft'}`,
@@ -781,7 +830,7 @@ function chartPage() {
     paragraph('Turquoise rings mark the crew’s shared portals. Step onto a pad to choose an exit.', notes);
   notes.append(el('h3', realmName()));
   for (const gate of game.world.gates) {
-    paragraph((gate.future ? (gate.guarded && !game.state.expedition.guardianDefeated ? '◆ Guardian’s precinct · ' : '◆ Dormant arch · ') : '◇ Crossing · ') + gate.name + ' · ' + gate.x + ', ' + gate.z, notes);
+    paragraph((gate.guarded && !game.state.expedition.guardianDefeated ? '◆ Guardian’s precinct · ' : gate.future ? '◆ Dormant arch · ' : '◇ Crossing · ') + gate.name + ' · ' + gate.x + ', ' + gate.z, notes);
   }
   for (const site of W.realms.surveys[game.state.realm] || []) {
     paragraph('▲ ' + site.name + ' · ' + site.x + ', ' + site.z, notes);
@@ -880,13 +929,15 @@ function portalChart(canvas, notes, exits) {
   };
 }
 function campPage() {
-  if (onExpedition()) {
-    content.append(el('h3', 'Your home is in the archipelago'));
-    paragraph('Use Unstuck to return directly to your camp. Pennants stay in the original islands.');
-    return;
-  }
-  const l = game.luxury();
-  content.append(el('div', l.points + ' comfort', 'metric'), el('h3', l.rank));
+  const l = game.luxury(), stats = game.campStats();
+  content.append(el('div', `Level ${stats.level} · ${l.points} comfort`, 'metric'), el('h3', l.rank));
+  paragraph(`${stats.maxHealth} maximum health · +${stats.strength}% attack strength · ${stats.resistance}% damage resistance`);
+  paragraph(stats.level < G.maxCampLevel
+    ? `Next level at ${stats.level * G.comfortStep} camp comfort. Each level adds 3 maximum health, 3% strength and 2% resistance.`
+    : 'Your camp grants the highest comfort level.');
+  if (!game.state.base) paragraph('Plant your harbor pennant to start earning comfort from your furnishings.');
+  if (onExpedition()) paragraph('Your home camp in the archipelago grants these bonuses on every chart.');
+  paragraph('Moving your pennant or removing furnishings immediately changes your level. Health above the new maximum is lost. Rebuild and rest to regain it.');
   paragraph(
     `${l.varieties} distinct furnishings · ${l.categories} comfort categories · ${l.architecture} architecture points`
   );
@@ -975,7 +1026,7 @@ function helpPage() {
     b
   );
   paragraph(
-    'Chests hold 4,000 items each. Choose a transfer quantity, then click an item under Deposit or Withdraw. Campfire cooks fish; galley prepares full meals. Workstations must be placed within seven blocks. Inventory crafting is atomic: failed recipes consume nothing. There is no crafting grid; the recipe book is the full crafting system.',
+    'Cedar chests hold 4,000 items. The larger vault holds 20,000, with up to 12,000 of one item. Choose a transfer quantity, then click an item under Deposit or Withdraw. Campfire cooks fish; galley prepares full meals. Workstations must be placed within seven blocks. Inventory crafting is atomic: failed recipes consume nothing. There is no crafting grid; the recipe book is the full crafting system.',
     b
   );
   paragraph(
@@ -1162,7 +1213,8 @@ function hud(now) {
     : island?.name || realmName();
   $('coordinates').textContent =
     `${Math.round(p.x)}, ${Math.round(p.z)} · elevation ${Math.floor(p.y)} · day ${1 + Math.floor(s.time / 1200)}`;
-  $('health').textContent = `♥ Health ${Math.ceil(p.health)}`;
+  const stats = game.campStats();
+  $('health').textContent = `♥ ${Math.ceil(p.health)}/${stats.maxHealth} HP · Lv ${stats.level}`;
   $('food').textContent = `◒ Food ${Math.ceil(p.food)}`;
   $('warmth').textContent = `☀ Warmth ${Math.ceil(p.warmth)}`;
   const guardian = game.encounters.actors.find(a => a.species.guardian);
@@ -1203,7 +1255,7 @@ function hud(now) {
     : target
       ? D.blocks[target.id].name +
         (D.blocks[target.id].category ||
-        ['berryBush', 'relic', 'skyCoffer', 'tideCoffer', 'reachGate', 'dormantGate', 'wayCoffer'].includes(D.blocks[target.id].key)
+        ['berryBush', 'relic', 'skyCoffer', 'tideCoffer', 'reachGate', 'dormantGate', 'wayCoffer', 'wardLock'].includes(D.blocks[target.id].key)
           ? ' · E to use'
           : '') +
         (D.blocks[target.id].rotatable && s.placed[W.key(target.x, target.y, target.z)] ? ' · R to rotate' : '') +
@@ -1211,6 +1263,22 @@ function hud(now) {
       : game.fishing
         ? `Fishing · ${Math.ceil(game.fishing)}s`
         : '';
+  const site = G.resonanceSites[s.realm];
+  if (site && target?.id === D.ids[site.node]) {
+    const attempt = game.resonance;
+    let hint = 'Select the sounding mallet · E to sound';
+    if (attempt?.key === W.key(target.x, target.y, target.z)) {
+      if (s.time < attempt.open) hint = 'Returning note in ' + (attempt.open - s.time).toFixed(1) + ' s';
+      else if (s.time <= attempt.close) {
+        hint = 'Ringing! Press E now';
+        if (game.lastChime !== attempt.open) {
+          audio.tone(s.realm === 'glass' ? 784 : 523, .45);
+          game.lastChime = attempt.open;
+        }
+      }
+    }
+    $('targetLabel').textContent = D.blocks[target.id].name + ' · ' + hint;
+  }
   $('mining').hidden = game.mineProgress <= 0;
   $('mining').value = target ? game.mineProgress / D.blocks[target.id].hardness : 0;
   if (noticeSerial !== game.messageSerial) {
@@ -1349,6 +1417,7 @@ function applyFrame(f) {
   Object.assign(s, { time: f.time, status: f.status, disaster: f.disaster, buff: f.buff, boats: f.boats });
   game.mineProgress = f.mining;
   game.fishing = f.fishing;
+  game.resonance = f.resonance;
   const rosterChanged =
     peers.map(p => p.number).join() !== f.peers.map(p => p.number).join() ||
     JSON.stringify(bases) !== JSON.stringify(f.bases);
@@ -1407,6 +1476,7 @@ function applyFrame(f) {
       s.inventory,
       s.hotbar,
       s.armor,
+      s.homeComfort?.points,
       s.selected,
       s.harvests,
       s.settings,
