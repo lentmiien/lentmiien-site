@@ -15,3 +15,5 @@ Generated locally on 2026-09-25 with `scripts/generate-assets.cjs`. These are or
 Run `node games/island-drive/scripts/generate-assets.cjs` from the repository root. It uses the repository's already installed `sharp` package at build time only. The script's seeded world definition and vector source reproduce the artwork without credentials or AI calls. Wait for generation to finish before launching a browser or serving the generated texture.
 
 The game also builds original low-poly car, building, tree and landmark meshes from local source. Three.js is the only vendored runtime library; its MIT notice is in `vendor/THREE-LICENSE.txt`. Original module source and artwork follow the repository's ISC license declared in the root package metadata.
+
+The Prism GT card, `prism.webp`, is a front three-quarter WebGL render of the playable mesh in `js/prism-gt.mjs`. Its bodywork, diagonal paint gradient, wheel assemblies and reflection map are generated locally by the model code. The source photograph was used as a visual reference only.

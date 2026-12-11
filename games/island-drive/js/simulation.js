@@ -49,6 +49,19 @@
       color: 0xed6c48,
       wheelbase: 2.8,
     }),
+    Object.freeze({
+      id: 'prism',
+      name: 'Prism GT',
+      kind: 'Performance grand tourer',
+      top: 48,
+      acceleration: 9,
+      brake: 17,
+      grip: 6.5,
+      corner: 10.4,
+      steer: 0.48,
+      offroad: 14,
+      wheelbase: 2.84,
+    }),
   ]);
   const RADIUS = 2.9;
   const FIXED = 1 / 120;

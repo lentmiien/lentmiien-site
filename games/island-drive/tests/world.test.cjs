@@ -200,7 +200,7 @@ test('road distance rewards accurate driving while off-road travel reduces the p
   assert.ok(s.quality < 65);
   assert.ok(s.state.speed <= s.car.offroad);
 });
-test('three cars have clearly different acceleration, speed and cornering limits', () => {
+test('all four cars accelerate and the Prism GT sits between Meridian and Comet at speed', () => {
   const sims = CARS.map((c) => {
     const s = new Simulation(flat());
     s.restart(c.id);
@@ -209,6 +209,8 @@ test('three cars have clearly different acceleration, speed and cornering limits
   });
   assert.ok(sims[2].state.speed > sims[1].state.speed + 15);
   assert.ok(sims[1].state.speed > sims[0].state.speed + 14);
+  const prism = sims.find((s) => s.car.id === 'prism');
+  assert.ok(prism.state.speed > sims[1].state.speed && prism.state.speed < sims[2].state.speed);
   for (const s of sims) drive(s, 1, { throttle: 1, steer: 1 });
   assert.ok(Math.abs(sims[0].state.heading) > Math.abs(sims[1].state.heading));
   assert.ok(Math.abs(sims[1].state.heading) > Math.abs(sims[2].state.heading));
@@ -344,6 +346,7 @@ test('local art, speech, theme and licensed dependency are present', () => {
     'island-map.svg',
     'coast-poster.svg',
     'rover.svg',
+    'prism.webp',
     'tourer.svg',
     'sport.svg',
   ])

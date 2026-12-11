@@ -1,5 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 
+import { buildPrismGT } from './prism-gt.mjs';
+
 export class IslandRenderer {
   constructor(canvas, world, terrain) {
     this.world = world;
@@ -306,6 +308,8 @@ export class IslandRenderer {
   setCar(spec) {
     if (this.car) {
       this.scene.remove(this.car);
+      this.carEnvironment?.dispose();
+      this.carEnvironment = null;
       this.car.traverse((o) => {
         if (o.isMesh) {
           o.geometry.dispose();
@@ -316,6 +320,35 @@ export class IslandRenderer {
     const car = new THREE.Group();
     this.car = car;
     this.wheels = [];
+    if (spec.id === 'prism') {
+      const model = buildPrismGT(car);
+      this.wheels = model.wheels;
+      this.carEnvironment = model.envMap;
+    } else {
+      this.buildClassicCar(car, spec);
+    }
+    // Soft local contact shadow; no expensive world shadow-map rendering on mobile.
+    const shadowCanvas = document.createElement('canvas');
+    shadowCanvas.width = 64;
+    shadowCanvas.height = 64;
+    const ctx = shadowCanvas.getContext('2d'),
+      gradient = ctx.createRadialGradient(32, 32, 5, 32, 32, 32);
+    gradient.addColorStop(0, '#111b1c99');
+    gradient.addColorStop(1, '#111b1c00');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 64, 64);
+    if (!this.shadowTexture) this.shadowTexture = new THREE.CanvasTexture(shadowCanvas);
+    const shadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.6, 7),
+      new THREE.MeshBasicMaterial({ map: this.shadowTexture, transparent: true, depthWrite: false })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.12;
+    car.add(shadow);
+    this.scene.add(car);
+    this.cameraReady = false;
+  }
+  buildClassicCar(car, spec) {
     const part = (geometry, color, x, y, z) => {
       const mesh = new THREE.Mesh(geometry, this.material(color));
       mesh.position.set(x, y, z);
@@ -377,26 +410,6 @@ export class IslandRenderer {
       box(0x586461, -0.67, 2.3, -0.4, 0.09, 0.15, 1.6);
       box(0x586461, 0.67, 2.3, -0.4, 0.09, 0.15, 1.6);
     }
-    // Soft local contact shadow; no expensive world shadow-map rendering on mobile.
-    const shadowCanvas = document.createElement('canvas');
-    shadowCanvas.width = 64;
-    shadowCanvas.height = 64;
-    const ctx = shadowCanvas.getContext('2d'),
-      gradient = ctx.createRadialGradient(32, 32, 5, 32, 32, 32);
-    gradient.addColorStop(0, '#111b1c99');
-    gradient.addColorStop(1, '#111b1c00');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 64, 64);
-    if (!this.shadowTexture) this.shadowTexture = new THREE.CanvasTexture(shadowCanvas);
-    const shadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.6, 7),
-      new THREE.MeshBasicMaterial({ map: this.shadowTexture, transparent: true, depthWrite: false })
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = 0.12;
-    car.add(shadow);
-    this.scene.add(car);
-    this.cameraReady = false;
   }
   resize() {
     const width = innerWidth,
@@ -420,6 +433,10 @@ export class IslandRenderer {
       this.car.rotateZ(Math.atan2(side, 2));
       for (const w of this.wheels) {
         w.wheel.rotation.y = w.front ? -s.steer * 0.4 : 0;
+        if (w.spin) {
+          w.spin.rotation.x += (s.speed * dt) / w.radius;
+          continue;
+        }
         w.tire.rotation.x += (s.speed * dt) / 0.57;
         w.rim.rotation.x = w.tire.rotation.x;
       }

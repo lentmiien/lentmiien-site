@@ -28,6 +28,7 @@ The existing site's `serveGames()` automatically mounts game folders at `/<folde
 | --- | --- | --- | --- |
 | Pebble | Forgiving hatchback; strongest grip and lowest pace | 79 km/h | 36 km/h |
 | Meridian | Balanced tourer; more inertia and moderate grip | 133 km/h | 47 km/h |
+| Prism GT | Rainbow-wrapped two-door coupe with split-spoke alloys and sure-footed steering | 173 km/h | 50 km/h |
 | Comet | Fast coupe; brake early, with pronounced corner understeer | 205 km/h | 58 km/h |
 
 Use **WASD / arrow keys**, **Space** to brake, **P / Escape** to pause, **M** for the map, and **C** to change chase-camera distance. Holding reverse first brakes, then backs up. Touch devices have simultaneous steering/pedal controls; landscape gives more road visibility. Losing window focus or hiding the page pauses driving and clears held input.

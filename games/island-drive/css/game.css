@@ -145,7 +145,7 @@ p {
 }
 .cars {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 10px;
 }
 .car-card {
@@ -687,6 +687,7 @@ dialog .eyebrow {
     display: none;
   }
   .cars {
+    grid-template-columns: repeat(2, 1fr);
     gap: 7px;
   }
   .car-card span {

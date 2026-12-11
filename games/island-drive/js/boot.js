@@ -217,6 +217,7 @@
     } else resume();
   }
   const descriptions = {
+    prism: 'A rainbow finish over a low, wide coupe. Strong acceleration and road grip for long coastal bends.',
     rover: 'Light, calm and planted. The easiest way to get to know the island.',
     tourer: 'More pace, more weight. A smooth all-rounder that rewards measured steering.',
     sport: 'Fast on the straights, demanding in the bends. Brake early and give corners room.',
@@ -508,6 +509,7 @@
         import('./renderer.mjs'),
         image('assets/images/terrain.png'),
         image('assets/images/island-map.svg'),
+        image('assets/images/prism.webp'),
         ...['rover', 'tourer', 'sport', 'coast-poster'].map((name) =>
           image(`assets/images/${name}.svg`)
         ),

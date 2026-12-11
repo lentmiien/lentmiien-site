@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const sharp = require('sharp');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const base = process.env.ISLAND_URL || 'http://127.0.0.1:8765/';
-const output = path.join(__dirname, '../docs/validation');
+const output = process.env.ISLAND_SCREENSHOT_DIR || path.join(__dirname, '../docs/validation');
+fs.mkdirSync(output, { recursive: true });
 const checks = [];
 const check = (name, condition) => {
   assert.ok(condition, name);
@@ -64,8 +65,12 @@ const check = (name, condition) => {
         return audio.duration > 11 && audio.duration < 13;
       })
     );
-    await page.locator('[data-car="rover"]').click();
+    await page.locator('[data-car="prism"]').click();
     await page.locator('#start').click();
+    check(
+      'Selected Prism GT starts with its driving profile',
+      await page.evaluate(() => window.__driveFixture.car.id === 'prism')
+    );
     await page.waitForTimeout(800);
     const townShot = await page.screenshot({ path: path.join(output, '02-town-drive.png') });
     const pixels = await sharp(townShot).removeAlpha().raw().toBuffer();
@@ -202,6 +207,7 @@ const check = (name, condition) => {
     const phone = await mobile.newPage();
     await phone.goto(base);
     await phone.locator('#start:enabled').waitFor({ timeout: 60000 });
+    await phone.locator('[data-car="prism"]').tap();
     await phone.screenshot({ path: path.join(output, '07-mobile-selection.png') });
     await phone.locator('#start').click();
     check('Touch controls are visible', await phone.locator('#touchControls').isVisible());
