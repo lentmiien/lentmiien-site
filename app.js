@@ -528,6 +528,7 @@ app.use(publicTobuyListPath, secretPublicResponse, publicWriteLimiter, publicTob
 app.use('/api', isAuthenticated, apiRouter);
 app.use('/mydhlapi/test', dummyapiRouter);
 app.use('/webapi/servlet', dummyapiRouter);
+app.use('/news', require('./routes/news'));
 app.use('/blog', blogRouter);
 app.use('/cookingp', cookingPublicRouter);
 app.use('/yaml-viewer', yamlRouter);
@@ -902,6 +903,12 @@ function startDatabaseServices() {
 }
 
 databaseLifecycle.on('ready', startDatabaseServices);
+databaseLifecycle.on('ready', () => {
+  require('./services/newsPublishing').publishArticle(require('./content/news/emberwake-frontiers.json'))
+    .catch(error => logger.error('Could not publish the Emberwake release article', {
+      category: 'news', metadata: { errorName: error.name }
+    }));
+});
 // Remove our listener before re-raising so normal process termination is preserved.
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.once(signal, async () => {

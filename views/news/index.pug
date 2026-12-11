@@ -1,0 +1,22 @@
+extends ../layout
+
+block styles
+  link(rel='stylesheet', href='/css/news.css')
+
+block content
+  main.news-shell
+    h1 News
+    if articles.length
+      ul.news-list
+        each article in articles
+          li
+            a.news-story(href='/news/' + article._id)
+              img(src='/news-media/' + article.thumbnail, alt='', loading='lazy', width='320', height='196')
+              div
+                .news-meta #{article.section} · #[time(datetime=article.publishedAt.toISOString())= article.publishedAt.toLocaleDateString('en', { dateStyle: 'long', timeZone: 'UTC' })]
+                h2= article.title
+                p= article.summary
+      if older
+        a(href='/news?before=' + older) Older news →
+    else
+      p No articles have been published yet.

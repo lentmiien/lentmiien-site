@@ -1,5 +1,13 @@
 [
   {
+    "href": "/news",
+    "label": "News",
+    "permissions": [],
+    "adminOnly": false,
+    "public": true,
+    "subgroup": "Content"
+  },
+  {
     "href": "/blog",
     "label": "Blog",
     "permissions": [],

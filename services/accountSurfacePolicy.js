@@ -35,7 +35,7 @@ function groupFor(item) {
   if (/^\/chat/.test(p)) return GROUPS[0];
   if (/^\/(gpt-image|image_gen|music|sora|qwen3|trellis|pixal|prompt-to|lego)/.test(p)) return GROUPS[1];
   if (/^\/(cooking|scheduleTask|es|shopping-list|reminders)/.test(p)) return GROUPS[3];
-  if (/^\/(blog|learning|games)/.test(p) || p === '/mypage/blogpost') return GROUPS[5];
+  if (/^\/(blog|news|learning|games)/.test(p) || p === '/mypage/blogpost') return GROUPS[5];
   return GROUPS[2];
 }
 const NAVIGATION = MYPAGE_ICON_DEFINITIONS.map(item => ({ ...item, public: false }));

@@ -39,6 +39,7 @@ dialog#navbar.account-tools(aria-labelledby='tools-title')
   if !navCatalog.length
     +navColumn('Navigation')
       +navLink('/', 'Home')
+      +navLink('/news', 'News')
       +navLink('/games', 'Games')
       +navLink(loggedIn ? '/mypage' : '/login', loggedIn ? 'My account' : 'Sign in')
   if loggedIn
