@@ -175,6 +175,21 @@ function modelProviderForThread(settings, profileConfig) {
     : '';
 }
 
+async function targetSupportsPersistent(sendRequest, model, modelProvider) {
+  let cursor;
+  // Bound work even if a target returns a non-advancing cursor.
+  for (let page = 0; page < 5; page += 1) {
+    const catalog = await sendRequest('model/list', {
+      includeHidden: true, limit: 100, cursor, modelProvider: modelProvider || undefined,
+    });
+    const entry = catalog.data.find(candidate => candidate.model === model);
+    if (entry) return entry.supportedReasoningEfforts.some(option => option.reasoningEffort === 'persistent');
+    cursor = catalog.nextCursor;
+    if (!cursor) break;
+  }
+  return false;
+}
+
 function textFromUserContent(content) {
   return (Array.isArray(content) ? content : [])
     .filter((entry) => entry && entry.type === 'text')
@@ -990,6 +1005,24 @@ class CodexLocalRunner {
           },
         });
         sendNotification('initialized');
+
+        if (command.settings.reasoningEffort === 'persistent') {
+          let supported;
+          try {
+            supported = await targetSupportsPersistent(sendRequest, command.settings.model, threadModelProvider);
+          } catch (error) {
+            logger.error('Codex model lookup failed while checking Persistent mode', {
+              category: 'codex_tool', metadata: { turnId: runKey, targetId: turn.targetId, errorName: error.name },
+            });
+            throw new Error('Could not verify Persistent mode on this Codex target. The prompt was not sent.');
+          }
+          if (!supported) {
+            logger.error('Codex target does not advertise Persistent mode for the selected model', {
+              category: 'codex_tool', metadata: { turnId: runKey, targetId: turn.targetId },
+            });
+            throw new Error('This Codex target does not advertise Persistent mode for the selected model. The prompt was not sent.');
+          }
+        }
 
         const threadParams = {
           cwd: workspace.rootPath,

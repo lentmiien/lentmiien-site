@@ -1,3 +1,4 @@
+const { DEFAULT_REASONING_EFFORTS, parseReasoningEfforts } = require('./data/codexReasoning');
 const veniceGateway = require('./veniceGateway');
 const fs = require('fs');
 const path = require('path');
@@ -117,9 +118,14 @@ const RUNPOD_MODEL_PROVIDER_DEFINITIONS = MODEL_PROVIDER_DEFINITIONS.filter(
 const VALID_MODEL_PROVIDERS = new Set(Object.values(MODEL_PROVIDERS));
 const CODEX_MODEL_OPTIONS = [
   {
+    value: 'gpt-6.3-astra',
+    label: 'GPT-6.3 Astra',
+    description: 'Supports Persistent mode for long-running tasks.',
+  },
+  {
     value: 'gpt-5.6-sol',
     label: 'GPT-5.6 Sol',
-    description: 'Latest frontier agentic coding model for hardest coding, research, and architecture work.',
+    description: 'Frontier agentic coding model for hardest coding, research, and architecture work.',
   },
   {
     value: 'gpt-5.6-terra',
@@ -159,39 +165,6 @@ const KNOWN_LOCAL_MODEL_OPTIONS = [
     description: 'Local Ollama model running on the Codex machine.',
   },
 ];
-const REASONING_EFFORT_OPTIONS = [
-  {
-    value: 'low',
-    label: 'Low',
-    description: 'Fast responses with lighter reasoning.',
-  },
-  {
-    value: 'medium',
-    label: 'Medium',
-    description: 'Balances speed and reasoning depth for everyday tasks.',
-  },
-  {
-    value: 'high',
-    label: 'High',
-    description: 'Greater reasoning depth for complex problems.',
-  },
-  {
-    value: 'xhigh',
-    label: 'Extra high',
-    description: 'Extra high reasoning depth for complex problems.',
-  },
-  {
-    value: 'max',
-    label: 'Max',
-    description: 'Maximum reasoning depth for the hardest problems.',
-  },
-  {
-    value: 'ultra',
-    label: 'Ultra',
-    description: 'Maximum reasoning with automatic task delegation.',
-  },
-];
-const VALID_REASONING_EFFORTS = new Set(['', ...REASONING_EFFORT_OPTIONS.map((option) => option.value)]);
 const DEFAULT_REQUEST_PROFILES = [
   {
     _id: 'default',
@@ -1337,10 +1310,38 @@ function normalizeCodexProfileName(value) {
   return profile;
 }
 
-function normalizeReasoningEffort(value) {
-  const effort = normalizeOptionalString(value, 20).toLowerCase();
-  if (!VALID_REASONING_EFFORTS.has(effort)) {
-    throw createHttpError(400, 'Reasoning effort must be low, medium, high, xhigh, max, or ultra.');
+function normalizeProfileModel(value) {
+  if (value == null) return '';
+  if (typeof value !== 'string' || value.trim().length > 120) {
+    throw createHttpError(400, 'Invalid Codex model.');
+  }
+  return value.trim();
+}
+
+async function getReasoningEfforts() {
+  const key = APP_SETTING_KEYS.CODEX_REASONING_EFFORTS;
+  try {
+    const raw = await appSettingsService.getValue(key, JSON.stringify(DEFAULT_REASONING_EFFORTS));
+    return parseReasoningEfforts(raw);
+  } catch (error) {
+    logger.error('Unable to load Codex reasoning levels. Check codex.reasoning_efforts.', {
+      category: 'codex_tool', metadata: { errorName: error.name },
+    });
+    throw createHttpError(500, 'Codex reasoning settings are unavailable.');
+  }
+}
+
+async function normalizeReasoningEffort(value, model) {
+  if (value == null || value === '') return '';
+  if (typeof value !== 'string' || value.length > 32) {
+    throw createHttpError(400, 'Invalid reasoning effort.');
+  }
+  const effort = value.trim().toLowerCase();
+  if (!effort) return '';
+  const option = (await getReasoningEfforts()).find(entry => entry.value === effort);
+  if (!option) throw createHttpError(400, 'Unknown reasoning effort.');
+  if (!option.eligibleModels.includes('*') && !option.eligibleModels.includes(model)) {
+    throw createHttpError(400, `${option.label} requires one of these models: ${option.eligibleModels.join(', ')}.`);
   }
   return effort;
 }
@@ -1353,17 +1354,18 @@ function normalizeSortOrder(value, fallback = 100) {
   return Math.max(0, Math.min(number, 100000));
 }
 
-function normalizeRequestProfilePayload(payload = {}, options = {}) {
+async function normalizeRequestProfilePayload(payload = {}, options = {}) {
   const name = normalizeOptionalString(payload.name, 80);
   if (!name) {
     throw createHttpError(400, 'Profile name is required.');
   }
+  const model = normalizeProfileModel(payload.model);
   const normalized = {
     name,
     description: normalizeOptionalString(payload.description, 500),
-    model: normalizeOptionalString(payload.model, 120),
+    model,
     codexProfile: normalizeCodexProfileName(payload.codexProfile || payload.profile),
-    reasoningEffort: normalizeReasoningEffort(payload.reasoningEffort),
+    reasoningEffort: await normalizeReasoningEffort(payload.reasoningEffort, model),
     enabled: Object.prototype.hasOwnProperty.call(payload, 'enabled') ? normalizeBoolean(payload.enabled) : true,
     sortOrder: normalizeSortOrder(payload.sortOrder, 100),
   };
@@ -2020,13 +2022,14 @@ async function resolveTurnRequestOptions(payload = {}, workspace = {}, options =
     ? COMMIT_PUSH_DEFAULT_PROFILE_ID
     : '');
   if (!effectiveProfileId) {
+    const model = normalizeProfileModel(payload.model || workspace.defaultModel);
     return {
       requestProfileId: '',
       requestProfileName: '',
       modelProvider,
-      model: normalizeOptionalString(payload.model || workspace.defaultModel),
+      model,
       profile: normalizeCodexProfileName(payload.profile || workspace.defaultProfile),
-      reasoningEffort: normalizeReasoningEffort(payload.reasoningEffort),
+      reasoningEffort: await normalizeReasoningEffort(payload.reasoningEffort, model),
     };
   }
 
@@ -2036,13 +2039,14 @@ async function resolveTurnRequestOptions(payload = {}, workspace = {}, options =
     throw createHttpError(400, 'Selected Codex profile is not available.');
   }
 
+  const model = normalizeProfileModel(requestProfile.model || workspace.defaultModel);
   return {
     requestProfileId: String(requestProfile._id),
     requestProfileName: requestProfile.name || '',
     modelProvider,
-    model: normalizeOptionalString(requestProfile.model || workspace.defaultModel),
+    model,
     profile: normalizeCodexProfileName(requestProfile.codexProfile || workspace.defaultProfile),
-    reasoningEffort: normalizeReasoningEffort(requestProfile.reasoningEffort || payload.reasoningEffort),
+    reasoningEffort: await normalizeReasoningEffort(requestProfile.reasoningEffort || payload.reasoningEffort, model),
   };
 }
 
@@ -2348,7 +2352,7 @@ async function deletePromptTemplate(templateId, user) {
 
 async function createRequestProfile(payload = {}, user) {
   await ensureDefaultData();
-  const normalized = normalizeRequestProfilePayload(payload, { includeId: true });
+  const normalized = await normalizeRequestProfilePayload(payload, { includeId: true });
   const updatedBy = makeOwner(user);
   try {
     const profile = await CodexRequestProfile.create({
@@ -2383,13 +2387,17 @@ async function updateRequestProfile(profileId, payload = {}, user) {
     profile.description = normalizeOptionalString(payload.description, 500);
   }
   if (Object.prototype.hasOwnProperty.call(payload, 'model')) {
-    profile.model = normalizeOptionalString(payload.model, 120);
+    profile.model = normalizeProfileModel(payload.model);
   }
   if (Object.prototype.hasOwnProperty.call(payload, 'codexProfile') || Object.prototype.hasOwnProperty.call(payload, 'profile')) {
     profile.codexProfile = normalizeCodexProfileName(payload.codexProfile || payload.profile);
   }
-  if (Object.prototype.hasOwnProperty.call(payload, 'reasoningEffort')) {
-    profile.reasoningEffort = normalizeReasoningEffort(payload.reasoningEffort);
+  const effort = Object.hasOwn(payload, 'reasoningEffort') ? payload.reasoningEffort : profile.reasoningEffort;
+  profile.reasoningEffort = await normalizeReasoningEffort(effort, profile.model);
+  // Write the validated pair together even for concurrent single-field edits.
+  if (Object.hasOwn(payload, 'model') || Object.hasOwn(payload, 'reasoningEffort')) {
+    profile.markModified('model');
+    profile.markModified('reasoningEffort');
   }
   if (Object.prototype.hasOwnProperty.call(payload, 'enabled')) {
     if (id === 'default' && !normalizeBoolean(payload.enabled)) {
@@ -3111,7 +3119,9 @@ async function retryTurn(turnId, user) {
     modelProvider: originalProvider,
     model: originalTurn.model || '',
     profile: originalTurn.profile || '',
-    reasoningEffort: originalTurn.reasoningEffort || '',
+    reasoningEffort: originalProvider === MODEL_PROVIDERS.OPENAI
+      ? await normalizeReasoningEffort(originalTurn.reasoningEffort, originalTurn.model)
+      : originalTurn.reasoningEffort || '',
     createdBy: makeOwner(user),
     queuedAt: new Date(),
   });
@@ -3235,7 +3245,7 @@ async function publicConfig(options = {}) {
     timeoutMs: config.timeoutMs,
     maxPromptChars: config.maxPromptChars,
     yoloEnabled: config.yoloEnabled,
-    reasoningEfforts: REASONING_EFFORT_OPTIONS,
+    reasoningEfforts: await getReasoningEfforts(),
     codexModelOptions: CODEX_MODEL_OPTIONS,
     localModelOptions,
     veniceModelOptions,

@@ -230,6 +230,8 @@ Validation on Node 26.13.0: full Jest coverage run (`npm test -- --maxWorkers=2 
 
 > Keep `.env` out of version control. `setup.js` warns if the file is missing.
 
+Manage [Codex reasoning levels](documentation/codex-reasoning.md) and their eligible models in `codex.reasoning_efforts` at `/admin/app-settings`. To use Persistent on `/codex/profiles`, choose `gpt-6.3-astra` on a target that supports it.
+
 The Ollama model choices shown by `/codex` are stored in the `app_settings` collection under `codex.local_models`, initially seeded as `qwen3.6:27b`. Set its value to a comma-separated list such as `qwen3.6:27b,qwen3.6:14b,llama4:scout`. Manage it at `/admin/app-settings`; changes apply on the next Codex page load or Ollama request without restarting the app. The legacy `CODEX_LOCAL_MODELS` environment variable is no longer read.
 
 ### Startup Diagnostics & Alerts

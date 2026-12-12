@@ -1,3 +1,4 @@
+const { parseReasoningEfforts } = require('./data/codexReasoning');
 const AppSetting = require('../models/app_setting');
 const {
   APP_SETTING_KEYS,
@@ -92,6 +93,13 @@ class AppSettingsService {
     const id = typeof input.id === 'string' ? input.id.trim() : '';
     const key = normalizeKey(input.key);
     const value = normalizeValue(input.value);
+    if (key === APP_SETTING_KEYS.CODEX_REASONING_EFFORTS) {
+      try {
+        parseReasoningEfforts(value);
+      } catch {
+        throw new AppSettingsError('Use a JSON array of 1–32 reasoning levels with unique lowercase values, labels and non-empty eligibleModels arrays.');
+      }
+    }
     const description = normalizeDescription(input.description);
     const updatedBy = normalizeActor(actor);
 

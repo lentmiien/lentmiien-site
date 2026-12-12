@@ -193,3 +193,15 @@ describe('AppSettingsService', () => {
     }));
   });
 });
+
+test('rejects malformed Codex eligibility settings before writing', async () => {
+  const model = createSettingsModel();
+  const service = new AppSettingsService(model);
+  const key = APP_SETTING_KEYS.CODEX_REASONING_EFFORTS;
+  const level = { value: 'deep', label: 'Deep', eligibleModels: ['model-a'] };
+  for (const entries of [[], [level, level], [{ ...level, eligibleModels: [] }], [{ ...level, eligibleModels: ['*', 'model-a'] }]]) {
+    await expect(service.saveSetting({ key, value: JSON.stringify(entries) })).rejects.toThrow(AppSettingsError);
+  }
+  expect(model).not.toHaveBeenCalled();
+  await expect(service.saveSetting(DEFAULT_APP_SETTINGS.find(setting => setting.key === key))).resolves.toMatchObject({ key });
+});

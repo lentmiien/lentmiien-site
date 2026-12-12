@@ -1,6 +1,7 @@
 const { randomUUID } = require('crypto');
 const mongoose = require('mongoose');
 
+const { EFFORT_PATTERN } = require('../services/data/codexReasoning');
 const { Schema } = mongoose;
 
 const UserRefSchema = new Schema({
@@ -48,7 +49,7 @@ const CodexTurnSchema = new Schema({
   profile: { type: String, default: '', trim: true, maxlength: 120 },
   reasoningEffort: {
     type: String,
-    enum: ['', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'],
+    match: EFFORT_PATTERN,
     default: '',
   },
   codexThreadIdSeen: { type: String, default: null, index: true },

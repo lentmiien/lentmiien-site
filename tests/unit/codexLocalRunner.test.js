@@ -262,6 +262,33 @@ describe('CodexLocalRunner', () => {
   });
 
   describe('app-server lifecycle', () => {
+    test.each([true, false])('checks Persistent support before sending the prompt (supported=%s)', async supported => {
+      const child = createFakeChild();
+      spawn.mockReturnValue(child);
+      const log = jest.spyOn(logger, 'error').mockResolvedValue();
+      const runner = new CodexLocalRunner({ binaryPath: 'codex-test', completionExitGraceMs: 50 });
+      const model = 'gpt-6.3-astra';
+      const result = runner.runTurn(createRunInput({ turn: { model, reasoningEffort: 'persistent' } }));
+      respond(child, await waitForMessage(child, m => m.method === 'initialize'), {});
+      const first = await waitForMessage(child, m => m.method === 'model/list');
+      respond(child, first, { data: [], nextCursor: 'more' });
+      respond(child, await waitForMessage(child, m => m.method === 'model/list' && m.params.cursor === 'more'), {
+        data: [{ model, supportedReasoningEfforts: [{ reasoningEffort: supported ? 'persistent' : 'max' }] }],
+      });
+      if (!supported) {
+        await expect(result).resolves.toMatchObject({ status: 'failed', errorMessage: expect.stringContaining('prompt was not sent') });
+        expect(writtenMessages(child).some(m => m.method === 'turn/start')).toBe(false);
+        expect(log).toHaveBeenCalled();
+        return;
+      }
+      respond(child, await waitForMessage(child, m => m.method === 'thread/start'), { thread: { id: 'thread-123' } });
+      const request = await waitForMessage(child, m => m.method === 'turn/start');
+      expect(request.params).toMatchObject({ model, effort: 'persistent' });
+      respond(child, request, { turn: { id: 'turn-123', status: 'inProgress' } });
+      notify(child, 'turn/completed', { threadId: 'thread-123', turn: { id: 'turn-123', status: 'completed', items: [] } });
+      await expect(result).resolves.toMatchObject({ status: 'succeeded' });
+    });
+
     test.each(['stderr', 'rpc'])('explains a writer conflict reported through %s before sending a follow-up', async (source) => {
       const child = createFakeChild();
       spawn.mockReturnValue(child);

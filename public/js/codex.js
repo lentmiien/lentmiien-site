@@ -3523,6 +3523,26 @@
   }
 
   function initProfiles() {
+    const eligibility = new Map(bootstrap.config.reasoningEfforts.map(({ value, eligibleModels }) => [value, eligibleModels]));
+    root.querySelectorAll('#codex-profile-create, [data-profile-form]').forEach((form) => {
+      const { model, reasoningEffort } = form.elements;
+      function syncReasoning() {
+        const slug = model.value.trim();
+        for (const option of reasoningEffort.options) {
+          if (!option.value) continue;
+          const models = eligibility.get(option.value);
+          option.disabled = !models || !(models.includes('*') || models.includes(slug));
+        }
+        reasoningEffort.setCustomValidity(reasoningEffort.selectedOptions[0]?.disabled
+          ? 'Choose a reasoning level available for this model.'
+          : '');
+      }
+      model.addEventListener('input', syncReasoning);
+      model.addEventListener('change', syncReasoning);
+      reasoningEffort.addEventListener('change', syncReasoning);
+      syncReasoning();
+    });
+
     const createForm = document.getElementById('codex-profile-create');
     const status = document.getElementById('codex-profile-status');
     if (createForm) {

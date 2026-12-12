@@ -110,3 +110,23 @@ test('create and Disable retain their methods, CSRF, error feedback and usable c
   expect(win.alert).toHaveBeenCalledWith('Synthetic validation error');
   expect(disable.disabled).toBe(false);
 });
+
+test.each(['#codex-profile-create', '[data-profile-form="default"]'])('restricts Persistent to Astra in %s', selector => {
+  const { win, doc } = setup();
+  const form = doc.querySelector(selector);
+  const { model, reasoningEffort } = form.elements;
+  const persistent = reasoningEffort.querySelector('[value="persistent"]');
+  expect(persistent.disabled).toBe(true);
+  expect(persistent.textContent).toContain('gpt-6.3-astra');
+  model.value = ' gpt-6.3-astra ';
+  model.dispatchEvent(new win.Event('input'));
+  expect(persistent.disabled).toBe(false);
+  reasoningEffort.value = 'persistent';
+  model.value = 'gpt-6.2-astra';
+  model.dispatchEvent(new win.Event('change'));
+  expect(persistent.disabled).toBe(true);
+  expect(reasoningEffort.checkValidity()).toBe(false);
+  reasoningEffort.value = 'high';
+  reasoningEffort.dispatchEvent(new win.Event('change'));
+  expect(reasoningEffort.checkValidity()).toBe(true);
+});

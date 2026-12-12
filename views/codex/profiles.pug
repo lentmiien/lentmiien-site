@@ -4,12 +4,24 @@ block styles
   link(rel='stylesheet', href='/css/codex.css')
   link(rel='stylesheet', href='/css/codex-profiles.css')
 
+mixin reasoningField(id, efforts, profile = {})
+  .codex-field
+    label(for=id) Reasoning
+    select(id=id, name='reasoningEffort', title='Ultra can delegate tasks. Persistent can work for longer and use more tokens.')
+      option(value='', selected=!profile.reasoningEffort) Default
+      if profile.reasoningEffort && !efforts.some(effort => effort.value === profile.reasoningEffort)
+        option(value=profile.reasoningEffort, selected, disabled)= profile.reasoningEffort + ' (unavailable)'
+      each effort in efforts
+        - const restricted = !effort.eligibleModels.includes('*');
+        - const hint = restricted ? ' (' + effort.eligibleModels.join(', ') + ')' : '';
+        option(value=effort.value, selected=profile.reasoningEffort === effort.value, disabled=restricted && !effort.eligibleModels.includes(profile.model), title=effort.description)= effort.label + hint + (effort.description ? ' - ' + effort.description : '')
+
 block content
   - const state = codexState || {};
   - const profiles = state.profiles || [];
   - const config = state.config || {};
   - const modelOptions = config.codexModelOptions || [];
-  - const reasoningEfforts = config.reasoningEfforts || [{ value: 'low', label: 'Low', description: 'Fast responses with lighter reasoning.' }, { value: 'medium', label: 'Medium', description: 'Balances speed and reasoning depth for everyday tasks.' }, { value: 'high', label: 'High', description: 'Greater reasoning depth for complex problems.' }, { value: 'xhigh', label: 'Extra high', description: 'Extra high reasoning depth for complex problems.' }, { value: 'max', label: 'Max', description: 'Maximum reasoning depth for the hardest problems.' }, { value: 'ultra', label: 'Ultra', description: 'Maximum reasoning with automatic task delegation.' }];
+  - const reasoningEfforts = config.reasoningEfforts || [];
   section.codex-page(data-codex-page='profiles')
     .codex-shell
       .codex-topbar
@@ -32,12 +44,7 @@ block content
           .codex-field
             label(for='profile-model', title='Choose a Codex model slug. Leave empty to use the target machine default.') Model
             input#profile-model(type='text', name='model', maxlength='120', placeholder='Default', list='codex-model-options', title='Sol: hardest work. Terra: balanced everyday work. Luna: fast affordable work. Spark: ultra-fast iteration.')
-          .codex-field
-            label(for='profile-reasoning', title='Choose how much reasoning Codex should use. Ultra can trigger automatic task delegation on supported models.') Reasoning
-            select#profile-reasoning(name='reasoningEffort', title='Low is fastest; Max is deepest single-model reasoning; Ultra adds automatic task delegation when supported.')
-              option(value='') Default
-              each effort in reasoningEfforts
-                option(value=effort.value, title=effort.description)= effort.description ? `${effort.label} - ${effort.description}` : effort.label
+          +reasoningField('profile-reasoning', reasoningEfforts)
           .codex-field
             label(for='profile-codex-profile') Codex CLI profile
             input#profile-codex-profile(type='text', name='codexProfile', maxlength='120', pattern='[A-Za-z0-9_-]*', placeholder='Optional')
@@ -72,12 +79,7 @@ block content
                   .codex-field
                     label(for=`${fieldId}-model`, title='Choose a Codex model slug. Leave empty to use the target machine default.') Model
                     input(id=`${fieldId}-model`, type='text', name='model', value=profile.model, maxlength='120', placeholder='Default', list='codex-model-options', title='Sol: hardest work. Terra: balanced everyday work. Luna: fast affordable work. Spark: ultra-fast iteration.')
-                  .codex-field
-                    label(for=`${fieldId}-reasoning`, title='Choose how much reasoning Codex should use. Ultra can trigger automatic task delegation on supported models.') Reasoning
-                    select(id=`${fieldId}-reasoning`, name='reasoningEffort', title='Low is fastest; Max is deepest single-model reasoning; Ultra adds automatic task delegation when supported.')
-                      option(value='', selected=!profile.reasoningEffort) Default
-                      each effort in reasoningEfforts
-                        option(value=effort.value, selected=profile.reasoningEffort === effort.value, title=effort.description)= effort.description ? `${effort.label} - ${effort.description}` : effort.label
+                  +reasoningField(`${fieldId}-reasoning`, reasoningEfforts, profile)
                   .codex-field
                     label(for=`${fieldId}-cli`) Codex CLI profile
                     input(id=`${fieldId}-cli`, type='text', name='codexProfile', value=profile.codexProfile, maxlength='120', pattern='[A-Za-z0-9_-]*', placeholder='Optional')

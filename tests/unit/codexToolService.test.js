@@ -26,13 +26,12 @@ jest.mock('../../utils/logger', () => ({
 }));
 
 const mockGetAppSettingValue = jest.fn();
+const mockReasoningSetting = jest.fn(async fallback => fallback);
 
 jest.mock('../../services/appSettingsService', () => ({
-  APP_SETTING_KEYS: {
-    CODEX_LOCAL_MODELS: 'codex.local_models',
-  },
+  APP_SETTING_KEYS: require('../../services/data/defaultAppSettings').APP_SETTING_KEYS,
   appSettingsService: {
-    getValue: mockGetAppSettingValue,
+    getValue: (key, fallback) => key === 'codex.reasoning_efforts' ? mockReasoningSetting(fallback) : mockGetAppSettingValue(key),
   },
 }));
 
@@ -1430,5 +1429,47 @@ describe('codexToolService local model request options', () => {
       message: expect.stringContaining('permission'),
     });
     expect(RunpodPod.find).not.toHaveBeenCalled();
+  });
+});
+
+describe('OpenAI reasoning eligibility', () => {
+  test('offers Persistent for GPT-6.3 Astra and validates the effective workspace model', async () => {
+    const config = await codexToolService.publicConfig();
+    expect(config.codexModelOptions).toContainEqual(expect.objectContaining({ value: 'gpt-6.3-astra' }));
+    expect(config.reasoningEfforts).toContainEqual(expect.objectContaining({
+      value: 'persistent', eligibleModels: ['gpt-6.3-astra'],
+    }));
+    await expect(codexToolService.resolveTurnRequestOptions(
+      { reasoningEffort: 'Persistent' }, { defaultModel: 'gpt-6.3-astra' }
+    )).resolves.toMatchObject({ model: 'gpt-6.3-astra', reasoningEffort: 'persistent' });
+  });
+
+  test.each(['', 'gpt-6.2-astra', 'gpt-6.3-astra-extra'])('rejects Persistent with model "%s"', async model => {
+    await expect(codexToolService.resolveTurnRequestOptions({ model, reasoningEffort: 'persistent' }))
+      .rejects.toMatchObject({ statusCode: 400, message: expect.stringContaining('gpt-6.3-astra') });
+  });
+
+  test('rejects non-string models and efforts instead of coercing arrays to supported values', async () => {
+    for (const payload of [
+      { model: ['gpt-6.3-astra'], reasoningEffort: 'persistent' },
+      { model: 'gpt-6.3-astra', reasoningEffort: ['persistent'] },
+    ]) {
+      await expect(codexToolService.resolveTurnRequestOptions(payload)).rejects.toMatchObject({ statusCode: 400 });
+    }
+  });
+
+  test('new levels and model restrictions take effect without restarting', async () => {
+    const payload = { model: 'model-b', reasoningEffort: 'experimental' };
+    const levels = eligibleModels => JSON.stringify([{ value: 'experimental', label: 'Experimental', eligibleModels }]);
+    mockReasoningSetting.mockResolvedValueOnce(levels(['model-a', 'model-b'])).mockResolvedValueOnce(levels(['model-a']));
+    await expect(codexToolService.resolveTurnRequestOptions(payload)).resolves.toMatchObject(payload);
+    await expect(codexToolService.resolveTurnRequestOptions(payload)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(codexToolService.resolveTurnRequestOptions(payload)).rejects.toThrow('Unknown reasoning effort');
+  });
+
+  test('malformed stored restrictions fail closed', async () => {
+    mockReasoningSetting.mockResolvedValueOnce('[]');
+    await expect(codexToolService.resolveTurnRequestOptions({ reasoningEffort: 'persistent' }))
+      .rejects.toMatchObject({ statusCode: 500 });
   });
 });

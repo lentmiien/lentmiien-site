@@ -1,8 +1,7 @@
 const mongoose = require('mongoose');
 
+const { EFFORT_PATTERN } = require('../services/data/codexReasoning');
 const { Schema } = mongoose;
-
-const REASONING_EFFORTS = ['', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
 
 const UserRefSchema = new Schema({
   id: { type: String, default: null },
@@ -24,7 +23,7 @@ const CodexRequestProfileSchema = new Schema({
   codexProfile: { type: String, default: '', trim: true, maxlength: 120 },
   reasoningEffort: {
     type: String,
-    enum: REASONING_EFFORTS,
+    match: EFFORT_PATTERN,
     default: '',
   },
   enabled: { type: Boolean, default: true, index: true },

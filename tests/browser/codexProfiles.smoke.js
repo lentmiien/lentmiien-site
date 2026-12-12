@@ -152,9 +152,20 @@ async function checkLayout(page, width) {
       assert.equal(await defaultForm.getByRole('button', { name: 'Disable', exact: true }).count(), 0);
       await page.locator('#profile-id').fill('new-fixture');
       await page.locator('#profile-name').fill('Created synthetic profile');
+      const persistent = page.locator('#profile-reasoning option[value="persistent"]');
+      assert.equal(await persistent.isDisabled(), true);
+      await page.locator('#profile-model').fill('gpt-6.3-astra');
+      assert.equal(await persistent.isDisabled(), false);
+      await page.locator('#profile-reasoning').selectOption('persistent');
       await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Add', exact: true }).click()]);
       assert.equal(requests.at(-1).method, 'POST');
-      assert.equal(await page.locator('[data-profile-form="new-fixture"]').count(), 1);
+      assert.equal(requests.at(-1).body.reasoningEffort, 'persistent');
+      const created = page.locator('[data-profile-form="new-fixture"]');
+      assert.equal(await created.locator('[name="reasoningEffort"]').inputValue(), 'persistent');
+      await created.locator('[name="model"]').fill('gpt-6.2-astra');
+      assert.equal(await created.evaluate(node => node.checkValidity()), false);
+      await created.locator('[name="model"]').fill('gpt-6.3-astra');
+      assert.equal(await created.evaluate(node => node.checkValidity()), true);
       await checkLayout(page, width); // Newly created entries follow the same reload/render path.
       await form.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `/tmp/codex-profiles-${width}.png` });
