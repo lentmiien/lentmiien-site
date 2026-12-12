@@ -411,6 +411,10 @@
         place('lamp', a.x + dx * t + (dz / length) * 13, a.z + dz * t - (dx / length) * 13, 1.8);
       }
     }
+    const stops = landmarks.map((landmark) => {
+      const road = roadAt(landmark.x, landmark.z, true);
+      return { x: road.x, z: road.z, name: landmark.name, label: landmark.label };
+    });
     const sites = [];
     roads.forEach((r, roadId) => {
       let distance = 0;
@@ -436,6 +440,7 @@
       segments,
       obstacles,
       landmarks,
+      stops,
       sites,
       roadAt,
       height,

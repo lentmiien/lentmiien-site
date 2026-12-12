@@ -655,5 +655,5 @@ export function buildPrismGT(car) {
       b.finish();
       wheels.push({ wheel, spin, front: z > 0, radius: 0.404 });
     }
-  return { wheels, envMap };
+  return { wheels, envMap, tail };
 }

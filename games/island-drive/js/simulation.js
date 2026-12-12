@@ -104,10 +104,14 @@
         paused: false,
         onRoad: true,
         skid: 0,
+        braking: false,
+        clean: 0,
+        bestClean: 0,
       };
       this.rng = W.random(this.initialSeed);
       this.accumulator = 0;
       this.contactQuiet = 2;
+      this.visited = new Set();
       this.events = [];
       this.checkpoints = [];
       for (let i = 0; i < 4; i++) this.checkpoints.push(this.nextCheckpoint());
@@ -169,6 +173,7 @@
         input.throttle !== 0 &&
         Math.sign(input.throttle) !== Math.sign(s.speed) &&
         Math.abs(s.speed) > 0.7;
+      s.braking = input.brake || reversing;
       if (reversing) drive = input.throttle * c.brake;
       if (input.brake) drive = -Math.sign(s.speed) * c.brake;
       const resistance = 0.55 + (s.onRoad ? 0.012 : 0.09) * s.speed * s.speed;
@@ -236,13 +241,29 @@
       s.z = bz;
       const distance = Math.hypot(bx - ax, bz - az);
       s.distance += distance;
-      if (world.roadAt((ax + bx) / 2, (az + bz) / 2).edge <= 0) s.roadDistance += distance;
+      const onAsphalt = world.roadAt((ax + bx) / 2, (az + bz) / 2).edge <= 0;
+      if (onAsphalt) s.roadDistance += distance;
+      const previous = s.clean;
+      s.clean = onAsphalt && !hit ? previous + distance : 0;
+      s.bestClean = Math.max(s.bestClean, s.clean);
+      if (
+        (previous < 250 && s.clean >= 250) ||
+        Math.floor(s.clean / 500) > Math.floor(previous / 500)
+      ) {
+        this.events.push({ type: 'clean', metres: Math.floor(s.clean) });
+      }
       s.topSpeed = Math.max(s.topSpeed, Math.hypot(s.vx, s.vz));
       // Substeps travel < 0.5 m at maximum speed. Water is the sole terminal condition.
       if (world.height(bx, bz) <= W.WATER) {
         s.ended = true;
         this.events.push({ type: 'water' });
         return;
+      }
+      for (const stop of world.stops) {
+        if (!this.visited.has(stop) && sweptCircle(ax, az, bx, bz, stop.x, stop.z, 10) !== null) {
+          this.visited.add(stop);
+          this.events.push({ type: 'visit', stop });
+        }
       }
       for (let i = 0; i < this.checkpoints.length; i++) {
         const p = this.checkpoints[i];

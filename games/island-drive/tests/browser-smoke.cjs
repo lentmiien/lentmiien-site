@@ -71,6 +71,13 @@ const check = (name, condition) => {
       'Selected Prism GT starts with its driving profile',
       await page.evaluate(() => window.__driveFixture.car.id === 'prism')
     );
+    await page.locator('#wayfinding').click();
+    await page.getByRole('button', { name: /Skywatch/ }).click();
+    await page.locator('#closeMap').click();
+    check(
+      'Selected route shows first turn',
+      (await page.locator('#waypoint').innerText()).includes('Right in 45 m')
+    );
     await page.waitForTimeout(800);
     const townShot = await page.screenshot({ path: path.join(output, '02-town-drive.png') });
     const pixels = await sharp(townShot).removeAlpha().raw().toBuffer();
@@ -85,6 +92,10 @@ const check = (name, condition) => {
     await page.waitForTimeout(1800);
     await page.keyboard.up('ArrowUp');
     check('Keyboard accelerates car', Number(await page.locator('#speed').innerText()) > 5);
+    check(
+      'Clean distance accumulates',
+      await page.evaluate(() => window.__driveFixture.state.clean > 0)
+    );
     await page.keyboard.press('KeyP');
     const paused = await page.evaluate(() => window.__driveFixture.state.elapsed);
     await page.waitForTimeout(300);
@@ -108,6 +119,18 @@ const check = (name, condition) => {
     await page.screenshot({ path: path.join(output, '03-island-map.png') });
     await page.locator('#closeMap').click();
     await page.locator('#resume').click();
+    // Start a controlled braking pass on the harbour straight.
+    await page.evaluate(() => {
+      const sim = window.__driveFixture;
+      Object.assign(sim.state, sim.world.spawn, { speed: 32, vx: 0, vz: -32 });
+    });
+    await page.keyboard.down('Space');
+    await page.waitForFunction(
+      () => window.__driveFixture.state.braking && window.__driveFixture.state.speed < 22
+    );
+    await page.screenshot({ path: path.join(output, 'braking.png') });
+    await page.keyboard.up('Space');
+    check('Brake slows the car', await page.evaluate(() => window.__driveFixture.state.speed < 22));
     // Move the instrumented instance to an actual authored highland road to inspect terrain/camera.
     await page.evaluate(() => {
       const sim = window.__driveFixture;
@@ -142,6 +165,19 @@ const check = (name, condition) => {
     });
     await page.waitForTimeout(1300);
     await page.screenshot({ path: path.join(output, '05-coast-drive.png') });
+    await page.evaluate(() => {
+      const sim = window.__driveFixture;
+      const stop = sim.world.stops[1];
+      Object.assign(sim.state, { x: stop.x, z: stop.z, speed: 0, vx: 0, vz: 0 });
+    });
+    await page.waitForFunction(() =>
+      document.querySelector('#stopCount').textContent.startsWith('1 /')
+    );
+    await page.keyboard.press('KeyM');
+    check('Map stamps the visited stop', await page.locator('#destinations .visited').isVisible());
+    await page.getByRole('button', { name: /Free drive/ }).click();
+    await page.locator('#closeMap').click();
+    check('Free drive hides directions', await page.locator('#wayfinding').isHidden());
     // Check the complete water -> summary -> restart UI using the real simulation.
     await page.evaluate(() => {
       const s = window.__driveFixture.state;
@@ -164,6 +200,11 @@ const check = (name, condition) => {
         const s = window.__driveFixture.state;
         return s.distance === 0 && s.collisions === 0 && s.collected === 0 && !s.ended;
       })
+    );
+    check(
+      'Restart clears the route and visits',
+      (await page.locator('#stopCount').innerText()).startsWith('0 /') &&
+        (await page.locator('#wayfinding').isVisible())
     );
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     check('Focus loss pauses', await page.locator('#pauseDialog').isVisible());
@@ -210,6 +251,14 @@ const check = (name, condition) => {
     await phone.locator('[data-car="prism"]').tap();
     await phone.screenshot({ path: path.join(output, '07-mobile-selection.png') });
     await phone.locator('#start').click();
+    await phone.locator('#mapButton').tap();
+    await phone.getByRole('button', { name: /Old farm/ }).tap();
+    await phone.screenshot({ path: path.join(output, 'mobile-map.png') });
+    await phone.locator('#closeMap').tap();
+    check(
+      'Touch route selection',
+      (await phone.locator('#wayDistance').textContent()).includes('Old farm')
+    );
     check('Touch controls are visible', await phone.locator('#touchControls').isVisible());
     check(
       'Mobile has no horizontal overflow',
