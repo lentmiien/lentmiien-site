@@ -221,6 +221,23 @@ test('TOTP matches RFC 6238 vector, rejects malformed/old codes and enforces ato
   expect(await Promise.all([service.consume(structuredClone(user), '287082'), service.consume(structuredClone(user), '287082')])).toEqual([true, false]);
 });
 
+test('a server 71 seconds fast rejects fresh TOTP but accepts recovery, and syncing restores TOTP', async () => {
+  const phoneTime = 1800000000000;
+  let serverTime = phoneTime - 60000;
+  const service = createTwoFactorService({ userModel: fixture.userModel, key: fixture.key, now: () => serverTime });
+  const user = fixture.records[0];
+  const secret = OTPAuth.Secret.fromUTF8('12345678901234567890').base32;
+  const candidate = { encrypted: service.seal(secret, `totp:${user._id}`) };
+  const codes = await service.confirm(user, candidate, totp(secret, serverTime));
+  const freshCode = totp(secret, phoneTime);
+  serverTime = phoneTime + 71000;
+  expect(await service.consume(user, freshCode)).toBe(false);
+  expect(await service.consume(user, codes[0])).toBe(true);
+  serverTime = phoneTime;
+  expect(await service.consume(user, freshCode)).toBe(true);
+  expect(await service.consume(user, freshCode)).toBe(false);
+});
+
 test('recovery consumption is atomic, owner-bound, and rejected after concurrent password/factor changes', async () => {
   const { codes } = await enroll(); const stale = structuredClone(fixture.records[0]);
   expect(await Promise.all([fixture.service.consume(stale, codes[0]), fixture.service.consume(stale, codes[0])])).toEqual([true, false]);

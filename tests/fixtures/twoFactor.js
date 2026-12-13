@@ -57,7 +57,7 @@ async function createFixture() {
   const store = new session.MemoryStore();
   const app = express(); app.set('views', path.resolve('views')); app.set('view engine', 'pug');
   app.use('/css', express.static(path.resolve('public/css')));
-  const source = fs.readFileSync('app.js', 'utf8');
+  const source = fs.readFileSync('app.js', 'utf8').replace(/\r\n/g, '\n');
   vm.runInNewContext(source.slice(source.indexOf('const isAmiAmiUploadPath ='), source.indexOf('// Public hidden request counter endpoint')), {
     app, bodyParser: require('body-parser'), express, DEFAULT_BODY_LIMIT: '5mb',
   });

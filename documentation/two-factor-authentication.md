@@ -16,6 +16,14 @@ Authenticator apps supply a six-digit time-based code (TOTP). Administrators mus
 - Logs: actionable configuration/database/session failures only, with stable category and operation; no secrets, request bodies, QR payloads or personal fields. Generic responses on failure. Pending secrets expire with the short setup session; used/replaced recovery hashes are removed; remembered browser cookies expire after 90 days.
 - Negative tests: anonymous/pending access, admin enforcement and promotion, missing capability, CSRF, malformed/oversized inputs, incorrect/replayed TOTP, one-time recovery, stale passwords/factor versions, expiry, cookie tampering, concurrency predicates, configuration/DB failures, admin-disable denial, HTTP and realtime bypass attempts.
 
+## When recovery works but fresh authenticator codes fail
+
+Check automatic time on the phone and compare the application host's clock with a reliable time source. The verifier accepts the current 30-second interval and one on either side. With a server 71 seconds fast, a fresh phone code is already two or three intervals behind. Recovery codes are independent of the clock.
+
+On Windows, run `w32tm /stripchart /computer:time.windows.com /samples:3 /dataonly` on the host. A reading near `-71s` means the host is about 71 seconds fast. Check `w32tm /query /status` for the source and last successful sync. If needed, start Windows Time with `Start-Service W32Time` in administrator PowerShell and run `w32tm /resync`. Repeat the offset check to verify the correction and check again after a reboot if drift recurs. See [Windows Time tools](https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings).
+
+Keep the signed-in browser open. Once the clocks agree, try a fresh code in a private browser window. If it still fails, check for duplicate authenticator entries and look for `two_factor` errors in the application logs before replacing the enrollment. Keep codes and setup keys private.
+
 ## Deployment
 
 Set `TWO_FACTOR_ENCRYPTION_KEY` to an independently generated 32-byte base64 secret in the server's secret manager/environment **before deployment**. Generate it securely with `openssl rand -base64 32`. Keep a protected backup alongside the database backup. Do not commit or paste it into logs. Missing/invalid configuration logs an error and fails closed for factor enrollment/verification and mandatory admin login; public pages remain available. Use HTTPS and maintain an accurate server clock.
