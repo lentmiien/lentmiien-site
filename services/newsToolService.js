@@ -19,6 +19,23 @@ let publishing = false;
 
 class PublicationError extends Error {}
 
+function newsEncoder() {
+  const configured = process.env.FFMPEG_PATH?.trim();
+  if (configured) {
+    if (!path.isAbsolute(configured)) throw new PublicationError('FFMPEG_PATH must be an absolute executable path.');
+    return configured;
+  }
+  // Windows services do not inherit the interactive user's WinGet installation.
+  if (process.platform === 'win32') {
+    try {
+      return require.resolve('@seankit/ffmpeg-win32-x64/bin/ffmpeg.exe');
+    } catch (error) {
+      if (error.code !== 'MODULE_NOT_FOUND') throw error;
+    }
+  }
+  return 'ffmpeg';
+}
+
 function parseArticle(args) {
   const limits = { title: 180, articleText: 6000, imagePrompt: 4000 };
   if (!args || typeof args !== 'object' || Array.isArray(args)
@@ -58,6 +75,7 @@ function speechChunks(text) {
 }
 
 async function narrate({ title, text, language }, directory) {
+  const encoder = newsEncoder();
   const tts = new TtsService({ warmCache: false });
   const { voices, lastError } = await tts.getVoices({ forceRefresh: true });
   const backends = language === 'en' ? ['wyoming_piper', 'piper'] : ['voicevox'];
@@ -75,12 +93,13 @@ async function narrate({ title, text, language }, directory) {
     inputs.push('-f', 'wav', '-i', file);
   }
   const output = path.join(directory, 'article.mp3');
-  await execFile('ffmpeg', [
+  await execFile(encoder, [
     '-nostdin', '-v', 'error', '-xerror', ...inputs,
     '-filter_complex', `concat=n=${chunks.length}:v=0:a=1`, '-map_metadata', '-1',
     '-c:a', 'libmp3lame', '-b:a', '96k', '-abort_on', 'empty_output', output,
   ], { timeout: 60_000, windowsHide: true }).catch(error => {
-    if (error.code === 'ENOENT') throw new PublicationError('Install FFmpeg on the server to encode news audio.');
+    if (error.code === 'ENOENT') throw new PublicationError('FFmpeg was not found. Check FFMPEG_PATH or the server service PATH.');
+    if (error.code === 'EACCES' || error.code === 'EPERM') throw new PublicationError('The server account cannot execute FFmpeg.');
     throw new PublicationError('FFmpeg failed to encode the news narration as MP3.');
   });
   return {

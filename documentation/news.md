@@ -29,9 +29,15 @@ Startup seeds `publish_news` under /admin/tools. **The manual tester publishes a
 
 Supply a separate title and plain text body with paragraphs separated by blank lines. The feed excerpt comes from the opening paragraph. Narration includes the title and full text. Use `en` for English Piper or `ja` for Japanese VOICEVOX. One matching voice is chosen randomly per article. Each successful call creates a new permanent URL.
 
+### MP3 encoder
+
+The server needs FFmpeg with `libmp3lame`. On Windows, a normal `npm ci` installs the optional Windows encoder with the app. The tool uses its absolute path so a Windows service can run without the desktop user's PATH. On other systems, or if the optional package is omitted, install FFmpeg on the service account's PATH.
+
+To select a specific installation, set `FFMPEG_PATH` to the absolute executable path in the server environment. This takes priority over both the bundled encoder and PATH. Restart the web service after deploying the change. To verify encoding without publishing, run `npm test -- tests/unit/newsTool.test.js --coverage=false`.
+
 ### Publication security contract
 
 - Logged-in tool, no machine principal or admin override. Admin-managed public feed, create only. Admin receives `news.article.publish` by default. Family, user and other roles require explicit grants. Recheck before publishing. Studio also checks generation and library read access. No caller-selected media, owners, paths or URLs.
 - Existing Tool Manager POST with session CSRF, no new browser route. Treat tool results as private. Feed HTML remains escaped and private/no-store. Published media is public and cacheable. Never supply confidential material. The prompt and original remain in the authenticated shared Studio library under its normal retention policy, even on subsequent publication failure.
 - No uploads. One active publication per process, 180 title, 6,000 text and 4,000 prompt UTF-16 units, up to 100 body paragraphs of 5,000 units each. Configured TTS gateway only for voice discovery and bounded narration chunks (up to 12 calls, 60 seconds and 16 MiB each). One OpenAI Flare image via Studio with its existing limits. No tool retries. Private temporary audio is removed after processing, failed public writes rolled back. Log operation stage and opaque identifiers without article or prompt. Test denied/revoked access, invalid input, missing voices, media failures and rollback.
-- Deploy with FFmpeg including libmp3lame on PATH, existing Studio and TTS configuration, and writable persistent public/news-media backed up with MongoDB. No new secrets, migrations or edge rules. Disable the tool to stop publication. Existing articles and their files persist until operator deletion.
+- Deploy with the MP3 encoder described above, existing Studio and TTS configuration, and writable persistent public/news-media backed up with MongoDB. No new secrets, migrations or edge rules. Disable the tool to stop publication. Existing articles and their files persist until operator deletion.

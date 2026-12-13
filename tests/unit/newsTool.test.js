@@ -1,4 +1,8 @@
 jest.mock('axios', () => ({ get: jest.fn(), post: jest.fn() }));
+jest.mock('node:child_process', () => {
+  const child = jest.requireActual('node:child_process');
+  return { ...child, execFile: jest.fn(child.execFile) };
+});
 jest.mock('../../utils/logger', () => ({ warning: jest.fn(), error: jest.fn(), notice: jest.fn() }));
 jest.mock('../../utils/apiDebugLogger', () => ({ createApiDebugLogger: () => jest.fn() }));
 jest.mock('../../models/useraccount', () => ({ findById: jest.fn() }));
@@ -12,6 +16,7 @@ jest.mock('../../services/gptImageStorageService', () => ({
 jest.mock('../../services/newsPublishing', () => ({ publishArticle: jest.fn() }));
 
 const fs = require('node:fs/promises');
+const { execFile } = require('node:child_process');
 const path = require('node:path');
 const os = require('node:os');
 const sharp = require('sharp');
@@ -48,6 +53,9 @@ beforeAll(async () => {
 });
 afterAll(async () => { if (root) await fs.rm(root, { recursive: true, force: true }); });
 beforeEach(() => {
+  const env = { ...process.env };
+  delete env.FFMPEG_PATH;
+  jest.replaceProperty(process, 'env', env);
   User.findById.mockResolvedValue(user);
   Role.findOne.mockResolvedValue(null);
   axios.get.mockResolvedValue({ data: { voices } });
@@ -58,6 +66,7 @@ beforeEach(() => {
   });
 });
 afterEach(async () => {
+  jest.restoreAllMocks();
   for (const file of await fs.readdir(root)) await fs.unlink(path.join(root, file));
 });
 
@@ -68,6 +77,9 @@ test('registers four required inputs with no model or voice overrides', () => {
 
 test('publishes a valid article, WebP cover, feed thumbnail and MP3', async () => {
   const result = await run();
+  const bundled = path.resolve(__dirname, '../../node_modules/@seankit/ffmpeg-win32-x64/bin/ffmpeg.exe');
+  const expectedEncoder = process.platform === 'win32' && require('node:fs').existsSync(bundled) ? bundled : 'ffmpeg';
+  expect(execFile.mock.calls[0][0]).toBe(expectedEncoder);
   const [record] = publishing.publishArticle.mock.calls[0];
   expect(result.url).toBe('/news/' + record.slug);
   expect(record).toMatchObject({
@@ -89,6 +101,23 @@ test('publishes a valid article, WebP cover, feed thumbnail and MP3', async () =
   expect(await sharp(cover).metadata()).toMatchObject({ format: 'webp', width: 720 });
   expect(await sharp(thumbnail).metadata()).toMatchObject({ format: 'webp', width: 640, height: 392 });
   expect((await fs.readFile(path.join(root, record.audio))).toString('ascii', 0, 3)).toBe('ID3');
+});
+
+test('a missing configured encoder fails without falling back or exposing its path', async () => {
+  process.env.FFMPEG_PATH = path.join(root, 'private encoder.exe');
+  await expect(run()).rejects.toThrow('FFmpeg was not found');
+  expect(execFile).toHaveBeenCalledTimes(1);
+  expect(execFile.mock.calls[0][0]).toBe(process.env.FFMPEG_PATH);
+  expect(JSON.stringify(logger.error.mock.calls)).not.toContain(root);
+  expect(createImageGeneration).not.toHaveBeenCalled();
+  expect(publishing.publishArticle).not.toHaveBeenCalled();
+});
+
+test('rejects a relative encoder override before requesting narration', async () => {
+  process.env.FFMPEG_PATH = 'relative/ffmpeg.exe';
+  await expect(run()).rejects.toThrow('absolute executable path');
+  expect(axios.get).not.toHaveBeenCalled();
+  expect(execFile).not.toHaveBeenCalled();
 });
 
 test('an explicit grant permits Japanese publication and long narration uses one VOICEVOX voice', async () => {

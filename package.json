@@ -121,5 +121,8 @@
     "mongodb": {
       "gcp-metadata": "9.2.3"
     }
+  },
+  "optionalDependencies": {
+    "@seankit/ffmpeg-win32-x64": "9.0.2"
   }
 }
