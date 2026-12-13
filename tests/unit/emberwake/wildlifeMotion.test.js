@@ -39,7 +39,30 @@ test('a fixed pool moves across a coastline without fish on land or insects over
   }
   expect(seen).toEqual(new Set(['gull', 'fish', 'butterfly']));
   expect(moved).toBe(true);
-  expect(motion.slots).toHaveLength(12);
+  expect(motion.slots).toHaveLength(6);
+});
+
+test('approaching the camera fades the same moving fish out and back in', () => {
+  const { motion, player, active, run } = coast(() => true);
+  run(50);
+  const fish = active().find(a => a.kind === 'fish');
+  const { size, age, x, z } = fish;
+  function approach(distance) {
+    motion.update(0, player, () => true, { x: fish.x + distance, y: fish.y, z: fish.z });
+    return fish.opacity;
+  }
+  expect(approach(3)).toBe(1);
+  expect(approach(1.875)).toBeCloseTo(0.5);
+  for (let i = 0; i < 40; i++) {
+    motion.update(0.05, player, () => false, { x: fish.x, y: fish.y, z: fish.z });
+    expect(fish.opacity).toBe(0);
+    expect(fish.active).toBe(true);
+  }
+  expect(fish.age).toBeCloseTo(age + 2);
+  expect([fish.x, fish.z]).not.toEqual([x, z]);
+  expect(approach(1.875)).toBeCloseTo(0.5);
+  expect(approach(3)).toBe(1);
+  expect(fish.size).toBe(size);
 });
 
 test('animals retire out of sight, respawn elsewhere and clear immediately on travel', () => {

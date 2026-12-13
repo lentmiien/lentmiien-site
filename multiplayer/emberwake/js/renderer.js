@@ -794,8 +794,8 @@ export class Renderer {
       this.scene.fog.far = 75;
       if (!this.continent) this.ocean.position.y = D.C.sea + amount * 4 + Math.sin(s.disaster) * .4;
     }
-    this.wildlife.mesh.visible = !storm;
-    if (!storm) this.wildlife.update(dt, p, this.camera);
+    for (const mesh of this.wildlife.batches) mesh.visible = !storm;
+    if (!storm) this.wildlife.update(dt, p, this.camera, submerged);
     const hit = this.game.target(), actor = this.game.encounters.target();
     this.target.visible = !!(hit || actor) && !storm;
     this.target.material.color.set(actor ? '#ffd18a' : '#ffdc83');
@@ -844,7 +844,7 @@ export class Renderer {
   }
   dispose() {
     this.crew.dispose();
-    this.wildlife.mesh.dispose();
+    for (const mesh of this.wildlife.batches) mesh.dispose();
     removeEventListener('resize', this.resize);
     for (const scene of [this.scene, this.far, this.skyScene]) scene.traverse(o => {
       o.geometry?.dispose();

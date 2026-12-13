@@ -1,16 +1,27 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { WildlifeMotion } from './wildlife-motion.mjs';
 
-// All the animated parts share one instanced draw. Models face local +Z.
+// Batch the animals on each side of the transparent ocean separately.
+function makeBatch(capacity) {
+  const geometry = new THREE.BoxGeometry();
+  const colors = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+  geometry.setAttribute('color', colors.setUsage(THREE.DynamicDrawUsage));
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true });
+  const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+  mesh.frustumCulled = false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.count = 0;
+  return mesh;
+}
+
 export class AmbientWildlife {
   constructor(scene, world, sea) {
     this.motion = new WildlifeMotion(world, sea);
-    this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial(),
-      this.motion.slots.length * 12);
-    this.mesh.frustumCulled = false;
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.count = 0;
-    scene.add(this.mesh);
+    const swimmers = this.motion.slots.filter(a => a.kind === 'fish').length;
+    this.water = makeBatch(swimmers * 12);
+    this.air = makeBatch((this.motion.slots.length - swimmers) * 12);
+    this.batches = [this.water, this.air];
+    scene.add(...this.batches);
     this.body = new THREE.Object3D();
     this.part = new THREE.Object3D();
     this.color = new THREE.Color();
@@ -26,7 +37,8 @@ export class AmbientWildlife {
     part.matrix.premultiply(this.body.matrix);
     const index = this.mesh.count++;
     this.mesh.setMatrixAt(index, part.matrix);
-    this.mesh.setColorAt(index, this.color.setHex(color));
+    const { r, g, b } = this.color.setHex(color);
+    this.mesh.geometry.attributes.color.setXYZW(index, r, g, b, this.opacity);
   }
 
   gull(t) {
@@ -72,25 +84,32 @@ export class AmbientWildlife {
     }
   }
 
-  update(dt, player, camera) {
+  update(dt, player, camera, submerged) {
     camera.updateMatrixWorld();
     this.motion.update(dt, player, a => {
       const p = this.screen.set(a.x, a.y, a.z).project(camera);
       return p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1;
-    });
-    this.mesh.count = 0;
+    }, camera.position);
+    // Draw the far side first, then the ocean, then the camera's side.
+    this.water.renderOrder = submerged ? 1 : -1;
+    this.air.renderOrder = -this.water.renderOrder;
+    for (const mesh of this.batches) mesh.count = 0;
     for (const a of this.motion.slots) {
-      if (!a.active) continue;
+      if (!a.active || a.opacity === 0) continue;
+      this.mesh = a.kind === 'fish' ? this.water : this.air;
+      this.opacity = a.opacity;
       const t = a.age + a.phase;
       this.body.position.set(a.x, a.y, a.z);
       this.body.rotation.set(0, a.heading, -a.turn * .35, 'YXZ');
-      this.body.scale.setScalar(a.scale);
+      this.body.scale.setScalar(a.size);
       this.body.updateMatrix();
       if (a.kind === 'gull') this.gull(t);
       else if (a.kind === 'butterfly') this.butterfly(t, a.tint);
       else this.fish(t, a.tint);
     }
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    for (const mesh of this.batches) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.geometry.attributes.color.needsUpdate = true;
+    }
   }
 }

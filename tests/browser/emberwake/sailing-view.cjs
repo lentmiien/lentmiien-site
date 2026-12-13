@@ -79,18 +79,18 @@ async function run() {
       }
       const before = JSON.stringify(game.state);
       // Keep animating the sea with the simulation frozen.
-      const { mesh, motion } = view.wildlife;
+      const { batches, motion } = view.wildlife;
       const seen = new Set();
       let peak = 0;
       for (let i = 0; i < 30; i++) {
         view.render(.1);
-        peak = Math.max(peak, mesh.count);
+        peak = Math.max(peak, ...batches.map(mesh => mesh.count / mesh.instanceMatrix.count));
         for (const a of motion.slots) if (a.active) seen.add(a.kind);
       }
       const wildlife = {
         kinds: [...seen].sort(),
-        bounded: peak > 0 && peak <= mesh.instanceMatrix.count,
-        finite: mesh.instanceMatrix.array.every(Number.isFinite)
+        bounded: peak > 0 && peak <= 1,
+        finite: batches.every(mesh => mesh.instanceMatrix.array.every(Number.isFinite))
       };
       const daylight = [150, 750, 1350].map(time => {
         view.updateDaylight(time, p);

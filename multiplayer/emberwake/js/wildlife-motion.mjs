@@ -1,9 +1,14 @@
 // Local scenery only. These slots never enter the encounter or save models.
 const species = {
-  gull: { count: 3, near: 12, far: 24, range: 34, speed: 3.6, turn: 0.48, bob: 0.7 },
-  butterfly: { count: 4, near: 3, far: 9, range: 13, speed: 0.65, turn: 2.2, bob: 0.28 },
-  fish: { count: 5, near: 3, far: 11, range: 16, speed: 1.25, turn: 0.95, bob: 0.19 }
+  gull: { count: 2, near: 12, far: 24, range: 34, speed: 3.6, turn: 0.48, bob: 0.7 },
+  butterfly: { count: 2, near: 3, far: 9, range: 13, speed: 0.65, turn: 2.2, bob: 0.28 },
+  fish: { count: 2, near: 3, far: 11, range: 16, speed: 1.25, turn: 0.95, bob: 0.19 }
 };
+
+function smoothFade(value) {
+  const t = Math.max(0, Math.min(1, value));
+  return t * t * (3 - 2 * t);
+}
 
 export class WildlifeMotion {
   constructor(world, sea, random = Math.random) {
@@ -49,7 +54,7 @@ export class WildlifeMotion {
     });
   }
 
-  advance(a, dt, player, visible) {
+  advance(a, dt, eye, visible) {
     const { spec, kind } = a;
     a.age += dt;
     a.steerIn -= dt;
@@ -64,10 +69,12 @@ export class WildlifeMotion {
     const x = a.x + Math.sin(a.heading) * stride;
     const z = a.z + Math.cos(a.heading) * stride;
     const y = a.base + spec.bob * Math.sin(phase);
-    const distance = Math.hypot(player.x - x, player.y + 1.6 - y, player.z - z);
-    const clearance = kind === 'gull' ? 4 : 1.8;
-    if (distance >= spec.range || distance <= clearance) return false;
-    a.scale = a.size * Math.min(1, a.age * 2.5, distance - clearance, (spec.range - distance) / 2);
+    const distance = Math.hypot(eye.x - x, eye.y - y, eye.z - z);
+    if (distance >= spec.range) return false;
+    // Gulls have a wider wingspan and need more room near the lens.
+    const clearance = kind === 'gull' ? 3 : 1.25;
+    const nearby = smoothFade((distance - clearance) / clearance);
+    a.opacity = nearby * smoothFade(a.age / 1.2) * smoothFade((spec.range - distance) / 3);
 
     // Recheck the shoreline on cell crossings and when terrain is edited.
     const changed = a.revision !== this.world.revision || Math.floor(x) !== Math.floor(a.x) ||
@@ -78,18 +85,19 @@ export class WildlifeMotion {
     a.x = x;
     a.y = y;
     a.z = z;
-    a.unseen = visible(a) ? 0 : a.unseen + dt;
+    // Passing through the camera should not recycle an animal behind us.
+    a.unseen = nearby < 1 || visible(a) ? 0 : a.unseen + dt;
     return a.unseen < 1.5;
   }
 
-  update(dt, player, visible) {
+  update(dt, player, visible, eye = player) {
     for (const a of this.slots) {
       if (!a.active) {
         a.wait -= dt;
         if (a.wait > 0) continue;
         this.spawn(a, player);
       }
-      if (a.active) a.active = this.advance(a, dt, player, visible);
+      if (a.active) a.active = this.advance(a, dt, eye, visible);
       if (!a.active) a.wait = 0.25 + this.random() * 0.65;
     }
   }
