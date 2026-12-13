@@ -10,12 +10,16 @@ Each source shows at most two previews, a count, and a link to its full tool.
 - Zone: logged in; session principals only; private and sensitive account data.
 - Capabilities: `dashboard.account.read` plus each existing section's grants and
   constraints from `accountSurfacePolicy` (shared authorization). Accounting also
-  requires `finance.account.close`. No new grants or role changes.
+  requires `finance.account.close`. News is available to all dashboard readers.
+  Hardware Watch requires `hardware.watch.read` (admin bundle or explicit grant).
+  No new grants or role changes.
 - Scope: tasks belong to the validated username; chats require membership even
   for admins; cooking is the entitled shared household plan with owner-scoped
   recipe details. Life Log and accounting require the configured personal owner,
   with no admin override. Ask Lennart and Codex retain explicitly admin-managed
-  operations scope and their semantic capabilities.
+  operations scope and their semantic capabilities. News uses published public
+  articles. Hardware Watch uses the same shared, admin-managed alert and digest
+  history as the tool, with no delivery settings or external source links.
 - API: read-only `GET /mypage/api/overview`, with no query parameters. No browser
   mutations, CSRF changes, uploads, external services, files or provider calls.
 - Limits: existing 100 requests/minute/principal dashboard budget; at most four
@@ -54,6 +58,12 @@ Each source shows at most two previews, a count, and a link to its full tool.
   open the session and duplicate turns do not inflate the session count.
 - Chats: member conversations updated from now minus six hours through now,
   inclusive, most recent first. Future timestamps are excluded.
+- News: articles published in the past five days, newest first. Titles open the
+  articles and the heading opens the full feed.
+- Hardware Watch: the two newest entries across alerts and weekly digests in the
+  same rolling five days. Use alert creation time and the digest's UTC week-end
+  boundary. Both windows include the cutoff and now and exclude future entries.
+  Rows open alert history or the corresponding week in the digest list.
 
 Manual refresh updates the overview independently of the full cards. Empty,
 loading and failed summaries have distinct states. Existing page sections remain

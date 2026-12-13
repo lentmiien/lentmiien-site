@@ -3,7 +3,8 @@
 `/mypage` starts with a compact, fixed-order overview that scrolls with the page,
 followed by the existing customizable cards. The overview includes priority tasks,
 today's cooking, due Life Log reminders, month-close reminders, pending Ask Lennart,
-active Codex sessions and chats from the last six hours. It remains available when
+active Codex sessions, chats from the last six hours, and news and Hardware Watch
+updates from the last five days. It remains available when
 the corresponding full cards are hidden. See [overview behavior and security](account-overview.md).
 
 Tools moved to the shared,

@@ -49,7 +49,9 @@ async function main() {
       await page.goto(origin + '/mypage'); await waitForOverview('ready');
       const layout = await page.evaluate(() => {
         const overview = document.getElementById('account-overview');
-        return { position: getComputedStyle(overview).position, height: overview.getBoundingClientRect().height,
+        const chats = overview.querySelector('[data-overview-group="chats"]');
+        const feedsHeight = overview.querySelector('.account-overview-grid').getBoundingClientRect().bottom - chats.getBoundingClientRect().bottom;
+        return { feedsHeight, position: getComputedStyle(overview).position, height: overview.getBoundingClientRect().height,
           bottom: overview.getBoundingClientRect().bottom, sectionsTop: document.querySelector('.account-grid').getBoundingClientRect().top,
           columns: getComputedStyle(document.querySelector('.account-overview-grid')).gridTemplateColumns.split(' ').length,
           overflow: document.documentElement.scrollWidth > innerWidth };
@@ -58,8 +60,9 @@ async function main() {
       assert(!['sticky', 'fixed'].includes(layout.position));
       assert(layout.bottom < layout.sectionsTop, `${width}px overview must precede sections`);
       assert.equal(layout.columns, width < 360 ? 1 : width <= 960 ? 2 : 4);
-      assert(layout.height < (width < 360 ? 1100 : width <= 960 ? 850 : 540), `${width}px overview too tall: ${layout.height}`);
-      assert.equal(await page.locator('[data-overview-group]').count(), 7);
+      assert(layout.feedsHeight < (width < 360 ? 300 : 200), `${width}px feeds too tall: ${layout.feedsHeight}`);
+      assert(layout.height - layout.feedsHeight < (width < 360 ? 1100 : width <= 960 ? 850 : 540), `${width}px overview too tall: ${layout.height}`);
+      assert.equal(await page.locator('[data-overview-group]').count(), 9);
       for (const group of await page.locator('[data-overview-group]').all()) assert(await group.locator('.account-overview-row').count() <= 2);
       await page.screenshot({ path: path.join(os.tmpdir(), `mypage-overview-${width}.png`) });
       await page.evaluate(() => window.scrollTo(0, document.getElementById('account-overview').offsetTop + document.getElementById('account-overview').offsetHeight));
@@ -88,14 +91,14 @@ async function main() {
       payload.groups = payload.groups.map(g => ({ id: g.id, rows: [], count: 0, state: 'empty' }));
       await refresh('ready');
       assert.equal(await page.locator('.account-overview-row').count(), 0);
-      assert.equal(await page.locator('.account-overview-state:visible').count(), 7);
+      assert.equal(await page.locator('.account-overview-state:visible').count(), 9);
 
       preferences.hiddenSections = settings.sections.map(s => s.id); requests.length = 0;
       payload = overviewData();
       await page.reload(); await waitForOverview('ready');
       assert.deepEqual(requests, []);
       assert.equal(await page.locator('.account-card:visible').count(), 0);
-      assert.equal(await page.locator('.account-overview-row').count(), 12);
+      assert.equal(await page.locator('.account-overview-row').count(), 16);
       console.log(`PASS ${width}px: compact scrolling overview, keyboard controls, bounded/long previews, empty/error/retry states, hidden-card independence.`);
     }
     assert.deepEqual(errors, []);

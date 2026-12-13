@@ -23,7 +23,15 @@ test('overview is independent of hidden cards and renders a bounded preview, cou
   expect(overview.querySelector('#account-customize')).not.toBeNull();
   expect(overview.querySelector('a[href="/settings"]')).not.toBeNull();
   expect(doc.querySelector('.account-grid').contains(overview)).toBe(false);
-  expect(overview.querySelectorAll('[data-overview-group]')).toHaveLength(7);
+  expect(overview.querySelectorAll('[data-overview-group]')).toHaveLength(9);
+  const news = overview.querySelector('[data-overview-group="news"]');
+  expect(news.querySelector('h3 a').pathname).toBe('/news');
+  expect(news.querySelector('.account-overview-more').pathname).toBe('/news');
+  expect(news.querySelector('.account-overview-row a').pathname).toBe('/news/autumn-update');
+  const hardware = overview.querySelector('[data-overview-group="hardware"]');
+  expect(hardware.querySelector('h3 a').pathname).toBe('/hardware-watch');
+  expect([...hardware.querySelectorAll('.account-overview-row a')].map(a => a.pathname + a.hash))
+    .toEqual(['/hardware-watch/alerts', '/hardware-watch/digests#week-2026-10-12']);
   expect(doc.querySelector('[data-overview-group="tasks"] .account-overview-count').textContent).toBe('4');
   expect(doc.querySelector('[data-overview-group="tasks"] .account-overview-more').textContent).toBe('+2 more →');
   expect(doc.querySelector('[data-overview-group="tasks"] .account-overview-rows').children).toHaveLength(2);

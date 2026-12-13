@@ -28,6 +28,8 @@ function overviewData() {
     { id: 'ask', count: 3, rows: [row('General request', 'Pending', '/admin/ask-lennart', '2026-10-24T00:30:00Z'), row('Codex request', 'Pending', '/admin/ask-lennart', '2026-10-24T01:00:00Z')] },
     { id: 'codex', count: 2, rows: [row('Polish recipe search', 'Running', '/codex/sessions/synthetic', '2026-10-24T03:00:00Z'), row('Review account layout', 'Queued', '/codex/sessions/synthetic', '2026-10-24T03:10:00Z')] },
     { id: 'chats', count: 3, rows: [row('Weekend meal planning', '', '/chat5/chat/synthetic', '2026-10-24T03:20:00Z'), row('Ideas for the garden', '', '/chat5/chat/synthetic', '2026-10-24T02:15:00Z')] },
+    { id: 'news', count: 3, rows: [row('Autumn update', 'Site', '/news/autumn-update', '2026-10-23T08:00:00Z'), row('New games', 'Games', '/news/new-games', '2026-10-20T08:00:00Z')] },
+    { id: 'hardware', count: 2, rows: [row('Example GPU', 'Alert · announced', '/hardware-watch/alerts', '2026-10-22T03:00:00Z'), row('Weekly digest', '4 models', '/hardware-watch/digests#week-2026-10-12', '2026-10-19T00:00:00Z')] },
   ];
   return { ok: true, fetchedAt: '2026-10-24T04:00:00Z', groups: groups.map(g => ({ ...g, state: 'ready' })) };
 }

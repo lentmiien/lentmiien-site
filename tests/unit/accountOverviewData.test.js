@@ -10,6 +10,7 @@ const policy = (role = 'admin', grants = [], id = owner) => resolvePolicy({ _id:
 const group = (result, id) => result.groups.find(g => g.id === id);
 const facet = (rows, count = rows.length) => [{ rows, total: [{ value: count }] }];
 function model(name) {
+  if (name === 'hardware_watch') return { Alert: model('alerts'), Digest: model('digests') };
   return { aggregate(pipeline) {
     calls.push({ name, pipeline });
     return { option(options) {
@@ -36,8 +37,8 @@ beforeEach(() => {
 test('only entitled groups appear, regardless of hidden or collapsed cards', async () => {
   const p = await policy('user', ['scheduletask', 'chat5', 'cooking']);
   p.user.dashboard_settings = { hiddenSections: ['tasks', 'chats', 'cooking'], collapsedSections: ['cooking'] };
-  expect(overviewSections(p).map(s => s.id)).toEqual(['tasks', 'cooking', 'chats']);
-  expect((await overview.load(p)).groups.map(g => g.id)).toEqual(['tasks', 'cooking', 'chats']);
+  expect(overviewSections(p).map(s => s.id)).toEqual(['tasks', 'cooking', 'chats', 'news']);
+  expect((await overview.load(p)).groups.map(g => g.id)).toEqual(['tasks', 'cooking', 'chats', 'news']);
   expect(data.load).toHaveBeenCalledWith('cooking', p);
   expect(data.read).not.toHaveBeenCalled();
 });
@@ -48,14 +49,15 @@ test('missing surface capability denies before any source read', async () => {
 });
 test.each(['user', 'family'])('%s has no personal or operations summaries merely from tool grants', async role => {
   const result = await overview.load(await policy(role, ['accounting', 'human.request.manage', 'codex.turn.read']));
-  expect(result.groups).toEqual([]); expect(calls).toEqual([]); expect(data.read).not.toHaveBeenCalled();
+  expect(result.groups).toEqual([{ id: 'news', rows: [], count: 0, state: 'empty' }]);
+  expect(calls.map(c => c.name)).toEqual(['news_item']); expect(data.read).not.toHaveBeenCalled();
 });
 test('another admin cannot query the personal stores or receive their metadata', async () => {
   const p = await policy('admin', ['accounting'], '222222222222222222222222');
-  expect(overviewSections(p).map(s => s.id)).toEqual(['ask', 'codex']);
-  expect((await overview.load(p)).groups.map(g => g.id)).toEqual(['ask', 'codex']);
+  expect(overviewSections(p).map(s => s.id)).toEqual(['ask', 'codex', 'news', 'hardware']);
+  expect((await overview.load(p)).groups.map(g => g.id)).toEqual(['ask', 'codex', 'news', 'hardware']);
   expect(data.read).not.toHaveBeenCalled();
-  expect(calls.map(c => c.name)).toEqual(['human_tool_request', 'codex_turn']);
+  expect(calls.map(c => c.name)).toEqual(['human_tool_request', 'codex_turn', 'news_item', 'alerts', 'digests']);
 });
 test('missing personal-owner binding denies personal summaries even to admin', async () => {
   const p = await resolvePolicy({ _id: owner, name: 'synthetic-member', type_user: 'admin' }, { findOne: async () => ({ permissions: ['accounting'] }) }, '');
@@ -65,9 +67,9 @@ test('missing personal-owner binding denies personal summaries even to admin', a
 });
 test('removing a semantic capability denies that source before database work', async () => {
   const p = await policy('admin', ['accounting']);
-  p.capabilities = p.capabilities.filter(c => !['finance.account.close', 'human.request.manage', 'codex.turn.read', 'dashboard.personal.read'].includes(c));
-  expect((await overview.load(p)).groups).toEqual([]);
-  expect(calls).toEqual([]); expect(data.read).not.toHaveBeenCalled();
+  p.capabilities = p.capabilities.filter(c => !['finance.account.close', 'human.request.manage', 'codex.turn.read', 'dashboard.personal.read', 'hardware.watch.read'].includes(c));
+  expect((await overview.load(p)).groups.map(g => g.id)).toEqual(['news']);
+  expect(calls.map(c => c.name)).toEqual(['news_item']); expect(data.read).not.toHaveBeenCalled();
 });
 test.each(['admin', 'user', 'family'])('tasks use an exact rolling 24-hour deadline and an arrived start for %s', async role => {
   await overview.load(await policy(role, ['scheduletask']));
@@ -155,4 +157,40 @@ test('cooking reuses entitled recipe resolution and marks capped counts honestly
   const result = group(await overview.load(p), 'cooking');
   expect(data.load).toHaveBeenCalledWith('cooking', p);
   expect(result).toMatchObject({ count: 12, countIsLowerBound: true, rows: fixtures.cooking.slice(0, 2) });
+});
+test.each([1, 3])('news shows up to two of %i recent articles, including the five-day boundary', async count => {
+  const cutoff = new Date('2026-10-19T15:00:00Z');
+  const rows = [{ _id: 'first', title: 'A story', section: 'Games', publishedAt: cutoff }];
+  if (count > 1) rows.unshift({ _id: 'latest', title: 'New story', section: 'Site', publishedAt: instant });
+  fixtures.news_item = facet(rows, count);
+  const result = group(await overview.load(await policy('user')), 'news');
+  expect(calls[0].pipeline).toEqual([
+    { $match: { publishedAt: { $gte: cutoff, $lte: instant } } },
+    { $sort: { publishedAt: -1, _id: -1 } },
+    { $facet: { rows: [{ $limit: 2 }, { $project: { title: 1, section: 1, publishedAt: 1 } }], total: [{ $count: 'value' }] } },
+  ]);
+  expect(result.count).toBe(count);
+  expect(result.rows).toEqual(rows.map(r => ({ title: r.title, detail: r.section, href: `/news/${r._id}`, at: r.publishedAt.toISOString() })));
+});
+test('a hardware read grant combines alerts and completed weeks before taking the newest two', async () => {
+  const now = new Date('2026-10-21T15:00:00Z');
+  const range = { $gte: new Date('2026-10-16T15:00:00Z'), $lte: now };
+  overview = createAccountOverviewData({ model, data, now: () => now });
+  fixtures.alerts = facet([
+    { name: 'Example GPU', stage: 'released', createdAt: now, url: 'https://example.org' },
+    { name: 'Older CPU', stage: 'announced', createdAt: range.$gte },
+  ], 4);
+  fixtures.digests = facet([{ _id: '2026-10-12', end: new Date('2026-10-19T00:00:00Z'), productCount: 4 }]);
+  const result = group(await overview.load(await policy('user', ['hardware.watch.read'])), 'hardware');
+  expect(calls.find(c => c.name === 'alerts').pipeline.slice(0, 2)).toEqual([
+    { $match: { createdAt: range } }, { $sort: { createdAt: -1, _id: 1 } },
+  ]);
+  expect(calls.find(c => c.name === 'digests').pipeline.slice(0, 2)).toEqual([
+    { $match: { end: range } }, { $sort: { end: -1, _id: -1 } },
+  ]);
+  expect(result.count).toBe(5);
+  expect(result.rows).toEqual([
+    { title: 'Example GPU', detail: 'Alert · released', href: '/hardware-watch/alerts', at: now.toISOString() },
+    { title: 'Weekly digest', detail: '4 models', href: '/hardware-watch/digests#week-2026-10-12', at: '2026-10-19T00:00:00.000Z' },
+  ]);
 });

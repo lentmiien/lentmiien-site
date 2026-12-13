@@ -98,6 +98,9 @@
 #customize-shortcuts summary { cursor: pointer; padding: .5rem 0; }
 .account-dashboard .life-log-shell { padding: .5rem 0; border: 0; background: none; box-shadow: none; }
 .account-dashboard .life-log-point-list { max-height: none; overflow: visible; }
+@media (min-width: 961px) {
+  .account-overview-group:is([data-overview-group='news'], [data-overview-group='hardware']) { grid-column: span 2; }
+}
 @media (max-width: 960px) { .account-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .account-dashboard { padding: 0 .25rem; margin-top: 1rem; } .account-grid { grid-template-columns: 1fr; } .account-heading { align-items: start; flex-direction: column; gap: .75rem; } .account-heading-actions { justify-content: flex-start; } .account-overview { padding: 1rem; } .account-card-heading { padding: 1rem; } .account-card-content { padding: 0 1rem 1rem; } #account-customizer { padding: 1rem; } }
 @media (max-width: 480px) {
