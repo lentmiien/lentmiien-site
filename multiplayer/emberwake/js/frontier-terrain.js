@@ -212,22 +212,6 @@
       // A marked ramp splits into a short fossil bed and a deep paying seam.
       const cave = this.cavern({ id: site.id, x: site.x + 58, z: site.z - 18 });
       this.networks.push(cave);
-      for (const path of cave.paths) {
-        for (let j = 1; j < path.length; j++) {
-          const a = path[j - 1], b = path[j], length = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[2] - a[2]));
-          for (let n = 0; n <= length; n++) {
-            const x = Math.round(a[0] + (b[0] - a[0]) * n / length);
-            const y = Math.round(a[1] + (b[1] - a[1]) * n / length);
-            const z = Math.round(a[2] + (b[2] - a[2]) * n / length);
-            for (const side of [-1, 0, 1]) {
-              const px = x + (Math.abs(b[2] - a[2]) > Math.abs(b[0] - a[0]) ? side : 0);
-              const pz = z + (Math.abs(b[2] - a[2]) <= Math.abs(b[0] - a[0]) ? side : 0);
-              this.put(px, y - 1, pz, side === 1 ? this.trim : this.band);
-              for (let head = 0; head < 3; head++) this.put(px, y + head, pz, 0);
-            }
-          }
-        }
-      }
       const branch = cave.paths[1].at(-1), end = cave.chamber;
       for (const [x, y, z] of [branch, end]) {
         for (let dx = -4; dx <= 4; dx++)
@@ -239,7 +223,26 @@
               this.put(x + dx, y + 1, z + dz, this.ore);
             }
           }
-        this.put(x - 4, y + 2, z, this.lamp);
+        this.put(x - 4, y + 2, z + 2, this.lamp);
+      }
+      // Cut the ramps through the chamber walls last to preserve each sloping tread.
+      for (const path of cave.paths) {
+        for (let j = 1; j < path.length; j++) {
+          const a = path[j - 1], b = path[j], length = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[2] - a[2]));
+          // The branch starts on the main ramp. Its side tiles would flatten adjacent steps.
+          const start = path === cave.paths[1] && j === 1 ? 1 : 0;
+          for (let n = start; n <= length; n++) {
+            const x = Math.round(a[0] + (b[0] - a[0]) * n / length);
+            const y = Math.round(a[1] + (b[1] - a[1]) * n / length);
+            const z = Math.round(a[2] + (b[2] - a[2]) * n / length);
+            for (const side of [-1, 0, 1]) {
+              const px = x + (Math.abs(b[2] - a[2]) > Math.abs(b[0] - a[0]) ? side : 0);
+              const pz = z + (Math.abs(b[2] - a[2]) <= Math.abs(b[0] - a[0]) ? side : 0);
+              this.put(px, y - 1, pz, side === 1 ? this.trim : this.band);
+              for (let head = 0; head < 3; head++) this.put(px, y + head, pz, 0);
+            }
+          }
+        }
       }
       this.put(branch[0], branch[1], branch[2] - 2, this.node);
       this.cache(site, [end[0], end[1], end[2] - 2]);
@@ -259,10 +262,12 @@
         if (h < lowest) { x = xx; lowest = h; }
       }
       const span = 23, west = this.column(x - span, z).h, east = this.column(x + span, z).h;
+      // Keep four blocks of midpoint clearance even where the banks are low.
+      const deckOffset = Math.max(-2, lowest + 4 - Math.round((west + east) / 2));
       const bridge = { x, z, span, heights: [] };
       for (let dx = -span; dx <= span; dx++) {
         const t = (dx + span) / (2 * span), sag = Math.sin(t * Math.PI);
-        const deck = Math.round(west + (east - west) * t - 2 * sag);
+        const deck = Math.round(west + (east - west) * t + deckOffset * sag);
         bridge.heights.push(deck);
         for (let dz = -2; dz <= 2; dz++) {
           const px = x + dx, pz = z + dz;

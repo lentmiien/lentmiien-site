@@ -6,7 +6,7 @@ function clearStanding(world, x, y, z) {
   return world.solid(x, y - 1, z) && !world.solid(x, y, z) && !world.solid(x, y + 1, z);
 }
 
-test.each([1, 741092, 902001])('frontier monuments, mines and locks have accessible objectives across seams, seed %i', seed => {
+test.each([1, 7, 98, 741092, 902001])('frontier monuments, mines and locks have accessible objectives across seams, seed %i', seed => {
   for (const [name, frontier] of Object.entries(W.realms.frontiers)) {
     const w = new W.World(seed, {}, undefined, name);
     const [wx, wy, wz] = w.wardLock;
@@ -47,6 +47,8 @@ test.each([1, 741092, 902001])('frontier monuments, mines and locks have accessi
     for (const id of frontier.wardFinds) expect(w.wayCaches.find(site => site.id === id).loot[id]).toBe(1);
 
     for (const bridge of w.survey.bridges) {
+      expect(bridge.heights[0]).toBe(w.surfaceHeight(bridge.x - bridge.span, bridge.z));
+      expect(bridge.heights.at(-1)).toBe(w.surfaceHeight(bridge.x + bridge.span, bridge.z));
       let previous = bridge.heights[0];
       for (const [i, y] of bridge.heights.entries()) {
         const x = bridge.x - bridge.span + i, z = bridge.z;

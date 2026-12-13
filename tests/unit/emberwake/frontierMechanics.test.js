@@ -92,8 +92,9 @@ test.each(['glass', 'loom'])('%s resonance requires a timed second strike on the
   const sea = new Simulation(State.initial(seed)), a = sea.connect(alice), b = sea.connect(bob);
   const site = G.resonanceSites[realm];
   for (const g of [a, b]) sea.enterRealm(g, realm);
-  const cache = a.world.wayCaches[0];
-  const [x, y, z] = [cache.x + 4, cache.chest[1] + 3, cache.z + 3], k = W.key(x, y, z);
+  const cache = a.world.wayCaches.find(site => !site.mine);
+  const floor = Math.max(D.C.sea + 2, a.world.surfaceHeight(cache.x, cache.z));
+  const [x, y, z] = [cache.x + 4, floor + 1, cache.z + 3], k = W.key(x, y, z);
   const use = g => sea.action(g, { op: 'use' }).ok;
   for (const g of [a, b]) {
     aim(g, x, y, z);
