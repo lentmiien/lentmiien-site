@@ -10,11 +10,14 @@ block content
       header
         .news-meta #{article.section} · #[time(datetime=article.publishedAt.toISOString())= article.publishedAt.toLocaleDateString('en', { dateStyle: 'long', timeZone: 'UTC' })]
         h1= article.title
-        p.news-deck= article.summary
+        if !article.paragraphs[0].startsWith(article.summary.replace(/…$/, ''))
+          p.news-deck= article.summary
       img.news-cover(src='/news-media/' + article.image, alt=article.imageAlt)
       if article.audio
         figure
           figcaption Listen to this article
+            if article.narrationCredit
+              |  · #{article.narrationCredit}
           audio(controls, autoplay, preload='metadata', src='/news-media/' + article.audio)
       each paragraph in article.paragraphs
         p= paragraph

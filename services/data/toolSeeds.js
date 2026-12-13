@@ -73,6 +73,41 @@ function promptOnlyParameters(description) {
 module.exports = [
   ...require('./decisionToolSeeds'),
   {
+    name: 'publish_news',
+    displayName: 'Publish News Article',
+    description: 'Immediately publish a public /news article with GPT Image 2.5 Flare artwork and narration. Test runs publish too.',
+    enabled: true,
+    handlerKey: 'news.publish',
+    sourcePath: 'services/newsToolService.js',
+    tags: ['news', 'image', 'tts'],
+    toolDefinition: {
+      type: 'function',
+      name: 'publish_news',
+      description: 'Publish a new public /news article immediately. Only call when explicitly asked to publish. The prompt and original image are saved in shared GPT Image Studio.',
+      strict: true,
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          title: { type: 'string', minLength: 1, maxLength: 180, description: 'Article headline.' },
+          articleText: {
+            type: 'string', minLength: 1, maxLength: 6000,
+            description: 'Plain text body without the title. Separate paragraphs with blank lines. The title and full text are narrated.',
+          },
+          imagePrompt: {
+            type: 'string', minLength: 1, maxLength: 4000,
+            description: 'Describe a landscape editorial illustration for the article.',
+          },
+          language: {
+            type: 'string', enum: ['en', 'ja'],
+            description: 'Article language. A random English Piper or Japanese VOICEVOX voice reads the article.',
+          },
+        },
+        required: ['title', 'articleText', 'imagePrompt', 'language'],
+      },
+    },
+  },
+  {
     name: 'generate_image',
     displayName: 'GPT Image Generation',
     description: 'Generate images with GPT Image 2 and save them in the shared authenticated GPT Image library.',

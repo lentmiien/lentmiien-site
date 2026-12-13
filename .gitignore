@@ -9,6 +9,7 @@ github-repos
 public/audio
 public/img
 public/mp3
+/public/news-media/news-*
 public/ocr
 public/ocr_tts
 public/imgen

@@ -76,6 +76,29 @@
     }
   }
 
+  const newsNotice = document.getElementById('toolTesterNewsNotice');
+  if (testerName && testerArguments && newsNotice && testerSubmit) {
+    // Preserve edits in both forms when switching tools.
+    let newsDraft = JSON.stringify({ title: '', articleText: '', imagePrompt: '', language: 'en' }, null, 2);
+    let otherDraft = testerArguments.value;
+    function updateNewsTester() {
+      const selected = pageConfig.tools?.find(tool => tool.name === testerName.value);
+      const publishesNews = selected?.handlerKey === 'news.publish';
+      if (publishesNews === !newsNotice.hidden) return;
+      if (publishesNews) {
+        otherDraft = testerArguments.value;
+        testerArguments.value = newsDraft;
+      } else {
+        newsDraft = testerArguments.value;
+        testerArguments.value = otherDraft;
+      }
+      newsNotice.hidden = !publishesNews;
+      testerSubmit.textContent = publishesNews ? 'Publish to /news' : 'Run tool';
+    }
+    testerName.addEventListener('change', updateNewsTester);
+    updateNewsTester();
+  }
+
   function setTesterStatus(message, state) {
     if (!testerStatus) return;
     testerStatus.textContent = message || '';

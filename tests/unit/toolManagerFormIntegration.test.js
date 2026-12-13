@@ -1,6 +1,7 @@
 jest.mock('../../utils/logger', () => ({ warning: jest.fn(), error: jest.fn() }));
 jest.mock('../../services/toolManagerService', () => jest.fn().mockImplementation(() => ({
-  listTools: jest.fn(async () => [{ _id: '333333333333333333333333', name: 'synthetic', displayName: 'Synthetic', enabled: true, tags: [] }]),
+  listTools: jest.fn(async () => [{ _id: '333333333333333333333333', name: 'synthetic', displayName: 'Synthetic', enabled: true, tags: [] },
+    { _id: '444444444444444444444444', name: 'publish_news', handlerKey: 'news.publish', displayName: 'Publish News', enabled: true, tags: [] }]),
   getRegisteredHandlerKeys: jest.fn(() => []),
 })));
 jest.mock('../../services/data/toolSeeds', () => []);
@@ -39,7 +40,24 @@ test('rendered Tool Manager tester uses the revisioned script and session header
     expect(result.status).toBe(200); completed(); return result;
   };
   dom.window.eval(await (await fetch(script.src)).text());
-  doc.getElementById('toolTesterName').value = 'synthetic';
+  const select = doc.getElementById('toolTesterName');
+  const input = doc.getElementById('toolTesterArguments');
+  const change = name => {
+    select.value = name;
+    select.dispatchEvent(new dom.window.Event('change'));
+  };
+  const original = input.value;
+  change('publish_news');
+  expect(doc.getElementById('toolTesterNewsNotice').hidden).toBe(false);
+  expect(doc.getElementById('toolTesterSubmit').textContent).toBe('Publish to /news');
+  expect(JSON.parse(input.value)).toEqual({ title: '', articleText: '', imagePrompt: '', language: 'en' });
+  input.value = 'unfinished draft';
+  change('synthetic');
+  expect(input.value).toBe(original);
+  expect(doc.getElementById('toolTesterNewsNotice').hidden).toBe(true);
+  change('publish_news');
+  expect(input.value).toBe('unfinished draft');
+  change('synthetic');
   doc.getElementById('toolTesterArguments').value = '{}';
   const event = new dom.window.Event('submit', { bubbles: true, cancelable: true });
   doc.getElementById('toolTesterForm').dispatchEvent(event);

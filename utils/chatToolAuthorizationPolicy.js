@@ -4,6 +4,7 @@ const CHAT_TOOL_CAPABILITIES = Object.freeze({
   codexYolo: 'codex.run.yolo',
   humanRequestCreate: 'human.request.create',
   humanRequestManage: 'human.request.manage',
+  newsPublish: 'news.article.publish',
 });
 
 const CHAT_TOOL_ADMIN_CAPABILITIES = Object.freeze(Object.values(CHAT_TOOL_CAPABILITIES));

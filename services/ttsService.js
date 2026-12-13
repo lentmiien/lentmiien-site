@@ -110,7 +110,7 @@ class TtsService {
   async performVoiceCacheRefresh() {
     const requestUrl = `${this.apiBase}${TTS_VOICE_LIST_PATH}`;
     try {
-      const response = await axios.get(requestUrl, { timeout: 15_000 });
+      const response = await axios.get(requestUrl, { timeout: 15_000, maxContentLength: 1024 * 1024, maxRedirects: 0 });
       const voices = this.sanitizeVoiceList(response?.data?.voices);
       const defaultVoiceId = typeof response?.data?.default_voice === 'string'
         ? response.data.default_voice.trim()
@@ -200,7 +200,7 @@ class TtsService {
     throw error;
   }
 
-  async synthesize({ text, voiceId, format } = {}) {
+  async synthesize({ text, voiceId, format, privateWav = false } = {}) {
     const normalizedText = typeof text === 'string' ? text.trim() : '';
     if (!normalizedText) {
       throw new Error('Text is required to synthesize TTS audio.');
@@ -226,9 +226,19 @@ class TtsService {
     try {
       const response = await axios.post(requestUrl, payload, {
         responseType: 'arraybuffer',
-        timeout: 6 * 60 * 60 * 1000,
+        ...(privateWav
+          ? { timeout: 60_000, maxContentLength: 16 * 1024 * 1024, maxRedirects: 0 }
+          : { timeout: 6 * 60 * 60 * 1000 }),
       });
       const buffer = Buffer.from(response.data);
+
+      // Private consumers process the audio without a public file or transcript debug record.
+      if (privateWav) {
+        if (buffer.toString('latin1', 0, 4) !== 'RIFF' || buffer.toString('latin1', 8, 12) !== 'WAVE') {
+          throw new Error('Expected WAV audio from TTS.');
+        }
+        return buffer;
+      }
 
       await this.ensureOutputDir();
       const resolvedFormat = this.resolveFileExtension(format, response.headers);
@@ -270,6 +280,7 @@ class TtsService {
         contentType: response?.headers?.['content-type'] || null,
       };
     } catch (error) {
+      if (privateWav) throw error; // Caller reports a sanitized failure.
       await recordApiDebugLog({
         functionName: 'synthesize',
         requestUrl,

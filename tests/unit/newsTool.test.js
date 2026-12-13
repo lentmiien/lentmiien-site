@@ -1,0 +1,158 @@
+jest.mock('axios', () => ({ get: jest.fn(), post: jest.fn() }));
+jest.mock('../../utils/logger', () => ({ warning: jest.fn(), error: jest.fn(), notice: jest.fn() }));
+jest.mock('../../utils/apiDebugLogger', () => ({ createApiDebugLogger: () => jest.fn() }));
+jest.mock('../../models/useraccount', () => ({ findById: jest.fn() }));
+jest.mock('../../models/role', () => ({ findOne: jest.fn() }));
+jest.mock('../../services/gptImageService', () => ({
+  ...jest.requireActual('../../services/gptImageService'), createImageGeneration: jest.fn(),
+}));
+jest.mock('../../services/gptImageStorageService', () => ({
+  ...jest.requireActual('../../services/gptImageStorageService'), readPrivateImage: jest.fn(),
+}));
+jest.mock('../../services/newsPublishing', () => ({ publishArticle: jest.fn() }));
+
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+const sharp = require('sharp');
+const axios = require('axios');
+const logger = require('../../utils/logger');
+const User = require('../../models/useraccount');
+const Role = require('../../models/role');
+const NewsItem = require('../../models/news_item');
+const { createImageGeneration } = require('../../services/gptImageService');
+const { readPrivateImage } = require('../../services/gptImageStorageService');
+const publishing = require('../../services/newsPublishing');
+const seeds = require('../../services/data/toolSeeds');
+const handlers = require('../../services/toolHandlerRegistry');
+const seed = seeds.find(tool => tool.name === 'publish_news');
+const user = { _id: 'a'.repeat(24), type_user: 'admin', name: 'editor' };
+const args = { title: 'Garden opens', articleText: 'First paragraph.\n\nSecond paragraph.', imagePrompt: 'An orchard', language: 'en' };
+const run = (input = args, context = { user }) => handlers[seed.handlerKey].execute(input, context);
+const voices = [
+  { voice_id: 'piper_sv', language: 'sv', backend: 'wyoming_piper' },
+  { voice_id: 'other', language: 'en', backend: 'openaudio' },
+  { voice_id: 'piper_en', language: 'en', backend: 'wyoming_piper' },
+  { voice_id: 'amy', language: 'en-US', backend: 'piper' },
+  { voice_id: 'metan', language: 'ja', backend: 'voicevox', display_name: 'Metan' },
+];
+let root;
+
+beforeAll(async () => {
+  root = await fs.mkdtemp(path.join(os.tmpdir(), 'test-news-'));
+  publishing.mediaRoot = root;
+  // Synthetic 100 ms mono PCM fixture for the real FFmpeg encoder.
+  const wav = Buffer.from('524946466406000057415645666d74201000000001000100401f0000803e0000020010006461746140060000', 'hex');
+  axios.post.mockResolvedValue({ data: Buffer.concat([wav, Buffer.alloc(1600)]) });
+  readPrivateImage.mockResolvedValue(await sharp({ create: { width: 720, height: 480, channels: 3, background: 'blue' } }).png().toBuffer());
+});
+afterAll(async () => { if (root) await fs.rm(root, { recursive: true, force: true }); });
+beforeEach(() => {
+  User.findById.mockResolvedValue(user);
+  Role.findOne.mockResolvedValue(null);
+  axios.get.mockResolvedValue({ data: { voices } });
+  createImageGeneration.mockResolvedValue({ images: [{ outputFileName: 'private.png' }] });
+  publishing.publishArticle.mockImplementation(async ({ slug, ...fields }) => {
+    await new NewsItem({ ...fields, _id: slug }).validate();
+    return { upsertedCount: 1 };
+  });
+});
+afterEach(async () => {
+  for (const file of await fs.readdir(root)) await fs.unlink(path.join(root, file));
+});
+
+test('registers four required inputs with no model or voice overrides', () => {
+  expect(seed.enabled).toBe(true);
+  expect(seed.toolDefinition.parameters).toMatchObject({ required: Object.keys(args), additionalProperties: false });
+});
+
+test('publishes a valid article, WebP cover, feed thumbnail and MP3', async () => {
+  const result = await run();
+  const [record] = publishing.publishArticle.mock.calls[0];
+  expect(result.url).toBe('/news/' + record.slug);
+  expect(record).toMatchObject({
+    title: args.title, summary: 'First paragraph.', paragraphs: args.articleText.split('\n\n'),
+    publishedAt: expect.any(Date), narrationCredit: expect.stringMatching(/^Piper/),
+  });
+  expect(axios.post).toHaveBeenCalledWith(expect.stringMatching(/\/tts$/), {
+    text: args.title + '\n\n' + args.articleText, voice_id: expect.stringMatching(/^(piper_en|amy)$/),
+  }, expect.objectContaining({ maxRedirects: 0, timeout: 60000 }));
+  expect(createImageGeneration).toHaveBeenCalledWith(expect.objectContaining({
+    user, selectedImageIds: [], rawOptions: expect.objectContaining({
+      model: 'gpt-image-2.5-flare', n: 1, quality: 'high', sizePreset: '1536x1024', prompt: args.imagePrompt,
+    }),
+  }));
+  expect(readPrivateImage).toHaveBeenCalledWith('private.png');
+  expect(await sharp(path.join(root, record.image)).metadata()).toMatchObject({ format: 'webp', width: 720 });
+  expect(await sharp(path.join(root, record.thumbnail)).metadata()).toMatchObject({ format: 'webp', width: 640, height: 392 });
+  expect((await fs.readFile(path.join(root, record.audio))).toString('ascii', 0, 3)).toBe('ID3');
+});
+
+test('an explicit grant permits Japanese publication and long narration uses one VOICEVOX voice', async () => {
+  User.findById.mockResolvedValue({ ...user, type_user: 'user' });
+  Role.findOne.mockImplementation(({ type }) => type === 'user' ? { permissions: ['news.article.publish'] } : null);
+  const articleText = '桜が咲きました。'.repeat(150);
+  const title = '春の便り';
+  await run({ ...args, articleText, title, language: 'ja' });
+  const requests = axios.post.mock.calls.map(([, payload]) => payload);
+  expect(requests.length).toBeGreaterThan(1);
+  expect(requests.every(r => r.voice_id === 'metan')).toBe(true);
+  expect(requests.map(r => r.text).join('')).toBe(title + '\n\n' + articleText);
+  expect(publishing.publishArticle.mock.calls[0][0].narrationCredit).toBe('VOICEVOX: Metan');
+});
+
+test.each([{}, { language: 'sv' }, { title: ' ' }, { articleText: 1 }, { articleText: 'x'.repeat(6001) },
+  { imagePrompt: 'x'.repeat(4001) }, { voiceId: 'other' }, { slug: '../x' }, { model: 'other' }])(
+  'invalid arguments %#: reject before providers', async overrides => {
+    await expect(run(Object.keys(overrides).length ? { ...args, ...overrides } : {})).rejects.toMatchObject({ statusCode: 400 });
+    expect(axios.get).not.toHaveBeenCalled();
+    expect(createImageGeneration).not.toHaveBeenCalled();
+  });
+
+test('anonymous, deleted and ungranted users cannot publish even with a spoofed admin role', async () => {
+  await expect(run(args, {})).rejects.toMatchObject({ statusCode: 403 });
+  for (const type_user of [null, 'family', 'user']) {
+    User.findById.mockResolvedValue(type_user && { ...user, type_user });
+    await expect(run()).rejects.toMatchObject({ statusCode: 403 });
+  }
+  expect(axios.get).not.toHaveBeenCalled();
+});
+
+test('no matching voice or bad audio stops before image generation', async () => {
+  axios.get.mockResolvedValueOnce({ data: { voices: voices.slice(0, 2) } });
+  await expect(run()).rejects.toThrow('narration');
+  expect(axios.post).not.toHaveBeenCalled();
+  axios.post.mockResolvedValueOnce({ data: 'invalid' });
+  await expect(run()).rejects.toThrow('narration');
+  expect(createImageGeneration).not.toHaveBeenCalled();
+});
+
+test('revocation during generation prevents publication', async () => {
+  createImageGeneration.mockImplementationOnce(async () => {
+    User.findById.mockResolvedValue(null);
+    return { images: [{ outputFileName: 'private.png' }] };
+  });
+  await expect(run()).rejects.toMatchObject({ statusCode: 403 });
+  expect(publishing.publishArticle).not.toHaveBeenCalled();
+  expect(await fs.readdir(root)).toEqual([]);
+});
+
+test('failed publication removes all public files and hides sensitive errors', async () => {
+  publishing.publishArticle.mockRejectedValueOnce(new Error('private diagnostic'));
+  await expect(run()).rejects.toThrow('News publication failed during database insert.');
+  expect(await fs.readdir(root)).toEqual([]);
+  expect(JSON.stringify(logger.error.mock.calls)).not.toContain('private diagnostic');
+});
+
+test('concurrent publication is refused, and a failed Studio request leaves no public files', async () => {
+  let concurrentError;
+  createImageGeneration.mockImplementationOnce(async () => {
+    concurrentError = await run().catch(error => error);
+    throw new Error('private image prompt');
+  });
+  await expect(run()).rejects.toThrow('News publication failed during illustration.');
+  expect(concurrentError).toMatchObject({ statusCode: 429 });
+  expect(axios.get).toHaveBeenCalledTimes(1);
+  expect(publishing.publishArticle).not.toHaveBeenCalled();
+  expect(await fs.readdir(root)).toEqual([]);
+});

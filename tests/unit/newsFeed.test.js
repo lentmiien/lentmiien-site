@@ -53,3 +53,21 @@ test('malformed cursors and article identifiers cannot trigger a database query'
   expect(find).not.toHaveBeenCalled();
   await expect(new NewsItem({ ...article, image: '../secret.png' }).validate()).rejects.toThrow();
 });
+
+test('article shows an escaped voice credit and does not repeat the opening paragraph as a deck', async () => {
+  const story = { ...article, summary: 'Opening…', paragraphs: ['Opening paragraph'], narrationCredit: 'VOICEVOX: <voice>' };
+  jest.spyOn(NewsItem, 'findOne').mockReturnValue({ lean: async () => story });
+  const res = await get('/news/' + slug, 200);
+  expect(res.text).toContain('VOICEVOX: &lt;voice&gt;');
+  expect(res.text).toContain('Opening paragraph');
+  expect(res.text).not.toContain('Opening…');
+});
+
+test('publication verifies files and returns the database insert result', async () => {
+  const { publishArticle } = require('../../services/newsPublishing');
+  const update = jest.spyOn(NewsItem, 'updateOne').mockResolvedValue({ upsertedCount: 1 });
+  await expect(publishArticle({ ...record, audio: 'missing-narration.mp3' })).rejects.toMatchObject({ code: 'ENOENT' });
+  expect(update).not.toHaveBeenCalled();
+  await expect(publishArticle(record)).resolves.toEqual({ upsertedCount: 1 });
+  expect(update).toHaveBeenCalledWith({ _id: slug }, { $setOnInsert: article }, { upsert: true });
+});

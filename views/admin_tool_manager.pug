@@ -37,6 +37,7 @@ block content
             each tool in tools
               option(value=tool.name, disabled=!tool.enabled)= `${tool.displayName} (${tool.name})${tool.enabled ? '' : ' - disabled'}`
           button#toolTesterSubmit.btn.btn-primary(type='submit') Run tool
+        p#toolTesterNewsNotice.tool-manager-panel__meta(hidden) This publishes immediately on /news. Use en for English Piper or ja for Japanese VOICEVOX. Separate paragraphs with \n\n.
         label.form-label(for='toolTesterArguments') Arguments JSON
         textarea#toolTesterArguments.form-control.tool-manager-json-input(name='arguments', rows='8', spellcheck='false').
           {

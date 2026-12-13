@@ -17,6 +17,7 @@ const schema = new mongoose.Schema({
   image: { type: String, required: true, match: imagePattern },
   thumbnail: { type: String, required: true, match: imagePattern },
   imageAlt: { type: String, required: true, maxlength: 400 },
+  narrationCredit: { type: String, maxlength: 200 },
   audio: { type: String, match: /^[a-z0-9][a-z0-9_-]*\.mp3$/ }
 }, { collection: 'news_items', strict: 'throw', versionKey: false });
 schema.index({ publishedAt: -1, _id: -1 });

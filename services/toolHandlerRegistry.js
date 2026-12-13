@@ -79,6 +79,9 @@ module.exports = {
   'humanRequest.askGeneral': {
     execute: (args, context) => getHumanToolRequestService().execute(args, context, 'general'),
   },
+  'news.publish': {
+    execute: (args, context) => require('./newsToolService').execute(args, context),
+  },
   'gptImage.generateSunburst': {
     execute: (args, context) => getGptImageToolService().execute(args, context, 'gpt-image-2.5-sunburst'),
   },
