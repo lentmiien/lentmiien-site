@@ -1518,7 +1518,7 @@ function frame(now) {
   last = now;
   try {
     const p = game.state.player;
-    motion.sample(p, now);
+    const eyeOffset = motion.sample(p, now);
     const here = game.standingPortal();
     if (portalLatch && here === portalLatch) {
       game.lastPortal = here;
@@ -1529,7 +1529,7 @@ function frame(now) {
       hud(now);
       lastHud = now;
     }
-    renderer.render(dt);
+    renderer.render(dt, eyeOffset);
   } catch (error) {
     failure(error);
   }

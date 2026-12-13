@@ -52,7 +52,7 @@ async function run() {
         p.boat = boat.id;
         let obscured = 0;
         const motion = new PlayerMotion();
-        motion.receive(boat, 0, 0);
+        motion.receive({ ...boat, y: EWData.C.sea + .25 }, 0, 0);
         // 10 Hz poses, 60 Hz rendering; include turning, reversing and strafing.
         for (let tick = 0; tick < 12; tick++) {
           boat.yaw = tick < 4 ? 0 : tick * .45;
@@ -61,7 +61,7 @@ async function run() {
           boat.x -= Math.sin(course) * speed;
           boat.z -= Math.cos(course) * speed;
           game.state.time += .1;
-          motion.receive(boat, (tick + 1) / 10, (tick + 1) * 100);
+          motion.receive({ ...boat, y: EWData.C.sea + .25 }, (tick + 1) / 10, (tick + 1) * 100);
           for (let frame = 0; frame < 6; frame++) {
             motion.sample(p, (tick + 1) * 100 + frame * 1000 / 60);
             p.yaw = boat.yaw + (tick >= 4 ? frame * .07 : 0);
@@ -78,6 +78,20 @@ async function run() {
         p.y = EWData.C.sea + .25;
       }
       const before = JSON.stringify(game.state);
+      // Keep animating the sea with the simulation frozen.
+      const { mesh, motion } = view.wildlife;
+      const seen = new Set();
+      let peak = 0;
+      for (let i = 0; i < 30; i++) {
+        view.render(.1);
+        peak = Math.max(peak, mesh.count);
+        for (const a of motion.slots) if (a.active) seen.add(a.kind);
+      }
+      const wildlife = {
+        kinds: [...seen].sort(),
+        bounded: peak > 0 && peak <= mesh.instanceMatrix.count,
+        finite: mesh.instanceMatrix.array.every(Number.isFinite)
+      };
       const daylight = [150, 750, 1350].map(time => {
         view.updateDaylight(time, p);
         return {
@@ -111,13 +125,14 @@ async function run() {
       const edited = refresh() !== near;
       const removed = !view.lamps[0].visible && tile.mesh.geometry.attributes.position.getY(0) < height;
       target.dispose(); ink.dispose(); view.dispose();
-      return { boats: report, daylight, visualOnly, coast: { cruise, remote, height, approach: near !== initial, lit, edited, removed } };
+      return { boats: report, wildlife, daylight, visualOnly, coast: { cruise, remote, height, approach: near !== initial, lit, edited, removed } };
     });
     console.log(results);
     for (const result of Object.values(results.boats)) {
       assert.equal(result.obscured, 0);
       assert.equal(result.visibleFromShore, true);
     }
+    assert.deepEqual(results.wildlife, { kinds: ['fish', 'gull'], bounded: true, finite: true });
     const [day, night, nextDay] = results.daylight;
     assert.equal(day.sun && !day.moon && !day.stars, true);
     assert.equal(!night.sun && night.moon && night.stars, true);

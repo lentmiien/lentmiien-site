@@ -1,6 +1,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { GuardianEffects } from './guardian-effects.js';
 import { CrewAvatars } from './crew-avatars.js';
+import { AmbientWildlife } from './ambient-wildlife.js';
 const D = window.EWData,
   W = window.EWWorld,
   M = window.EWMesh;
@@ -43,6 +44,7 @@ export class Renderer {
     this.renderer.info.autoReset = false;
     this.scene = new THREE.Scene();
     this.crew = new CrewAvatars(this.scene);
+    this.wildlife = new AmbientWildlife(this.scene, game.world, D.C.sea);
     this.far = new THREE.Scene();
     this.far.background = new THREE.Color('#87b8bc');
     this.scene.fog = new THREE.Fog('#87b8bc', 46, 86);
@@ -738,7 +740,7 @@ export class Renderer {
       }
     });
   }
-  render(dt = 0) {
+  render(dt = 0, eyeOffset = 0) {
     this.crew.update(this.game.peers || [],dt);
     const started = performance.now();
     if (this.lastRender && dt) {
@@ -749,6 +751,11 @@ export class Renderer {
     const s = this.game.state,
       p = s.player,
       eye = this.game.eye();
+    // A short drop can carry the smoothed eye under a low ceiling.
+    if (eyeOffset > 0 && this.game.world.solid(eye.x, eye.y + eyeOffset + 0.1, eye.z)) {
+      eyeOffset = Math.max(0, Math.floor(eye.y + eyeOffset + 0.1) - eye.y - 0.1);
+    }
+    eye.y += eyeOffset;
     this.updateChunks();
     this.updateSkyHorizon();
     this.updateBoats();
@@ -787,6 +794,8 @@ export class Renderer {
       this.scene.fog.far = 75;
       if (!this.continent) this.ocean.position.y = D.C.sea + amount * 4 + Math.sin(s.disaster) * .4;
     }
+    this.wildlife.mesh.visible = !storm;
+    if (!storm) this.wildlife.update(dt, p, this.camera);
     const hit = this.game.target(), actor = this.game.encounters.target();
     this.target.visible = !!(hit || actor) && !storm;
     this.target.material.color.set(actor ? '#ffd18a' : '#ffdc83');
@@ -835,6 +844,7 @@ export class Renderer {
   }
   dispose() {
     this.crew.dispose();
+    this.wildlife.mesh.dispose();
     removeEventListener('resize', this.resize);
     for (const scene of [this.scene, this.far, this.skyScene]) scene.traverse(o => {
       o.geometry?.dispose();
