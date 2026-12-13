@@ -83,8 +83,11 @@ test('publishes a valid article, WebP cover, feed thumbnail and MP3', async () =
     }),
   }));
   expect(readPrivateImage).toHaveBeenCalledWith('private.png');
-  expect(await sharp(path.join(root, record.image)).metadata()).toMatchObject({ format: 'webp', width: 720 });
-  expect(await sharp(path.join(root, record.thumbnail)).metadata()).toMatchObject({ format: 'webp', width: 640, height: 392 });
+  // Read buffers so Sharp's file cache cannot lock the fixtures during Windows cleanup.
+  const cover = await fs.readFile(path.join(root, record.image));
+  const thumbnail = await fs.readFile(path.join(root, record.thumbnail));
+  expect(await sharp(cover).metadata()).toMatchObject({ format: 'webp', width: 720 });
+  expect(await sharp(thumbnail).metadata()).toMatchObject({ format: 'webp', width: 640, height: 392 });
   expect((await fs.readFile(path.join(root, record.audio))).toString('ascii', 0, 3)).toBe('ID3');
 });
 
