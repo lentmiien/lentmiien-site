@@ -13,6 +13,16 @@ windowsDescribe('Windows private media ACL validation', () => {
   const powershell = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe');
   const ps = command => run(powershell, ['-NoProfile', '-NonInteractive', '-Command', command], { windowsHide: true, timeout: 20000 });
   const quote = value => `'${value.replace(/'/g, "''")}'`;
+  // Change only the fixture DACL. Reapplying a full Get-Acl result with Set-Acl
+  // can require audit privileges even when the test owns the directory.
+  const grantUsers = (directory, rights) => ps(`
+    $ErrorActionPreference = 'Stop'
+    $dir = ${quote(directory)}
+    $acl = [IO.Directory]::GetAccessControl($dir, [Security.AccessControl.AccessControlSections]::Access)
+    $sid = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-545')
+    $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid, '${rights}', 'ContainerInherit,ObjectInherit', 'None', 'Allow'))
+    [IO.Directory]::SetAccessControl($dir, $acl)
+  `);
   beforeEach(async () => {
     parent = await fs.mkdtemp(path.join(process.env.GPT_IMAGE_WINDOWS_TEST_DIR, 'gpt-acl-'));
     root = path.join(parent, 'media');
@@ -30,12 +40,12 @@ windowsDescribe('Windows private media ACL validation', () => {
     expect(await fs.readdir(root)).toEqual([]);
   }, 30000);
   test.each(['ReadAndExecute', 'Modify'])('rejects untrusted root %s access', async rights => {
-    await ps(`$acl=Get-Acl -LiteralPath ${quote(root)}; $sid=New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545'); $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($sid,'${rights}','ContainerInherit,ObjectInherit','None','Allow'))); Set-Acl -LiteralPath ${quote(root)} -AclObject $acl`);
+    await grantUsers(root, rights);
     await expect(storage.assertStorageReady()).rejects.toMatchObject({ status: 503 });
     expect(await fs.readdir(root)).toEqual([]);
   }, 30000);
   test('rejects an ancestor granting child deletion despite protected media ACL', async () => {
-    await ps(`$acl=Get-Acl -LiteralPath ${quote(parent)}; $sid=New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545'); $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($sid,'DeleteSubdirectoriesAndFiles','Allow'))); Set-Acl -LiteralPath ${quote(parent)} -AclObject $acl`);
+    await grantUsers(parent, 'DeleteSubdirectoriesAndFiles');
     await expect(storage.assertStorageReady()).rejects.toMatchObject({ status: 503 });
   }, 30000);
 });

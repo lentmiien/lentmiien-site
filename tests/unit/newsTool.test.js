@@ -176,6 +176,22 @@ test('failed publication removes all public files and hides sensitive errors', a
   expect(JSON.stringify(logger.error.mock.calls)).not.toContain('private diagnostic');
 });
 
+test('reports unavailable GPT Image storage without exposing private diagnostics or publishing', async () => {
+  createImageGeneration.mockRejectedValueOnce(Object.assign(new Error('private storage path'), {
+    code: 'GPT_IMAGE_STORAGE_UNAVAILABLE', status: 503, expose: true,
+  }));
+  await expect(run()).rejects.toMatchObject({
+    statusCode: 503, message: 'GPT Image storage is unavailable. Check the server storage path and permissions.',
+  });
+  expect(logger.error).toHaveBeenCalledWith(expect.any(String), {
+    category: 'news',
+    metadata: expect.objectContaining({ stage: 'illustration', code: 'GPT_IMAGE_STORAGE_UNAVAILABLE', status: 503 }),
+  });
+  expect(JSON.stringify(logger.error.mock.calls)).not.toContain('private storage path');
+  expect(publishing.publishArticle).not.toHaveBeenCalled();
+  expect(await fs.readdir(root)).toEqual([]);
+});
+
 test('concurrent publication is refused, and a failed Studio request leaves no public files', async () => {
   let concurrentError;
   createImageGeneration.mockImplementationOnce(async () => {

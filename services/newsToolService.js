@@ -171,6 +171,11 @@ async function execute(args, context) {
   } catch (error) {
     await Promise.all(created.map(file => cleanup(file)));
     if (stage === 'authorization') throw error;
+    if (stage === 'illustration' && error.code === 'GPT_IMAGE_STORAGE_UNAVAILABLE') {
+      const message = 'GPT Image storage is unavailable. Check the server storage path and permissions.';
+      logger.error(message, { category: 'news', metadata: { stage, slug, code: error.code, status: 503 } });
+      throw createHttpError(503, message);
+    }
     const message = error instanceof PublicationError ? error.message : `News publication failed during ${stage}.`;
     logger.error(message, { category: 'news', metadata: { stage, slug, status: Number(error.response?.status) || undefined } });
     throw createHttpError(502, message);
