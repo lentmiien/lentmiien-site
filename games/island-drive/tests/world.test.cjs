@@ -327,7 +327,7 @@ test('invalid car and non-finite or excessive timing/control input are bounded',
   assert.ok(Math.abs(s.state.steer) <= 1);
 });
 test('runtime is local-only, has no account/storage access or unsafe content insertion', () => {
-  const files = ['boot.js', 'world.js', 'simulation.js', 'renderer.mjs'];
+  const files = ['boot.js', 'world.js', 'simulation.js', 'renderer.mjs', 'navigation.js'];
   const code = files
     .map((f) => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8'))
     .join('\n');
@@ -359,4 +359,78 @@ test('local art, speech, theme and licensed dependency are present', () => {
     fs.readFileSync(path.join(__dirname, '../vendor/THREE-LICENSE.txt'), 'utf8'),
     /MIT License/
   );
+});
+
+const navigation = require('../js/navigation.js');
+test('routes pass through road centres to every marker and scenic stop', () => {
+  const map = navigation.network(world);
+  for (const point of [...world.sites, ...world.stops]) {
+    const route = map.directions(world.spawn, point);
+    assert.ok(navigation.distance(route.points.at(-1), point) < 0.001);
+    let metres = 0;
+    for (let i = 1; i < route.points.length; i++) {
+      const a = route.points[i - 1],
+        b = route.points[i];
+      metres += navigation.distance(a, b);
+      assert.ok(world.roadAt((a.x + b.x) / 2, (a.z + b.z) / 2).distance < 0.001);
+    }
+    assert.ok(Math.abs(route.length - metres) < 0.001);
+  }
+});
+test('guidance uses crossroads and recalculates after missing a turn or leaving the road', () => {
+  const map = navigation.network(world);
+  const corner = world.sites.find((p) => p.x === -340 && p.z === 280);
+  const route = map.directions(world.spawn, corner);
+  assert.equal(route.action, 'Right');
+  assert.equal(route.metres, 45);
+  assert.equal(route.length, 165);
+  assert.equal(map.directions({ ...world.spawn, z: 250 }, corner).action, 'Turn around');
+  assert.equal(map.directions({ ...world.spawn, x: -430 }, corner).action, 'Rejoin road');
+});
+test('scenic stops are on dry asphalt and visits count once until restart', () => {
+  const sim = new Simulation(world);
+  for (const stop of world.stops) {
+    assert.ok(world.roadAt(stop.x, stop.z).edge <= -6.9 && world.height(stop.x, stop.z) > 0);
+    Object.assign(sim.state, { x: stop.x, z: stop.z });
+    sim.update(0.1);
+    assert.equal(sim.drainEvents().filter((e) => e.type === 'visit').length, 1);
+  }
+  assert.equal(sim.visited.size, 5);
+  assert.equal(sim.quality, 100);
+  sim.restart();
+  assert.equal(sim.visited.size, 0);
+});
+test('clean distance records milestones once and keeps the best through grass and impacts', () => {
+  const sim = new Simulation(flat());
+  drive(sim, 26, { throttle: 1 });
+  assert.deepEqual(
+    sim
+      .drainEvents()
+      .filter((e) => e.type === 'clean')
+      .map((e) => e.metres),
+    [250, 500]
+  );
+  const best = sim.state.clean;
+  sim.world = flat(false);
+  drive(sim, 1, { brake: true });
+  assert.equal(sim.state.clean, 0);
+  assert.equal(sim.state.bestClean, best);
+  sim.world = flat(true, [{ x: 0, z: sim.state.z + 12, radius: 1 }]);
+  drive(sim, 3, { throttle: 1 });
+  assert.equal(sim.state.collisions, 1);
+  assert.ok(sim.state.clean < 1);
+  assert.equal(sim.state.bestClean, best);
+  sim.restart();
+  assert.equal(sim.state.bestClean, 0);
+});
+test('brake lamps respond to slowing with reverse or the brake and clear on release', () => {
+  const sim = new Simulation(flat());
+  drive(sim, 2, { throttle: 1 });
+  assert.equal(sim.state.braking, false);
+  sim.update(0.05, { throttle: -1 });
+  assert.equal(sim.state.braking, true);
+  sim.update(0.05, {});
+  assert.equal(sim.state.braking, false);
+  sim.update(0.05, { brake: true });
+  assert.equal(sim.state.braking, true);
 });

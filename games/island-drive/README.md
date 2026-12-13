@@ -20,7 +20,10 @@ The existing site's `serveGames()` automatically mounts game folders at `/<folde
 - **67 town buildings**, 12 grid crossroads, **506 trees**, **65 rocks**, **42 street lamps**, a lighthouse, lookout, upland farm, chapel and beach café; **685 solid placed objects** in total.
 - Fifteen road routes: a closed coastal circuit, a dense harbour street grid, and connected longer forest, ridge, summit and descent routes. No unconnected road endings.
 - Four active gold exploration markers, randomly selected from 67 clear, dry road-centre sites. Collected markers move at least 220 m away from the car and remain separated from other markers. Collection has **no score, speed, grip or resource benefit**.
-- Full island map, minimap, car heading, landmark names, and a bearing/distance to the nearest marker. Bearings are direct; use the road map to plan the route.
+- Press **M** or tap the minimap to pick a scenic stop, follow gold markers or choose **Free drive** to hide directions. The highlighted route follows roads, recalculates after a missed turn and zooms out on the minimap as speed increases.
+- Drive through the aqua arches near the five landmarks in any order. Each visit counts once per session. After a selected stop, guidance returns to gold markers. Visiting all five keeps the drive going.
+- Watch the clean distance counter for uninterrupted driving on asphalt. Leaving the road or making contact resets the counter. The best distance appears at pause and session end. Milestones at 250 m and each 500 m trigger a message and an optional chime. Both scenic stops and clean runs are independent of quality.
+- Brake lamps light up as you slow down. Heavy braking and skidding leave short tyre tracks on the road.
 
 ## Cars and driving
 
@@ -51,7 +54,7 @@ Quality is `clamp(on-road distance percentage − 5 × collisions, 0, 100)`. The
 node --test games/island-drive/tests/world.test.cjs
 ```
 
-The **25 focused tests** cover clearance against every road, object separation, connected routes and endpoints, dry road widths and grade limits, exact terrain interpolation, reachable/random checkpoints, no checkpoint gameplay benefit, quality, contact debouncing, high-speed sweeping, three-car handling, 30/60/144 Hz equivalence, water-only end, pause, restart and invalid inputs/local-only security properties.
+The **30 focused tests** cover clearance against every road, object separation, connected routes and endpoints, dry road widths and grade limits, exact terrain interpolation, reachable/random checkpoints, no checkpoint gameplay benefit, quality, contact debouncing, high-speed sweeping, road navigation, scenic visits, clean runs, braking, four-car handling, 30/60/144 Hz equivalence, water-only end, pause, restart and invalid inputs/local-only security properties.
 
 Browser checks require optional developer-only Playwright and Chromium. With the static server running:
 

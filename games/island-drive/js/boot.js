@@ -20,6 +20,8 @@
     uiClock = 0;
   let returnFromHelp = 'menu',
     returnFromMap = 'drive';
+  let navigatorMap, route, destination;
+  let guidance = 'markers';
   const held = new Set(),
     touch = new Map();
   const welcome = new Audio('assets/audio/welcome.wav');
@@ -104,6 +106,8 @@
       [String(s.collisions), 'Collisions'],
       [String(s.collected), 'Discoveries'],
       [Math.round(s.topSpeed * 3.6) + ' km/h', 'Top speed'],
+      [formatDistance(s.bestClean), 'Longest clean run'],
+      [sim.visited.size + ' / ' + world.stops.length, 'Scenic stops'],
       [sim.car.name, 'Your car'],
     ];
     $(target).replaceChildren(
@@ -118,6 +122,22 @@
         return div;
       })
     );
+  }
+  function playChime(scenic) {
+    const notes = scenic ? [523, 659, 784, 1047] : [659, 880];
+    for (const [i, hz] of notes.entries()) {
+      const tone = audioContext.createOscillator();
+      const volume = audioContext.createGain();
+      const start = audioContext.currentTime + i * 0.085;
+      tone.frequency.value = hz;
+      volume.gain.setValueAtTime(0, start);
+      volume.gain.linearRampToValueAtTime(0.055, start + 0.012);
+      volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.32);
+      tone.connect(volume);
+      volume.connect(audioContext.destination);
+      tone.start(start);
+      tone.stop(start + 0.33);
+    }
   }
   function silence() {
     if (engineGain) engineGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.08);
@@ -155,7 +175,8 @@
     $('hud').hidden = false;
     $('toast').hidden = true;
     $('scene').focus({ preventScroll: true });
-    toast('Take your time. Gold markers are places to explore.');
+    guidance = 'markers';
+    destination = null;
     updateHud();
   }
   function menu() {
@@ -204,7 +225,10 @@
     mode = 'map';
     clearInput();
     silence();
+    updateRoute();
+    showDestinations();
     drawMap($('bigMap'), true);
+    $('closeMap').textContent = returnFromMap === 'pause' ? 'Back to pause' : 'Back to drive';
     $('mapDialog').showModal();
     $('closeMap').focus();
   }
@@ -217,7 +241,8 @@
     } else resume();
   }
   const descriptions = {
-    prism: 'A rainbow finish over a low, wide coupe. Strong acceleration and road grip for long coastal bends.',
+    prism:
+      'A rainbow finish over a low, wide coupe. Strong acceleration and road grip for long coastal bends.',
     rover: 'Light, calm and planted. The easiest way to get to know the island.',
     tourer: 'More pace, more weight. A smooth all-rounder that rewards measured steering.',
     sport: 'Fast on the straights, demanding in the bends. Brake early and give corners room.',
@@ -246,7 +271,7 @@
   $('help').addEventListener('click', help);
   $('menuHelp').addEventListener('click', help);
   $('closeHelp').addEventListener('click', closeHelp);
-  for (const id of ['mapButton', 'minimapButton', 'pauseMap'])
+  for (const id of ['mapButton', 'minimapButton', 'pauseMap', 'wayfinding'])
     $(id).addEventListener('click', openMap);
   $('closeMap').addEventListener('click', closeMap);
   for (const [id, handler] of [
@@ -378,29 +403,103 @@
     b.addEventListener('lostpointercapture', release);
     b.addEventListener('contextmenu', (e) => e.preventDefault());
   }
+  function formatDistance(metres) {
+    return metres < 1000 ? Math.floor(metres) + ' m' : (metres / 1000).toFixed(2) + ' km';
+  }
+  function updateRoute() {
+    if (guidance === 'markers' && !sim.checkpoints.includes(destination)) {
+      // Stay on the chosen marker until it moves, even if another comes closer.
+      const distance = (p) => window.IslandNavigation.distance(sim.state, p);
+      destination = [...sim.checkpoints].sort((a, b) => distance(a) - distance(b))[0];
+    }
+    route = destination ? navigatorMap.directions(sim.state, destination) : null;
+    $('wayfinding').hidden = !route;
+    if (!route) return;
+    $('direction').textContent = route.arrow;
+    $('waypoint').textContent =
+      route.action + (route.metres ? ' in ' + formatDistance(route.metres) : '');
+    $('wayDistance').textContent = destination.name + ' · ' + formatDistance(route.length);
+  }
+  function showDestinations() {
+    $('visitCount').textContent = 'Scenic stops · ' + sim.visited.size + ' / ' + world.stops.length;
+    const buttons = [];
+    function option(name, value, target, note, visited = false) {
+      const button = document.createElement('button');
+      button.textContent = name;
+      button.disabled = visited;
+      const detail = document.createElement('small');
+      detail.textContent = note;
+      if (visited) detail.className = 'visited';
+      button.append(detail);
+      button.setAttribute('aria-pressed', String(value === guidance));
+      button.addEventListener('click', () => {
+        guidance = value;
+        destination = target;
+        updateRoute();
+        drawMap($('bigMap'), true);
+        for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+      });
+      buttons.push(button);
+    }
+    world.stops.forEach((stop, i) => {
+      const visited = sim.visited.has(stop);
+      option(i + 1 + ' · ' + stop.name, stop, stop, visited ? '✓ Visited' : '', visited);
+    });
+    option('Gold markers', 'markers', null, '◆');
+    option('Free drive', 'off', null, 'Guide off');
+    $('destinations').replaceChildren(...buttons);
+  }
   function drawMap(canvas, large = false) {
     const ctx = canvas.getContext('2d'),
-      size = canvas.width,
-      scale = size / world.size;
-    const pos = (p) => [(p.x + world.size / 2) * scale, (p.z + world.size / 2) * scale];
-    ctx.clearRect(0, 0, size, size);
-    ctx.drawImage(mapImage, 0, 0, size, size);
-    if (large) {
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 16px sans-serif';
-      ctx.lineWidth = 5;
-      for (const l of world.landmarks) {
-        const [x, y] = pos(l);
-        ctx.strokeStyle = '#203a3c';
-        ctx.strokeText(l.name, x, y - 12);
-        ctx.fillStyle = '#ffefc9';
-        ctx.fillText(l.name, x, y - 12);
-      }
-      ctx.font = '16px sans-serif';
-      ctx.fillText('HARBOUR TOWN', size * 0.34, size * 0.64);
-      ctx.fillText('PINE VALLEY', size * 0.24, size * 0.42);
-      ctx.fillText('N ↑', size - 40, 42);
+      size = canvas.width;
+    const centre = large ? { x: 0, z: 0 } : sim.state;
+    const scale = size / (large ? world.size : 370 + Math.abs(sim.state.speed) * 4);
+    const pos = (p) => [size / 2 + (p.x - centre.x) * scale, size / 2 + (p.z - centre.z) * scale];
+    ctx.fillStyle = '#214c58';
+    ctx.fillRect(0, 0, size, size);
+    const span = world.size * scale;
+    ctx.drawImage(mapImage, ...pos({ x: -world.size / 2, z: -world.size / 2 }), span, span);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (route) {
+      ctx.beginPath();
+      ctx.moveTo(...pos(sim.state));
+      for (const point of route.points) ctx.lineTo(...pos(point));
+      ctx.strokeStyle = '#26333c';
+      ctx.lineWidth = large ? 12 : 8;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffc247';
+      ctx.lineWidth = large ? 7 : 4;
+      ctx.stroke();
     }
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 20px sans-serif';
+    if (large) {
+      ctx.fillStyle = '#ffefc9';
+      ctx.fillText('N ↑', size - 45, 42);
+    }
+    world.stops.forEach((stop, i) => {
+      const [x, y] = pos(stop);
+      ctx.beginPath();
+      ctx.arc(x, y, large ? 17 : 5, 0, Math.PI * 2);
+      ctx.fillStyle = sim.visited.has(stop) ? '#17c696' : '#77f0ee';
+      ctx.fill();
+      ctx.lineWidth = destination === stop ? 5 : 2;
+      ctx.strokeStyle = destination === stop ? '#ffc247' : '#16242b';
+      ctx.stroke();
+      if (large) {
+        ctx.fillStyle = '#16242b';
+        ctx.fillText(String(i + 1), x, y + 7);
+        const sign = x > size * 0.72 ? -1 : 1;
+        ctx.textAlign = sign > 0 ? 'left' : 'right';
+        ctx.strokeStyle = '#203a3c';
+        ctx.lineWidth = 5;
+        ctx.strokeText(stop.name, x + sign * 23, y + 7);
+        ctx.fillStyle = '#ffefc9';
+        ctx.fillText(stop.name, x + sign * 23, y + 7);
+        ctx.textAlign = 'center';
+      }
+    });
     for (const p of sim.checkpoints) {
       const [x, y] = pos(p);
       ctx.save();
@@ -409,7 +508,11 @@
       ctx.fillStyle = '#ffc247';
       ctx.strokeStyle = '#292e32';
       ctx.lineWidth = 2;
-      const r = large ? 8 : 4;
+      const r = large ? 9 : 5;
+      if (p === destination) {
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 3;
+      }
       ctx.fillRect(-r, -r, r * 2, r * 2);
       ctx.strokeRect(-r, -r, r * 2, r * 2);
       ctx.restore();
@@ -419,7 +522,7 @@
     ctx.translate(x, y);
     ctx.rotate(-sim.state.heading);
     ctx.beginPath();
-    const r = large ? 12 : 7;
+    const r = large ? 14 : 10;
     ctx.moveTo(0, r);
     ctx.lineTo(-r * 0.7, -r);
     ctx.lineTo(0, -r * 0.5);
@@ -445,19 +548,9 @@
     $('time').textContent = time(s.elapsed);
     $('collected').textContent = s.collected;
     $('collisions').textContent = s.collisions;
-    let nearest = null,
-      distance = Infinity;
-    for (const p of sim.checkpoints) {
-      const d = Math.hypot(p.x - s.x, p.z - s.z);
-      if (d < distance) {
-        distance = d;
-        nearest = p;
-      }
-    }
-    const angle = Math.atan2(nearest.x - s.x, nearest.z - s.z) - s.heading;
-    $('direction').style.transform = `rotate(${-angle}rad)`;
-    $('waypoint').textContent = nearest.name;
-    $('wayDistance').textContent = `${Math.round(distance)} m direct · follow roads / map`;
+    $('cleanRun').textContent = formatDistance(s.clean) + ' clean';
+    $('stopCount').textContent = sim.visited.size + ' / ' + world.stops.length + ' STOPS';
+    updateRoute();
     drawMap($('minimap'));
   }
   function frame(now) {
@@ -470,8 +563,23 @@
       for (const event of sim.drainEvents()) {
         if (event.type === 'collision')
           toast('Contact · −5 quality. Your car is fine. Reverse to clear.');
-        if (event.type === 'checkpoint')
-          toast('Place discovered · a new gold marker is on the map.');
+        if (soundEnabled && audioContext && ['clean', 'visit', 'checkpoint'].includes(event.type)) {
+          playChime(event.type === 'visit');
+        }
+        if (event.type === 'clean') toast(formatDistance(event.metres) + ' of clean driving!');
+        if (event.type === 'checkpoint') toast(event.name + ' · Discovery ' + sim.state.collected);
+        if (event.type === 'visit') {
+          if (destination === event.stop) {
+            destination = null;
+            guidance = 'markers';
+          }
+          toast(
+            event.stop.name +
+              (sim.visited.size === world.stops.length
+                ? ' · All scenic stops visited!'
+                : ' · Scenic stop ' + sim.visited.size + ' of ' + world.stops.length)
+          );
+        }
         if (event.type === 'water') {
           mode = 'ended';
           clearInput();
@@ -494,9 +602,15 @@
         );
       }
     }
-    renderer.render(sim, dt, mode === 'menu' ? 'menu' : 'drive', wide);
+    renderer.render(
+      sim,
+      mode === 'drive' || mode === 'menu' ? dt : 0,
+      mode === 'menu' ? 'menu' : 'drive',
+      wide,
+      destination
+    );
     uiClock += dt;
-    if (uiClock > 0.1) {
+    if (mode === 'drive' && uiClock > 0.1) {
       updateHud();
       uiClock = 0;
     }
@@ -516,6 +630,7 @@
       ]);
       if (failed) return;
       world = window.IslandWorld.createWorld();
+      navigatorMap = window.IslandNavigation.network(world);
       sim = new window.IslandSimulation.Simulation(world, Math.floor(Math.random() * 2147483647));
       mapImage = map;
       renderer = new IslandRenderer($('scene'), world, terrain);

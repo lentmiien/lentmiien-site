@@ -322,7 +322,7 @@ p {
   color: var(--text-muted);
   font-weight: 400;
 }
-.quality > span:last-child {
+#surface {
   font-size: 11px;
   color: var(--accent);
 }
@@ -878,5 +878,127 @@ dialog .eyebrow {
 @media (prefers-reduced-motion: reduce) {
   button {
     transition: none;
+  }
+}
+
+#cleanRun {
+  font-size: 12px;
+  margin-top: 5px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.wayfinding {
+  text-align: left;
+  top: max(178px, calc(env(safe-area-inset-top) + 158px));
+}
+.wayfinding strong {
+  font-size: 14px;
+}
+.wayfinding > span:first-child {
+  line-height: 1;
+}
+.map-dialog {
+  width: min(940px, calc(100% - 24px));
+}
+.trip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 235px;
+  align-items: center;
+  gap: 20px;
+}
+.trip canvas {
+  border-radius: 12px;
+}
+.guide h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.guide p {
+  font-size: 12px;
+  line-height: 1.45;
+}
+#destinations {
+  display: grid;
+  gap: 6px;
+}
+#destinations button {
+  transition: none;
+  text-align: left;
+  font-size: 13px;
+  padding: 10px;
+}
+#destinations button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--brand-tint);
+  border-color: var(--accent);
+}
+#destinations small {
+  float: right;
+  color: var(--text-secondary);
+}
+#destinations button:disabled {
+  opacity: 1;
+  color: var(--text-muted);
+  cursor: default;
+}
+#destinations button:not([aria-pressed='true']):hover {
+  border-color: var(--divider);
+}
+#destinations .visited {
+  color: var(--success);
+}
+@media (max-width: 700px) {
+  .trip {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .trip canvas {
+    max-height: 38vh;
+  }
+  .map-title .eyebrow {
+    display: none;
+  }
+  .map-title h2 {
+    font-size: 24px;
+  }
+  #closeMap {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .toast {
+    top: 26%;
+  }
+  .stat strong {
+    font-size: 16px;
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .map-dialog {
+    padding: 14px;
+  }
+  #destinations {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #destinations button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .guide p {
+    margin: 6px 0;
+  }
+  .wayfinding {
+    top: 138px;
+  }
+}
+@media (max-height: 600px) and (min-width: 600px) {
+  .wayfinding {
+    top: 142px;
+  }
+  .trip {
+    grid-template-columns: minmax(0, 1fr) 285px;
+  }
+  #destinations {
+    grid-template-columns: 1fr 1fr;
   }
 }

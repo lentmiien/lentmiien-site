@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="css/color-theme.css" />
     <link rel="stylesheet" href="css/game.css" />
     <script src="js/world.js" defer></script>
+    <script src="js/navigation.js" defer></script>
     <script src="js/simulation.js" defer></script>
     <script src="js/boot.js" defer></script>
   </head>
@@ -80,7 +81,10 @@
             ><span class="bars" aria-hidden="true">▰ ▰ ▰</span>
           </button>
           <button class="car-card" data-car="prism" aria-pressed="false">
-            <img src="assets/images/prism.webp" alt="Prism GT coupe with a rainbow finish and split-spoke wheels" />
+            <img
+              src="assets/images/prism.webp"
+              alt="Prism GT coupe with a rainbow finish and split-spoke wheels"
+            />
             <span class="car-name">Prism GT</span><span class="car-type">Performance GT</span>
             <span class="car-detail">173 km/h · strong grip</span>
             <span class="bars" aria-hidden="true">▰ ▰ ▰</span>
@@ -117,24 +121,25 @@
           <span class="label">DRIVING QUALITY</span
           ><strong><span id="quality">100</span><small>/100</small></strong
           ><span id="surface">On the road</span>
+          <div id="cleanRun">0 m clean</div>
         </div>
         <div class="location">
           <span class="eyebrow">AMBER ISLE</span><strong id="roadName">Harbour streets</strong>
         </div>
         <div class="actions">
-          <button id="sound" aria-pressed="false" title="Toggle synthesized engine sound">
+          <button id="sound" aria-pressed="false" title="Toggle engine sound and discovery chimes">
             Sound off</button
           ><button id="mapButton" title="Map (M)">Map <kbd>M</kbd></button
           ><button id="pause" title="Pause (P)">Pause <kbd>P</kbd></button>
         </div>
       </header>
-      <div id="wayfinding" class="wayfinding">
+      <button id="wayfinding" class="wayfinding" title="Choose a route on the map">
         <span id="direction">↑</span
         ><span
           ><strong id="waypoint">Exploration marker</strong
           ><small id="wayDistance">Follow the gold diamonds</small></span
         >
-      </div>
+      </button>
       <div class="drive-bottom">
         <div class="speed-panel panel">
           <div><strong id="speed">0</strong><span>km/h</span><small id="gear">N</small></div>
@@ -152,7 +157,7 @@
         </div>
         <button class="minimap panel" id="minimapButton" aria-label="Open island map">
           <canvas id="minimap" width="240" height="240" aria-hidden="true"></canvas
-          ><span>N ↑ <span>ISLAND MAP ↗</span></span>
+          ><span>N ↑ <span id="stopCount">0 / 5 STOPS</span></span>
         </button>
       </div>
       <div id="touchControls" class="touch-controls" aria-label="Touch driving controls">
@@ -206,6 +211,11 @@
         Standing still earns nothing; one continuous contact counts once. Your car cannot break.
       </p>
       <p>
+        Open the map to choose a scenic stop, follow a gold marker or turn guidance off. The arrow
+        shows the next turn. A clean run tracks how far you stay on the road without hitting
+        anything. Your longest run appears in the session summary.
+      </p>
+      <p>
         Four gold markers sit on reachable roads. Drive through one to move it to another location.
         Discoveries are exploration only: no points, speed boosts or resources.
       </p>
@@ -227,16 +237,20 @@
         </div>
         <button id="closeMap">Back to drive</button>
       </div>
-      <canvas
-        id="bigMap"
-        width="900"
-        height="900"
-        aria-label="Map: your car is white; exploration markers are gold; named landmarks are cream"
-      ></canvas>
-      <p>
-        White arrow: you · Gold diamonds: exploration · North is up. All roads connect. Markers do
-        not award score.
-      </p>
+      <div class="trip">
+        <canvas
+          id="bigMap"
+          width="900"
+          height="900"
+          aria-label="Island map with scenic stops and the highlighted route"
+        ></canvas>
+        <section class="guide">
+          <h3 id="visitCount">Scenic stops</h3>
+          <p>Pick a stop to highlight the road. Drive through the aqua ring to mark your visit.</p>
+          <div id="destinations" role="group" aria-label="Choose a destination"></div>
+        </section>
+      </div>
+      <p>North is up · White arrow marks your car · Gold diamonds mark discoveries</p>
     </dialog>
     <dialog id="endDialog">
       <p class="eyebrow">JOURNEY COMPLETE</p>

@@ -38,6 +38,8 @@ export class IslandRenderer {
     this.flushBatches();
     this.makeClouds();
     this.makeMarkers();
+    this.makeScenicStops();
+    this.makeTyreTracks();
     this.car = null;
     this.wheels = [];
     this.cameraReady = false;
@@ -251,6 +253,69 @@ export class IslandRenderer {
       this.scene.add(mesh);
     }
   }
+  makeScenicStops() {
+    const ring = new THREE.TorusGeometry(6.5, 0.21, 6, 40);
+    const material = new THREE.MeshBasicMaterial({ color: 0x72fff1 });
+    this.scenicStops = this.world.stops.map((stop) => {
+      const group = new THREE.Group();
+      const gate = new THREE.Mesh(ring, material);
+      group.add(gate);
+      const road = this.world.roadAt(stop.x, stop.z).segment;
+      const angle = Math.atan2(road.b.x - road.a.x, road.b.z - road.a.z);
+      group.position.set(stop.x, this.world.height(stop.x, stop.z) + 0.15, stop.z);
+      group.rotation.y = angle;
+      this.scene.add(group);
+      return group;
+    });
+  }
+  makeTyreTracks() {
+    // Recycle a fixed number of short, terrain-following strips behind the rear wheels.
+    const geometry = new THREE.BufferGeometry();
+    this.trackPoints = new THREE.BufferAttribute(new Float32Array(100 * 12 * 3), 3);
+    this.trackPoints.setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute('position', this.trackPoints);
+    this.tracks = new THREE.Mesh(
+      geometry,
+      new THREE.MeshBasicMaterial({
+        color: 0x19212a,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.48,
+        depthWrite: false,
+      })
+    );
+    this.tracks.frustumCulled = false;
+    this.scene.add(this.tracks);
+  }
+  updateTracks(s) {
+    const speed = Math.hypot(s.vx, s.vz);
+    if (!s.onRoad || speed < 9 || (s.skid < 0.45 && !s.braking)) {
+      this.lastTracks = null;
+      return;
+    }
+    const sin = Math.sin(s.heading),
+      cos = Math.cos(s.heading);
+    const pair = [-1, 1].map((side) => {
+      const offset = side * this.trackWidth;
+      return [-0.105, 0.105].map((edge) => {
+        const x = s.x - sin * 1.45 + cos * (offset + edge);
+        const z = s.z - cos * 1.45 - sin * (offset + edge);
+        return [x, this.world.height(x, z) + 0.045, z];
+      });
+    });
+    if (this.lastTracks) {
+      let i = this.trackIndex;
+      for (let side = 0; side < 2; side++) {
+        const [a, b] = this.lastTracks[side],
+          [c, d] = pair[side];
+        for (const point of [a, b, c, b, c, d]) this.trackPoints.setXYZ(i++, ...point);
+      }
+      this.tracks.geometry.setDrawRange(0, Math.max(i, this.tracks.geometry.drawRange.count));
+      this.trackIndex = i % this.trackPoints.count;
+      this.trackPoints.needsUpdate = true;
+    }
+    this.lastTracks = pair;
+  }
   makeMarkers() {
     this.markers = [];
     for (let i = 0; i < 4; i++) {
@@ -324,9 +389,15 @@ export class IslandRenderer {
       const model = buildPrismGT(car);
       this.wheels = model.wheels;
       this.carEnvironment = model.envMap;
+      this.brakeLights = model.tail;
     } else {
+      this.brakeLights = this.material(0xda4c3c);
       this.buildClassicCar(car, spec);
     }
+    this.trackWidth = Math.abs(this.wheels[0].wheel.position.x);
+    this.trackIndex = 0;
+    this.lastTracks = null;
+    this.tracks.geometry.setDrawRange(0, 0);
     // Soft local contact shadow; no expensive world shadow-map rendering on mobile.
     const shadowCanvas = document.createElement('canvas');
     shadowCanvas.width = 64;
@@ -415,13 +486,25 @@ export class IslandRenderer {
     const width = innerWidth,
       height = innerHeight;
     this.renderer.setSize(width, height, false);
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
+    // Leave room below the car for both thumb controls and instruments on a tall screen.
+    if (height > width) {
+      this.camera.setViewOffset(width, height, 0, Math.min(128, height * 0.15), width, height);
+    } else {
+      this.camera.aspect = width / height;
+      this.camera.clearViewOffset();
+    }
   }
-  render(sim, dt, mode = 'drive', wide = false) {
+  render(sim, dt, mode = 'drive', wide = false, destination = null) {
     const s = sim.state,
       terrain = this.world.height;
+    this.scenicStops.forEach((group, i) => {
+      const stop = this.world.stops[i];
+      group.visible = mode === 'drive' && (!sim.visited.has(stop) || stop === destination);
+    });
+    if (mode === 'drive' && dt > 0) this.updateTracks(s);
     if (this.car) {
+      this.brakeLights.emissive.setHex(s.braking ? 0xff2210 : 0x70050b);
+      this.brakeLights.emissiveIntensity = s.braking ? 3 : 0.45;
       this.car.position.set(s.x, terrain(s.x, s.z) + 0.12, s.z);
       this.car.rotation.set(0, s.heading, 0);
       const forward = new THREE.Vector3(Math.sin(s.heading), 0, Math.cos(s.heading));
