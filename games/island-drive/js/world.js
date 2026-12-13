@@ -266,6 +266,17 @@
     );
     return roads;
   }
+  // Each ramp starts at the toe. Positive travel points towards the lip.
+  function rampPoint(r, travel, side = 0) {
+    return { x: r.x + r.dx * travel + r.dz * side, z: r.z + r.dz * travel - r.dx * side };
+  }
+  function rampOffset(r, x, z) {
+    const travel = (x - r.x) * r.dx + (z - r.z) * r.dz;
+    const side = (x - r.x) * r.dz - (z - r.z) * r.dx;
+    return travel >= 0 && travel <= r.length && Math.abs(side) <= r.width / 2
+      ? (travel * r.rise) / r.length
+      : null;
+  }
   function createWorld() {
     const rng = random(28101987);
     const roads = buildRoads();
@@ -310,10 +321,21 @@
       }
       return nearest;
     }
+    const ramps = [
+      ['Harbour flight', -460, 85, 0, -1, 6],
+      ['Meadow sprint', -140, 280, 1, 0, 5],
+      ['Salt flats', -340, 480, 0, 1, 6.5],
+      ['Summit run', 50, -550, 1, 0, 6],
+      ['Cliffhanger', 500, 100, 0, 1, 6.5],
+      ['Southbound dunes', 230, 550, -1, 0, 5.5],
+      ['Valley drop', 200, 0, -1, 0, 6],
+    ].map(([name, x, z, dx, dz, rise]) => ({ name, x, z, dx, dz, rise, length: 20, width: 16 }));
+    const corridors = ramps.map((r) => [rampPoint(r, -100), rampPoint(r, 240)]);
     const obstacles = [];
     function place(type, x, z, radius, extra = {}) {
       // Bounding circles include the entire visible object (roof/canopy/lamp arm).
       if (roadAt(x, z, true).edge < radius + 4 || height(x, z) < 3) return false;
+      if (corridors.some(([a, b]) => project(x, z, a, b).distance < radius + 10)) return false;
       if (obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.radius + radius + 2)) return false;
       const samples = [
         [radius, 0],
@@ -411,6 +433,21 @@
         place('lamp', a.x + dx * t + (dz / length) * 13, a.z + dz * t - (dx / length) * 13, 1.8);
       }
     }
+    // Breakable roadside stock and farm supplies in short groups.
+    for (let i = 0; i < 245; i++) {
+      const { a, b, width } = segments[Math.floor(rng() * segments.length)];
+      const length = Math.hypot(b.x - a.x, b.z - a.z);
+      const dx = (b.x - a.x) / length,
+        dz = (b.z - a.z) / length;
+      const offset = (width / 2 + 7 + rng() * 19) * (rng() < 0.5 ? -1 : 1);
+      const start = rng() * length;
+      const type = ['crate', 'drum', 'bale'][i % 3];
+      for (let j = 0; j < 3; j++) {
+        const x = a.x + dx * (start + j * 6) + dz * offset;
+        const z = a.z + dz * (start + j * 6) - dx * offset;
+        place(type, x, z, type === 'drum' ? 1 : 1.8, { rotation: Math.atan2(dx, dz), h: 2 });
+      }
+    }
     const stops = landmarks.map((landmark) => {
       const road = roadAt(landmark.x, landmark.z, true);
       return { x: road.x, z: road.z, name: landmark.name, label: landmark.label };
@@ -439,6 +476,7 @@
       roads,
       segments,
       obstacles,
+      ramps,
       landmarks,
       stops,
       sites,
@@ -447,5 +485,17 @@
       spawn: { x: -460, z: 325, heading: Math.PI },
     };
   }
-  return { SIZE, STEP, WATER, clamp, random, height, rawHeight, project, createWorld };
+  return {
+    SIZE,
+    STEP,
+    WATER,
+    clamp,
+    random,
+    height,
+    rawHeight,
+    project,
+    rampPoint,
+    rampOffset,
+    createWorld,
+  };
 });

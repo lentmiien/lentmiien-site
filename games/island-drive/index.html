@@ -49,8 +49,8 @@
         <p class="eyebrow"><span class="brand-dot"></span> LENTMIIEN / ISLAND DRIVE</p>
         <h1>Take the<br /><em>long way.</em></h1>
         <p class="intro">
-          Welcome to Amber Isle. A quiet harbour, pine-scented hills, and a coast road with nowhere
-          you need to be.
+          Explore Amber Isle. Cruise the coast, cut across the meadows or chase a new distance
+          record on seven jumps.
         </p>
         <div class="section-label">
           <span>01 / Choose your drive</span><span>Four ways to wander</span>
@@ -98,11 +98,12 @@
           <button id="welcome" class="text-button">♪ Listen to the welcome</button
           ><button id="menuHelp" class="text-button">Controls &amp; guide ↗</button>
         </div>
-        <p class="menu-foot">No races. No damage. No fuel. Only the sea ends your journey.</p>
+        <p class="menu-foot">
+          Press J or tap Ramps to line up a jump. Wrecked your car? Respawn and keep exploring.
+        </p>
         <p id="audioCaption" class="caption" hidden>
-          Welcome to Amber Isle. Choose your car, follow the coast, or head for the hills. Drive
-          smoothly and stay on the road. The gold markers are places to explore, not a race. Only
-          the sea ends your journey.
+          Welcome to Amber Isle. Pick a car and follow the coast, or head off road. Look for the
+          orange ramps, line up your jump, and see how far you can fly.
         </p>
       </div>
       <aside class="island-card">
@@ -127,6 +128,7 @@
           <span class="eyebrow">AMBER ISLE</span><strong id="roadName">Harbour streets</strong>
         </div>
         <div class="actions">
+          <button id="ramps" title="Line up at the next jump (J)">Ramps <kbd>J</kbd></button>
           <button id="sound" aria-pressed="false" title="Toggle engine sound and discovery chimes">
             Sound off</button
           ><button id="mapButton" title="Map (M)">Map <kbd>M</kbd></button
@@ -147,6 +149,10 @@
             <span id="distance">0.00 km</span><span id="time">0:00</span>
           </div>
           <div class="meter"><span id="speedBar"></span></div>
+          <div class="condition">
+            <label for="wear">Damage <b id="damage">0%</b></label>
+            <progress id="wear" max="100" value="0"></progress>
+          </div>
           <p>
             <span id="collected">0</span> discoveries <span class="dot">·</span>
             <span id="collisions">0</span> collisions
@@ -172,6 +178,7 @@
         </div>
       </div>
     </main>
+    <div id="flight" class="panel" hidden></div>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     <dialog id="pauseDialog">
       <p class="eyebrow">TAKE A BREATHER</p>
@@ -199,16 +206,20 @@
         <dd>Brake hard</dd>
         <dt>P / Escape</dt>
         <dd>Pause / resume</dd>
+        <dt>J / Ramps</dt>
+        <dd>Move to the next run-up</dd>
         <dt>M / C</dt>
         <dd>Island map / camera distance</dd>
       </dl>
       <p>
-        Slow before corners. Comet carries much more speed and runs wide if you turn too late.
-        Off-road grass reduces speed and grip. Reverse to get away from an obstacle.
+        Slow before corners. Comet carries much more speed and runs wide if you turn too late. Grass
+        lets you carry speed with a little less grip. Follow the orange arrows up a ramp. Line up
+        before takeoff. You can steer again once you land.
       </p>
       <p>
         <strong>Quality = on-road distance percentage − 5 per collision.</strong> Clamped to 0–100.
-        Standing still earns nothing; one continuous contact counts once. Your car cannot break.
+        Standing still earns nothing. One continuous contact counts once. Jump distances are tracked
+        separately.
       </p>
       <p>
         Open the map to choose a scenic stop, follow a gold marker or turn guidance off. The arrow
@@ -220,8 +231,9 @@
         Discoveries are exploration only: no points, speed boosts or resources.
       </p>
       <p>
-        <strong>Only water ends the session.</strong> There is no finish line, timer, fuel or
-        damage. Your statistics last until you restart or leave.
+        <strong>Crashes dent your car.</strong> Speed and angle determine the damage. Smash through
+        crates, drums and hay bales, or knock down lamps and trees at speed. At 100% damage or after
+        a plunge into the sea, respawn with a fresh car. Restarting the session restores the island.
       </p>
       <p class="muted">
         On touch devices, hold the on-screen steering and pedal buttons. Landscape orientation gives
@@ -250,16 +262,22 @@
           <div id="destinations" role="group" aria-label="Choose a destination"></div>
         </section>
       </div>
-      <p>North is up · White arrow marks your car · Gold diamonds mark discoveries</p>
+      <p>
+        North is up · White arrow for your car · Gold diamonds for discoveries · Orange arrows for
+        ramps
+      </p>
     </dialog>
     <dialog id="endDialog">
-      <p class="eyebrow">JOURNEY COMPLETE</p>
-      <h2>A little too close<br />to the sea.</h2>
-      <p>The water ended this drive. The island will be here for the next one.</p>
+      <p class="eyebrow">ROADSIDE ASSISTANCE</p>
+      <h2 id="recoveryTitle">Car in the water</h2>
+      <p>
+        Respawn on the nearest road with a fresh car. Your records, discoveries and the damage to
+        the island stay with you.
+      </p>
       <div id="endStats" class="stats"></div>
       <div class="button-row">
-        <button id="again" class="primary">Drive again</button
-        ><button id="endCars">Choose another car</button>
+        <button id="respawn" class="primary">Respawn</button
+        ><button id="again">Restart session</button><button id="endCars">Choose another car</button>
       </div>
     </dialog>
     <section id="failure" class="fatal" hidden role="alert">

@@ -25,6 +25,9 @@ const check = (name, condition) => {
     });
     const errors = [];
     const requests = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && msg.text().includes('THREE')) errors.push(msg.text());
+    });
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('request', (r) => requests.push(r.url()));
     await page.addInitScript(() => {
@@ -62,7 +65,7 @@ const check = (name, condition) => {
           audio.onerror = no;
           audio.load();
         });
-        return audio.duration > 11 && audio.duration < 13;
+        return audio.duration > 8.8 && audio.duration < 8.9;
       })
     );
     await page.locator('[data-car="prism"]').click();
@@ -89,7 +92,7 @@ const check = (name, condition) => {
       black / (pixels.length / 3) < 0.15
     );
     await page.keyboard.down('ArrowUp');
-    await page.waitForTimeout(1800);
+    await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) > 5);
     await page.keyboard.up('ArrowUp');
     check('Keyboard accelerates car', Number(await page.locator('#speed').innerText()) > 5);
     check(
@@ -178,6 +181,69 @@ const check = (name, condition) => {
     await page.getByRole('button', { name: /Free drive/ }).click();
     await page.locator('#closeMap').click();
     check('Free drive hides directions', await page.locator('#wayfinding').isHidden());
+    await page.keyboard.press('KeyJ');
+    await page.screenshot({ path: path.join(output, 'ramp.png') });
+    check(
+      'Ramp launches the selected car',
+      await page.evaluate(() => {
+        const sim = window.__driveFixture;
+        for (let i = 0; i < 80 && sim.state.airTime < 0.9; i++) sim.update(0.1, { throttle: 1 });
+        sim.pause(true);
+        return sim.state.airborne && sim.state.y - sim.world.height(sim.state.x, sim.state.z) > 6;
+      })
+    );
+    await page.waitForFunction(() => !document.querySelector('#flight').hidden);
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: path.join(output, 'jump.png') });
+    await page.evaluate(() => {
+      const sim = window.__driveFixture;
+      sim.pause(false);
+      for (let i = 0; i < 60 && sim.state.airborne; i++) sim.update(0.1);
+    });
+    check(
+      'Landing records distance',
+      await page.evaluate(() => window.__driveFixture.state.bestJump > 60)
+    );
+    await page.locator('#sound').click();
+    await page.evaluate(() => {
+      const sim = window.__driveFixture;
+      const lamp = sim.world.obstacles.find((o) => o.type === 'lamp');
+      sim.moveCar({ x: lamp.x, z: lamp.z - 5, heading: 0 });
+      Object.assign(sim.state, { damage: 52, speed: 34, vz: 34 });
+    });
+    await page.waitForFunction(() => window.__driveFixture.broken.size === 1);
+    check(
+      'Impact updates damage',
+      await page.evaluate(() => window.__driveFixture.state.damage > 52)
+    );
+    await page.screenshot({ path: path.join(output, 'impact.png') });
+    await page.locator('#sound').click();
+    await page.evaluate(() => {
+      const sim = window.__driveFixture;
+      const o = sim.world.obstacles.find((o) => o.type === 'crate');
+      sim.moveCar({ x: o.x, z: o.z - 5, heading: 0 });
+      Object.assign(sim.state, { damage: 96, speed: 40, vz: 40 });
+    });
+    await page.locator('#endDialog[open]').waitFor();
+    check(
+      'Wreck offers recovery',
+      (await page.locator('#recoveryTitle').innerText()).includes('wrecked')
+    );
+    await page.screenshot({ path: path.join(output, 'wreck.png') });
+    await page.locator('#respawn').click();
+    check(
+      'Fresh car keeps debris, visits and jump record',
+      await page.evaluate(() => {
+        const sim = window.__driveFixture;
+        return (
+          sim.broken.size >= 2 &&
+          sim.state.damage === 0 &&
+          sim.state.jumps === 1 &&
+          sim.visited.size === 1 &&
+          sim.state.onRoad
+        );
+      })
+    );
     // Check the complete water -> summary -> restart UI using the real simulation.
     await page.evaluate(() => {
       const s = window.__driveFixture.state;
@@ -193,12 +259,29 @@ const check = (name, condition) => {
       (await page.locator('#endStats').innerText()).includes('On-road distance')
     );
     await page.screenshot({ path: path.join(output, '06-water-summary.png') });
-    await page.locator('#again').click();
+    await page.locator('#respawn').click();
+    check(
+      'Water recovery preserves smashed objects and stats',
+      await page.evaluate(() => {
+        const sim = window.__driveFixture;
+        return (
+          sim.broken.size >= 2 && sim.state.respawns === 2 && sim.state.onRoad && !sim.state.ended
+        );
+      })
+    );
+    await page.locator('#pause').click();
+    await page.locator('#restart').click();
     check(
       'Restart clears distance and collisions',
       await page.evaluate(() => {
         const s = window.__driveFixture.state;
-        return s.distance === 0 && s.collisions === 0 && s.collected === 0 && !s.ended;
+        return (
+          window.__driveFixture.broken.size === 0 &&
+          s.distance === 0 &&
+          s.collisions === 0 &&
+          s.collected === 0 &&
+          !s.ended
+        );
       })
     );
     check(
@@ -288,6 +371,11 @@ const check = (name, condition) => {
     );
     check('Mobile game has no failure overlay', await phone.locator('#failure').isHidden());
     await phone.screenshot({ path: path.join(output, '08-mobile-drive.png') });
+    await phone.locator('#ramps').tap();
+    check(
+      'Mobile jump shortcut lines up the car',
+      (await phone.locator('#toast').innerText()).includes('Harbour flight')
+    );
     await phone.locator('#pause').tap();
     check('Touch pause is usable', await phone.locator('#pauseDialog').isVisible());
     await mobile.close();

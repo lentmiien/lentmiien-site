@@ -2,6 +2,8 @@ import * as THREE from '../vendor/three.module.min.js';
 
 import { buildPrismGT } from './prism-gt.mjs';
 
+import { makeRamps, Effects } from './stunts.mjs';
+
 export class IslandRenderer {
   constructor(canvas, world, terrain) {
     this.world = world;
@@ -21,8 +23,25 @@ export class IslandRenderer {
     this.camera = new THREE.PerspectiveCamera(58, 1, 0.5, 3600);
     this.scene.add(new THREE.HemisphereLight(0xe7f3e6, 0x69785a, 1.6));
     const sun = new THREE.DirectionalLight(0xffe6b3, 2.0);
-    sun.position.set(-400, 700, 250);
-    this.scene.add(sun);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, {
+      left: -75,
+      right: 75,
+      top: 75,
+      bottom: -75,
+      near: 1,
+      far: 300,
+    });
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.normalBias = 0.12;
+    sun.shadow.bias = -0.00035;
+    this.sun = sun;
+    this.scene.add(sun, sun.target);
+    this.parts = new Map();
+    this.makeSky();
     this.materials = new Map();
     this.batches = new Map();
     this.geometries = {
@@ -33,8 +52,14 @@ export class IslandRenderer {
       sphere: new THREE.IcosahedronGeometry(1, 1),
     };
     this.makeTerrain(terrain);
+    this.paintRoads();
     this.makeWater();
-    for (const object of world.obstacles) this.makeObject(object);
+    makeRamps(this.scene, world);
+    this.effects = new Effects(this.scene);
+    for (const object of world.obstacles) {
+      this.owner = object;
+      this.makeObject(object);
+    }
     this.flushBatches();
     this.makeClouds();
     this.makeMarkers();
@@ -56,7 +81,7 @@ export class IslandRenderer {
   add(shape, color, x, y, z, sx, sy, sz, rotation = 0) {
     const key = `${shape}:${color}`;
     if (!this.batches.has(key)) this.batches.set(key, { shape, color, items: [] });
-    this.batches.get(key).items.push({ x, y, z, sx, sy, sz, rotation });
+    this.batches.get(key).items.push({ owner: this.owner, x, y, z, sx, sy, sz, rotation });
   }
   flushBatches() {
     const dummy = new THREE.Object3D();
@@ -72,11 +97,57 @@ export class IslandRenderer {
         dummy.rotation.set(0, p.rotation, 0);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
+        if (!['building', 'rock'].includes(p.owner.type) && !p.owner.name) {
+          if (!this.parts.has(p.owner)) this.parts.set(p.owner, []);
+          this.parts.get(p.owner).push({ mesh, i, matrix: dummy.matrix.clone() });
+        }
       });
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
       this.scene.add(mesh);
     }
     this.batches.clear();
+  }
+  setBroken(object, broken) {
+    // Compress the wreckage into a permanent patch of debris inside its footprint.
+    for (const { mesh, i, matrix } of this.parts.get(object)) {
+      const m = matrix.clone();
+      if (broken) {
+        const compression = object.type === 'tree' ? 0.017 : object.type === 'lamp' ? 0.045 : 0.12;
+        m.elements[5] *= compression;
+        m.elements[13] = object.y + (m.elements[13] - object.y) * compression;
+      }
+      mesh.setMatrixAt(i, m);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+  makeSky() {
+    const sky = new THREE.SphereGeometry(2200, 48, 32);
+    const colors = [];
+    const direction = new THREE.Vector3(-4, 7, 2.5).normalize();
+    for (let i = 0; i < sky.attributes.position.count; i++) {
+      const v = new THREE.Vector3().fromBufferAttribute(sky.attributes.position, i).normalize();
+      const color = new THREE.Color(0xdfe8db).lerp(
+        new THREE.Color(0x4388c7),
+        Math.min(1, Math.max(0, v.y) * 2.1)
+      );
+      color.lerp(new THREE.Color(0xfff3c5), Math.pow(Math.max(0, v.dot(direction)), 28));
+      colors.push(color.r, color.g, color.b);
+    }
+    sky.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    this.sky = new THREE.Mesh(
+      sky,
+      new THREE.MeshBasicMaterial({
+        side: THREE.BackSide,
+        vertexColors: true,
+        fog: false,
+        depthWrite: false,
+        toneMapped: false,
+      })
+    );
+    this.sky.renderOrder = -1;
+    this.scene.add(this.sky);
   }
   makeTerrain(image) {
     const { size, step } = this.world;
@@ -114,9 +185,75 @@ export class IslandRenderer {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     texture.needsUpdate = true;
-    this.scene.add(
-      new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: texture, vertexColors: true }))
+    // Tiled fine grain over the island-scale painted surface, with mipmaps for distant hills.
+    const grain = document.createElement('canvas');
+    grain.width = grain.height = 256;
+    const ctx = grain.getContext('2d');
+    const rng = window.IslandWorld.random(731);
+    for (let i = 0; i < 65536; i++) {
+      const shade = 165 + Math.floor(rng() * 90);
+      ctx.fillStyle = 'rgb(' + shade + ',' + shade + ',' + shade + ')';
+      ctx.fillRect(i % 256, Math.floor(i / 256), 1, 1);
+    }
+    const detail = new THREE.CanvasTexture(grain);
+    detail.wrapS = detail.wrapT = THREE.RepeatWrapping;
+    detail.repeat.set(160, 160);
+    const terrain = new THREE.Mesh(
+      geo,
+      new THREE.MeshLambertMaterial({
+        map: texture,
+        vertexColors: true,
+        aoMap: detail,
+        aoMapIntensity: 0.85,
+      })
     );
+    terrain.receiveShadow = true;
+    this.scene.add(terrain);
+  }
+  paintRoads() {
+    // Small terrain-following decals keep thin paint sharp at chase-camera distance.
+    const points = [];
+    for (const seg of this.world.segments) {
+      const { a, b, width } = seg;
+      const length = Math.hypot(b.x - a.x, b.z - a.z);
+      const dx = (b.x - a.x) / length,
+        dz = (b.z - a.z) / length;
+      for (let t = 0; t < length; t += 1) {
+        const x = a.x + t * dx,
+          z = a.z + t * dz;
+        if (
+          this.world.segments.some(
+            (other) =>
+              other.roadId !== seg.roadId &&
+              window.IslandWorld.project(x, z, other.a, other.b).distance < other.width / 2 + 3
+          )
+        )
+          continue;
+        for (const offset of [0, width / 2 - 0.65, 0.65 - width / 2]) {
+          if (!offset && t % 13 >= 4) continue;
+          const half = offset ? 0.085 : 0.14;
+          const point = (u, v) => {
+            const px = x + dx * u + dz * v,
+              pz = z + dz * u - dx * v;
+            return new THREE.Vector3(px, this.world.height(px, pz) + 0.034, pz);
+          };
+          const end = Math.min(1, length - t);
+          const p = point(0, offset - half),
+            q = point(0, offset + half);
+          const r = point(end, offset + half),
+            s = point(end, offset - half);
+          points.push(p, q, r, p, r, s);
+        }
+      }
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints(points);
+    geo.computeVertexNormals();
+    const paint = new THREE.Mesh(
+      geo,
+      new THREE.MeshLambertMaterial({ color: 0xe9e6cf, side: THREE.DoubleSide })
+    );
+    paint.receiveShadow = true;
+    this.scene.add(paint);
   }
   makeWater() {
     const water = new THREE.Mesh(
@@ -148,7 +285,29 @@ export class IslandRenderer {
   }
   makeObject(o) {
     const { x, y, z } = o;
-    if (o.type === 'tree') {
+    if (o.type === 'drum') {
+      this.add('cylinder', 0xb04329, x, y + 0.82, z, 0.84, 1.9, 0.84);
+      for (const dy of [0.46, 1.25]) this.add('cylinder', 0xeee1c4, x, y + dy, z, 0.87, 0.23, 0.87);
+      this.add('cylinder', 0x3f4546, x, y + 1.78, z, 0.76, 0.04, 0.76);
+    } else if (o.type === 'crate' || o.type === 'bale') {
+      const straw = o.type === 'bale';
+      this.add('box', straw ? 0xd3a14b : 0x986037, x, y + 0.82, z, 2.4, 2, 2.1, o.rotation);
+      for (const dy of [0.27, 1.58])
+        this.add('box', straw ? 0x724f27 : 0xcf965d, x, y + dy, z, 2.47, 0.18, 2.18, o.rotation);
+      if (!straw)
+        for (const side of [-1, 1])
+          this.add(
+            'box',
+            0xcf965d,
+            x + side * 0.9 * Math.cos(o.rotation),
+            y + 0.9,
+            z - side * 0.9 * Math.sin(o.rotation),
+            0.2,
+            1.87,
+            2.2,
+            o.rotation
+          );
+    } else if (o.type === 'tree') {
       const s = o.scale;
       this.add('cylinder', 0x766348, x, y + 3 * s, z, 0.65 * s, 6 * s, 0.65 * s);
       if (o.pine) {
@@ -188,6 +347,45 @@ export class IslandRenderer {
       // Foundation embeds into sloping terrain and remains within the same exclusion footprint.
       this.add('box', 0x9a9a87, x, y - 1, z, w + 0.8, 5, d + 0.8);
       this.add('box', wall, x, y + h / 2 + 1, z, w, h, d);
+      this.add('box', 0xe4dec8, x, y + h + 0.9, z, w + 0.65, 0.5, d + 0.65);
+      if (!special) {
+        // Recessed window surrounds, lintels and striped shopfront shades.
+        for (const side of [-1, 1]) {
+          const glassZ = z + side * (d / 2 + 0.08);
+          for (let ix = -1; ix <= 1; ix++) {
+            for (let row = 0; row < Math.max(1, Math.floor(h / 5)); row++) {
+              const cx = x + ix * w * 0.27,
+                cy = y + 3 + row * 4.5;
+              this.add('box', 0xe4dec8, cx, cy - 1, glassZ, 2.4, 0.18, 0.32);
+              this.add('box', 0xe4dec8, cx, cy, glassZ, 0.09, 2, 0.08);
+              this.add(
+                'box',
+                0xe4dec8,
+                x + side * (w / 2 + 0.06),
+                cy - 1,
+                z + ix * d * 0.27,
+                0.32,
+                0.18,
+                2.4
+              );
+            }
+          }
+          if (o.tone % 2 === 0) {
+            const fabric = o.tone === 2 ? 0x286863 : 0xb45135;
+            for (let j = -5; j <= 5; j++)
+              this.add(
+                'box',
+                j % 2 ? fabric : 0xffeac2,
+                x + (j * w) / 13,
+                y + 4.55,
+                z + side * (d / 2 + 0.46),
+                w / 13,
+                0.43,
+                1
+              );
+          }
+        }
+      }
       if (o.roof !== false || special) {
         // Four-sided pyramidal roof, contained by the authored footprint radius.
         const roof = new THREE.ConeGeometry(1, 1, 4); // Unit roof shared for all buildings.
@@ -289,7 +487,7 @@ export class IslandRenderer {
   }
   updateTracks(s) {
     const speed = Math.hypot(s.vx, s.vz);
-    if (!s.onRoad || speed < 9 || (s.skid < 0.45 && !s.braking)) {
+    if (s.airborne || !s.onRoad || speed < 9 || (s.skid < 0.45 && !s.braking)) {
       this.lastTracks = null;
       return;
     }
@@ -398,7 +596,12 @@ export class IslandRenderer {
     this.trackIndex = 0;
     this.lastTracks = null;
     this.tracks.geometry.setDrawRange(0, 0);
-    // Soft local contact shadow; no expensive world shadow-map rendering on mobile.
+    car.traverse((o) => {
+      if (o.isMesh) o.castShadow = true;
+    });
+    this.effects.pool.forEach((p) => (p.life = 0));
+    this.effects.shake = 0;
+    // A soft contact patch supplements the directional shadow near the tyres.
     const shadowCanvas = document.createElement('canvas');
     shadowCanvas.width = 64;
     shadowCanvas.height = 64;
@@ -415,6 +618,7 @@ export class IslandRenderer {
     );
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.12;
+    this.shadow = shadow;
     car.add(shadow);
     this.scene.add(car);
     this.cameraReady = false;
@@ -497,30 +701,43 @@ export class IslandRenderer {
   render(sim, dt, mode = 'drive', wide = false, destination = null) {
     const s = sim.state,
       terrain = this.world.height;
+    if (this.broken !== sim.broken) {
+      if (this.broken) for (const o of this.broken) this.setBroken(o, false);
+      this.broken = sim.broken;
+    }
+    this.sun.position.set(s.x - 60, s.y + 105, s.z + 37.5);
+    this.sun.target.position.set(s.x, s.y, s.z);
+    this.shadow.visible = !s.airborne;
     this.scenicStops.forEach((group, i) => {
       const stop = this.world.stops[i];
       group.visible = mode === 'drive' && (!sim.visited.has(stop) || stop === destination);
     });
-    if (mode === 'drive' && dt > 0) this.updateTracks(s);
+    if (mode === 'drive' && !s.ended && dt > 0) this.updateTracks(s);
     if (this.car) {
       this.brakeLights.emissive.setHex(s.braking ? 0xff2210 : 0x70050b);
       this.brakeLights.emissiveIntensity = s.braking ? 3 : 0.45;
-      this.car.position.set(s.x, terrain(s.x, s.z) + 0.12, s.z);
+      this.car.position.set(s.x, s.y + 0.12, s.z);
       this.car.rotation.set(0, s.heading, 0);
       const forward = new THREE.Vector3(Math.sin(s.heading), 0, Math.cos(s.heading));
       const front = terrain(s.x + forward.x * 2, s.z + forward.z * 2),
         back = terrain(s.x - forward.x * 2, s.z - forward.z * 2);
       const side =
         terrain(s.x + forward.z, s.z - forward.x) - terrain(s.x - forward.z, s.z + forward.x);
-      this.car.rotateX(-Math.atan2(front - back, 4));
-      this.car.rotateZ(Math.atan2(side, 2));
+      const incline = s.ramp
+        ? ((s.ramp.dx * forward.x + s.ramp.dz * forward.z) * s.ramp.rise) / s.ramp.length
+        : 0;
+      const pitch = s.airborne
+        ? Math.atan2(s.vy, Math.max(12, Math.abs(s.speed)))
+        : Math.atan((front - back) / 4 + incline);
+      this.car.rotateX(-pitch);
+      this.car.rotateZ(s.airborne ? 0 : Math.atan2(side, 2));
       for (const w of this.wheels) {
         w.wheel.rotation.y = w.front ? -s.steer * 0.4 : 0;
         if (w.spin) {
-          w.spin.rotation.x += (s.speed * dt) / w.radius;
+          w.spin.rotation.x += (s.speed * (s.ended ? 0 : dt)) / w.radius;
           continue;
         }
-        w.tire.rotation.x += (s.speed * dt) / 0.57;
+        w.tire.rotation.x += (s.speed * (s.ended ? 0 : dt)) / 0.57;
         w.rim.rotation.x = w.tire.rotation.x;
       }
     }
@@ -544,18 +761,25 @@ export class IslandRenderer {
       const distance = wide ? 20 : 12 + Math.min(6, Math.abs(s.speed) * 0.13);
       target = new THREE.Vector3(
         s.x - Math.sin(s.heading) * distance,
-        terrain(s.x, s.z) + (wide ? 10 : 6.2),
+        s.y + (wide ? 10 : 6.2) + (s.airborne ? 3 : 0),
         s.z - Math.cos(s.heading) * distance
       );
       target.y = Math.max(target.y, terrain(target.x, target.z) + 3.8);
       // Keep the chase camera outside nearby solid footprints.
       for (const o of this.world.obstacles) {
-        if (Math.hypot(target.x - o.x, target.z - o.z) < o.radius + 2)
-          target.y = Math.max(target.y, o.y + (o.h || 20) + 6);
+        if (
+          o.h !== 2 &&
+          (target.x - o.x) ** 2 + (target.z - o.z) ** 2 < (o.radius + 2) ** 2 &&
+          !sim.broken.has(o)
+        )
+          target.y = Math.max(
+            target.y,
+            o.y + (o.h || (o.type === 'lamp' ? 7 : o.type === 'rock' ? o.radius : 20)) + 6
+          );
       }
       look = new THREE.Vector3(
         s.x + Math.sin(s.heading) * 9,
-        terrain(s.x, s.z) + 2,
+        s.y + 2 - (s.airborne ? 2 : 0),
         s.z + Math.cos(s.heading) * 9
       );
     }
@@ -569,6 +793,8 @@ export class IslandRenderer {
       this.look.lerp(look, smoothing);
     }
     this.camera.lookAt(this.look);
+    this.sky.position.copy(this.camera.position);
+    this.effects.update(s, dt, this.camera);
     this.renderer.render(this.scene, this.camera);
   }
 }
