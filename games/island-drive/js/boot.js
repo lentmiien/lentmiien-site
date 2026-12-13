@@ -17,6 +17,7 @@
     engineGain,
     last = 0,
     toastUntil = 0,
+    recoveryAt = 0,
     uiClock = 0;
   let returnFromHelp = 'menu',
     returnFromMap = 'drive';
@@ -104,6 +105,11 @@
         'On-road distance',
       ],
       [String(s.collisions), 'Collisions'],
+      [s.damage + '%', 'Car damage'],
+      [String(sim.broken.size), 'Objects smashed'],
+      [String(s.jumps), 'Jumps landed'],
+      [formatDistance(s.bestJump), 'Longest jump'],
+      [String(s.respawns), 'Respawns'],
       [String(s.collected), 'Discoveries'],
       [Math.round(s.topSpeed * 3.6) + ' km/h', 'Top speed'],
       [formatDistance(s.bestClean), 'Longest clean run'],
@@ -138,6 +144,24 @@
       tone.start(start);
       tone.stop(start + 0.33);
     }
+  }
+  function thump(strength) {
+    if (!soundEnabled || !audioContext) return;
+    const noise = audioContext.createBuffer(
+      1,
+      Math.floor(audioContext.sampleRate * 0.28),
+      audioContext.sampleRate
+    );
+    const samples = noise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++)
+      samples[i] = (Math.random() * 2 - 1) * Math.exp((-6 * i) / samples.length) * strength;
+    const source = audioContext.createBufferSource();
+    source.buffer = noise;
+    const filter = audioContext.createBiquadFilter();
+    filter.frequency.value = 280 + 700 * strength;
+    source.connect(filter);
+    filter.connect(audioContext.destination);
+    source.start();
   }
   function silence() {
     if (engineGain) engineGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.08);
@@ -262,6 +286,25 @@
       }
     });
   $('start').addEventListener('click', begin);
+  $('respawn').addEventListener('click', () => {
+    $('endDialog').close();
+    sim.respawn();
+    renderer.setCar(sim.car);
+    resume();
+    updateHud();
+    toast('Fresh ' + sim.car.name + ' · Island progress kept');
+  });
+  function lineUp() {
+    if (mode !== 'drive') return;
+    clearInput();
+    const ramp = sim.lineUp();
+    renderer.cameraReady = false;
+    renderer.lastTracks = null;
+    updateHud();
+    $('scene').focus({ preventScroll: true });
+    toast(ramp.name + ' · Accelerate straight ahead');
+  }
+  $('ramps').addEventListener('click', lineUp);
   $('again').addEventListener('click', begin);
   $('restart').addEventListener('click', begin);
   $('changeCar').addEventListener('click', menu);
@@ -348,7 +391,7 @@
   };
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter')) return;
-    if (e.repeat && ['KeyP', 'Escape', 'KeyM', 'KeyC'].includes(e.code)) return;
+    if (e.repeat && ['KeyP', 'Escape', 'KeyM', 'KeyC', 'KeyJ'].includes(e.code)) return;
     if (mode === 'drive' && keyMap[e.code]) {
       e.preventDefault();
       held.add(keyMap[e.code]);
@@ -362,6 +405,7 @@
         resume();
       }
     }
+    if (e.code === 'KeyJ') lineUp();
     if (e.code === 'KeyM') {
       if (mode === 'drive') openMap();
       else if (mode === 'map') closeMap();
@@ -478,6 +522,24 @@
       ctx.fillStyle = '#ffefc9';
       ctx.fillText('N ↑', size - 45, 42);
     }
+    for (const r of world.ramps) {
+      ctx.save();
+      ctx.translate(...pos(r));
+      ctx.rotate(Math.atan2(r.dx, -r.dz));
+      const radius = large ? 13 : 7;
+      ctx.beginPath();
+      ctx.moveTo(0, -radius);
+      ctx.lineTo(radius, radius);
+      ctx.lineTo(0, radius * 0.55);
+      ctx.lineTo(-radius, radius);
+      ctx.closePath();
+      ctx.strokeStyle = '#542514';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#ff7024';
+      ctx.fill();
+      ctx.restore();
+    }
     world.stops.forEach((stop, i) => {
       const [x, y] = pos(stop);
       ctx.beginPath();
@@ -539,7 +601,19 @@
     const s = sim.state,
       kmh = Math.hypot(s.vx, s.vz) * 3.6;
     $('quality').textContent = sim.quality.toFixed(0);
-    $('surface').textContent = s.onRoad ? 'On the road' : 'Off-road · reduced grip';
+    $('surface').textContent = s.airborne
+      ? 'In flight'
+      : s.ramp
+        ? s.ramp.name
+        : s.onRoad
+          ? 'On the road'
+          : 'Off-road';
+    $('wear').value = s.damage;
+    $('damage').textContent = s.damage + '%';
+    $('flight').hidden = !s.airborne;
+    if (s.airborne)
+      $('flight').textContent =
+        'AIR  ' + s.airTime.toFixed(1) + ' s   /   ' + formatDistance(s.jumpDistance);
     $('roadName').textContent = world.roadAt(s.x, s.z).name;
     $('speed').textContent = Math.round(kmh);
     $('gear').textContent = s.speed < -0.5 ? 'R' : kmh < 1 ? 'N' : 'D';
@@ -561,8 +635,27 @@
     if (mode === 'drive') {
       sim.update(dt, input());
       for (const event of sim.drainEvents()) {
-        if (event.type === 'collision')
-          toast('Contact · −5 quality. Your car is fine. Reverse to clear.');
+        renderer.effects.event(event, sim.state, renderer.car);
+        if (event.type === 'collision') {
+          if (event.broken) renderer.setBroken(event.object, true);
+          thump(Math.min(1, event.speed / 35));
+          toast(
+            (event.broken ? 'Smashed ' + event.object.type : 'Impact') +
+              ' · ' +
+              event.damage +
+              '% damage · −5 quality'
+          );
+        }
+        if (event.type === 'landing') {
+          thump(0.4);
+          toast(
+            (event.record ? 'New best! ' : 'Landed · ') +
+              formatDistance(event.distance) +
+              ' · ' +
+              event.time.toFixed(1) +
+              ' s in the air'
+          );
+        }
         if (soundEnabled && audioContext && ['clean', 'visit', 'checkpoint'].includes(event.type)) {
           playChime(event.type === 'visit');
         }
@@ -580,13 +673,16 @@
                 : ' · Scenic stop ' + sim.visited.size + ' of ' + world.stops.length)
           );
         }
-        if (event.type === 'water') {
+        if (event.type === 'water' || event.type === 'wreck') {
+          $('recoveryTitle').textContent =
+            event.type === 'water' ? 'Car in the water' : 'Car wrecked';
+          $('toast').hidden = true;
+          updateHud();
           mode = 'ended';
           clearInput();
           silence();
           stats('endStats');
-          $('endDialog').showModal();
-          $('again').focus();
+          recoveryAt = now + 850;
         }
       }
       if (soundEnabled && engineGain) {
@@ -602,9 +698,13 @@
         );
       }
     }
+    if (mode === 'ended' && now >= recoveryAt && !$('endDialog').open) {
+      $('endDialog').showModal();
+      $('respawn').focus();
+    }
     renderer.render(
       sim,
-      mode === 'drive' || mode === 'menu' ? dt : 0,
+      mode === 'drive' || mode === 'menu' || mode === 'ended' ? dt : 0,
       mode === 'menu' ? 'menu' : 'drive',
       wide,
       destination

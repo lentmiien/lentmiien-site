@@ -1,6 +1,6 @@
 # Amber Isle · Island Drive
 
-A complete, fully local, endless low-poly driving game. Follow the coast, explore the harbour town, climb through Pine Valley, and find the highland lookout. No race, damage, fuel, traffic, timer limit or backend. **Entering the sea is the only game-over condition.**
+A complete, fully local, endless low-poly driving game. Follow the coast, explore the harbour town, climb through Pine Valley, and find the highland lookout. Take on seven jumps and smash through roadside props. Respawn after a wreck or a swim and keep exploring. There is no race, fuel limit, traffic, timer or backend.
 
 ## Launch
 
@@ -17,7 +17,7 @@ The existing site's `serveGames()` automatically mounts game folders at `/<folde
 ## The island
 
 - Roughly 2 km across, on a 2.6 km terrain mesh, with approximately **10.87 km of connected roads** and a summit over **125 m**.
-- **67 town buildings**, 12 grid crossroads, **506 trees**, **65 rocks**, **42 street lamps**, a lighthouse, lookout, upland farm, chapel and beach café; **685 solid placed objects** in total.
+- **1,248 solid objects** surround the roads. The island has 61 town buildings, 12 grid crossroads, 493 trees, 64 rocks, 42 lamps, 583 breakable farm and roadside props, a lighthouse, lookout, upland farm, chapel and beach café.
 - Fifteen road routes: a closed coastal circuit, a dense harbour street grid, and connected longer forest, ridge, summit and descent routes. No unconnected road endings.
 - Four active gold exploration markers, randomly selected from 67 clear, dry road-centre sites. Collected markers move at least 220 m away from the car and remain separated from other markers. Collection has **no score, speed, grip or resource benefit**.
 - Press **M** or tap the minimap to pick a scenic stop, follow gold markers or choose **Free drive** to hide directions. The highlighted route follows roads, recalculates after a missed turn and zooms out on the minimap as speed increases.
@@ -25,25 +25,33 @@ The existing site's `serveGames()` automatically mounts game folders at `/<folde
 - Watch the clean distance counter for uninterrupted driving on asphalt. Leaving the road or making contact resets the counter. The best distance appears at pause and session end. Milestones at 250 m and each 500 m trigger a message and an optional chime. Both scenic stops and clean runs are independent of quality.
 - Brake lamps light up as you slow down. Heavy braking and skidding leave short tyre tracks on the road.
 
+## Jumps and recovery
+
+- Hold the accelerator from the harbour to reach the first ramp. Press **J** or tap **Ramps** to cycle through all seven run-ups. The shortcut moves the car 86 m before a ramp, clears speed and steering, and preserves existing damage and records. Orange arrows on the map point in the takeoff direction.
+- Keep the throttle down and line up before the lip. Launch speed, ramp angle and terrain determine your flight. Steering and braking resume on landing. The HUD displays airtime and distance, and the summary tracks jumps and your best landing.
+- Impacts dent the bodywork. The damage meter reflects impact speed, angle and the object you struck. Smoke starts at 55%. Crates, drums, hay bales, trees and lamps break at different speeds and leave driveable debris. Buildings, landmarks and rocks remain solid.
+- **Respawn** after reaching 100% damage or entering the sea to replace your car on the nearest road. Your stats, map progress and broken objects stay with you. **Restart session**, changing cars or reloading restores the island and resets the records.
+
 ## Cars and driving
 
 | Car | Character | Road top speed | Off-road cap |
 | --- | --- | --- | --- |
-| Pebble | Forgiving hatchback; strongest grip and lowest pace | 79 km/h | 36 km/h |
-| Meridian | Balanced tourer; more inertia and moderate grip | 133 km/h | 47 km/h |
-| Prism GT | Rainbow-wrapped two-door coupe with split-spoke alloys and sure-footed steering | 173 km/h | 50 km/h |
-| Comet | Fast coupe; brake early, with pronounced corner understeer | 205 km/h | 58 km/h |
+| Pebble | Forgiving hatchback; strongest grip and lowest pace | 79 km/h | 72 km/h |
+| Meridian | Balanced tourer; more inertia and moderate grip | 133 km/h | 122 km/h |
+| Prism GT | Rainbow-wrapped two-door coupe with split-spoke alloys and sure-footed steering | 173 km/h | 158 km/h |
+| Comet | Fast coupe; brake early, with pronounced corner understeer | 205 km/h | 187 km/h |
 
 Use **WASD / arrow keys**, **Space** to brake, **P / Escape** to pause, **M** for the map, and **C** to change chase-camera distance. Holding reverse first brakes, then backs up. Touch devices have simultaneous steering/pedal controls; landscape gives more road visibility. Losing window focus or hiding the page pauses driving and clears held input.
 
-Quality is `clamp(on-road distance percentage − 5 × collisions, 0, 100)`. The HUD starts at 100 until distance is travelled; idling earns nothing. Sustained contact counts once, with re-contact counted only after separation. Collisions slow/deflect the car but never end play. Statistics include time, distance, road percentage, quality, collisions, discoveries and maximum speed. Restart clears the entire session. State is intentionally not persisted.
+Quality is `clamp(on-road distance percentage − 5 × collisions, 0, 100)`. The HUD starts at 100 until distance is travelled; idling earns nothing. Sustained contact counts once, with re-contact counted only after separation. Jump records and smashed objects are tracked separately from quality. Statistics include time, distance, road percentage, quality, collisions, discoveries and maximum speed. Restart clears the entire session. State is intentionally not persisted.
 
 ## Geometry and implementation
 
 - `js/world.js`: seeded placement, authored roads, shared terrain and checkpoint candidates. Exclusion tests use the union of **all** road segments with round endpoint/intersection clearance. Every solid reserves a bounding circle that includes roofs, canopies and lamp arms, plus at least four metres beyond road edges. Objects also reserve two metres between footprints.
-- Terrain roadbeds flatten cross-sections, blend junction heights, and smoothly transition through cut/fill shoulders. Roads are baked into the terrain texture at exactly the same world coordinates: no separate surface can float, overlap at junctions, or allow terrain to poke through. Driving elevation uses the rendered mesh's exact triangle interpolation.
+- Terrain roadbeds flatten cross-sections, blend junction heights, and smoothly transition through cut/fill shoulders. Roads are baked into the terrain texture at exactly the same world coordinates: thin lane markings follow the terrain as decorative strips. Driving elevation uses the rendered mesh's exact triangle interpolation.
 - `js/simulation.js`: 120 Hz fixed steps, bounded timing/input, speed-dependent steering, lateral grip/inertia, slope resistance, reverse/brake behavior and swept-circle obstacle collision. The car uses a conservative 2.9 m bounding circle. A slow frame accepts at most 100 ms of simulation to avoid runaway catch-up; returning from pause never advances hidden time.
-- `js/renderer.mjs`: local Three.js, batched instanced objects, original car meshes, fog, low-poly lighting, terrain, coastline, chase camera and exploration markers. Pixel ratio is capped at 1.65; no expensive full-island shadow map.
+- `js/renderer.mjs`: local Three.js, batched instanced objects, original car meshes, fog, low-poly lighting, terrain, coastline, chase camera and exploration markers. A local shadow map follows the car. Pixel ratio is capped at 1.65.
+- `js/stunts.mjs` builds the ramp decks and sides, applies directional dents to each car and reuses a fixed pool of particles for dust, smoke, impacts and splashes.
 - `js/boot.js`: accessible HTML controls, focus lifecycle, map, statistics, optional audio and visible required-asset/WebGL/context-loss failures. No production debug hooks.
 - `css/`: local copy of the site's Graphite/Ember/Golden Amber base tokens plus game-specific layout. Local theme delivery keeps the standalone folder portable.
 - `assets/`: actual generated SVG/PNG imagery and optional local Piper speech; see the asset manifests. `vendor/`: Three.js 0.185.1 and its MIT license.
@@ -54,7 +62,7 @@ Quality is `clamp(on-road distance percentage − 5 × collisions, 0, 100)`. The
 node --test games/island-drive/tests/world.test.cjs
 ```
 
-The **30 focused tests** cover clearance against every road, object separation, connected routes and endpoints, dry road widths and grade limits, exact terrain interpolation, reachable/random checkpoints, no checkpoint gameplay benefit, quality, contact debouncing, high-speed sweeping, road navigation, scenic visits, clean runs, braking, four-car handling, 30/60/144 Hz equivalence, water-only end, pause, restart and invalid inputs/local-only security properties.
+The **41 focused tests** cover clearance against every road, object separation, connected routes and endpoints, dry road widths and grade limits, exact terrain interpolation, reachable/random checkpoints, no checkpoint gameplay benefit, quality, contact debouncing, high-speed sweeping, road navigation, scenic visits, clean runs, braking, four-car handling, 30/60/144 Hz equivalence, all 28 ramp/car combinations, impacts, water recovery, pause, respawn, restart and invalid inputs/local-only security properties.
 
 Browser checks require optional developer-only Playwright and Chromium. With the static server running:
 
@@ -69,11 +77,11 @@ node games/island-drive/tests/browser-smoke.cjs
 
 `ISLAND_URL` may override the default localhost URL. The browser script uses software WebGL when hardware rendering is unavailable, exercises actual desktop/phone layouts and controls, and records screenshots/results in `docs/validation/`. Test-only instance instrumentation is injected by the browser test; it is not exposed by the shipped game. See `docs/VALIDATION.md` for the final results and limitations.
 
-For a broader regression check, 13 existing game suites were run with **87 passing tests** using `npm test -- --runInBand --coverage=false --cacheDirectory=games/island-drive/.validation/jest-cache --runTestsByPath ...`. Coverage is disabled for this partial run to avoid unrelated global thresholds. No app startup, database integration or production behavior was exercised.
+For a broader regression check, 15 existing game suites were run with **135 passing tests** using `npm test -- --coverage=false --cacheDirectory=games/island-drive/.validation/jest-cache --testPathPatterns='tests/unit/(.*Game|gamesView)\.test\.js$'`. Coverage is disabled for this partial run to avoid unrelated global thresholds. No app startup, database integration or production behavior was exercised.
 
 ## Boundaries
 
-The module requires WebGL 2 and a modern browser. It is a designed driving approximation, not a rigid-body vehicle engineering simulator: it does not model suspension travel, jumping or rollover; the car follows the terrain and cannot suffer damage. Touch controls are verified in Chromium emulation, not on physical iOS/Android hardware. No gamepad support or persistence is included. All art, code, audio, tests and documentation are inside this folder; no telemetry, AI calls, credentials or runtime internet dependency.
+The module requires WebGL 2 and a modern browser. The arcade physics model follows terrain between jumps and integrates gravity in flight. Damage is visual with a wreck threshold. There is no suspension travel, mechanical failure model or rollover simulation. Touch controls are verified in Chromium emulation, not on physical iOS/Android hardware. No gamepad support or persistence is included. All art, code, audio, tests and documentation are inside this folder; no telemetry, AI calls, credentials or runtime internet dependency.
 
 ## Security contract
 

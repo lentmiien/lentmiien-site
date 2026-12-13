@@ -1,60 +1,37 @@
-# Validation — 2026-09-25
+# Amber Isle overhaul validation
 
-## Automated result
+Tested 2026-12-13 using Node 26.13.0 and a loopback static server rooted at the game directory.
 
-- **25 / 25** focused Node tests pass (`node --test games/island-drive/tests/world.test.cjs`).
-- **22 / 22** real Chromium browser checks pass. `validation/browser-results.json` lists each assertion. WebGL 2 was exercised through SwiftShader; this was not a DOM-only mock.
-- **87 / 87** broader existing-game tests pass across 13 Jest suites, including the games view, maze, snake, memory, Rex Maze, Division Quest and narrative games. Coverage disabled for the partial run; test cache/output stayed in the module's ignored `.validation/` folder.
-- JavaScript syntax checks and final diff whitespace/scope checks pass.
+| Check | Result |
+| --- | --- |
+| Module tests | 41 passed |
+| Chromium with SwiftShader WebGL 2 | 37 passed |
+| Broader game tests in Jest | 135 passed in 15 suites |
 
-## World geometry
+The [browser results](validation/browser-results.json) list the assertions. See the [game README](../README.md) for reproduction commands.
 
-The test examines all solid footprints against all road segments, including overlapping intersection regions; it also checks every object pair for intersection.
+## Geometry and driving
+
+The placement checks compare every object footprint to every road segment, including intersections, and test all pairs of objects for overlap. The seven ramp decks are sampled separately. Each has a clear approach extending 100 m before the toe and a protected corridor extending 240 m from the toe.
 
 | Measurement | Result |
 | --- | --- |
 | Connected road routes | 15 |
-| Total road centreline length | 10.872 km |
-| Checkpoint candidate road sites | 67 |
-| Simultaneous checkpoint markers | 4 |
-| Solid world objects | 685 |
-| Buildings / trees / rocks / lamps / landmarks | 67 / 506 / 65 / 42 / 5 |
-| Minimum solid-footprint gap beyond any road edge | 4.046 m |
-| Maximum sampled longitudinal grade | 21.00% |
-| Maximum sampled road cross-slope | 7.94% |
+| Total centreline length | 10.872 km |
+| Candidate sites / simultaneous markers | 67 / 4 |
+| Solid objects excluding ramps | 1,248 |
+| Buildings / trees / rocks / lamps / landmarks | 61 / 493 / 64 / 42 / 5 |
+| Crates / drums / hay bales | 195 / 198 / 190 |
+| Minimum footprint gap beyond a road edge | 4.046 m |
 
-Longitudinal grades and road edges are sampled at two-metre intervals; terrain heights share the rendered mesh's exact triangle interpolation. The first version exposed excessive cross-slope on the eastern coast. Cut/fill roadbeds, smoothly blended shoulders and blended junction heights corrected it. Roads are surface texture, so separate elevated road meshes cannot intersect or reveal terrain through them.
+All four cars landed straight runs on all seven ramps without collision. All four also reached the first jump by accelerating straight from the original harbour start. The tests compare flight at 30, 60 and 144 Hz, verify that airborne input cannot redirect the car, and check rear ramp impacts. Damage tests cover glancing blows, sustained and alternating contacts, each breakable object type, wreck recovery, dry placement after water entry and clean restart.
 
-Car collision uses a conservative enclosing circle and a swept segment against obstacle circles at 120 Hz. Tests cover a long sweep through a thin object, sustained contact without repeated penalties, backing away and hitting again, equivalent behavior at 30/60/144 Hz, invalid input, and all three car profiles. The model intentionally follows terrain instead of simulating suspension, jumps or rollover.
+## Browser checks
 
-## Browser and visual checks
+Chromium drove the Prism GT at 1440 × 1000 and exercised touch controls at 390 × 844. The harness injects a simulation reference in the test context to set up jumps, collisions and water entry. It checks the HUD, pause and focus behavior, map routing, optional local speech and sound, visible WebGL and texture failures and same-origin traffic. Recovery from both a wreck and a swim preserved smashed objects. Restart cleared them.
 
-The in-app Browser runtime reported no available browser. Local cached Playwright and Chromium were available, so the fallback browser suite launched actual headless Chromium with software WebGL. No package or shared manifest was changed.
+Screenshots from the overhaul are in [the harbour](validation/harbour.webp), [on the ramp approach](validation/ramp.webp), [in flight](validation/jump.webp), [at impact](validation/impact.webp), [at recovery](validation/wreck.webp) and [on a mobile viewport](validation/mobile.webp). The numbered PNGs in this folder are historical captures of the original release.
 
-Desktop at **1440 × 1000**, mobile touch emulation at **390 × 844**:
+## Limits
 
-- Select cars, load local textures, render original low-poly models and drive using the keyboard.
-- Decode the real 11.877-second local welcome WAV and enable the optional synthesized engine.
-- Pause freezes simulation; help cannot accidentally resume play; map, resume, blur-pause and clean restart work.
-- Water produces the session summary and restart UI. No other terminal condition exists in the simulation.
-- Actual touch events hold/release the accelerator and activate pause. The layout has no horizontal overflow.
-- Missing terrain texture and disabled WebGL both produce readable errors.
-- All observed requests stay within the local game folder; no page script errors.
-- A pixel check rejects a mostly black rendered terrain, in addition to visual inspection. Asset generation must finish before browser validation starts.
-
-Retained, visually inspected screenshots:
-
-1. [Car selection](validation/01-selection.png)
-2. [Harbour drive](validation/02-town-drive.png)
-3. [Island map](validation/03-island-map.png)
-4. [Highland drive](validation/04-highland-drive.png)
-5. [Coastal drive](validation/05-coast-drive.png)
-6. [Water / session summary](validation/06-water-summary.png)
-7. [Mobile selection](validation/07-mobile-selection.png)
-8. [Mobile driving](validation/08-mobile-drive.png)
-
-## Scope and limits
-
-All authored, generated, vendored and validation files belong to `games/island-drive/`. No shared routes, manifests, games index, other games or production code were edited. The normal existing mount is `/island-drive/` after a normal authorized site startup; localhost static serving works immediately and independently. No application startup, deployment, production restart or database operation was performed.
-
-Physical mobile devices, Safari/Firefox and hardware GPU performance were not tested. Software WebGL proves rendering and interaction but is not a hardware-performance benchmark. The full backend suite was not run; the relevant broader game suites were. There is no gamepad, saved progress, traffic, rigid-body suspension or rollover. These limits do not affect the endless driving, scoring, exploration or water-only end rules.
+The software renderer verifies gameplay and UI behavior. Physical mobile devices, hardware GPU performance, Firefox and Safari were not tested. The broader run was limited to relevant game suites with coverage disabled for that partial run. The application, databases and production services were left untouched.
