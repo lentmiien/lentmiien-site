@@ -27,10 +27,10 @@
   function chestCapacity(blockId) {
     return blocks[blockId]?.storage || 0;
   }
-  function transferLimit(pack, chest, id, toChest, armor, capacity = chestCapacity(B.chest)) {
+  function transferLimit(pack, chest, id, toChest, armor, capacity = chestCapacity(B.chest), accessories = []) {
     const source = toChest ? pack : chest;
     const destination = toChest ? chest : pack;
-    const available = (source[id] || 0) - (toChest && armor === id ? 1 : 0);
+    const available = (source[id] || 0) - (toChest && (armor === id || accessories.includes(id)) ? 1 : 0);
     return Math.max(0, Math.min(available, C.stack - (destination[id] || 0),
       (toChest ? capacity : C.pack) - total(destination)));
   }
@@ -80,9 +80,29 @@
       rank: points >= 135 ? 'Tidekeeper sanctuary' : points >= 95 ? 'Island estate' : points >= 60 ? 'Coastal retreat' : points >= 30 ? 'Welcoming homestead' : 'Beach camp'
     };
   }
-  const comfortStep = 20, maxCampLevel = 11;
-  function campBonuses(points) {
-    const earned = Math.min(maxCampLevel - 1, Math.floor(points / comfortStep));
+  function newPassage() {
+    return { echoes: [], highwaterOpen: [], tuning: { bloom: 0, deep: 0 }, daily: {}, wayfinder: false, legendary: false };
+  }
+  function destinations(quest) {
+    return [
+      ...(quest.restored ? ['reach'] : []),
+      ...(quest.expeditionOpen ? ['light', 'dark'] : []),
+      ...quest.frontierOpen, ...quest.highwaterOpen
+    ];
+  }
+  const legendCost = { bloomDew: 2, deepDew: 2 };
+  function legendTasks(quest, victories) {
+    return Object.keys(W.realms.highwater).flatMap(realm => [
+      [quest.tuning[realm] === 3, 'Tune all three buds in ' + W.realms.names[realm]],
+      [victories.includes(realm), 'Crew victory over ' + W.realms.regionsFor(realm).find(r => r.species.guardian).species.name]
+    ]);
+  }
+  const comfortStep = 20, maxCampLevel = 16;
+  function levelCap(quest) {
+    return quest?.highwaterOpen?.length === 2 ? maxCampLevel : 11;
+  }
+  function campBonuses(points, quest) {
+    const earned = Math.min(levelCap(quest) - 1, Math.floor(points / comfortStep));
     return { level: 1 + earned, maxHealth: 100 + 3 * earned, strength: 3 * earned, resistance: 2 * earned };
   }
   const resonanceSites = {
@@ -95,7 +115,7 @@
     return {
       version: C.version,
       realm: 'home',
-      quest: { restored: false, expeditionOpen: false, finds: [], frontierOpen: [], wards: [] },
+      quest: { restored: false, expeditionOpen: false, finds: [], frontierOpen: [], wards: [], ...newPassage() },
       facings: {},
       sky: D.sky.layoutFor(),
       expedition: { projects: { reed: 0, amber: 0 }, defeated: 0, creatures: {} },
@@ -112,6 +132,7 @@
       },
       inventory: { baseMarker: 1 },
       armor: null,
+      accessories: [null, null],
       base: null,
       salvaged: [],
       hotbar: ['log', 'plank', 'woodPick', 'torch', 'berry', 'raft', 'stone', 'baseMarker'],
@@ -206,6 +227,22 @@
       this.notify(id ? `Wearing ${items[id].name} · ${items[id].armor}% less creature damage.` : 'Armor removed.');
       return true;
     }
+    hasAccessory(effect) {
+      return this.state.accessories.some(id => this.state.inventory[id] && items[id].accessory === effect);
+    }
+    equipAccessory(slot, id) {
+      const { accessories, inventory } = this.state;
+      if (![0, 1].includes(slot) || (id !== null && (!items[id]?.accessory || !inventory[id])))
+        return this.notify('Craft this accessory before wearing it.');
+      if (id && accessories[1 - slot] === id) return this.notify('Wear two different accessories.');
+      accessories[slot] = id;
+      this.notify(id ? items[id].name + ' · ' + items[id].effect : 'Accessory removed.');
+      return true;
+    }
+    tuningWindow() {
+      const phase = this.state.time % 12;
+      return this.state.quest.tuning.deep === 1 ? phase < 3 : phase >= 9;
+    }
     wardOpen() {
       return this.state.quest.wards.includes(this.world.realm);
     }
@@ -213,7 +250,9 @@
       return this.world.arenaAt(x, z) && !this.wardOpen();
     }
     canFightGuardian(actor) {
-      if (!W.realms.frontiers[this.world.realm] || !actor.species.guardian) return true;
+      if (!actor.species.guardian) return true;
+      if (W.realms.highwater[this.world.realm]) return this.state.quest.tuning[this.world.realm] === 3;
+      if (!W.realms.frontiers[this.world.realm]) return true;
       const p = this.state.player;
       return this.wardOpen() && this.world.arenaAt(p.x, p.z) && this.world.arenaAt(actor.x, actor.z);
     }
@@ -228,7 +267,7 @@
     creatureDamage(amount) {
       const { armor, inventory, player } = this.state;
       const reduction = inventory[armor] ? items[armor]?.armor || 0 : 0;
-      const damage = Math.max(1, Math.round(amount * (1 - reduction / 100) * (1 - this.campStats().resistance / 100)));
+      const damage = Math.max(1, Math.round(amount * (this.hasAccessory('defense') ? .9 : 1) * (1 - reduction / 100) * (1 - this.campStats().resistance / 100)));
       player.health = Math.max(this.world.realm === 'home' ? 25 : 0, player.health - damage);
       return damage;
     }
@@ -323,6 +362,16 @@
         ok: false,
         reason: 'Choose 1–20 batches'
       };
+      const route = Object.values(W.realms.highwater).find(r => r.key === recipe.out);
+      if (route || recipe.out === 'wayfinder') {
+        const q = this.state.quest;
+        if (route && !q.echoes.includes(route.origin))
+          return { ok: false, reason: 'Open the ward and sound a deposit in ' + W.realms.names[route.origin] };
+        if (!q.restored) return { ok: false, reason: 'Restore the Sundered Causeway' };
+        const installed = route ? q.highwaterOpen.some(id => W.realms.highwater[id] === route) : q.wayfinder;
+        if (installed || count !== 1 || this.state.inventory[recipe.out])
+          return { ok: false, reason: installed ? 'Already installed' : 'Only one per voyager' };
+      }
       const surveyRealm = { strandAstrolabe: 'light', gloamOrgan: 'dark' }[recipe.out];
       if (surveyRealm && !W.realms.surveys[surveyRealm].every(site => this.state.quest.finds.includes(site.record)))
         return { ok: false, reason: 'Complete all four cave surveys in ' + W.realms.names[surveyRealm] };
@@ -426,6 +475,7 @@
       if (item?.boat) return this.launchBoat(id);
       if (id === 'sailMantle') return this.notify('Carry the mantle in your pack and hold Space as you fall to slow your descent.');
       if (item?.armor) return this.equipArmor(id);
+      if (item?.accessory) return this.notify('Choose a slot in Pack → Accessories.');
       if (item?.weapon) return this.notify(`Aim at a creature within ${item.range || 3.2} m and hold left click to attack.`);
       if (!item?.block || blocks[item.block].generatedOnly) return this.notify('This item is used through crafting or E interactions.');
       const hit = this.target();
@@ -707,6 +757,12 @@
       if (!this.give({ [site.reward]: 3 })) return false;
       s.harvests[k] = s.time + 90;
       this.resonance = null;
+      if (this.wardOpen() && !s.quest.echoes.includes(s.realm)) {
+        s.quest.echoes.push(s.realm);
+        const route = Object.values(W.realms.highwater).find(r => r.origin === s.realm);
+        this.notify('Echo recorded · 3 × ' + items[site.reward].name + '. You can now craft the ' + items[route.key].name + '.');
+        return true;
+      }
       this.notify(`Caught the resonance · 3 × ${items[site.reward].name}. The node recharges in 90 seconds.`);
       return true;
     }
@@ -721,7 +777,7 @@
       }) > 7) return false;
       const ck = 'chest:' + k;
       const store = this.state.harvests[ck] || {};
-      const limit = transferLimit(this.state.inventory, store, id, toChest, this.state.armor, capacity);
+      const limit = transferLimit(this.state.inventory, store, id, toChest, this.state.armor, capacity, this.state.accessories);
       if (amount === 'all') amount = limit;
       if (!Number.isInteger(amount) || amount < 1 || amount > limit)
         return this.notify('Not enough transferable items or destination space.');
@@ -750,7 +806,7 @@
       return this.state.homeComfort || campComfort(this.state.placed, this.state.base);
     }
     campStats() {
-      return campBonuses(this.luxury().points);
+      return campBonuses(this.luxury().points, this.state.quest);
     }
     crossBoundary(nx, nz) {
       if (Math.hypot(nx, nz) < this.world.limits.border) return true;
@@ -780,6 +836,7 @@
         return;
       }
       if (s.status === 'dead' || this.paused) return;
+      const previousTime = s.time;
       s.time += dt;
       if (s.time >= (this.nextMaintenance || 0)) {
         this.nextMaintenance = s.time + 30;
@@ -848,7 +905,10 @@
         this.velocity = 0;
       } else {
         if (input.jump && (this.grounded || swimming)) {
-          this.velocity = swimming ? 4 : 7.5;
+          if (!swimming && s.realm === 'bloom' && this.world.get(p.x, p.y - .2, p.z) === B.springPetal) {
+            this.velocity = 28.5;
+            this.pollenUntil = s.time + 30;
+          } else this.velocity = swimming ? 4 : this.hasAccessory('jump') ? 7.5 * 1.15 : 7.5;
           this.grounded = false;
         }
         if (swimming) {
@@ -856,15 +916,17 @@
           if (input.down) this.velocity = -3;
         } else this.velocity -= 20 * dt;
         const gliding = !swimming && input.jump && this.state.inventory.sailMantle;
-        this.velocity = clamp(this.velocity, gliding ? -3 : -30, 10);
-        let dy = this.velocity * dt,
+        this.velocity = clamp(this.velocity, gliding ? -3 : -30, 28.5);
+        let dy = Math.min(this.velocity * dt, 83 - p.y),
           vs = Math.max(1, Math.ceil(Math.abs(dy) / .15));
         this.grounded = false;
         for (let n = 0; n < vs; n++) {
           if (!this.collides(p.x, p.y + dy / vs, p.z)) p.y += dy / vs;else {
             if (this.velocity < 0) {
               this.grounded = true;
-              if (this.velocity < -13) p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - Math.abs(this.velocity) * .6 * exposure);
+              if (this.velocity < -13 && this.world.get(p.x, p.y - .2, p.z) !== B.springPetal)
+                p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health -
+                  Math.abs(this.velocity) * .6 * exposure * (this.hasAccessory('feather') ? .25 : 1));
             }
             this.velocity = 0;
             break;
@@ -878,10 +940,16 @@
         this.notify(`Discovered ${bi.name} · new recipes recorded`);
       }
       p.food = Math.max(0, p.food - dt * .013);
-      const cold = bi?.id === 'frost' && !s.inventory.coat && s.buff === 0;
+      const cold = bi?.id === 'frost' && !s.inventory.coat && !this.hasAccessory('warmth') && s.buff === 0;
       p.warmth = clamp(p.warmth + dt * (cold ? -.5 : .9), 0, 100);
-      if (p.food < 10 || p.warmth < 10) p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - dt * .1 * exposure);else p.health = Math.min(maxHealth, p.health + dt * .2);
+      if (p.food < 10 || p.warmth < 10) p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - dt * .1 * exposure);else p.health = Math.min(maxHealth, p.health + dt * (this.hasAccessory('recovery') ? .3 : .2));
       if (s.realm !== 'home') {
+        // A single shock on the downbeat. Airborne travellers can clear it with a normal jump.
+        if (s.realm === 'deep' && Math.floor(s.time / 12) > Math.floor(previousTime / 12) &&
+            !boat && (this.grounded || this.collides(p.x, p.y - .2, p.z)) && !this.isSanctuary(p.x, p.z) && this.world.get(p.x, p.y - .2, p.z) !== B.veilCap) {
+          p.health = Math.max(0, p.health - 16 * exposure);
+          this.notify('Reef shock! Jump just before the pulse or stand on a luminous cap.');
+        }
         const hazard = this.world.hazardAt(p.x, p.y, p.z);
         if (hazard) p.health = Math.max(0, p.health - hazard.damage * dt * exposure);
         if (p.health <= 0) { s.status = 'dead'; return; }
@@ -917,6 +985,11 @@
     campBonuses,
     comfortStep,
     maxCampLevel,
+    levelCap,
+    newPassage,
+    destinations,
+    legendTasks,
+    legendCost,
     resonanceSites,
     total,
     distance

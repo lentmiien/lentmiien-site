@@ -1,3 +1,5 @@
+const { beforeHighwater } = require('./legacy');
+const { newPassage } = require('../../../multiplayer/emberwake/js/game');
 const D = require('../../../multiplayer/emberwake/js/data');
 const W = require('../../../multiplayer/emberwake/js/world');
 const { Simulation } = require('../../../services/emberwake/simulation');
@@ -176,6 +178,7 @@ test('migration preserves ongoing wounds, awards a full wall-clock window, and r
   shared.placed['0,54,0'] = D.ids.chest;
   shared.harvests['chest:0,54,0'] = { lumenShard: 5 };
   const old = JSON.parse(voyage.checkpoint());
+  beforeHighwater(old);
   old.version = 3;
   delete old.glass;
   delete old.loom;
@@ -197,7 +200,7 @@ test('migration preserves ongoing wounds, awards a full wall-clock window, and r
   expect(migrated.light.expedition.creatures[id]).toEqual({ health: 210, recoveryAt: now + DAY });
   expect(migrated.dark.expedition.creatures[bellId]).toEqual({ health: 0, recoveryAt: now + DAY });
   expect(migrated.crew).toEqual(old.crew.map(sailor => ({
-    ...sailor, data: { ...sailor.data, quest: { ...sailor.data.quest, frontierOpen: [], wards: [] } }
+    ...sailor, data: { ...sailor.data, accessories: [null, null], quest: { ...sailor.data.quest, frontierOpen: [], wards: [], ...newPassage() } }
   })));
   expect(migrated.light.placed).toEqual(old.light.placed);
   expect(migrated.light.edits).toEqual(old.light.edits);
@@ -264,7 +267,7 @@ test.each(['light', 'dark'])('%s alternates attack patterns and overlapping dang
   // one sailor in a clear patch beyond the attack.
   const followers = [[x, z, false], [x, z, true], [x + 30, z, false]].map(([px, pz, safe]) => ({
     state: { status: 'alive', player: { x: px, y, z: pz, health: 100 } },
-    isSanctuary: () => safe, creatureDamage: jest.fn(), notify: jest.fn()
+    isSanctuary: () => safe, canFightGuardian: () => true, creatureDamage: jest.fn(), notify: jest.fn()
   }));
   g.state.time = cast.impactAt;
   g.sea.habitats.get(boss.island).guardianCast(boss, g, [g, ...followers]);

@@ -1,5 +1,5 @@
 'use strict';
-const { integer, finite, plain, carry } = require('./state');
+const { integer, finite, plain, carry, EXPEDITIONS } = require('./state');
 const D = require('../../multiplayer/emberwake/js/data');
 
 function shape(value, keys) {
@@ -25,6 +25,13 @@ function validAction(a) {
   switch (a.op) {
     case 'place':
       return shape(a, ['op']) || (shape(a, ['op', 'facing']) && integer(a.facing, 0, 3));
+    case 'accessory':
+      return shape(a, ['op', 'slot', 'item']) && integer(a.slot, 0, 1) && (a.item === null ||
+        (typeof a.item === 'string' && carry(a.item) && !!D.items[a.item].accessory));
+    case 'shortcut':
+      return shape(a, ['op', 'realm']) && EXPEDITIONS.includes(a.realm);
+    case 'claimLegend':
+    case 'installCompass':
     case 'use':
     case 'rotate':
     case 'eat':
@@ -35,7 +42,7 @@ function validAction(a) {
       return shape(a, ['op', 'slot']) && integer(a.slot, 0, 7);
     case 'equip':
       return shape(a, ['op', 'item']) && (a.item === null ||
-        (typeof a.item === 'string' && Object.hasOwn(D.items, a.item) && !!D.items[a.item].armor));
+        (typeof a.item === 'string' && carry(a.item) && !!D.items[a.item].armor));
     case 'assign':
       return (
         shape(a, ['op', 'slot', 'item']) &&

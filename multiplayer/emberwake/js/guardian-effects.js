@@ -11,7 +11,7 @@ const vertex = `
   }`;
 const fragment = `
   varying vec2 cell;
-  uniform float disc, charge, impact, phase;
+  uniform float disc, charge, impact, phase, hole, low;
   uniform vec3 ink, flare;
   float stroke(float distanceToLine, float width) {
     return 1.0 - smoothstep(width, width + max(fwidth(distanceToLine), .008), abs(distanceToLine));
@@ -19,21 +19,26 @@ const fragment = `
   void main() {
     float radius = length(cell);
     float edge = mix(max(abs(cell.x), abs(cell.y)), radius, disc);
-    if (edge > 1.0) discard;
-    float boundary = stroke(edge - .96, .022);
+    if (edge > 1.0 || edge < hole) discard;
+    float boundary = stroke(edge - .975, .022);
+    if (hole > 0.) boundary = max(boundary, stroke(edge - hole - .015, .015));
     float filigree;
     if (disc > .5) {
       float bearing = atan(cell.y, cell.x);
       float ticks = smoothstep(.72, .92, cos(12.0 * bearing - phase)) * step(.71, radius);
       float crown = .59 + .13 * cos(6.0 * bearing + phase);
-      filigree = max(stroke(radius - crown, .016), ticks);
+      float band = (radius - hole) / (1.0 - hole);
+      filigree = max(stroke(band - crown, .016), ticks);
     } else {
       float fissure = .10 * sin(cell.y * 21.0) + .12 * sin(cell.y * 36.0);
       float jag = stroke(cell.x - fissure, .04);
       float ribs = stroke(fract(cell.y * 5.0 - abs(cell.x) * .78 - phase * .3) - .5, .04);
       filigree = max(jag, ribs * .65);
     }
-    float wave = stroke(edge - mix(1.0, .08, charge), .025);
+    // Finish the low wave's countdown just before impact, leaving time to jump.
+    float progress = min(1.0, charge * (1.0 + low * .35));
+    float wave = stroke(edge - mix(1.0, hole + .03, progress), .025);
+    wave = max(wave, low * smoothstep(.68, .78, charge) * .53);
     float light = max(boundary, max(filigree * .84, wave));
     float fade = 1.0 - impact;
     gl_FragColor = vec4(mix(ink, flare, light), (.26 + .67 * light) * fade);
@@ -55,19 +60,21 @@ const beamFragment = `
   }`;
 
 export class GuardianEffects {
-  constructor(scene, bell) {
+  constructor(scene, realm) {
     this.group = new THREE.Group();
     scene.add(this.group);
-    const ink = new THREE.Color(bell ? '#321843' : '#744216');
-    const flare = new THREE.Color(bell ? '#ebbfff' : '#fff6b2');
+    const bell = ['dark', 'loom', 'deep'].includes(realm);
+    const ink = new THREE.Color(realm === 'deep' ? '#81205b' : realm === 'bloom' ? '#b72149' : bell ? '#321843' : '#744216');
+    const flare = new THREE.Color(realm === 'deep' ? '#ffbcec' : realm === 'bloom' ? '#ffed96' : bell ? '#ebbfff' : '#fff6b2');
     const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-    const shaft = new THREE.CylinderGeometry(.42, .55, 1, bell ? 4 : 12, 1, true);
+    const shaft = new THREE.CylinderGeometry(.42, .55, 1, realm === 'deep' ? 48 : bell ? 4 : 12, 1, true);
     this.fields = Array.from({ length: 4 }, () => {
       const floor = new THREE.Mesh(plane, new THREE.ShaderMaterial({
         vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false,
         side: THREE.DoubleSide, uniforms: {
           ink: { value: ink }, flare: { value: flare }, disc: { value: 1 },
-          charge: { value: 0 }, impact: { value: 0 }, phase: { value: 0 }
+          charge: { value: 0 }, impact: { value: 0 }, phase: { value: 0 },
+          hole: { value: 0 }, low: { value: 0 }
         }
       }));
       const beam = new THREE.Mesh(shaft, new THREE.ShaderMaterial({
@@ -112,14 +119,16 @@ export class GuardianEffects {
       floor.scale.set(w, 1, l);
       const u = floor.material.uniforms;
       u.disc.value = disc ? 1 : 0;
+      u.hole.value = s.inner ? s.inner / s.radius : 0;
+      u.low.value = s.clearance ? 1 : 0;
       u.charge.value = charge;
       u.phase.value = age * (cast.bell ? -3 : 2.5);
       u.impact.value = impact;
 
       // A thin column descends into a sunfall. Ruptures rise from the fault.
       // On impact the whole field erupts, then its light dissipates.
-      const height = cast.landed ? (cast.bell ? 7 : 18) * (1 - impact) + .1 : .8 + 3.2 * charge;
-      const spread = cast.landed ? .5 + .48 * impact : .14 + .07 * charge;
+      const height = s.clearance || (cast.landed ? (cast.bell ? 7 : 18) * (1 - impact) + .1 : .8 + 3.2 * charge);
+      const spread = s.inner || s.clearance ? .9 : cast.landed ? .5 + .48 * impact : .14 + .07 * charge;
       beam.position.set(s.x, s.y + height / 2, s.z);
       beam.rotation.y = angle;
       beam.scale.set(w * spread, height, l * (disc ? spread : .95));
@@ -130,7 +139,8 @@ export class GuardianEffects {
         const theta = seed * Math.PI * 2 + (cast.bell ? -1 : 1) * age;
         let x, z;
         if (disc) {
-          const r = s.radius * (cast.landed ? .38 + .78 * impact : .75 + .18 * Math.sin(theta * 3));
+          const rim = s.inner || 0;
+          const r = rim + (s.radius - rim) * (cast.landed ? .38 + .78 * impact : .75 + .18 * Math.sin(theta * 3));
           x = Math.sin(theta) * r;
           z = Math.cos(theta) * r;
         } else {

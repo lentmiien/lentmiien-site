@@ -2,7 +2,7 @@
 const D = require('../../multiplayer/emberwake/js/data');
 const { boundRelics } = require('./state');
 const { boxesFor } = require('../../multiplayer/emberwake/js/mesher');
-const { Game, campComfort, chestCapacity } = require('../../multiplayer/emberwake/js/game');
+const { Game, campComfort, chestCapacity, destinations, legendTasks, legendCost } = require('../../multiplayer/emberwake/js/game');
 const { baseRadius, treasureBuffer } = require('../../multiplayer/emberwake/js/soundings');
 const { key, decodeKey, realms } = require('../../multiplayer/emberwake/js/world');
 
@@ -165,9 +165,11 @@ class Voyager extends Game {
     if (gate.future) return this.notify(gate.hint);
     const destination = gate.destination;
     const frontier = realms.frontiers[destination.realm];
-    const outbound = s.realm === 'home' || (s.realm === 'reach' && destination.realm !== 'home') || !!frontier;
+    const route = realms.highwater[destination.realm];
+    const outbound = s.realm === 'home' || (s.realm === 'reach' && destination.realm !== 'home') || !!frontier || !!route;
     if (outbound && (!s.base || this.sea.world.get(...decodeKey(s.base)) !== D.ids.baseMarker))
       return this.notify('Plant your own harbor pennant in the archipelago before making the crossing.');
+    if (s.realm === 'home' && s.quest.restored && (s.quest.wayfinder || s.inventory.wayfinder)) return true;
     if (s.realm === 'home' && !s.quest.restored) {
       if (!realms.caches.home.every(cache => s.quest.finds.includes(cache.id)))
         return this.notify('Find the tide, star and root seals yourself. Their bearings are in your journal.');
@@ -191,9 +193,87 @@ class Voyager extends Game {
       if (!this.give({ [frontier.key]: -1 })) return false;
       s.quest.frontierOpen.push(destination.realm);
     }
+    if (route && !s.quest.highwaterOpen.includes(destination.realm)) {
+      if (!s.quest.echoes.includes(s.realm))
+        return this.notify('With your ward open, sound a deposit with the mallet to learn the crossing key.');
+      if (!s.inventory[route.key]) return this.notify('Craft the ' + D.items[route.key].name + ' and return to this arch.');
+      if (!this.give({ [route.key]: -1 })) return false;
+      s.quest.highwaterOpen.push(destination.realm);
+    }
     this.sea.enterRealm(this, destination.realm, destination.gate);
     this.notify('Crossed to ' + realms.names[destination.realm] + ' · ' +
       this.world.gates.find(g => g.id === destination.gate).name + '.');
+    return true;
+  }
+  atCauseway() {
+    const s = this.state;
+    if (s.realm !== 'home' || !s.quest.restored || !s.base || s.player.boat !== null ||
+        this.world.get(...decodeKey(s.base)) !== D.ids.baseMarker) return false;
+    const hit = this.target(), gate = this.world.gates[0];
+    return hit?.id === D.ids.reachGate && gate.x === hit.x && gate.y === hit.y && gate.z === hit.z;
+  }
+  installCompass() {
+    const s = this.state;
+    if (!this.atCauseway() || s.quest.wayfinder || !s.inventory.wayfinder)
+      return this.notify('Face the restored Causeway keystone with a Wayfinder compass in your pack.');
+    if (!this.give({ wayfinder: -1 })) return false;
+    s.quest.wayfinder = true;
+    this.notify('Compass installed. Choose any chart you have opened.');
+    return true;
+  }
+  shortcut(realm) {
+    const q = this.state.quest;
+    if (!this.atCauseway() || (!q.wayfinder && realm !== 'reach') || !destinations(q).includes(realm))
+      return this.notify('Face the Causeway keystone and choose a route you have opened.');
+    this.sea.enterRealm(this, realm, 'landing');
+    this.notify('Arrived at ' + realms.names[realm] + '.');
+    return true;
+  }
+  gatherDew(hit) {
+    const { realm, quest } = this.state;
+    if (this.world.dewWell.join(',') !== key(hit.x, hit.y, hit.z)) return false;
+    const day = this.sea.passageStatus().utcDay;
+    if (quest.daily[realm] >= day) return this.notify('Your share returns at midnight UTC. Try another chart.');
+    const id = realm + 'Dew';
+    if (!this.give({ [id]: 1 })) return false;
+    quest.daily[realm] = day;
+    this.notify('Gathered ' + D.items[id].name + ' · your next drop forms at midnight UTC.');
+    return true;
+  }
+  tuneBud(hit) {
+    const { realm, quest, time } = this.state;
+    const count = quest.tuning[realm];
+    const bud = this.world.trials?.[count];
+    if (!bud) return this.notify('All three buds are singing. You can challenge the guardian.');
+    if (bud.x !== hit.x || bud.y !== hit.y || bud.z !== hit.z)
+      return this.notify('Next tune ' + bud.name + ' at ' + bud.x + ', ' + bud.z + '.');
+    if (realm === 'bloom' && !(this.pollenUntil > time))
+      return this.notify('Jump from a pink spring petal, then carry its pollen here within 30 seconds.');
+    if (realm === 'deep' && !this.tuningWindow())
+      return this.notify(count === 1 ? 'Strike the second bud just after the pulse.' : 'Strike during the three-second pulse warning.');
+    this.pollenUntil = 0;
+    quest.tuning[realm]++;
+    this.notify(count === 2 ? 'The third note awakens the guardian. Seek it in the north.' :
+      bud.name + ' sings. Next find ' + this.world.trials[count + 1].name + '.');
+    return true;
+  }
+  exhibitAt(hit) {
+    if (this.state.player.boat !== null || hit?.id !== D.ids.reliquary) return null;
+    const i = this.world.exhibits?.findIndex(e => e.x === hit.x && e.y === hit.y && e.z === hit.z);
+    return D.legends[i] || null;
+  }
+  claimLegend() {
+    const q = this.state.quest;
+    if (this.exhibitAt(this.target()) !== 'firstLight' || q.legendary)
+      return this.notify('Face the First Light plinth to claim your bow once.');
+    if (!legendTasks(q, this.sea.passageStatus().victories).every(([done]) => done))
+      return this.notify('Finish both trials and defeat both guardians with your crew.');
+    const offering = Object.fromEntries(Object.entries(legendCost).map(([id, n]) => [id, -n]));
+    if (!Object.keys(offering).every(id => this.state.inventory[id] >= legendCost[id]))
+      return this.notify('Bring the required dew from both charts.');
+    if (!this.give({ ...offering, firstLight: 1 })) return false;
+    q.legendary = true;
+    this.notify('First Light answers your call. Assign it to a hotbar slot in Pack.');
     return true;
   }
   unlockWard(hit) {
@@ -232,6 +312,9 @@ class Voyager extends Game {
       hit = this.target();
     if (p.boat === null && hit && [D.ids.reachGate, D.ids.dormantGate].includes(hit.id))
       return this.useCrossing(hit);
+    if (p.boat === null && hit?.id === D.ids.dewWell) return this.gatherDew(hit);
+    if (p.boat === null && hit?.id === D.ids.tuningBud) return this.tuneBud(hit);
+    if (hit?.id === D.ids.reliquary) return !!this.exhibitAt(hit);
     if (p.boat === null && hit?.id === D.ids.wardLock) return this.unlockWard(hit);
     if (p.boat === null && hit?.id === D.ids.wayCoffer) return this.readCache(hit);
     if (p.boat === null && !this.canBuild(hit?.x ?? p.x, hit?.z ?? p.z))
@@ -313,6 +396,7 @@ class Voyager extends Game {
     this.mineProgress = 0;
     this.fishing = 0;
     this.resonance = null;
+    this.pollenUntil = 0;
     this.openChest = null;
     this.travelEntrance = null;
     this.lastPortal = this.standingPortal();

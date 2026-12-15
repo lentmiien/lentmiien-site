@@ -11,6 +11,7 @@ async function guardianPoses(page, out, metrics, realm) {
     const { Renderer } = await import('/js/renderer.js');
     const state = EWGame.fresh(741092);
     Object.assign(state, { realm, time: 310 });
+    if (realm in state.quest.tuning) state.quest.tuning[realm] = 3;
     state.settings.view = 3;
     const game = new EWGame.Game(state), w = game.world;
     const site = w.regions.find(r => r.species.guardian);
@@ -47,10 +48,37 @@ async function guardianPoses(page, out, metrics, realm) {
     }, phase);
     assert.equal(result.double, true);
     assert.equal(result.landed, phase === 'impact');
-    assert.equal(result.shapes, realm === 'light' ? 4 : 3);
+    assert.equal(result.shapes, realm === 'dark' ? 3 : 4);
     assert(result.shards >= 20 * result.shapes);
     metrics[realm + '-' + phase] = result.stats;
     await page.screenshot({ path: path.join(out, realm + '-' + phase + '.png') });
+  }
+  if (realm === 'bloom' || realm === 'deep') {
+    for (const pose of ['trial', 'vault']) {
+      const report = await page.evaluate(async pose => {
+        const { game, scene } = window.survey, w = game.world;
+        game.encounters.actors = [];
+        const vault = pose === 'vault';
+        const site = vault ? w.exhibits[0] : w.trials[0];
+        game.state.quest.tuning[w.realm] = 0;
+        game.state.time = 309.5;
+        Object.assign(game.state.player, { x: site.x + .5, y: site.y + (vault ? 0 : 3),
+          z: site.z + (vault ? 15.5 : 11.5), yaw: 0, pitch: vault ? .14 : -.23 });
+        for (let i = 0; i < 100; i++) {
+          scene.render(1 / 60);
+          if (i > 1 && scene.queue.length === 0) break;
+          await new Promise(requestAnimationFrame);
+        }
+        const { motes, gallery } = scene.highwater;
+        return { stats: scene.stats(), bounded: motes.count <= motes.instanceMatrix.count &&
+          motes.instanceMatrix.array.every(Number.isFinite), images: gallery.filter(({ group }) =>
+            group.visible && group.children.some(c => c.material.map?.image?.width)).length };
+      }, pose);
+      assert(report.bounded);
+      if (pose === 'vault') assert.equal(report.images, 5);
+      metrics[realm + '-' + pose] = report.stats;
+      await page.screenshot({ path: path.join(out, realm + '-' + pose + '.png') });
+    }
   }
   await page.evaluate(() => window.survey.scene.dispose());
 }
@@ -66,6 +94,7 @@ async function survey() {
     'reach-catalog',
     'expedition-catalog',
     'frontier-catalog',
+    'highwater-catalog',
     'provisions',
     'data',
     'sky-terrain',
@@ -74,6 +103,7 @@ async function survey() {
     'realm-terrain',
     'expedition-terrain',
     'frontier-terrain',
+    'highwater-terrain',
     'world',
     'mesher',
     'actors',
@@ -160,7 +190,7 @@ async function survey() {
       await page.screenshot({ path: path.join(out, pose + '.png') });
     }
     await page.evaluate(() => window.survey.scene.dispose());
-    for (const realm of ['light', 'dark']) await guardianPoses(page, out, metrics, realm);
+    for (const realm of ['light', 'dark', 'bloom', 'deep']) await guardianPoses(page, out, metrics, realm);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ out, metrics }, null, 2));
   } finally {

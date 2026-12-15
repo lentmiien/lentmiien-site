@@ -17,6 +17,7 @@
   const RealmTerrain = typeof module === 'object' ? require('./realm-terrain.js') : window.EWRealmTerrain;
   const ExpeditionTerrain = typeof module === 'object' ? require('./expedition-terrain.js') : window.EWExpeditionTerrain;
   const FrontierTerrain = typeof module === 'object' ? require('./frontier-terrain.js') : window.EWFrontierTerrain;
+  const HighwaterTerrain = typeof module === 'object' ? require('./highwater-terrain.js') : window.EWHighwaterTerrain;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function hash(x, z, seed = 0) {
     let h = Math.imul(x ^ seed, 374761393) ^ Math.imul(z, 668265263);
@@ -141,11 +142,15 @@
         const [cx, cz] = ck.split(',').map(Number);
         for (const index of map.keys()) this.editedColumns.add(`${cx * 16 + index % 16},${cz * 16 + Math.floor(index / 16) % 16}`);
       }
-      const Terrain = realms.frontiers[realm] ? FrontierTerrain : realms.surveys[realm] ? ExpeditionTerrain : RealmTerrain;
+      const Terrain = realms.highwater[realm] ? HighwaterTerrain :
+        realms.frontiers[realm] ? FrontierTerrain : realms.surveys[realm] ? ExpeditionTerrain : RealmTerrain;
       this.survey = new Terrain(this, noise, hash, homeLayout);
       this.gates = this.survey.gates;
       this.wayCaches = this.survey.wayCaches;
       this.wardLock = this.survey.wardLock;
+      this.trials = this.survey.trials || [];
+      this.springs = this.survey.springs || [];
+      this.exhibits = this.survey.exhibits || [];
       this.networks = realm === 'home' ? caves(seed) : this.survey.networks;
       this.habitats = realms.habitatsFor(realm).map(site => {
         if (!site.surveyId) return site;
@@ -187,7 +192,8 @@
       return { x: x + .5, y: y + .01, z: z + 3.5 };
     }
     isSacred(x, z) {
-      return this.gates.some(g => Math.hypot(Math.floor(x) - g.x, Math.floor(z) - g.z) <= realms.sacredRadius);
+      return realms.highwaterProtected(this.realm, Math.floor(x), Math.floor(z)) ||
+        this.gates.some(g => Math.hypot(Math.floor(x) - g.x, Math.floor(z) - g.z) <= realms.sacredRadius);
     }
     arenaAt(x, z) { return realms.inArena(this.realm, x, z); }
     guardianGateAt(x, z) {
@@ -195,7 +201,7 @@
     }
     hazardAt(x, y, z) { return this.survey.hazardAt(x, y, z); }
     habitatAt(x, z) {
-      if (realms.surveys[this.realm] || realms.frontiers[this.realm]) {
+      if (realms.surveys[this.realm] || realms.frontiers[this.realm] || realms.highwater[this.realm]) {
         let closest, distance = 120;
         for (const region of this.regions) {
           const d = Math.hypot(x - region.x, z - region.z);
@@ -209,7 +215,7 @@
       return hash(site.x, site.z, this.seed) % realms.settings[this.realm].length;
     }
     nearbyHabitats(x, y, z) {
-      if (!realms.surveys[this.realm] && !realms.frontiers[this.realm]) {
+      if (!realms.surveys[this.realm] && !realms.frontiers[this.realm] && !realms.highwater[this.realm]) {
         const site = this.habitatAt(x, z);
         return site ? [site] : [];
       }
@@ -219,7 +225,7 @@
     }
     waterAt(x, y, z) {
       // Existing ocean stays wet under bridges; mined land can open new water columns.
-      return y < C.sea && (this.surfaceHeight(Math.floor(x), Math.floor(z)) < C.sea || this.mapColumn(Math.floor(x), Math.floor(z)).h < C.sea);
+      return y < C.sea && (this.realm === 'bloom' || this.surfaceHeight(Math.floor(x), Math.floor(z)) < C.sea || this.mapColumn(Math.floor(x), Math.floor(z)).h < C.sea);
     }
     // Derived chart data never retains generated chunks. Only edited columns need a scan.
     mapColumn(x, z) {

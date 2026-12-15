@@ -1,3 +1,5 @@
+const { beforeHighwater } = require('./legacy');
+const { newPassage } = require('../../../multiplayer/emberwake/js/game');
 const D = require('../../../multiplayer/emberwake/js/data');
 const W = require('../../../multiplayer/emberwake/js/world');
 const State = require('../../../services/emberwake/state');
@@ -263,6 +265,7 @@ test('legacy checkpoints preserve old cell ids and inventory and pin new structu
   old.edits[sea.world.chunkKey(gx, gz)] = [[sea.world.index(gx, 60, gz), D.ids.chest]];
   old.placed[k] = D.ids.chest;
   old.harvests['chest:' + k] = { plank: 79 };
+  beforeHighwater(old);
   old.version = 1;
   delete old.glass;
   delete old.loom;
@@ -278,7 +281,7 @@ test('legacy checkpoints preserve old cell ids and inventory and pin new structu
     next = new Simulation(migrated),
     player = next.connect(alice);
   expect(player.state.inventory).toEqual(a.state.inventory);
-  expect(player.state.quest).toEqual({ restored: false, expeditionOpen: false, finds: [], frontierOpen: [], wards: [] });
+  expect(player.state.quest).toEqual({ restored: false, expeditionOpen: false, finds: [], frontierOpen: [], wards: [], ...newPassage() });
   expect(next.world.get(gx, 60, gz)).toBe(D.ids.chest);
   expect(next.shared.harvests['chest:' + k]).toEqual({ plank: 79 });
   expect(next.world.gates[0].x === gx && next.world.gates[0].z === gz).toBe(false);
@@ -414,6 +417,7 @@ test('a Reach-era checkpoint keeps receipts, structures and position as both exp
   const oldCache = a.world.wayCaches.find(c => c.id === 'reachFenCache');
   expect(use(a, oldCache.chest).ok).toBe(true);
   const v2 = JSON.parse(sea.checkpoint());
+  beforeHighwater(v2);
   v2.version = 2;
   delete v2.glass;
   delete v2.loom;
@@ -425,7 +429,7 @@ test('a Reach-era checkpoint keeps receipts, structures and position as both exp
   delete old.quest.frontierOpen;
   delete old.quest.wards;
   const restored = State.decode(JSON.stringify(v2));
-  expect(restored.crew[0].data).toEqual({ ...old, armor: null, quest: { ...old.quest, expeditionOpen: false, frontierOpen: [], wards: [] } });
+  expect(restored.crew[0].data).toEqual({ ...old, armor: null, accessories: [null, null], quest: { ...old.quest, expeditionOpen: false, frontierOpen: [], wards: [], ...newPassage() } });
   expect(restored.reach).toEqual(v2.reach);
   expect(restored.homeLayout).toEqual(v2.homeLayout);
   expect(restored.light.expedition.guardianDefeated).toBe(false);
@@ -621,7 +625,7 @@ test.each(['glass', 'loom'])('%s route consumes a personal key and writ, enforce
   expect(rejoined.state.realm).toBe(realm);
   expect(rejoined.wardOpen()).toBe(true);
   expect(rejoined.standingPortal()).toBe(inside.join(','));
-  const far = w.gates.find(g => g.future);
+  const far = w.gates.find(g => g.guarded);
   expect(use(a, gatePoint(far)).ok).toBe(false);
   expect(use(a, gatePoint(w.gates[0])).ok).toBe(true);
   expect(a.world).toBe(previous);
@@ -635,6 +639,7 @@ test('a version four crew gains two empty charts and personal locks without movi
   sea.connect(alice);
   const current = JSON.parse(sea.checkpoint());
   const old = structuredClone(current);
+  beforeHighwater(old);
   old.version = 4;
   delete old.glass;
   delete old.loom;

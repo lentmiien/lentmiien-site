@@ -106,8 +106,9 @@
   ].map((region) => ({ ...region, enemies: true, rx: 96, rz: 84 }));
 
   const names = { home: 'Emberwake Isles', reach: 'Wayfarer’s Reach', light: 'The Auroral Strand', dark: 'The Gloam Hollows',
-    glass: 'The Hourglass Sea', loom: 'The Thunderloom' };
-  const portalKeys = { home: 'portal', reach: 'echoPortal', light: 'lightPortal', dark: 'darkPortal', glass: 'glassPortal', loom: 'loomPortal' };
+    glass: 'The Hourglass Sea', loom: 'The Thunderloom', bloom: 'The Hanging Orchard', deep: 'The Pulse Reef' };
+  const portalKeys = { home: 'portal', reach: 'echoPortal', light: 'lightPortal', dark: 'darkPortal', glass: 'glassPortal', loom: 'loomPortal',
+    bloom: 'bloomPortal', deep: 'deepPortal' };
   const expeditionLimits = { extent: 352, warning: 279, danger: 308, border: 334 };
   const frontiers = {
     glass: { origin: 'light', key: 'glassKey', keyFinds: ['dawnSpindle', 'dawnWeight'], writ: 'glassWrit',
@@ -115,6 +116,24 @@
     loom: { origin: 'dark', key: 'loomKey', keyFinds: ['duskShuttle', 'duskBobbin'], writ: 'loomWrit',
       wardFinds: ['loomReed', 'loomComb', 'loomSpool'], arena: { x: -35, z: -150, radius: 36 } }
   };
+  const vault = { x: 0, z: 0, name: 'The Treasury of Rain' };
+  const highwater = {
+    bloom: { origin: 'glass', key: 'bloomKey', vault, trial: [
+      { x: 0, z: 128, name: 'The Honey Bud' },
+      { x: 128, z: 128, name: 'The Thorn Bud' },
+      { x: -128, z: 0, name: 'The Crown Bud' }
+    ] },
+    deep: { origin: 'loom', key: 'deepKey', vault, trial: [
+      { x: -72, z: 91, name: 'The Murmur' },
+      { x: 66, z: 44, name: 'The Overtone' },
+      { x: -51, z: -60, name: 'The Undertow' }
+    ] }
+  };
+  function highwaterProtected(realm, x, z) {
+    const course = highwater[realm];
+    return !!course && (Math.hypot(x - vault.x, z - vault.z) <= 17 ||
+      course.trial.some(site => Math.hypot(x - site.x, z - site.z) <= 5));
+  }
   function inArena(realm, x, z) {
     const arena = frontiers[realm]?.arena;
     return !!arena && Math.hypot(x - arena.x - .5, z - arena.z - .5) <= arena.radius;
@@ -168,6 +187,28 @@
       district('loomEye', 'Eye of the Loom', 'Lightning court', 'The Quiet Hem', -35, -150, 'cloudChalk',
         { name: 'The Tempest Ray', form: 'manta', colors: ['#45456b', '#c1e9f5'], speed: 3.5,
           health: 1750, damage: 78, loot: { stormHeart: 1, fulgurite: 8 }, guardian: true })
+    ],
+    bloom: [
+      district('bloomNectar', 'The Honey Stairs', 'Suspended orchards', 'The Honey Bud', 0, 128, 'orchardTurf',
+        { name: 'Orchid mantis', form: 'claws', colors: ['#df6972', '#fff4ce'], speed: 4.5, health: 82, damage: 43, loot: { nectar: 2 } }),
+      district('bloomThorn', 'Rosehip Rise', 'Briar forest', 'The Thorn Bud', 128, 128, 'roseBark',
+        { name: 'Pollen thief', form: 'wings', colors: ['#a85039', '#ffd96a'], speed: 4.9, health: 75, damage: 49, loot: { roseBark: 4, nectar: 1 } }),
+      district('bloomCrown', 'The Sunlit Crown', 'Golden orchard', 'The Crown Bud', -128, 0, 'orchardTurf',
+        { name: 'Briar fox', form: 'ears', colors: ['#a53659', '#ffa98d'], speed: 4.7, health: 88, damage: 48, loot: { nectar: 3 } }),
+      district('bloomFan', 'The Burning Bough', 'Cloud prairie', 'The Fan of Fire', 0, -128, 'orchardTurf',
+        { name: 'The Cinder Peacock', form: 'phoenix', colors: ['#ce456a', '#ffda74'], speed: 4.2,
+          health: 2400, damage: 88, loot: { bloomHeart: 1, nectar: 12 }, guardian: true })
+    ],
+    deep: [
+      district('deepMurmur', 'Blue Grotto', 'Spore pools', 'The Murmur', -72, 91, 'mycelium',
+        { name: 'Lantern shrimp', form: 'claws', colors: ['#086866', '#64f6bc'], speed: 4.3, health: 90, damage: 46, loot: { nightOpal: 2 } }),
+      district('deepVoice', 'The Velvet Forest', 'Mushroom canopy', 'The Overtone', 66, 44, 'inkStone',
+        { name: 'Inkwell bat', form: 'wings', colors: ['#562577', '#bd83ef'], speed: 5.1, health: 79, damage: 52, loot: { inkStone: 4, nightOpal: 1 } }),
+      district('deepTow', 'The Trembling Strand', 'Opal beds', 'The Undertow', -51, -60, 'mycelium',
+        { name: 'Opal crawler', form: 'claws', colors: ['#436697', '#83fff0'], speed: 4.4, health: 96, damage: 48, loot: { nightOpal: 3 } }),
+      district('deepCathedral', 'The Hollow Nave', 'Blackstone amphitheatre', 'The Coral Organ', 0, -157, 'inkStone',
+        { name: 'The Cathedral Nautilus', form: 'nautilus', colors: ['#7351a4', '#52f0d1'], speed: 3.9,
+          health: 2700, damage: 94, loot: { deepHeart: 1, nightOpal: 12 }, guardian: true })
     ]
   };
   function regionsFor(realm) { return districts[realm]; }
@@ -231,14 +272,26 @@
     glass: [
       { id: 'landing', name: 'Saltwake Quay', x: -130, z: 158, future: false,
         destination: { realm: 'light', gate: 'horizon' }, hint: 'The curtain of amber dust leads back to the Daybreak Arch.' },
-      { id: 'horizon', name: 'The Unwound Hour', x: 26, z: -163, future: true, guarded: true,
-        hint: 'The Epoch Scarab guards the still hour. Its far shore awaits another expedition.' }
+      { id: 'horizon', name: 'The Unwound Hour', x: 26, z: -163, future: false, guarded: true,
+        destination: { realm: 'bloom', gate: 'landing' }, hint: 'Beyond the Epoch Scarab, a stair of flowers rises to the Hanging Orchard.' }
     ],
     loom: [
       { id: 'landing', name: 'Shuttlefall', x: 124, z: 159, future: false,
         destination: { realm: 'dark', gate: 'horizon' }, hint: 'The midnight thread leads back to the Midnight Arch.' },
-      { id: 'horizon', name: 'The Uncut Thread', x: -35, z: -168, future: true, guarded: true,
-        hint: 'The Tempest Ray guards the loose end of the storm. Its far shore has yet to be charted.' }
+      { id: 'horizon', name: 'The Uncut Thread', x: -35, z: -168, future: false, guarded: true,
+        destination: { realm: 'deep', gate: 'landing' }, hint: 'Beyond the Tempest Ray, a deep current sings beneath the Pulse Reef.' }
+    ],
+    bloom: [
+      { id: 'landing', name: 'The Petal Slip', x: 0, z: 192, future: false,
+        destination: { realm: 'glass', gate: 'horizon' }, hint: 'The petals drift back through the Unwound Hour.' },
+      { id: 'horizon', name: 'The Summer Door', x: 0, z: -146, future: true, guarded: true,
+        hint: 'The door smells of burnt sugar. Its far garden is still asleep.' }
+    ],
+    deep: [
+      { id: 'landing', name: 'The Tidal Porch', x: 0, z: 164, future: false,
+        destination: { realm: 'loom', gate: 'horizon' }, hint: 'Ride the hum to the Uncut Thread.' },
+      { id: 'horizon', name: 'The Soundless Door', x: 0, z: -176, future: true, guarded: true,
+        hint: 'There is a heartbeat on the far side. Something stirs, then falls silent.' }
     ]
   };
   const expeditionVaults = [
@@ -253,7 +306,7 @@
     return { ...vault, x: gate.x + vault.dx * 3, z: gate.z + vault.dz * 3, loot: { [vault.id]: 1 } };
   });
   const expeditionFinds = expeditionVaults.map(v => v.id);
-  const boundRelics = ['tideSeal', 'starSeal', 'rootSeal', 'reachKey', ...expeditionFinds, 'expeditionKey',
+  const boundRelics = ['wayfinder', 'bloomKey', 'deepKey', ...D.legends, 'tideSeal', 'starSeal', 'rootSeal', 'reachKey', ...expeditionFinds, 'expeditionKey',
     ...Object.values(frontiers).flatMap(f => [...f.keyFinds, f.key, ...f.wardFinds, f.writ])];
   const caches = {
     home: [
@@ -362,6 +415,22 @@
         hint: 'From the Wind Combs walk east along the cliffs. The easternmost wind harp keeps the kitewright’s wages.', loot: { fulgurite: 9, stormBrick: 12 } },
       { id: 'loomHem', name: 'The Secret Hem', x: -152, z: -106,
         hint: 'Climb the northwestern chalk ridge. Slip under the little trellis at the loose end of its threads.', loot: { brocadeTile: 12, stormLantern: 2 } }
+    ],
+    bloom: [
+      { id: 'bloomHive', name: 'The Absent Queen', x: 78, z: 140,
+        hint: 'Halfway from Honey to Thorn, look southeast for a giant beehive striped with gold. The entrance is on the south.', loot: { nectar: 12, roseCake: 2 } },
+      { id: 'bloomNest', name: 'A Bird’s Ransom', x: 116, z: 52,
+        hint: 'North of the Thorn Bud, search the northwest lip of the next orchard for a nest with three opal eggs.', loot: { sunSilk: 3, blossomTile: 8 } },
+      { id: 'bloomComb', name: 'Wax and Wane', x: -116, z: -116,
+        hint: 'Southwest of the Burning Bough lies a low garden. Find the hollow hive in its southeast corner.', loot: { roseCake: 3, orchidLamp: 4 } }
+    ],
+    deep: [
+      { id: 'deepPearl', name: 'The Open Oyster', x: -120, z: 57,
+        hint: 'Northwest of the Murmur, two purple shells lie open at the foot of the giant caps. Slip under the upper lip.', loot: { lunarPearl: 3, kelpPie: 2 } },
+      { id: 'deepLure', name: 'The Angler’s Lure', x: 121, z: -15,
+        hint: 'Northeast of the Overtone, a great jaw gapes south. Walk past the fangs toward the lure.', loot: { nightOpal: 14, reefBrick: 12 } },
+      { id: 'deepChime', name: 'The Little Bell', x: -99, z: -118,
+        hint: 'Southwest of the Hollow Nave, look for the twin valves of a giant oyster. A coffer rests where its pearl once grew.', loot: { kelpPie: 3, orchidLamp: 4 } }
     ]
   };
   // Survey entrances and receipt IDs stay fixed across checkpoints. Each return trip
@@ -572,5 +641,5 @@
       '.'
     );
   }
-  return { names, frontiers, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue };
+  return { names, highwater, highwaterProtected, frontiers, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue };
 });

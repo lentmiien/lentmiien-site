@@ -5,9 +5,10 @@
     typeof module === 'object' ? require('./reach-catalog.js') : root.EWReachCatalog,
     typeof module === 'object' ? require('./expedition-catalog.js') : root.EWExpeditionCatalog,
     typeof module === 'object' ? require('./frontier-catalog.js') : root.EWFrontierCatalog,
+    typeof module === 'object' ? require('./highwater-catalog.js') : root.EWHighwaterCatalog,
     typeof module === 'object' ? require('./provisions.js') : root.EWProvisions);
   if (typeof module === 'object') module.exports = api;else root.EWData = api;
-})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach, expedition, frontier, provisions) {
+})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach, expedition, frontier, highwater, provisions) {
   'use strict';
 
   const C = {
@@ -22,7 +23,7 @@
     pack: 24000,
     stack: 12000,
     maxEdits: 45000,
-    version: 5
+    version: 6
   };
   const items = {},
     blocks = [{
@@ -555,7 +556,7 @@
   }
   block('baseMarker', 'Harbor pennant', '#ed9750', { shape: 'pennant', grain: 'sail' });
   block('tideCoffer', 'Salvager’s coffer', '#64c4bb', { shape: 'coffer', grain: 'coffer', tier: 99 });
-  for (const pack of [reach, expedition, frontier]) {
+  for (const pack of [reach, expedition, frontier, highwater]) {
     if (blocks.length !== pack.firstBlock) throw new Error('Expedition block IDs changed');
     pack.blocks.forEach(args => block(...args));
     pack.items.forEach(args => item(...args));
@@ -583,6 +584,7 @@
     wayfinding,
     sky,
     provisions,
+    legends: highwater.legends,
     destinations: [...islands, ...sky.sites],
     expansions,
     projects,

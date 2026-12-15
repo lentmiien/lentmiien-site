@@ -77,6 +77,32 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
     assert((await act({ op: 'use' })).ok);
     assert(g.wardOpen());
     await capture(page, realm + '-ward');
+    // Stage the previous hunt and the mallet echo. Craft, cross and inspect the real plinths.
+    const horizon = g.world.gates.find(gate => gate.guarded);
+    const next = horizon.destination.realm;
+    const boss = g.world.regions.find(r => r.species.guardian);
+    g.state.expedition.guardianDefeated = true;
+    g.state.expedition.creatures[boss.id + ':0'] = { health: 0, recoveryAt: Date.now() + guardianWindowMs };
+    g.state.quest.echoes.push(realm);
+    await craftAtStation(W.realms.highwater[next].key, []);
+    await gate(horizon, next);
+    await approach(...g.world.dewWell);
+    await page.keyboard.press('e');
+    await until(() => g.state.inventory[next + 'Dew'], 'personal dew not gathered');
+    await page.keyboard.press('m');
+    await page.getByText(/Gold numbers/).waitFor();
+    await capture(page, next + '-chart');
+    await play();
+    const exhibit = g.world.exhibits[next === 'bloom' ? 0 : 3];
+    await shift(exhibit.x + .5, exhibit.y - 1, exhibit.z + 4.5);
+    await target(exhibit.x, exhibit.y, exhibit.z);
+    await until(async () => (await page.evaluate(() => crewQA.scene.stats().chunks)) > 30, 'vault did not stream');
+    await capture(page, next + '-treasury');
+    await page.keyboard.press('e');
+    await page.locator('.legend').waitFor();
+    await capture(page, next + '-legend');
+    await play();
+    await gate(g.world.gates[0], realm);
     await gate(g.world.gates[0], f.origin);
     assert(Math.hypot(g.state.player.x - arch.x, g.state.player.z - arch.z) < 5);
   }
@@ -281,7 +307,26 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
   await page.waitForFunction(() => crewQA.game.state.realm === 'home' && crewQA.game.state.status === 'alive');
   assert(g.state.quest.restored);
   assert(Math.hypot(g.state.player.x - 100.5, g.state.player.z - .5) < 3);
-  return { sealsRecovered: 3, craftedKeyAndDrawer: true, quarterTurnSeenByPeer: true, localPeers: true,
+  // Stage crafted accessories and upgrade parts after the boundary respawn.
+  assert(g.give({ wayfinder: 1, larkAnklet: 1, downPin: 1 }));
+  await play();
+  await page.keyboard.press('i');
+  await page.getByLabel('Accessory 1').selectOption('larkAnklet');
+  await until(() => g.state.accessories[0] === 'larkAnklet', 'first accessory missing');
+  await page.getByLabel('Accessory 2').selectOption('downPin');
+  await until(() => g.state.accessories[1] === 'downPin', 'second accessory missing');
+  await capture(page, 'accessories');
+  await play();
+  const home = g.world.gates[0];
+  await approach(home.x, home.y, home.z);
+  await page.keyboard.press('e');
+  await page.getByRole('button', { name: 'Install Wayfinder compass' }).click();
+  await page.getByRole('button', { name: /Hanging Orchard/ }).waitFor();
+  await capture(page, 'wayfinder');
+  await page.getByRole('button', { name: /Hanging Orchard/ }).click();
+  await page.waitForFunction(() => crewQA.game.state.realm === 'bloom');
+  await page.keyboard.press('j');
+  return { highwater: g.state.quest.highwaterOpen, wayfinder: g.state.quest.wayfinder, sealsRecovered: 3, craftedKeyAndDrawer: true, quarterTurnSeenByPeer: true, localPeers: true,
     vault: cache.id, expeditionKey: true, armored: true, surveys, guardians: routes.length,
     frontiers: g.state.quest.frontierOpen, wards: g.state.quest.wards, roundTrip: true, ashFrontRespawn: true, metrics };
 };

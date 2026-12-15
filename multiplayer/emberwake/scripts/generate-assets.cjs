@@ -4,6 +4,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const D = require('../js/data.js');
 const { itemArt } = require('./inventory-art.cjs');
+const { legendArt } = require('./legend-art.cjs');
 const out = path.join(__dirname, '../assets');
 fs.mkdirSync(path.join(out, 'icons'), {
   recursive: true
@@ -45,6 +46,43 @@ function skyGrain(grain, x, y) {
 function reachColor(block, x, y, radius) {
   const diagonal = Math.abs(x - 7.5) + Math.abs(y - 7.5);
   switch (block.grain) {
+    case 'gilt': return diagonal === 6 || diagonal === 9 || y === 1 || y === 14 ? '#fff2bf' :
+      diagonal < 5 ? '#1f6071' : '#b37745';
+    case 'spring': return diagonal < 4 ? '#ffffe5' : radius < 6 ? '#acfff5' : null;
+    case 'leap': {
+      // Four arrowheads point inward from the edge of every launch tile.
+      const u = Math.abs(x - 7.5), v = Math.abs(y - 7.5);
+      if (radius < 2) return '#fffed4';
+      if (Math.max(u, v) >= 7) return '#a02a66';
+      if (Math.abs(u - v) >= 3 && Math.abs(u - v) <= 4) return '#fffbb4';
+      return diagonal < 6 ? '#ffac8e' : null;
+    }
+    case 'gills': {
+      const spot = Math.min(Math.hypot(x - 3, y - 4), Math.hypot(x - 12, y - 7), Math.hypot(x - 7, y - 12));
+      return spot < 1.5 ? '#e2ffcb' : spot < 2.5 ? '#9efbd5' :
+        (x + Math.round(2 * Math.sin(y * Math.PI / 8))) % 8 === 1 ? '#31bdb9' : null;
+    }
+    case 'blossom':
+    case 'blossomPad': {
+      if (block.grain === 'blossomPad' && radius > 6) return radius < 7 ? '#ffe3a5' : '#8e3758';
+      const petals = Math.cos(5 * Math.atan2(y - 7.5, x - 7.5));
+      return radius < 2 ? '#ffdb66' : radius < 4.4 + 1.6 * petals ? '#ffe1cf' : diagonal > 11 ? '#f0b76e' : null;
+    }
+    case 'reefPad': return radius > 7 ? '#284768' : radius > 6 ? '#80f8e0' :
+      radius < 1.6 || Math.abs(y - 7.5 - 3 * Math.sin(x * Math.PI / 4)) < 1.5 ? '#c7ffc6' : '#216583';
+    case 'clover': return (x * 3 + y) % 13 < 2 ? '#a6cd69' : (y * 7 + x) % 17 === 5 ? '#4c9255' : null;
+    case 'rosewood': {
+      const bark = (x + Math.round(1.5 * Math.sin(y * Math.PI / 8 + x))) % 7;
+      return bark === 0 ? '#7d4053' : bark === 1 ? '#d57867' : null;
+    }
+    case 'nectar': return diagonal < 4 ? '#fff6a7' : diagonal < 6 ? '#ffbd45' :
+      diagonal > 11 ? '#ffd877' : '#b15a48';
+    case 'hyphae': return (x + Math.round(Math.sin(y * Math.PI / 4))) % 12 === 3 ||
+      (x + 2 * y) % 13 === 0 ? '#9269a6' : (3 * x + 5 * y) % 41 === 4 ? '#eb9acf' : null;
+    case 'current': return (y + Math.round(Math.cos(x * Math.PI / 8))) % 8 === 4 ? '#345469' : null;
+    case 'nightOpal': return diagonal < 3 ? '#ebfff2' : diagonal < 5 ? '#83f4dc' :
+      diagonal === 6 || diagonal === 10 ? '#7cb4f9' : '#2b5377';
+    case 'scale': return (y + Math.floor(Math.abs(7.5 - x) * .5)) % 8 === 4 ? '#7ccac4' : null;
     case 'evaporite': return (y + Math.round(1.5 * Math.sin(x * Math.PI / 8))) % 6 === 0 ? '#f3d7bf' : null;
     case 'ripple': return (y + Math.round(2 * Math.sin(x * Math.PI / 8))) % 7 === 0 ? block.key === 'amberDune' ? '#be895a' : '#79849b' : null;
     case 'ammonite': {
@@ -218,10 +256,13 @@ function equipmentIcon(item) {
   return null;
 }
 for (const item of Object.values(D.items)) {
-  const shape = itemArt(item) || quarryIcon(item) || equipmentIcon(item) ||
+  const legendary = D.legends.includes(item.key);
+  const shape = legendary ? legendArt(item.key) : itemArt(item) || quarryIcon(item) || equipmentIcon(item) ||
     (item.block && (furnitureIcon(item) || tileIcon(item)));
   if (!shape) throw new Error('Missing inventory art for ' + item.key);
-  fs.writeFileSync(path.join(out, 'icons', item.key + '.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>${item.name.replace(/&/g, '&amp;')}</title>${shape}</svg>`);
+  // Vault displays also load these plates into WebGL. Give the browser an intrinsic raster size.
+  const dimensions = legendary ? ' width="512" height="512"' : '';
+  fs.writeFileSync(path.join(out, 'icons', item.key + '.svg'), `<svg xmlns="http://www.w3.org/2000/svg"${dimensions} viewBox="0 0 64 64"><title>${item.name.replace(/&/g, '&amp;')}</title>${shape}</svg>`);
 }
 let art = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800"><defs><radialGradient id="o"><stop stop-color="#397a83"/><stop offset="1" stop-color="#122c39"/></radialGradient><pattern id="p" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M5 24q9-6 18 0" fill="none" stroke="#e5d8b2" opacity=".1"/></pattern></defs><rect width="1000" height="800" fill="url(#o)"/><rect width="1000" height="800" fill="url(#p)"/><circle cx="500" cy="395" r="350" fill="none" stroke="#daba78" stroke-dasharray="2 8" opacity=".35"/>';
 for (const [j, i] of D.islands.entries()) {

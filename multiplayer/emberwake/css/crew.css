@@ -49,3 +49,73 @@
 .chest-item .icon { width: 2.25rem; height: 2.25rem; }
 .chest-item span { margin: 0; }
 .chest-item b { color: var(--accent); font-variant-numeric: tabular-nums; }
+
+.charm-slots, .legend {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.charm-slot, .route-choice {
+  display: grid;
+  grid-template-columns: 3rem minmax(0,1fr);
+  gap: .25rem .75rem;
+  align-items: center;
+  text-align: left;
+  padding: .85rem;
+}
+.charm-slot {
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  border-radius: .5rem;
+}
+.charm-slot > :first-child, .route-choice .icon {
+  grid-row: span 2;
+  width: 3rem;
+  height: 3rem;
+  color: var(--accent);
+  text-align: center;
+  font: 1.4rem/3rem Georgia,serif;
+  background: var(--accent-tint);
+  border-radius: 50%;
+}
+.charm-slot select { min-width: 0; padding: .35rem; }
+.charm-slot small, .route-choice small { color: var(--text-secondary); }
+.route-choice { margin-top: .75rem; }
+.legend {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 2rem;
+}
+.legend-plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  isolation: isolate;
+  background: radial-gradient(circle, var(--accent-tint), transparent 68%);
+}
+.legend-plate::before, .legend-plate::after {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  opacity: .55;
+  z-index: -1;
+}
+.legend-plate::after {
+  inset: 18%;
+  transform: rotate(45deg);
+  border-radius: .5rem;
+  border-width: 3px;
+  border-style: double;
+}
+.legend-plate .icon { width: 78%; height: auto; }
+.legend h2 { color: var(--accent); font: 2.2rem Georgia,serif; margin: .25rem 0 .65rem; }
+.legend h3 { margin: .8rem 0 .3rem; }
+.legend-tasks { list-style: none; padding: 0; margin: 0 0 .75rem; font-size: .9rem; }
+@media (max-width: 700px) {
+  .charm-slots, .legend { grid-template-columns: 1fr; }
+  .legend-plate { width: 52%; margin: 0 auto; }
+}

@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { GuardianEffects } from './guardian-effects.js';
+import { HighwaterEffects } from './highwater-effects.js';
 import { CrewAvatars } from './crew-avatars.js';
 import { AmbientWildlife } from './ambient-wildlife.js';
 const D = window.EWData,
@@ -11,7 +12,9 @@ const skies = {
   light: { day: '#cce3dc', dusk: '#f4b877', night: '#405674', water: '#70bdb3', storm: '#92745a' },
   dark: { day: '#9b98b9', dusk: '#b58aa3', night: '#332c4c', water: '#657baa', storm: '#5a475f' },
   glass: { day: '#e5d8b6', dusk: '#eda475', night: '#424b58', water: '#69beb4', storm: '#a08c6e' },
-  loom: { day: '#a3b6c8', dusk: '#aa89af', night: '#303651', water: '#687b9c', storm: '#514e70' }
+  loom: { day: '#a3b6c8', dusk: '#aa89af', night: '#303651', water: '#687b9c', storm: '#514e70' },
+  bloom: { day: '#abe2ce', dusk: '#ff9678', night: '#56405c', water: '#4ab396', storm: '#a45164' },
+  deep: { day: '#266675', dusk: '#744072', night: '#1e1c3d', water: '#246184', storm: '#9f426e' }
 };
 export class Renderer {
   constructor(canvas, game) {
@@ -58,6 +61,7 @@ export class Renderer {
     this.scene.add(this.sun);
     this.headlight = new THREE.PointLight('#ffe4b2', 16, 16, 1.1);
     this.scene.add(this.headlight);
+    if (W.realms.highwater[game.world.realm]) this.highwater = new HighwaterEffects(this.scene, game);
     this.waterRevision = -1;
     this.refinedWater = new Set();
     this.changedColumns = new Map();
@@ -182,6 +186,7 @@ export class Renderer {
     const ash = this.continent ? W.clamp((Math.hypot(player.x, player.z) - limits.warning) / (limits.border - limits.warning), 0, 1) : 0;
     const { night, day: noon, dusk, water, storm } = this.palette;
     const sky = this.far.background.copy(night).lerp(noon, day).lerp(dusk, twilight * .75).lerp(storm, ash);
+    this.highwater?.light(time, sky, this.ambient);
     this.far.fog.color.copy(sky);
     this.scene.fog.color.copy(sky);
     this.skyBodies.position.set(player.x, player.y, player.z);
@@ -267,7 +272,7 @@ export class Renderer {
       for (let zz = z; zz < z + 32; zz += step) for (let xx = x; xx < x + 32; xx += step) {
         if (fine.has(`${Math.floor(xx / 8)},${Math.floor(zz / 8)}`)) {
           for (let fz = zz; fz < zz + step; fz++) for (let fx = xx; fx < xx + step; fx++) if (world.waterAt(fx, D.C.sea - .1, fz)) quad(fx, fz, 1);
-        } else if (!coast || ![[xx, zz], [xx + step, zz], [xx, zz + step], [xx + step, zz + step]].every(([px, pz]) => world.surfaceHeight(px, pz) >= D.C.sea)) quad(xx, zz, step);
+        } else if (world.realm === 'bloom' || !coast || ![[xx, zz], [xx + step, zz], [xx, zz + step], [xx + step, zz + step]].every(([px, pz]) => world.surfaceHeight(px, pz) >= D.C.sea)) quad(xx, zz, step);
       }
     }
     const geometry = new THREE.BufferGeometry();
@@ -286,7 +291,7 @@ export class Renderer {
       this.actorMaterials = new Map();
       const realm = this.game.world.realm;
       const frontier = W.realms.frontiers[realm];
-      if (W.realms.surveys[realm] || frontier) {
+      if (W.realms.surveys[realm] || frontier || this.highwater) {
         this.gateRings = this.game.world.gates.map(gate => {
           const radius = W.realms.sacredRadius;
           const ring = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1.1, 64, 1, true),
@@ -295,7 +300,7 @@ export class Renderer {
           this.scene.add(ring);
           return { ring, gate };
         });
-        this.guardianEffects = new GuardianEffects(this.scene, realm === 'dark' || realm === 'loom');
+        this.guardianEffects = new GuardianEffects(this.scene, realm);
         if (frontier) {
           const { x, z, radius } = frontier.arena;
           this.wardRing = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 6, 96, 1, true),
@@ -328,7 +333,7 @@ export class Renderer {
           mesh.position.set(x, y, z); mesh.scale.set(sx, sy, sz); group.add(mesh);
           return mesh;
         };
-        if (actor.species.guardian) this.shapeGuardian(actor.species.form, box);
+        if (actor.species.guardian) this.shapeGuardian(actor.species.form, box, group);
         else {
           box(0, .43, 0, .9, .6, .8, 0);
           box(0, .78, 0, .65, .25, .6, 1);
@@ -368,8 +373,9 @@ export class Renderer {
         group.scale.setScalar(2.5);
         const trim = this.actorMaterials.get(actor.island)[1];
         const charged = actor.cast && !actor.cast.landed;
-        trim.emissive.set(actor.exposed ? '#ee9360' : actor.species.form === 'bell' ? '#b387ed' : '#ffc863');
+        trim.emissive.set(actor.exposed ? '#ee9360' : this.highwater ? actor.species.colors[1] : actor.species.form === 'bell' ? '#b387ed' : '#ffc863');
         trim.emissiveIntensity = charged ? .7 + .3 * Math.sin(this.game.state.time * 16) : actor.exposed ? .7 : .13;
+        if (group.userData.animate) group.userData.animate(this.game.state.time, charged);
         cast = actor.cast;
       }
       group.rotation.x += ((actor.winding ? -.28 : 0) - group.rotation.x) * .3;
@@ -380,8 +386,69 @@ export class Renderer {
     }
     this.guardianEffects?.render(cast, this.game.state.time);
   }
-  shapeGuardian(form, box) {
-    if (form === 'antlers') {
+  shapeGuardian(form, box, group) {
+    if (form === 'phoenix') {
+      // The train rises behind the bird as it draws breath for a cast.
+      const train = [];
+      for (let i = -5; i <= 5; i++) {
+        const quill = new THREE.Group();
+        quill.position.set(0, .32, .25);
+        quill.add(box(0, .47, 0, .05, .78, .06, 0),
+          box(0, .78, 0, .19, .34, .08, 0),
+          box(0, .82, -.05, .14, .2, .05, 1),
+          box(0, .83, -.08, .08, .11, .04, 2));
+        train.push(quill);
+        group.add(quill);
+      }
+      group.userData.animate = (t, raised) => {
+        train.forEach((feather, i) => {
+          feather.rotation.z = (i - 5) * (raised ? .31 : .25);
+          feather.rotation.x = (raised ? .02 : .35) + .09 * Math.sin(t * 4 + i * .7);
+        });
+      };
+      box(0, .4, -.04, .4, .36, .62, 2);
+      box(0, .66, -.25, .18, .42, .2, 0);
+      box(0, .9, -.27, .28, .24, .31, 0);
+      box(0, .85, -.47, .16, .1, .17, 1).rotation.x = -.2;
+      for (const side of [-1, 1]) {
+        box(.12 * side, .12, 0, .07, .24, .09, 1);
+        box(.12 * side, .035, -.07, .11, .07, .22, 2);
+        box(.24 * side, .4, -.04, .16, .28, .53, 0).rotation.x = -.32;
+        box(.26 * side, .5, -.09, .16, .08, .43, 1).rotation.x = -.32;
+        box(.11 * side, .92, -.41, .06, .06, .05, 2);
+        box(.055 * side, 1.07, -.25, .05, .17, .04, 1).rotation.z = -.38 * side;
+      }
+    } else if (form === 'nautilus') {
+      // A glowing spiral of chambers, with a fringe of independently waving arms.
+      box(0, .69, .08, .72, .7, .52, 2).rotation.z = Math.PI / 4;
+      for (let i = 0; i < 21; i++) {
+        const angle = i * .47, radius = .045 + i * .022;
+        const x = Math.sin(angle) * radius, y = .71 + Math.cos(angle) * radius;
+        box(x, y, -.16 + .006 * i, .05 + .46 * radius, .11 + .15 * radius, .39, i % 4 ? 0 : 1)
+          .rotation.z = -angle;
+      }
+      box(0, .71, -.39, .13, .13, .12, 1).rotation.z = Math.PI / 4;
+      box(0, .35, -.26, .53, .18, .34, 0);
+      const arms = [];
+      for (const side of [-1, 1]) {
+        box(.17 * side, .38, -.44, .15, .1, .05, 1);
+        box(.17 * side, .38, -.47, .04, .1, .02, 2);
+        for (let i = 0; i < 4; i++) {
+          const arm = new THREE.Group();
+          arm.position.set(side * (.045 + i * .072), .32, -.38 + .06 * i);
+          arm.add(box(0, -.1, 0, .065, .21, .07, 0),
+            box(0, -.21, -.04, .06, .12, .07, 1));
+          group.add(arm);
+          arms.push({ arm, side, i });
+        }
+      }
+      group.userData.animate = (t, raised) => {
+        for (const { arm, side, i } of arms) {
+          arm.rotation.z = side * (.24 * i + .18 * Math.sin(5 * t + i));
+          arm.rotation.x = (raised ? 1.1 : .33) + .28 * Math.sin(t * 4 + i * .83);
+        }
+      };
+    } else if (form === 'antlers') {
       box(0, .55, .10, .41, .40, .72, 0);
       box(0, .77, -.17, .26, .41, .28, 0).rotation.x = -.25;
       box(0, .93, -.30, .28, .25, .33, 0);
@@ -765,6 +832,7 @@ export class Renderer {
     this.updateDaylight(s.time, p);
     this.camera.position.set(eye.x, eye.y, eye.z);
     this.camera.rotation.set(p.pitch, p.yaw, 0);
+    this.highwater?.render(s, this.camera);
     this.headlight.position.copy(this.camera.position);
     this.headlight.intensity = this.game.world.get(p.x, Math.min(79, p.y + 5), p.z) ? 30 : 8;
     const submerged = this.game.world.waterAt(eye.x,eye.y,eye.z);
@@ -844,6 +912,7 @@ export class Renderer {
   }
   dispose() {
     this.crew.dispose();
+    this.highwater?.motes.dispose();
     for (const mesh of this.wildlife.batches) mesh.dispose();
     removeEventListener('resize', this.resize);
     for (const scene of [this.scene, this.far, this.skyScene]) scene.traverse(o => {

@@ -28,10 +28,89 @@ function crossingKey(c, seal) {
     path('M37 5l15 5 7 15-10 12-17-3-9-12z', c) +
     dot(41, 21, 11, ink) + line(seal, cream, 2.4);
 }
+// Each day's glass phial has a different etched seal for identification without colour.
+const dewMarks = {
+  homeDew: 'M23 39q4-6 9 0t9 0m-18 6q4-6 9 0t9 0',
+  reachDew: 'M25 47L38 33m-9 10-3-8m7 4-1-7m-3 11 8 2m-4-6h7',
+  lightDew: 'M32 31v17M23 39h18M26 33l12 12m0-12L26 45',
+  darkDew: 'M34 31q-12 5-8 12 4 8 13 1-10-2-5-13z',
+  glassDew: 'M26 32h12L26 46h12z',
+  loomDew: 'M35 30l-10 11h8l-4 7 10-11h-8z',
+  bloomDew: 'M32 39q-10-10 0-8 10-2 0 8 10-10 8 0 2 10-8 0 10 10 0 8-10 2 0-8-10 10-8 0-2-10 8 0z',
+  deepDew: 'M22 40h5l3-8 4 14 3-6h5'
+};
+function dewIcon(item) {
+  return path('M25 6h14v12H25z', wood) + path('M23 12h18v10q15 10 11 24-5 15-20 13Q9 60 12 39q1-9 11-17z', '#c9f5fa') +
+    path('M18 32q7-5 14-2t14-1q12 23-14 27-23-2-14-24z', item.color) +
+    line('M23 14h18m-15 6h12', brass, 5) + line('M18 33l4-5m5-3 2-1', '#fff', 3) +
+    line(dewMarks[item.key], ink, 2);
+}
+function highwaterPad(c, bloom) {
+  const mark = bloom ? path('M0-2Q-9-17 0-15 9-17 2-2 17-9 15 0 17 9 2 2 9 17 0 15-9 17-2 2-17 9-15 0-17-9 0-2Z', cream)
+    : line('M-15 0h7l4-11 7 22 5-11h7', cream, 3);
+  return path('M3 32l29-17 29 17v8L32 56 3 40z', bloom ? '#8e3758' : '#284768') +
+    path('M3 32l29-17 29 17-29 17z', c) + '<g transform="translate(32 32) scale(1 .55)">' +
+    dot(0, 0, 19, bloom ? '#ca6075' : '#216583') + mark + '</g>';
+}
 function itemArt(item) {
   const c = item.color;
+  if (dewMarks[item.key]) return dewIcon(item);
   if (sealMark[item.key]) return path('M31 6l21 11 5 23-16 16-25-3L6 32l9-20z', '#6d665d') + path('M31 11l16 8 5 19-13 13-20-2-8-17 8-16z', c) + line(sealMark[item.key], ink, 3);
   switch (item.key) {
+    case 'bloomPortal': return highwaterPad(c, true);
+    case 'deepPortal': return highwaterPad(c, false);
+    case 'bloomKey': return crossingKey(c, 'M41 28V17m0 6q-8 0-8-6 8 0 8 6 0-6 8-6 0 6-8 6');
+    case 'deepKey': return crossingKey(c, 'M32 22h5l2-6 4 10 2-4h4');
+    case 'wayfinder': return line('M26 13q0-9 6-9t6 9', brass, 3) + dot(32, 34, 23, c) + dot(32, 34, 19, ink) +
+      path('M32 17l3 13 14 4-14 4-3 13-3-13-14-4 14-4z', '#6f95a5') + path('M18 48l10-18 7 8z', cream) +
+      path('M46 20L35 38l-7-8z', '#ff7e59') + dot(32, 34, 3, brass);
+    case 'emberBrooch': return dot(32, 33, 22, brass) + dot(32, 33, 18, ink) +
+      path('M31 10q17 11 10 22l7-4q2 22-15 21-24 0-12-24 2 7 7 7 9-6 3-22z', c) +
+      path('M32 32q14 14 0 17-11-1 0-17z', cream);
+    case 'larkAnklet': return line('M15 31q12-12 29-6t2 16Q28 50 16 42t-1-11z', brass, 5) +
+      path('M26 34Q9 30 7 8q6 10 25 12l-4 3 11 1z', c) + line('M11 15l12 11', cream, 2) +
+      dot(32, 44, 9, c) + path('M32 36l4 8-4 8-4-8z', cream);
+    case 'downPin': return path('M19 43q-6-13 6-25l5 7 1-11q10-6 26-8-2 14-10 25l-13 3 8 2q-8 13-23 7z', c) +
+      line('M9 55l39-39', cream, 3) + dot(18, 46, 6, brass) + dot(18, 46, 3, ink);
+    case 'poppyLocket': return line('M12 9l20 25L52 9', brass, 3) + [0, 72, 144, 216, 288].map(a =>
+      '<g transform="rotate(' + a + ' 32 39)">' + dot(32, 29, 10, c) + '</g>').join('') +
+      dot(32, 39, 8, ink) + line('M32 34v10m-5-5h10', cream, 3);
+    case 'thornBand': return path('M9 40l-3-22 14 10 1-17 11 14L43 9l1 19 14-10-4 22-22 10z', brass) +
+      path('M8 18l14 13-1-20 11 16 11-18-1 22 16-13-14 19-12 6-13-6z', c) +
+      path('M32 20l7 15-7 12-7-12z', ink) + path('M32 26l4 9-4 7-4-7z', cream);
+    case 'pearlGuard': return line('M12 29a20 20 0 1 0 40 0', brass, 8) + path('M5 24L32 9l27 15-15 14-12 3-12-3z', c) +
+      dot(32, 24, 16, brass) + dot(32, 24, 13, '#1e3458') + dot(27, 20, 4, cream) +
+      line('M34 33q5-1 6-6', c, 3);
+    case 'nectar': return path('M11 25l11-8 10 6 12-6 10 8v13l-12 8-9-5-11 6-11-9z', c) +
+      line('M11 25l11 6 10-8 11 7 10-5m-31 6v15m21-16v15', cream, 2) + dot(32, 11, 5, c);
+    case 'nightOpal': return gem(c) + path('M32 15l11 16-11 15-11-15z', '#3166a2') +
+      path('M32 18l3 10 8 3-8 3-3 9-3-9-8-3 8-3z', cream);
+    case 'sunSilk': return spindle(c, cream) + path('M45 25l2 6 7 2-7 2-2 6-2-6-7-2 7-2z', cream);
+    case 'lunarPearl': return dot(32, 32, 21, '#5a71af') + dot(30, 30, 19, c) +
+      path('M32 12a17 17 0 1 0 15 25Q23 41 32 12z', cream) + dot(39, 22, 4, '#fff');
+    case 'nectarBow': return line('M12 49Q9 27 24 22T49 9', wood, 5) + line('M12 49L49 9', brass, 1.8) +
+      path('M12 43Q1 21 13 15l7-2-4 10 14-9 15-2-10 9-12 3-6 5z', c) + dot(21, 24, 4, cream) +
+      line('M12 19l35 29', brass, 2) + path('M52 52l-14-4 9-9z', c);
+    case 'petalCoat': return coat(c) + path('M11 48l10-9 7 11-5-21-5-2zM53 48L43 39l-7 11 5-21 5-2z', '#b54968') +
+      line('M23 16l14 22m3-21L26 39m-4-5h20', cream, 2);
+    case 'opalLance': return line('M8 56L44 19', '#428197', 6) + path('M27 30L42 9l16-5-5 17-20 16z', c) +
+      line('M28 24l12 13m-15-9 11 12M32 32L53 9', cream, 2) + dot(33, 31, 4, brass);
+    case 'abyssPlate': return coat(c) + path('M15 13l16 8 18-8 9 15-10-2-4 16-12 10-13-10-4-16-9 2z', ink) +
+      line('M14 19l18 9 18-9M19 27l13 8 13-8M22 36l10 6 10-6', '#8affeb', 3) + dot(32, 26, 4, brass);
+    case 'bloomHeart': return gem(c) + path('M23 25q4-12 10 2 8-12 10-2 1 6-10 15-11-9-10-15z', '#fff5ac');
+    case 'deepHeart': return gem(c) + line('M19 30h7l4-10 4 18 3-8h7', cream, 3);
+    case 'ashFan': return path('M28 49L6 17Q13 11 20 15 31 5 37 13 51 9 59 21L33 51z', c) +
+      line('M10 21q24-8 44 3M31 48L21 15m10 33 3-34m-3 34 18-30', cream, 2) + dot(31, 48, 6, brass);
+    case 'tideHarp': return line('M9 14q11 42 43 38L47 12Q26 25 9 14z', c, 6) +
+      line('M20 18v14m8-12v21m8-23v28m7-30v32', cream, 2) + dot(47, 13, 6, brass);
+    case 'petalFin': return fish(c) + path('M24 24q0-8 16-15l-5 14 10-10-4 12zM28 38q8 1 9 15l-11-8z', '#ee6883');
+    case 'reefSkate': return path('M9 27L18 8l20 16 12 2-12 13-20 16z', c) +
+      line('M19 18l18 12-18 15m21-13q10 1 15 15', cream, 2) + dot(17, 30, 3, ink) + dot(27, 27, 2, cream);
+    case 'roseCake': return loaf(c) + dot(29, 17, 5, '#e25260') + dot(37, 20, 4, '#ed6c77');
+    case 'kelpPie': return loaf(c) + line('M14 34l16-17m-4 20 18-17m-4 13 10-9', leaf, 3);
+    case 'petalRoll': return path('M14 26l22-12 18 6v19L31 52l-17-7z', leaf) +
+      path('M14 26l22-12 18 6-21 13z', cream) + path('M15 25l22-12 14 5-23 11z', c);
+    case 'capSoup': return bowl(c) + dot(32, 28, 4, cream);
     case 'dawnSpindle': return spindle(c, '#fff0b8');
     case 'dawnWeight': return line('M28 20q-6-12 3-14 10-1 5 13', brass, 4) + path('M25 16h13l9 20-16 21-15-21z', c) + path('M30 21h5l4 15-8 14z', cream);
     case 'duskShuttle': return path('M6 49q6-26 20-36l27-8q-1 29-25 40z', c) + path('M17 35l19-16 8 2-6 10-16 9z', ink) + line('M23 34l12-10m-7 11 10-9', cream, 2);
@@ -105,7 +184,7 @@ function itemArt(item) {
     case 'carrot': return path('M11 54q3-17 15-32 7-7 15-2 8 5 1 14-12 12-31 20z', c) + path('M37 20q-3-13 3-16l3 10 7-8 3 3-7 9 11-1q-3 8-16 8z', leaf) + line('M28 26l4 4m-11 5 4 3', '#ac663f', 2);
     case 'stew': case 'shootSoup': case 'saltBroth': return bowl(c);
     case 'bread': case 'waybread': return loaf(c);
-    case 'tea': case 'honeyTea': return path('M12 24h32l-3 18q-11 9-23-1z', c) + line('M44 25q14-3 8 8l-9 4M10 48q20 8 39-1', brass, 3) + line('M23 19q-5-5 0-12m10 11q-4-5 1-10', cream, 2);
+    case 'nectarTea': case 'tea': case 'honeyTea': return path('M12 24h32l-3 18q-11 9-23-1z', c) + line('M44 25q14-3 8 8l-9 4M10 48q20 8 39-1', brass, 3) + line('M23 19q-5-5 0-12m10 11q-4-5 1-10', cream, 2);
     case 'jam': return path('M18 24h29v25q-15 10-29 0z', c) + path('M15 16h35v9H15z', brass) + path('M21 32h23v12H21z', cream) + dot(32, 38, 4, '#b75b71');
     case 'feast': return path('M4 38q26-14 56 0-9 17-30 14T4 38z', cream) + path('M10 36q0-16 15-18 17 1 21 16-15 10-36 2z', c) + dot(44, 36, 5, leaf) + dot(50, 38, 4, '#c77c68');
     case 'fossil': return path('M9 41l4-21 26-9 17 11-2 22-19 11z', c) + line('M44 30q-3-13-17-8T21 40q7 8 15 1t-1-13q-7-4-8 3t6 4', '#806954', 3);

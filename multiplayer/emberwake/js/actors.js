@@ -13,7 +13,22 @@
     const angle = Math.atan2(x - ox, z - oz);
     const sx = Math.sin(angle), cz = Math.cos(angle);
     const shapes = [{ kind: 'disc', x: ox, y: oy, z: oz, radius: guardRadius }];
-    if (cast.form === 'scarab') {
+    if (cast.form === 'phoenix') {
+      if (cast.double) {
+        // The second fan reaches all heights. Strafing across its ribs is safe.
+        for (const tilt of [-.48, 0, .48])
+          shapes.push({ kind: 'fault', x, y, z, angle: angle + tilt, length: 21, width: 4.2 });
+      } else {
+        // A normal jump clears the low wave for about a quarter of a second.
+        shapes.push({ kind: 'disc', x, y, z, radius: 9, clearance: .8 });
+      }
+    } else if (cast.form === 'nautilus') {
+      // A second inhalation shifts the eye four metres toward the shell.
+      const shift = cast.double ? 4 : 0;
+      const bands = cast.double ? [[2.4, 5.8], [9, 12], [15, 18]] : [[0, 2.6], [5.8, 8.9], [12.1, 15.2]];
+      for (const [inner, radius] of bands)
+        shapes.push({ kind: 'disc', x: x - shift * sx, y, z: z - shift * cz, inner, radius });
+    } else if (cast.form === 'scarab') {
       // The scarab folds its fan sideways on alternate casts.
       const sideX = cast.double ? cz : sx, sideZ = cast.double ? -sx : cz;
       for (const offset of [-4.8, 0, 4.8])
@@ -41,13 +56,19 @@
     if (!actor.mark || !actor.cast) return false;
     return castShapes(actor.cast).some(shape => {
       const dx = p.x - shape.x, dz = p.z - shape.z;
-      if (shape.kind === 'disc') return Math.hypot(dx, dz) <= shape.radius;
+      if (shape.kind === 'disc') {
+        if (shape.clearance && p.y >= shape.y + shape.clearance) return false;
+        const r = Math.hypot(dx, dz);
+        return r >= (shape.inner || 0) && r <= shape.radius;
+      }
       const sin = Math.sin(shape.angle), cos = Math.cos(shape.angle);
       return Math.abs(dx * sin + dz * cos) <= shape.length / 2 &&
         Math.abs(dx * cos - dz * sin) <= shape.width / 2;
     });
   }
   function castWarning(cast) {
+    if (cast.form === 'phoenix') return cast.double ? 'Rising tail! Dodge sideways across the feathers.' : 'Brushfire! Jump as the ring closes.';
+    if (cast.form === 'nautilus') return cast.double ? 'Conch! Step toward the shell into the clear eye.' : 'Undertow! Slip between the bright rings.';
     if (cast.form === 'scarab') return cast.double ? 'Salt fan! Move through its narrow edge.' : 'Fossil wake! Step across the line of shells.';
     if (cast.form === 'manta') return cast.double ? 'Slant weave! Find a gap between the lightning threads.' : 'Thunder warp! Slip sideways between the cross-threads.';
     if (cast.bell) return cast.double ? 'Crossing faults! Cut diagonally between the lanes.' : 'Resonant fault! Break to the side.';
@@ -179,7 +200,8 @@
       }
     }
     guardianCast(a, target, visitors) {
-      const now = this.game.state.time, form = a.species.form, bell = form === 'bell' || form === 'manta';
+      const now = this.game.state.time, form = a.species.form;
+      const bell = form === 'bell' || form === 'manta' || form === 'nautilus';
       if (a.cast?.landed && now - a.cast.impactAt > .75) a.cast = null;
       const p = target?.state.player, previous = a.sample;
       a.sample = p ? { target, x: p.x, z: p.z, time: now } : null;
@@ -203,9 +225,13 @@
           for (const visitor of visitors) {
             const sailor = visitor.state.player;
             if (visitor.state.status !== 'alive' || sailor.health <= 0 || visitor.isSanctuary(sailor.x, sailor.z) || !insideCast(a, sailor)) continue;
-            if (this.game.world.arenaAt(a.x, a.z) && !visitor.canFightGuardian(a)) continue;
+            if (!visitor.canFightGuardian(a)) continue;
             const damage = visitor.creatureDamage(a.species.damage);
-            const strike = { manta: 'The thunder warp', scarab: 'The fossil wake', bell: 'The rupture' }[form] || 'Sunfall';
+            const strike = {
+              phoenix: cast.double ? 'Rising tail' : 'Brushfire',
+              nautilus: cast.double ? 'Conch' : 'Undertow',
+              manta: 'The thunder warp', scarab: 'The fossil wake', bell: 'The rupture'
+            }[form] || 'Sunfall';
             visitor.notify(`${strike} struck you (−${damage}). The guardian is exposed!`);
           }
           cast.landed = true;
@@ -254,7 +280,9 @@
         return true; // Consume the swing so it cannot mine through the creature.
       }
       if (a.species.guardian && !g.canFightGuardian(a)) {
-        const message = 'Cross the unlocked ward to challenge this guardian.';
+        const message = g.world.realm === 'bloom' || g.world.realm === 'deep'
+          ? 'Tune all three buds before challenging this guardian.'
+          : 'Cross the unlocked ward to challenge this guardian.';
         if (g.message !== message) g.notify(message);
         return true;
       }
@@ -262,10 +290,10 @@
       const record = s.expedition.creatures[a.id], held = g.selected();
       const weapon = s.inventory[held] && D.items[held];
       this.nextSwing = s.time + (weapon?.swing || .55);
-      const armored = a.species.guardian && (g.world.realm === 'glass' || g.world.realm === 'loom');
-      const resisted = armored && weapon?.breach !== g.world.realm;
+      const armored = a.species.guardian && ['glass', 'loom', 'bloom', 'deep'].includes(g.world.realm);
+      const resisted = armored && weapon?.breach !== 'all' && weapon?.breach !== g.world.realm;
       const power = (weapon?.weapon || 1) * (s.time < a.exposedUntil ? 2 : 1) / (resisted ? 3 : 1);
-      const strength = power * (1 + g.campStats().strength / 100);
+      const strength = power * (1 + g.campStats().strength / 100) * (g.hasAccessory('attack') ? 1.1 : 1);
       // Fractional strength gains grant a proportional chance at one extra point
       // so a new camp level benefits even a small weapon. Saved HP stays integral.
       const whole = Math.floor(strength);

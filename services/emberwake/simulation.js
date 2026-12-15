@@ -166,11 +166,14 @@ class Simulation {
     if (g.state.status !== 'alive') return { ok: false, message: 'Wait until you are back on shore.' };
     const s = g.state,
       region = this.realms[s.realm];
-    let ok = true;
+    let ok = true, panel;
     switch (a.op) {
       case 'use': {
         const hit = g.target();
         ok = g.interact();
+        if (ok && hit?.id === D.ids.reliquary) panel = { legend: g.exhibitAt(hit) };
+        if (ok && hit?.id === D.ids.reachGate && region === this.realms.home && g.world === this.world)
+          panel = { compass: true };
         if (hit?.id === D.ids.farmland) region.cropChanges.add(W.key(hit.x, hit.y, hit.z));
         break;
       }
@@ -207,6 +210,18 @@ class Simulation {
       case 'select':
         s.selected = a.slot;
         break;
+      case 'installCompass':
+        ok = g.installCompass();
+        break;
+      case 'shortcut':
+        ok = g.shortcut(a.realm);
+        break;
+      case 'claimLegend':
+        ok = g.claimLegend();
+        break;
+      case 'accessory':
+        ok = g.equipAccessory(a.slot, a.item);
+        break;
       case 'equip':
         ok = g.equipArmor(a.item);
         break;
@@ -220,7 +235,7 @@ class Simulation {
       default:
         throw problem('INVALID_INPUT');
     }
-    return { ok, message: g.message, chest: a.op === 'use' ? g.accessibleChest() : null };
+    return { ok, ...panel, message: g.message, chest: a.op === 'use' ? g.accessibleChest() : null };
   }
   refreshGuardians() {
     const now = this.now();
@@ -335,11 +350,17 @@ class Simulation {
       }))
     });
   }
+  passageStatus() {
+    return {
+      utcDay: Math.floor(this.now() / 86400000),
+      victories: Object.keys(W.realms.highwater).filter(id => this.realms[id].shared.expedition.guardianDefeated)
+    };
+  }
   joined(g) {
     return {
       ...flag(g.crew.number),
       bases: g.state.realm === 'home' ? this.bases() : [],
-      state: { ...g.state, homeComfort: g.luxury(), edits: g.world.serialize(), harvests: {} }
+      state: { ...g.state, ...this.passageStatus(), homeComfort: g.luxury(), edits: g.world.serialize(), harvests: {} }
     };
   }
   takeDelta() {
@@ -364,6 +385,7 @@ class Simulation {
       ...State.fields(s, [
         'inventory',
         'armor',
+        'accessories',
         'hotbar',
         'selected',
         'discoveries',
@@ -377,6 +399,7 @@ class Simulation {
         'settings',
         'quest'
       ]),
+      ...this.passageStatus(),
       homeComfort: g.luxury(),
       skyFinds: s.sky.finds,
       chest,
@@ -400,6 +423,7 @@ class Simulation {
       mining: g.mineProgress,
       fishing: g.fishing,
       resonance: g.resonance,
+      pollenUntil: g.pollenUntil || 0,
       peers,
       realm: s.realm,
       quest: s.quest,
