@@ -63,7 +63,7 @@ test.each([1, 741092, 989143])('both passages have walkable approaches and every
 
 test.each(['light', 'dark'])('%s geology, caves, pigment and edit-aware map remain local to the seed and chart', name => {
   const w = enter(82, name).world, same = enter(82, name).world, other = enter(177, name).world;
-  const sample = world => Buffer.from(world.generate(-2, 1));
+  const sample = world => Buffer.copyBytesFrom(world.generate(-2, 1));
   expect(sample(w)).toEqual(sample(same));
   expect(sample(w)).not.toEqual(sample(other));
   expect(w.networks).toHaveLength(4);

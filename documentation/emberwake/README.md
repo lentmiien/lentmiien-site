@@ -57,11 +57,19 @@ One app process runs the shared world at up to 20 simulation steps per second an
 
 The Mongoose model uses collection `emberwake_worlds` and document `shared-archipelago`. One validated, schema-versioned checkpoint holds the seed, changed voxels, constructed objects, farms, storage, vessels and all character records. A single majority-acknowledged update commits them together. A revision and renewable 90-second writer lease guard competing processes. An operation ID allows a retry after a lost write acknowledgement. An invalid existing payload closes the harbor for investigation.
 
-Checkpoint payload version 6 adds two regions, two empty accessory slots and personal Highwater progress to a v5 save. It preserves the original voxel IDs, saved home anchorages, Reach edits, character positions and treasure receipts. A version 2 crew starts with empty outer realms, unclaimed Equinox relics and empty armor slots. The version 1 migration first chooses clear anchorages for the four home survey sites. The three new Reach vaults sit inside existing protected gate footprints. The next normal checkpoint saves the upgrade. The Mongo envelope and lease keep schema version 1. Use a pre-expansion backup to roll back to an older server.
+Checkpoint payload version 6 adds two regions, two empty accessory slots and personal Highwater progress to a v5 save. It preserves the original voxel IDs, saved home anchorages, Reach edits, character positions and treasure receipts. A version 2 crew starts with empty outer realms, unclaimed Equinox relics and empty armor slots. The version 1 migration first chooses clear anchorages for the four home survey sites. The three new Reach vaults sit inside existing protected gate footprints. The next normal checkpoint saves the upgrade. The Mongo envelope and lease keep schema version 1. Use a pre-Highwater backup to roll back to a server that only understands v5.
 
 Active play checkpoints every 30 seconds. Leaving saves the character’s location and shared changes. The last departure releases the writer. After an abrupt stop, the latest confirmed checkpoint is the recovery point. A new process may wait for the previous writer lease to expire. Vessels from a crash checkpoint remain at their saved positions and can be boarded again. A storage failure freezes play, sends the crew ashore, logs the problem and retries the pending checkpoint. The game retains the prior durable revision until a subsequent write succeeds. Database backups provide historical recovery.
 
 Before planned maintenance, choose **Pause and save** in the harbormaster and wait for the confirmed checkpoint time. This stops simulation, removes all players and saves the paused flag with the world. The flag survives an app restart. **Reopen harbor** admits players again. A failed write is shown as unconfirmed.
+
+### Deploying 16-bit block IDs
+
+The latest Highwater checkpoint loads directly. Keep the existing database and world document. The payload stays at version 6 and the MongoDB envelope at version 1. Checkpoints store changed cells as numeric `[index, blockId]` pairs. Only the in-memory chunks change size, from 20 KiB to 40 KiB of cell data each. The larger catalog capacity leaves the current terrain, art, block IDs 0–255 and player progress intact.
+
+Use **Pause and save** as above, confirm the checkpoint and keep a backup. Deploy the server, client and assets together, reopen the harbor and have players reload the game. No conversion job or reset is required. The previous Highwater build can still read this release’s saves. Once a future release saves a new block ID, use a build that knows that catalog or restore a backup from before those changes. The old validator rejects unfamiliar IDs.
+
+### Capacity
 
 The small-crew design supports eight concurrent players and 64 persistent accounts in one world. Each map supports 45,000 changed voxel cells, 12,000 placed objects, 512 planted beds, 64 storage chests and 64 vessels. All eight maps and their players share an 8 MiB checkpoint limit. The interface targets desktop keyboard/mouse and WebGL 2. It has no distributed simulation or client-side movement prediction.
 

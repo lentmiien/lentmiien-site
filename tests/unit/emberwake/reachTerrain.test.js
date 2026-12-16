@@ -19,7 +19,7 @@ test('the five climate districts share a large seeded continent, river and rim',
     const cx = Math.floor(site.x / 16),
       cz = Math.floor(site.z / 16);
     expect(w.generate(cx, cz)).toEqual(repeat.generate(cx, cz));
-    expect(Buffer.from(w.generate(cx, cz)).equals(Buffer.from(other.generate(cx, cz)))).toBe(false);
+    expect(Buffer.copyBytesFrom(w.generate(cx, cz)).equals(Buffer.copyBytesFrom(other.generate(cx, cz)))).toBe(false);
   }
   // Count the contiguous dry area on a terrain sample grid. A submerged ford
   // or a coastal rock doesn't meaningfully split the playable continent.

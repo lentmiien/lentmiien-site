@@ -281,7 +281,7 @@
       if (this.realm !== 'home') {
         return this.finishChunk(cx, cz, this.survey.baseChunk(cx, cz, caveColumn));
       }
-      const arr = new Uint8Array(256 * C.height);
+      const arr = D.createChunk();
       for (let lz = 0; lz < 16; lz++) for (let lx = 0; lx < 16; lx++) {
         const x = cx * 16 + lx,
           z = cz * 16 + lz,

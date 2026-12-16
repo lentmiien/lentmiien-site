@@ -200,7 +200,7 @@
   }];
   const opaqueCube = D.blocks.map(block => block.id && !shapes[block.shape]);
   const atlasUVs = D.blocks.map(({ id }) => {
-    const x = id % 8 * 16, y = Math.floor(id / 8) * 16;
+    const x = id % D.atlas.columns * 16, y = Math.floor(id / D.atlas.columns) * 16;
     const left = (x + .5) / D.atlas.width, right = (x + 15.5) / D.atlas.width;
     const top = 1 - (y + .5) / D.atlas.height, bottom = 1 - (y + 15.5) / D.atlas.height;
     return [left, bottom, right, bottom, right, top, left, top];

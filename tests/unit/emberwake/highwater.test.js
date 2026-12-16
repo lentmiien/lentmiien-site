@@ -239,7 +239,7 @@ test.each(['bloom', 'deep'])('%s has repeatable protected trials and six indepen
   for (const site of [...w.exhibits, ...w.trials]) {
     expect(w.set(site.x, site.y, site.z, 0)).toBe(false);
     const chunk = [Math.floor(site.x / 16), Math.floor(site.z / 16)];
-    expect(Buffer.from(w.generate(...chunk)).equals(Buffer.from(copy.generate(...chunk)))).toBe(true);
+    expect(Buffer.copyBytesFrom(w.generate(...chunk)).equals(Buffer.copyBytesFrom(copy.generate(...chunk)))).toBe(true);
   }
   const save = State.initial(741092);
   save[realm].edits['0,0'] = [[512, 0]];

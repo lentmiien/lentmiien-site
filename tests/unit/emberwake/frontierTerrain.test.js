@@ -76,7 +76,7 @@ test.each([1, 7, 98, 741092, 902001])('frontier monuments, mines and locks have 
 
 test.each(['glass', 'loom'])('%s has repeatable seeded geology and a chart that follows local edits', name => {
   const w = new W.World(410, {}, undefined, name);
-  const sample = world => Buffer.from(world.generate(-6, 4));
+  const sample = world => Buffer.copyBytesFrom(world.generate(-6, 4));
   expect(sample(new W.World(410, {}, undefined, name))).toEqual(sample(w));
   expect(sample(new W.World(517, {}, undefined, name))).not.toEqual(sample(w));
   const before = Chart.color(w, 263, 200);

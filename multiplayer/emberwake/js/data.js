@@ -13,6 +13,7 @@
 
   const C = {
     chunk: 16,
+    maxBlockId: 0xffff,
     height: 80,
     sea: 12,
     extent: 1536,
@@ -25,6 +26,22 @@
     maxEdits: 45000,
     version: 6
   };
+  // Only generated chunks use packed cells. Checkpoints and deltas store numeric IDs.
+  function createChunk() {
+    return new Uint16Array(C.chunk * C.chunk * C.height);
+  }
+
+  function atlasLayout(blockCount) {
+    if (!Number.isInteger(blockCount) || blockCount < 1 || blockCount > C.maxBlockId + 1) {
+      throw new RangeError('Block catalog must fit unsigned 16-bit voxel IDs, including air');
+    }
+    // Keep the original layout until another row would exceed 4096 pixels.
+    const maxRows = 4096 / 16;
+    let columns = 8;
+    while (blockCount > columns * maxRows) columns *= 2;
+    return { columns, width: columns * 16, height: Math.ceil(blockCount / columns) * 16 };
+  }
+
   const items = {},
     blocks = [{
       id: 0,
@@ -574,8 +591,6 @@
   for (const b of blocks) {
     if (directional.has(b.shape)) items[b.key].rotatable = b.rotatable = true;
   }
-  if (blocks.length > 256) throw new Error('Upgrade chunk storage before adding voxel ID 256');
-  const atlas = { width: 128, height: Math.ceil(blocks.length / 8) * 16 };
   const ids = Object.fromEntries(blocks.map(b => [b.key, b.id]));
   return {
     C,
@@ -588,7 +603,9 @@
     destinations: [...islands, ...sky.sites],
     expansions,
     projects,
-    atlas,
+    createChunk,
+    atlasLayout,
+    atlas: atlasLayout(blocks.length),
     items,
     blocks,
     recipes,

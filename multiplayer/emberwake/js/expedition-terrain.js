@@ -7,7 +7,7 @@
   else root.EWExpeditionTerrain = api;
 })(typeof window !== 'undefined' ? window : globalThis, function (D, R, RealmTerrain) {
   'use strict';
-  const B = D.ids, H = D.C.height;
+  const B = D.ids;
   const unit = x => Math.max(0, Math.min(1, x));
   class ExpeditionTerrain extends RealmTerrain {
     prepare() {
@@ -330,7 +330,7 @@
       }
     }
     baseChunk(cx, cz, caveColumn) {
-      const cells = new Uint8Array(256 * H);
+      const cells = D.createChunk();
       for (let local = 0; local < 256; local++) {
         const x = cx * 16 + (local & 15), z = cz * 16 + (local >> 4);
         const { h, island } = this.column(x, z), [lo, hi] = caveColumn(x, z, this.networks);

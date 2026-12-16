@@ -64,7 +64,7 @@
     }
 
     baseChunk(cx, cz, caveColumn) {
-      const cells = new Uint8Array(256 * D.C.height);
+      const cells = D.createChunk();
       for (let local = 0; local < 256; local++) {
         const x = cx * 16 + (local & 15), z = cz * 16 + (local >> 4);
         const { h, island } = this.column(x, z);

@@ -1,4 +1,4 @@
-/* Highwater uses the last sixteen byte-sized voxel IDs. Never reorder these rows. */
+/* Highwater uses voxel IDs 240–255. Never reorder these rows. */
 (function (root, factory) {
   if (typeof module === 'object') module.exports = factory();
   else root.EWHighwaterCatalog = factory();

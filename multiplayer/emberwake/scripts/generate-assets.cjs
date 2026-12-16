@@ -135,7 +135,7 @@ function reachColor(block, x, y, radius) {
   }
 }
 for (let y = 0; y < height; y++) for (let x = 0; x < size; x++) {
-  const id = Math.floor(y / 16) * 8 + Math.floor(x / 16),
+  const id = Math.floor(y / 16) * D.atlas.columns + Math.floor(x / 16),
     b = D.blocks[id] || D.blocks[1],
     px = x % 16,
     py = y % 16;
@@ -148,7 +148,9 @@ for (let y = 0; y < height; y++) for (let x = 0; x < size; x++) {
   const salvage = px === 8 && py === 9 ? '#fff1c5' : brass ? '#d6ac60' : py === 8 ? '#24565a' : '#5aaca6';
   const hex = reachColor(b, px, py, radius) || (b.key === 'tideCoffer' ? salvage : b.grain === 'inlay' ? inlay[band] : b.key === 'portal' ? portalColor : b.key === 'spectrumTile' ? rainbow[Math.floor((px + py) / 3) % rainbow.length] : b.color || '#000000'),
     rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  let n = (x * 1537 + y * 317 + id * 17 ^ (x + y) * 191) % 19 - 9;
+  // Seed grain on the original eight-column grid even when the atlas widens.
+  const gx = id % 8 * 16 + px, gy = Math.floor(id / 8) * 16 + py;
+  let n = (gx * 1537 + gy * 317 + id * 17 ^ (gx + gy) * 191) % 19 - 9;
   if (/plank|wood|log|bench|shelf|chest|bamboo/i.test(b.key)) n += py % 5 === 0 ? -32 : px % 8 === 0 ? 10 : 0;
   if (/brick|cobble|tile|marble|sandstone/i.test(b.key)) n += py % 8 === 0 || (px + Math.floor(py / 8) % 2 * 8) % 16 === 0 ? -34 : 0;
   if (/Ore|Seam/.test(b.key) && (px * 3 + py * 7) % 17 < 5) n += b.key === 'coalOre' ? -45 : 45;
@@ -233,7 +235,7 @@ function furnitureIcon(item) {
 }
 // Draw the actual atlas grain, grouped into scanline paths. SVG references are internal.
 function tileIcon(item) {
-  const tx = (item.block % 8) * 16, ty = Math.floor(item.block / 8) * 16;
+  const tx = (item.block % D.atlas.columns) * 16, ty = Math.floor(item.block / D.atlas.columns) * 16;
   const pixels = new Map();
   for (let y = 0; y < 16; y += 2) for (let x = 0; x < 16; x += 2) {
     const k = (ty + y) * (size * 4 + 1) + 1 + (tx + x) * 4;

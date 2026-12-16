@@ -10,7 +10,7 @@ test('the expedition appends IDs and every recipe, station and harvested item re
   expect(D.ids.baseMarker).toBe(152);
   expect(D.ids.tideCoffer).toBe(153);
   expect(D.ids.reachGate).toBe(catalog.firstBlock);
-  expect(D.blocks.length).toBeLessThanOrEqual(256);
+  expect(D.blocks.length).toBeLessThanOrEqual(D.C.maxBlockId + 1);
   expect(new Set(D.recipes.map(r => r.id)).size).toBe(D.recipes.length);
   for (const block of D.blocks.filter(b => b.id)) {
     expect(D.items[block.drop || block.key]).toBeDefined();
@@ -60,8 +60,8 @@ test('the range cooks travel provisions in actual batches and missing seals cann
 });
 
 test('rotated chair collision bounds and rendered chair vertices share four distinct poses', () => {
-  const blocks = new Uint8Array(16 * 16 * D.C.height);
-  const empty = new Uint8Array(blocks.length);
+  const blocks = D.createChunk();
+  const empty = D.createChunk();
   const world = { seed: 1, chunks: new Map([['0,0', blocks]]), generate: () => empty, column: () => ({}) };
   const chair = D.blocks[D.ids.chair];
   blocks[256 + 2 * 16 + 1] = chair.id;

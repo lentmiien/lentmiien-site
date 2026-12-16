@@ -122,7 +122,7 @@ export class Renderer {
     }
     // Stream only the airborne layer beyond normal walking distance. This small
     // independent cache never generates seabed, caves or simulation chunks.
-    const empty = new Uint8Array(256 * D.C.height);
+    const empty = D.createChunk();
     this.skyWorld = {
       seed: game.world.seed,
       column: (x, z) => game.world.column(x, z),
@@ -131,7 +131,7 @@ export class Renderer {
       generate: (cx, cz) => {
         const key = cx + ',' + cz;
         if (!this.skyTiles.has(key)) return empty;
-        const cells = new Uint8Array(empty.length);
+        const cells = D.createChunk();
         game.world.sky.writeChunk(cx, cz, cells);
         for (const [index, id] of game.world.edits.get(key) || []) if (index >= 24 * 256) cells[index] = id;
         this.skyWorld.chunks.set(key, cells);

@@ -1,0 +1,163 @@
+{
+  "version": 6,
+  "homeLayout": [[0, 0], [0, 0], [0, 0], [0, 0]],
+  "reach": {
+    "edits": {"2,2": [[509, 0], [20478, 43], [20479, 255]]},
+    "placed": {"47,79,47": 255, "46,79,47": 43},
+    "crops": {},
+    "harvests": {},
+    "boats": [],
+    "expedition": {"projects": {"reed": 0, "amber": 0}, "defeated": 0, "creatures": {}},
+    "facings": {"46,79,47": 3}
+  },
+  "light": {
+    "edits": {"2,2": [[509, 0], [20478, 43], [20479, 255]]},
+    "placed": {"47,79,47": 255, "46,79,47": 43},
+    "crops": {},
+    "harvests": {},
+    "boats": [],
+    "expedition": {
+      "projects": {"reed": 0, "amber": 0},
+      "defeated": 0,
+      "creatures": {},
+      "guardianDefeated": false,
+      "fieldworks": {}
+    },
+    "facings": {"46,79,47": 3}
+  },
+  "dark": {
+    "edits": {"2,2": [[509, 0], [20478, 43], [20479, 255]]},
+    "placed": {"47,79,47": 255, "46,79,47": 43},
+    "crops": {},
+    "harvests": {},
+    "boats": [],
+    "expedition": {
+      "projects": {"reed": 0, "amber": 0},
+      "defeated": 0,
+      "creatures": {},
+      "guardianDefeated": false,
+      "fieldworks": {}
+    },
+    "facings": {"46,79,47": 3}
+  },
+  "glass": {
+    "edits": {"2,2": [[509, 0], [20478, 43], [20479, 255]]},
+    "placed": {"47,79,47": 255, "46,79,47": 43},
+    "crops": {},
+    "harvests": {},
+    "boats": [],
+    "expedition": {
+      "projects": {"reed": 0, "amber": 0},
+      "defeated": 0,
+      "creatures": {},
+      "guardianDefeated": false,
+      "fieldworks": {}
+    },
+    "facings": {"46,79,47": 3}
+  },
+  "loom": {
+    "edits": {"2,2": [[509, 0], [20478, 43], [20479, 255]]},
+    "placed": {"47,79,47": 255, "46,79,47": 43},
+    "crops": {},
+    "harvests": {},
+    "boats": [],
+    "expedition": {
+      "projects": {"reed": 0, "amber": 0},
+      "defeated": 0,
+      "creatures": {},
+      "guardianDefeated": false,
+      "fieldworks": {}
+    },
+    "facings": {"46,79,47": 3}
+  },
+  "bloom": {
+    "edits": {"2,2": [[509, 0], [20478, 43], [20479, 255]]},
+    "placed": {"47,79,47": 255, "46,79,47": 43},
+    "crops": {},
+    "harvests": {},
+    "boats": [],
+    "expedition": {
+      "projects": {"reed": 0, "amber": 0},
+      "defeated": 0,
+      "creatures": {},
+      "guardianDefeated": false,
+      "fieldworks": {}
+    },
+    "facings": {"46,79,47": 3}
+  },
+  "deep": {
+    "edits": {"2,2": [[509, 0], [20478, 43], [20479, 255]]},
+    "placed": {"47,79,47": 255, "46,79,47": 43},
+    "crops": {},
+    "harvests": {},
+    "boats": [],
+    "expedition": {
+      "projects": {"reed": 0, "amber": 0},
+      "defeated": 0,
+      "creatures": {},
+      "guardianDefeated": false,
+      "fieldworks": {}
+    },
+    "facings": {"46,79,47": 3}
+  },
+  "seed": 74913,
+  "time": 0,
+  "edits": {"2,2": [[509, 0], [20478, 43], [20479, 255]]},
+  "placed": {"47,79,47": 255, "46,79,47": 43},
+  "crops": {},
+  "harvests": {},
+  "boats": [],
+  "expedition": {"projects": {"reed": 0, "amber": 0}, "defeated": 0, "creatures": {}},
+  "facings": {"46,79,47": 3},
+  "crew": [
+    {
+      "user": "aaaaaaaaaaaaaaaaaaaaaaaa",
+      "number": 1,
+      "data": {
+        "player": {
+          "x": -208.5,
+          "y": 15.01,
+          "z": 102.5,
+          "yaw": -0.5,
+          "pitch": -0.12,
+          "health": 100,
+          "food": 100,
+          "warmth": 100,
+          "boat": null
+        },
+        "inventory": {"baseMarker": 1, "orchidLamp": 2, "chair": 4},
+        "armor": null,
+        "hotbar": ["log", "plank", "woodPick", "torch", "berry", "raft", "stone", "baseMarker"],
+        "selected": 0,
+        "discoveries": [],
+        "secrets": [],
+        "caveFinds": [],
+        "crafted": [],
+        "stats": {"mined": 0, "placed": 0, "fish": 0, "harvest": 0, "sailed": 0},
+        "camp": {"x": -208.5, "y": 15.01, "z": 102.5},
+        "status": "alive",
+        "disaster": 0,
+        "buff": 0,
+        "settings": {"sound": false, "sensitivity": 1, "view": 4},
+        "base": null,
+        "salvaged": [],
+        "realm": "home",
+        "quest": {
+          "restored": false,
+          "expeditionOpen": false,
+          "finds": [],
+          "frontierOpen": [],
+          "wards": [],
+          "echoes": [],
+          "highwaterOpen": [],
+          "tuning": {"bloom": 0, "deep": 0},
+          "daily": {},
+          "wayfinder": false,
+          "legendary": false
+        },
+        "accessories": [null, null],
+        "skyFinds": []
+      }
+    }
+  ]
+}
