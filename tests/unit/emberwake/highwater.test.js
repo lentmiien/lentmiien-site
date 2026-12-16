@@ -128,7 +128,7 @@ test('both personal crossings, the level cap, ordered trials and a single mirror
   }
 });
 
-test('each of eight wells is personal, protected, atomic on overflow and refreshed by the host’s UTC day', () => {
+test('each of ten wells is personal, protected, atomic on overflow and refreshed by the host’s UTC day', () => {
   let now = day - 1;
   const sea = new Simulation(State.initial(386), () => now);
   const a = sea.connect(alice), b = sea.connect(bob);
@@ -152,8 +152,8 @@ test('each of eight wells is personal, protected, atomic on overflow and refresh
   }
   now++;
   expect(use(a, a.world.dewWell).ok).toBe(true);
-  expect(a.state.inventory.deepDew).toBe(2);
-  expect(b.state.inventory.deepDew).toBe(1);
+  expect(a.state.inventory.frostDew).toBe(2);
+  expect(b.state.inventory.frostDew).toBe(1);
 });
 
 test('Causeway installation and shortcuts check the real keystone, ownership and route access again', () => {
@@ -212,6 +212,35 @@ test('two owned, distinct accessories affect play and stay in the pack while wor
   expect(a.state.player.health).toBeCloseTo(97.01);
 });
 
+test('Skylark adds 1.5 blocks of clearance and opens a two-block ledge at the server tick rate', () => {
+  const sea = new Simulation(State.initial(933)), g = sea.connect(alice), p = g.state.player;
+  for (let z = -5; z <= 5; z++) {
+    g.world.set(100, 60, z, D.ids.stone);
+    if (z < 0) {
+      g.world.set(100, 61, z, D.ids.stone);
+      g.world.set(100, 62, z, D.ids.stone);
+    }
+  }
+  function jump() {
+    Object.assign(p, { x: 100.5, y: 61.01, z: 2.5, yaw: 0 });
+    g.grounded = true;
+    let peak = p.y;
+    for (let i = 0; i < 26; i++) {
+      g.step({ jump: i === 0, forward: true }, .05);
+      peak = Math.max(peak, p.y);
+    }
+    expect(g.grounded).toBe(true);
+    return peak;
+  }
+  g.give({ larkAnklet: 1 });
+  const ordinary = jump();
+  expect(p.z).toBeGreaterThan(0);
+  expect(sea.action(g, { op: 'accessory', slot: 0, item: 'larkAnklet' }).ok).toBe(true);
+  expect(jump() - ordinary).toBeCloseTo(1.5, 2);
+  expect(p.z).toBeLessThan(0);
+  expect(p.y).toBeGreaterThanOrEqual(63);
+});
+
 test('new action shapes reject foreign slots, locked equipment, destinations and supplied rewards', () => {
   for (const action of [
     { op: 'shortcut', realm: 'constructor' }, { op: 'shortcut', realm: 'home' },
@@ -228,8 +257,9 @@ test.each(['bloom', 'deep'])('%s has repeatable protected trials and six indepen
   const a = sea.connect(alice), b = sea.connect(bob);
   for (const g of [a, b]) sea.enterRealm(g, realm);
   const w = a.world;
-  expect(w.wayCaches).toHaveLength(3);
-  for (const c of w.wayCaches) {
+  const treasures = w.wayCaches.filter(c => !c.gate);
+  expect(treasures).toHaveLength(3);
+  for (const c of treasures) {
     for (const g of [a, b]) {
       expect(use(g, c.chest).ok).toBe(true);
       expect(use(g, c.chest).ok).toBe(false);

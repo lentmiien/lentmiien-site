@@ -106,9 +106,10 @@
   ].map((region) => ({ ...region, enemies: true, rx: 96, rz: 84 }));
 
   const names = { home: 'Emberwake Isles', reach: 'Wayfarer’s Reach', light: 'The Auroral Strand', dark: 'The Gloam Hollows',
-    glass: 'The Hourglass Sea', loom: 'The Thunderloom', bloom: 'The Hanging Orchard', deep: 'The Pulse Reef' };
+    glass: 'The Hourglass Sea', loom: 'The Thunderloom', bloom: 'The Hanging Orchard', deep: 'The Pulse Reef',
+    ash: 'The Apricot Caldera', frost: 'The Winter Archive' };
   const portalKeys = { home: 'portal', reach: 'echoPortal', light: 'lightPortal', dark: 'darkPortal', glass: 'glassPortal', loom: 'loomPortal',
-    bloom: 'bloomPortal', deep: 'deepPortal' };
+    bloom: 'bloomPortal', deep: 'deepPortal', ash: 'ashPortal', frost: 'frostPortal' };
   const expeditionLimits = { extent: 352, warning: 279, danger: 308, border: 334 };
   const frontiers = {
     glass: { origin: 'light', key: 'glassKey', keyFinds: ['dawnSpindle', 'dawnWeight'], writ: 'glassWrit',
@@ -116,6 +117,13 @@
     loom: { origin: 'dark', key: 'loomKey', keyFinds: ['duskShuttle', 'duskBobbin'], writ: 'loomWrit',
       wardFinds: ['loomReed', 'loomComb', 'loomSpool'], arena: { x: -35, z: -150, radius: 36 } }
   };
+  const solstice = {
+    ash: { origin: 'bloom', key: 'ashKey', keyFinds: ['ashBow', 'ashBit'], writ: 'ashWrit',
+      wardFinds: ['ashHorn', 'ashBellows', 'ashBrand'], arena: { x: 0, z: -145, radius: 36 } },
+    frost: { origin: 'deep', key: 'frostKey', keyFinds: ['frostBow', 'frostBit'], writ: 'frostWrit',
+      wardFinds: ['frostQuill', 'frostMap', 'frostSeal'], arena: { x: 0, z: -145, radius: 36 } }
+  };
+  const wardRoutes = { ...frontiers, ...solstice };
   const vault = { x: 0, z: 0, name: 'The Treasury of Rain' };
   const highwater = {
     bloom: { origin: 'glass', key: 'bloomKey', vault, trial: [
@@ -135,7 +143,7 @@
       course.trial.some(site => Math.hypot(x - site.x, z - site.z) <= 5));
   }
   function inArena(realm, x, z) {
-    const arena = frontiers[realm]?.arena;
+    const arena = wardRoutes[realm]?.arena;
     return !!arena && Math.hypot(x - arena.x - .5, z - arena.z - .5) <= arena.radius;
   }
   function district(id, name, biome, landmark, x, z, surface, species) {
@@ -209,6 +217,28 @@
       district('deepCathedral', 'The Hollow Nave', 'Blackstone amphitheatre', 'The Coral Organ', 0, -157, 'inkStone',
         { name: 'The Cathedral Nautilus', form: 'nautilus', colors: ['#7351a4', '#52f0d1'], speed: 3.9,
           health: 2700, damage: 94, loot: { deepHeart: 1, nightOpal: 12 }, guardian: true })
+    ],
+    ash: [
+      district('ashPotters', 'Potters’ Row', 'Ochre foothills', 'The Bottle Kiln', -94, 108, 'fireClay',
+        { name: 'Clay burrower', form: 'claws', colors: ['#a73832', '#f6baa2'], speed: 4.6, health: 118, damage: 56, loot: { fireClay: 4 } }),
+      district('ashFlue', 'Flue Fields', 'Candle grove', 'The Eight Chimneys', 117, 48, 'redPumice',
+        { name: 'Coal bat', form: 'wings', colors: ['#503139', '#fc8545'], speed: 5.2, health: 103, damage: 53, loot: { fireRuby: 2 } }),
+      district('ashPit', 'The Shattered Rim', 'Obsidian flows', 'The Hammerfall', -105, -64, 'coalGlass',
+        { name: 'Flint jackal', form: 'ears', colors: ['#6c453f', '#efb054'], speed: 4.9, health: 130, damage: 58, loot: { coalGlass: 4, fireRuby: 1 } }),
+      district('ashCourt', 'The Open Foundry', 'Volcanic apron', 'The Hearth of Noon', 0, -145, 'redPumice',
+        { name: 'The Crucible Ram', form: 'ram', colors: ['#602d38', '#ffab39'], speed: 4.3,
+          health: 3150, damage: 102, loot: { ramHeart: 1, fireRuby: 12 }, guardian: true })
+    ],
+    frost: [
+      district('frostDesk', 'Firscript Wood', 'Snow forest', 'The Scriptorium', 87, 115, 'rimeSnow',
+        { name: 'Ink hare', form: 'ears', colors: ['#485588', '#fbdafb'], speed: 5.3, health: 110, damage: 52, loot: { silverFir: 4 } }),
+      district('frostKeel', 'The Stranded Fleet', 'Glacial tongue', 'The Icebound Ark', -129, 15, 'blueIce',
+        { name: 'Ice shear', form: 'claws', colors: ['#5481bb', '#c7fffd'], speed: 4.7, health: 140, damage: 57, loot: { starQuartz: 2 } }),
+      district('frostStacks', 'The Open Stacks', 'Snowdrifts', 'The Leaning Library', 100, -74, 'slateGneiss',
+        { name: 'Folio moth', form: 'wings', colors: ['#5b4385', '#86e6ff'], speed: 5.1, health: 113, damage: 61, loot: { blueIce: 3, starQuartz: 1 } }),
+      district('frostCourt', 'The Reading Room', 'Ice shelf', 'The Midnight Desk', 0, -145, 'blueIce',
+        { name: 'The Midnight Owl', form: 'owl', colors: ['#484774', '#87faff'], speed: 4.4,
+          health: 3400, damage: 108, loot: { owlHeart: 1, starQuartz: 12 }, guardian: true })
     ]
   };
   function regionsFor(realm) { return districts[realm]; }
@@ -284,14 +314,26 @@
     bloom: [
       { id: 'landing', name: 'The Petal Slip', x: 0, z: 192, future: false,
         destination: { realm: 'glass', gate: 'horizon' }, hint: 'The petals drift back through the Unwound Hour.' },
-      { id: 'horizon', name: 'The Summer Door', x: 0, z: -146, future: true, guarded: true,
-        hint: 'The door smells of burnt sugar. Its far garden is still asleep.' }
+      { id: 'horizon', name: 'The Summer Door', x: 0, z: -146, future: false, guarded: true,
+        destination: { realm: 'ash', gate: 'landing' }, hint: 'The Summer key opens the way to the Apricot Caldera.' }
     ],
     deep: [
       { id: 'landing', name: 'The Tidal Porch', x: 0, z: 164, future: false,
         destination: { realm: 'loom', gate: 'horizon' }, hint: 'Ride the hum to the Uncut Thread.' },
-      { id: 'horizon', name: 'The Soundless Door', x: 0, z: -176, future: true, guarded: true,
-        hint: 'There is a heartbeat on the far side. Something stirs, then falls silent.' }
+      { id: 'horizon', name: 'The Soundless Door', x: 0, z: -176, future: false, guarded: true,
+        destination: { realm: 'frost', gate: 'landing' }, hint: 'Turn the Soundless key to reach the Winter Archive.' }
+    ],
+    ash: [
+      { id: 'landing', name: 'Candle Quay', x: 0, z: 170, future: false,
+        destination: { realm: 'bloom', gate: 'horizon' }, hint: 'Ride the updraft back to the Summer Door.' },
+      { id: 'horizon', name: 'The Smoke Door', x: 0, z: -163, future: true, guarded: true,
+        hint: 'Smoke traces the outlines of a distant city. The crossing remains dormant.' }
+    ],
+    frost: [
+      { id: 'landing', name: 'The Flyleaf', x: 0, z: 170, future: false,
+        destination: { realm: 'deep', gate: 'horizon' }, hint: 'Return to the Soundless Door on Pulse Reef.' },
+      { id: 'horizon', name: 'The Unwritten Door', x: 0, z: -163, future: true, guarded: true,
+        hint: 'A blank page waits behind the sealed door.' }
     ]
   };
   const expeditionVaults = [
@@ -307,7 +349,7 @@
   });
   const expeditionFinds = expeditionVaults.map(v => v.id);
   const boundRelics = ['wayfinder', 'bloomKey', 'deepKey', ...D.legends, 'tideSeal', 'starSeal', 'rootSeal', 'reachKey', ...expeditionFinds, 'expeditionKey',
-    ...Object.values(frontiers).flatMap(f => [...f.keyFinds, f.key, ...f.wardFinds, f.writ])];
+    ...Object.values(wardRoutes).flatMap(f => [...f.keyFinds, f.key, ...f.wardFinds, f.writ])];
   const caches = {
     home: [
       {
@@ -431,8 +473,43 @@
         hint: 'Northeast of the Overtone, a great jaw gapes south. Walk past the fangs toward the lure.', loot: { nightOpal: 14, reefBrick: 12 } },
       { id: 'deepChime', name: 'The Little Bell', x: -99, z: -118,
         hint: 'Southwest of the Hollow Nave, look for the twin valves of a giant oyster. A coffer rests where its pearl once grew.', loot: { kelpPie: 3, orchidLamp: 4 } }
+    ],
+    ash: [
+      { id: 'ashHorn', name: 'The Potter’s Call', x: -94, z: 108, loot: { ashHorn: 1 },
+        hint: 'Northwest of Candle Quay, enter the round kiln through its southern firebox.' },
+      { id: 'ashBellows', name: 'A Lost Breath', x: 117, z: 48, loot: { ashBellows: 1 },
+        hint: 'East of the crater, take the stair between the eight flues into the stoke room.' },
+      { id: 'ashBrand', name: 'The Maker’s Mark', x: -105, z: -64, loot: { ashBrand: 1 },
+        hint: 'Northwest of the crater look for a giant hammer. Go up its south stair to the anvil.' },
+      { id: 'ashEmbers', name: 'Fire in the Belly', x: 0, z: 0, loot: { fireRuby: 10, rubyLamp: 3 },
+        hint: 'Find the vents at the heart of the crater. Follow the tile stripe down between them.' },
+      { id: 'ashReliquary', name: 'The Last Firing', x: 139, z: -102, loot: { smokeBoards: 24, sunTile: 16 },
+        hint: 'Far northeast of the chimneys stands a second, sunken kiln. Descend beneath its dome.' }
+    ],
+    frost: [
+      { id: 'frostQuill', name: 'The First Word', x: 87, z: 115, loot: { frostQuill: 1 },
+        hint: 'East of the Flyleaf, walk under the open book rising over the firs.' },
+      { id: 'frostMap', name: 'Uncharted Waters', x: -129, z: 15, loot: { frostMap: 1 },
+        hint: 'On the western glacier, board the ship from the south and descend into its hold.' },
+      { id: 'frostSeal', name: 'The Final Impression', x: 100, z: -74, loot: { frostSeal: 1 },
+        hint: 'Climb between the leaning book stacks on the northeastern bank. Search the upper gallery.' },
+      { id: 'frostUnder', name: 'The Undertitle', x: 0, z: 0, loot: { starQuartz: 10, snowLamp: 3 },
+        hint: 'Beneath the central ice arch a line of stars descends beneath the glacier.' },
+      { id: 'frostAlmanac', name: 'The Winter Almanac', x: -143, z: -96, loot: { firBoards: 24, starTile: 16 },
+        hint: 'North of the ark, an open book marks a buried reading room. Enter from the south.' }
     ]
   };
+  // New key parts lie inside the old protected plinths, clear of existing edits.
+  for (const { origin, keyFinds } of Object.values(solstice)) {
+    for (const [i, id] of keyFinds.entries()) {
+      const gate = gates[origin][i], dx = i ? 1 : -1;
+      const treasure = caches[origin][i];
+      caches[origin].push({ id, name: D.items[id].name, gate: gate.id, x: gate.x + 3 * dx, z: gate.z, dx, dz: 0,
+        requires: i ? [keyFinds[0], treasure.id] : [treasure.id], loot: { [id]: 1 },
+        hint: 'Find ' + treasure.name + ' first. ' + (i ? 'After the crew wins, take the east' : 'Take the west') +
+          ' stair under ' + gate.name + '.' });
+    }
+  }
   // Survey entrances and receipt IDs stay fixed across checkpoints. Each return trip
   // follows a field clue from the side room to a different part of the working.
   const surveys = {
@@ -523,8 +600,15 @@
     gloamChoir: { name: 'Resonance workshop', stations: ['bench', 'forge'],
       stages: [{ violetTuff: 18, rope: 6 }, { umberShard: 8, eclipseTile: 4, iron: 4 }] }
   };
+  const cometFox = {
+    name: 'Comet fox', form: 'comet', roamer: true, scale: 1.8, colors: ['#b43256', '#ffda6a'],
+    speed: 32, health: 4200, damage: 118, loot: { cometHearth: 1 }
+  };
   function habitatsFor(realm) {
     const districts = regionsFor(realm);
+    if (realm === 'ash' || realm === 'frost') {
+      return [...districts, { id: realm + 'Comet', x: 0, z: 12, species: cometFox, enemies: true, count: 1 }];
+    }
     if (realm !== 'light' && realm !== 'dark') return districts;
     const creatures = districts.filter(r => !r.species.guardian);
     const extra = surveys[realm].flatMap((survey, i) => {
@@ -641,5 +725,5 @@
       '.'
     );
   }
-  return { names, highwater, highwaterProtected, frontiers, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue };
+  return { names, highwater, highwaterProtected, frontiers, solstice, wardRoutes, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue };
 });

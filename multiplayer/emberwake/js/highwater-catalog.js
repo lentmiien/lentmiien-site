@@ -67,7 +67,7 @@
       ['deepDew', 'Abyssal dew', '#45e1d1'],
 
       ['emberBrooch', 'Hearthfire brooch', '#f79053', { accessory: 'warmth', effect: 'Prevents cold in the snow' }],
-      ['larkAnklet', 'Skylark anklet', '#8adbe3', { accessory: 'jump', effect: '+15% jump speed' }],
+      ['larkAnklet', 'Skylark anklet', '#8adbe3', { accessory: 'jump', effect: 'Jump about 1.5 blocks higher on land' }],
       ['downPin', 'Cloud down pin', '#c0b7ff', { accessory: 'feather', effect: '75% less fall damage' }],
       ['poppyLocket', 'Poppy locket', '#e86576', { accessory: 'recovery', effect: '+50% health recovery' }],
       ['thornBand', 'Crown of thorns', '#ff9b9f', { accessory: 'attack', effect: '+10% attack damage' }],

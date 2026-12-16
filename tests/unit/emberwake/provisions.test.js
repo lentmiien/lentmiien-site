@@ -1,4 +1,5 @@
 const D = require('../../../multiplayer/emberwake/js/data');
+const W = require('../../../multiplayer/emberwake/js/world');
 const { Game } = require('../../../multiplayer/emberwake/js/game');
 const { Simulation } = require('../../../services/emberwake/simulation');
 const State = require('../../../services/emberwake/state');
@@ -6,7 +7,10 @@ const { validAction } = require('../../../services/emberwake/protocol');
 
 test('water depth and realm weight the catch while silverfin stays available on every chart', () => {
   const { catchFish } = D.provisions;
-  for (const [realm, specialty] of Object.entries({ reach: 'saltglassPerch', light: 'dawnKoi', dark: 'veilEel', glass: 'brineChar', loom: 'ribbonRay' })) {
+  for (const [realm, specialty] of Object.entries({
+    reach: 'saltglassPerch', light: 'dawnKoi', dark: 'veilEel', glass: 'brineChar', loom: 'ribbonRay',
+    bloom: 'petalFin', deep: 'reefSkate', ash: 'coalBream', frost: 'glassSmelt'
+  })) {
     expect(catchFish(realm, 3, .1)).toBe('fish');
     expect(catchFish(realm, 3, .5)).toBe('lagoonDarter');
     expect(catchFish(realm, 8, .5)).toBe('bluewaterBonito');
@@ -82,6 +86,89 @@ test.each(D.provisions.wildSeeds)('%s can be gathered, planted, saved, watered a
   expect(s.inventory[type]).toBe(3);
   expect(s.inventory[seed]).toBe(2);
   expect(s.crops[k]).toBeUndefined();
+});
+
+test.each([['emberLeaf', 'pepperSeed'], ['frostNeedles', 'mintSeed']])(
+  'natural %s can yield %s, re-placing the block cannot multiply seed', (leaf, seed) => {
+    const g = new Game();
+    const x = Array.from({ length: 20 }, (_, n) => 100 + n).find(n => W.hash(n, 0, g.world.seed + 60) % 3 === 0);
+    g.target = () => ({ x, y: 60, z: 0, id: D.ids[leaf] });
+    g.world.set(x, 60, 0, D.ids[leaf]);
+    expect(g.mine(1)).toBe(true);
+    expect(g.state.inventory[leaf]).toBe(1);
+    expect(g.state.inventory[seed]).toBe(1);
+    g.world.set(x, 60, 0, D.ids[leaf]);
+    g.state.placed[x + ',60,0'] = D.ids[leaf];
+    expect(g.mine(1)).toBe(true);
+    expect(g.state.inventory[seed]).toBe(1);
+  }
+);
+
+test('saved crops reject forged types, timelines and harvest contents', () => {
+  const sea = new Simulation(State.initial(74621));
+  const bed = '101,60,0';
+  sea.world.set(101, 60, 0, D.ids.farmland);
+  sea.shared.placed[bed] = D.ids.farmland;
+  sea.shared.crops[bed] = { type: 'tideMint', ready: 75, watered: false };
+  const save = State.decode(sea.checkpoint());
+  for (const patch of [{ type: 'constructor' }, { type: ['tideMint'] }, { ready: 100 }, { amount: 4000 }]) {
+    const crop = { ...save.crops[bed], ...patch };
+    expect(() => State.validate({ ...save, crops: { [bed]: crop } })).toThrow();
+  }
+});
+
+test('ripe produce stays within one quarter bed and is absent on sprouts', () => {
+  for (const [type, crop] of Object.entries(D.provisions.crops)) {
+    const ripe = D.provisions.plantParts(type, true);
+    expect(D.provisions.plantParts(type, false).some(part => part[6] === crop.color)).toBe(false);
+    expect(ripe.some(part => part[6] === crop.color)).toBe(true);
+    for (const [x, y, z, width, height, depth] of ripe) {
+      expect(Math.abs(x) + width / 2).toBeLessThanOrEqual(.25);
+      expect(Math.abs(z) + depth / 2).toBeLessThanOrEqual(.25);
+      expect(y - height / 2).toBeGreaterThanOrEqual(0);
+    }
+  }
+});
+
+test('only the pennant owner can gather the ripe peppers and the bed pays once', () => {
+  const sea = new Simulation(State.initial(74621));
+  const owner = sea.connect('a'.repeat(24)), visitor = sea.connect('b'.repeat(24));
+  owner.state.base = '100,60,0';
+  const bed = '101,60,0';
+  sea.world.set(101, 60, 0, D.ids.farmland);
+  owner.state.placed[bed] = D.ids.farmland;
+  owner.state.crops[bed] = { type: 'sparkPepper', ready: 0, watered: true };
+  for (const g of [owner, visitor]) {
+    Object.assign(g.state.player, { x: 101.5, y: 60.01, z: 2.5, yaw: 0, pitch: -.6 });
+    expect(g.target().id).toBe(D.ids.farmland);
+  }
+  expect(validAction({ op: 'use', crop: 'sparkPepper', ready: 0 })).toBe(false);
+  expect(sea.action(visitor, { op: 'use' }).ok).toBe(false);
+  expect(visitor.state.inventory.sparkPepper).toBeUndefined();
+  expect(sea.action(owner, { op: 'use' }).ok).toBe(true);
+  expect(owner.state.inventory.sparkPepper).toBe(3);
+  expect(sea.action(owner, { op: 'use' }).ok).toBe(false);
+  expect(owner.state.inventory.sparkPepper).toBe(3);
+  expect(visitor.state.crops[bed]).toBeUndefined();
+});
+
+test.each(D.provisions.recipes)('%s needs its station and produces edible servings', (meal, count, cost, station) => {
+  const game = new Game();
+  const { player } = game.state;
+  const k = [player.x, player.y, player.z].map(Math.floor).join(',');
+  for (const ingredient of Object.keys(cost)) expect(D.items[ingredient]).toBeDefined();
+  game.state.inventory = { ...cost };
+  expect(game.craft(meal)).toBe(false);
+  expect(game.state.inventory).toEqual(cost);
+  game.state.placed[k] = D.ids[station];
+  game.nearbyStations = null;
+  expect(game.craft(meal)).toBe(true);
+  expect(game.state.inventory).toEqual({ [meal]: count });
+  player.food = 0;
+  expect(game.eat(meal)).toBe(true);
+  expect(player.food).toBe(D.items[meal].food);
+  expect(game.state.buff).toBe(D.items[meal].buff || 0);
+  expect(game.state.buff).toBeLessThanOrEqual(320);
 });
 
 test('Cedar chest All transfers respect current stock, stack, pack and chest capacity', () => {

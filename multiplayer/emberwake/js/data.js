@@ -6,9 +6,11 @@
     typeof module === 'object' ? require('./expedition-catalog.js') : root.EWExpeditionCatalog,
     typeof module === 'object' ? require('./frontier-catalog.js') : root.EWFrontierCatalog,
     typeof module === 'object' ? require('./highwater-catalog.js') : root.EWHighwaterCatalog,
+    typeof module === 'object' ? require('./solstice-catalog.js') : root.EWSolsticeCatalog,
+    typeof module === 'object' ? require('./house-catalog.js') : root.EWHouseCatalog,
     typeof module === 'object' ? require('./provisions.js') : root.EWProvisions);
   if (typeof module === 'object') module.exports = api;else root.EWData = api;
-})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach, expedition, frontier, highwater, provisions) {
+})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach, expedition, frontier, highwater, solstice, house, provisions) {
   'use strict';
 
   const C = {
@@ -24,7 +26,7 @@
     pack: 24000,
     stack: 12000,
     maxEdits: 45000,
-    version: 6
+    version: 7
   };
   // Only generated chunks use packed cells. Checkpoints and deltas store numeric IDs.
   function createChunk() {
@@ -573,7 +575,7 @@
   }
   block('baseMarker', 'Harbor pennant', '#ed9750', { shape: 'pennant', grain: 'sail' });
   block('tideCoffer', 'Salvager’s coffer', '#64c4bb', { shape: 'coffer', grain: 'coffer', tier: 99 });
-  for (const pack of [reach, expedition, frontier, highwater]) {
+  for (const pack of [reach, expedition, frontier, highwater, solstice, house]) {
     if (blocks.length !== pack.firstBlock) throw new Error('Expedition block IDs changed');
     pack.blocks.forEach(args => block(...args));
     pack.items.forEach(args => item(...args));
@@ -583,6 +585,8 @@
   provisions.recipes.forEach(args => recipe(...args));
 
   const directional = new Set([
+    'thinWall', 'wallCorner', 'wallTee', 'bayWindow', 'doorJamb', 'doorArch', 'oakBeam',
+    'roofSlope', 'roofRidge', 'gableSlope', 'gableRidge', 'roofHip', 'roofEave', 'cometHearth',
     'annealer', 'galvanicLoom', 'warpScreen', 'windHarp', 'vault', 'armillary', 'archiveOrgan',
     'stair', 'glass', 'fence', 'oven', 'shelf', 'bed', 'canopy', 'chair', 'sofa', 'telescope',
     'trellis', 'pennant', 'strings', 'fanlight', 'awning', 'organ', 'sailLamp', 'carillon',

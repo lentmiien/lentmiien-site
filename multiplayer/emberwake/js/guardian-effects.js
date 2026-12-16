@@ -63,9 +63,9 @@ export class GuardianEffects {
   constructor(scene, realm) {
     this.group = new THREE.Group();
     scene.add(this.group);
-    const bell = ['dark', 'loom', 'deep'].includes(realm);
-    const ink = new THREE.Color(realm === 'deep' ? '#81205b' : realm === 'bloom' ? '#b72149' : bell ? '#321843' : '#744216');
-    const flare = new THREE.Color(realm === 'deep' ? '#ffbcec' : realm === 'bloom' ? '#ffed96' : bell ? '#ebbfff' : '#fff6b2');
+    const bell = ['dark', 'loom', 'deep', 'frost'].includes(realm);
+    const ink = new THREE.Color(realm === 'frost' ? '#132368' : realm === 'ash' ? '#812819' : realm === 'deep' ? '#81205b' : realm === 'bloom' ? '#b72149' : bell ? '#321843' : '#744216');
+    const flare = new THREE.Color(realm === 'frost' ? '#70ffff' : realm === 'ash' ? '#ffdb59' : realm === 'deep' ? '#ffbcec' : realm === 'bloom' ? '#ffed96' : bell ? '#ebbfff' : '#fff6b2');
     const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const shaft = new THREE.CylinderGeometry(.42, .55, 1, realm === 'deep' ? 48 : bell ? 4 : 12, 1, true);
     this.fields = Array.from({ length: 4 }, () => {

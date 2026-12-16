@@ -14,6 +14,8 @@ const skies = {
   glass: { day: '#e5d8b6', dusk: '#eda475', night: '#424b58', water: '#69beb4', storm: '#a08c6e' },
   loom: { day: '#a3b6c8', dusk: '#aa89af', night: '#303651', water: '#687b9c', storm: '#514e70' },
   bloom: { day: '#abe2ce', dusk: '#ff9678', night: '#56405c', water: '#4ab396', storm: '#a45164' },
+  ash: { day: '#ffc794', dusk: '#dd5944', night: '#4a2e40', water: '#547b81', storm: '#ad4328' },
+  frost: { day: '#c9e8ff', dusk: '#afa6ef', night: '#182948', water: '#447da3', storm: '#7365a8' },
   deep: { day: '#266675', dusk: '#744072', night: '#1e1c3d', water: '#246184', storm: '#9f426e' }
 };
 export class Renderer {
@@ -290,7 +292,7 @@ export class Renderer {
       this.actorGeometry = new THREE.BoxGeometry(1, 1, 1);
       this.actorMaterials = new Map();
       const realm = this.game.world.realm;
-      const frontier = W.realms.frontiers[realm];
+      const frontier = W.realms.wardRoutes[realm];
       if (W.realms.surveys[realm] || frontier || this.highwater) {
         this.gateRings = this.game.world.gates.map(gate => {
           const radius = W.realms.sacredRadius;
@@ -304,7 +306,7 @@ export class Renderer {
         if (frontier) {
           const { x, z, radius } = frontier.arena;
           this.wardRing = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 6, 96, 1, true),
-            new THREE.MeshBasicMaterial({ color: realm === 'glass' ? '#fbd58c' : '#bdbafc',
+            new THREE.MeshBasicMaterial({ color: D.items[frontier.key].color,
               transparent: true, depthWrite: false, side: THREE.DoubleSide }));
           this.wardRing.position.set(x + .5, this.game.world.surfaceHeight(x, z) + 4, z + .5);
           this.scene.add(this.wardRing);
@@ -334,6 +336,7 @@ export class Renderer {
           return mesh;
         };
         if (actor.species.guardian) this.shapeGuardian(actor.species.form, box, group);
+        else if (actor.species.roamer) this.shapeComet(box, group);
         else {
           box(0, .43, 0, .9, .6, .8, 0);
           box(0, .78, 0, .65, .25, .6, 1);
@@ -373,21 +376,104 @@ export class Renderer {
         group.scale.setScalar(2.5);
         const trim = this.actorMaterials.get(actor.island)[1];
         const charged = actor.cast && !actor.cast.landed;
-        trim.emissive.set(actor.exposed ? '#ee9360' : this.highwater ? actor.species.colors[1] : actor.species.form === 'bell' ? '#b387ed' : '#ffc863');
+        trim.emissive.set(actor.exposed ? '#ee9360' : this.highwater || W.realms.solstice[this.game.world.realm] ? actor.species.colors[1] : actor.species.form === 'bell' ? '#b387ed' : '#ffc863');
         trim.emissiveIntensity = charged ? .7 + .3 * Math.sin(this.game.state.time * 16) : actor.exposed ? .7 : .13;
         if (group.userData.animate) group.userData.animate(this.game.state.time, charged);
         cast = actor.cast;
       }
+      if (actor.species.roamer) {
+        group.scale.setScalar(actor.species.scale);
+        const flare = this.actorMaterials.get(actor.island)[1];
+        flare.emissive.set(actor.winding ? '#ff482d' : '#ffa321');
+        flare.emissiveIntensity = actor.winding ? 1 + .5 * Math.sin(this.game.state.time * 24) : .4;
+        group.userData.animate(this.game.state.time, actor.winding);
+        const { x, z } = group.position;
+        if (x !== actor.x || z !== actor.z) group.rotation.y = Math.atan2(x - actor.x, z - actor.z);
+      } else {
+        const p = this.game.state.player;
+        if (!this.game.isSanctuary(p.x, p.z))
+          group.rotation.y = Math.atan2(p.x - actor.x, p.z - actor.z) + Math.PI;
+      }
       group.rotation.x += ((actor.winding ? -.28 : 0) - group.rotation.x) * .3;
       group.position.set(actor.x, actor.y + Math.sin(this.game.state.time * 5 + actor.home.x) * .035, actor.z);
-      const p = this.game.state.player;
-      if (!this.game.isSanctuary(p.x, p.z))
-        group.rotation.y = Math.atan2(p.x - actor.x, p.z - actor.z) + Math.PI;
     }
     this.guardianEffects?.render(cast, this.game.state.time);
   }
+  shapeComet(box, group) {
+    box(0, .43, .04, .45, .38, .65, 0);
+    box(0, .5, -.23, .55, .48, .25, 1);
+    box(0, .71, -.31, .52, .39, .37, 0);
+    box(0, .64, -.54, .26, .16, .22, 1);
+    box(0, .69, -.66, .11, .08, .06, 2);
+    const paws = [], tails = [];
+    for (const side of [-1, 1]) {
+      box(side * .19, .95, -.25, .15, .33, .12, 2).rotation.z = -.27 * side;
+      box(side * .19, .94, -.32, .08, .18, .04, 1).rotation.z = -.27 * side;
+      box(side * .16, .77, -.5, .12, .07, .04, 2).rotation.z = .27 * side;
+      box(side * .16, .77, -.53, .05, .06, .02, 1);
+      for (const end of [-1, 1]) {
+        const paw = box(side * .15, .2, end * .26, .14, .3, .16, 2);
+        paws.push({ paw, end, side });
+      }
+      // Twin plumes fan out just before the fox dives.
+      const tail = new THREE.Group();
+      tail.position.set(0, .39, .27);
+      tail.add(box(0, 0, .25, .18, .18, .5, 0), box(0, 0, .56, .26, .26, .37, 0),
+        box(0, 0, .82, .21, .21, .25, 1), box(0, 0, 1.05, .12, .12, .25, 1));
+      tails.push({ tail, side });
+      group.add(tail);
+    }
+    group.userData.animate = (time, winding) => {
+      for (const { paw, end, side } of paws) {
+        const stride = end * Math.sin(time * 15 + side * .5);
+        paw.rotation.x = stride * .8;
+        paw.position.z = end * .26 - stride * .12;
+      }
+      for (const { tail, side } of tails) {
+        tail.rotation.x = (winding ? -.65 : -.21) + .13 * Math.sin(time * 8 + side);
+        tail.rotation.y = side * (winding ? .85 : .35) + .12 * Math.sin(time * 6);
+      }
+    };
+  }
   shapeGuardian(form, box, group) {
-    if (form === 'phoenix') {
+    if (form === 'ram') {
+      box(0, .49, .06, .72, .55, .87, 0);
+      box(0, .66, -.36, .52, .5, .4, 2);
+      box(0, .52, -.57, .36, .22, .22, 0);
+      for (const side of [-1, 1]) {
+        box(.16 * side, .73, -.57, .13, .055, .04, 1).rotation.z = side * .25;
+        for (const z of [-.22, .34]) {
+          box(.25 * side, .2, z, .17, .4, .18, 2);
+          box(.25 * side, .13, z, .2, .08, .21, 1);
+        }
+        for (let i = 0; i < 13; i++) {
+          const a = i * .41, radius = .34 - .016 * i;
+          box(side * (.27 + i * .019), .77 + radius * Math.cos(a), -.34 + radius * Math.sin(a),
+            .16, .14, .16, i % 3 ? 1 : 0).rotation.x = a;
+        }
+      }
+    } else if (form === 'owl') {
+      box(0, .44, .05, .6, .68, .56, 0);
+      box(0, .74, -.06, .83, .44, .55, 0);
+      box(0, .59, -.39, .13, .18, .14, 1).rotation.x = .56;
+      const wings = [];
+      for (const side of [-1, 1]) {
+        box(side * .18, .77, -.35, .25, .25, .08, 1).rotation.z = .78;
+        box(side * .18, .77, -.4, .11, .15, .05, 2);
+        box(side * .32, .96, -.18, .12, .24, .15, 1).rotation.z = -side * .6;
+        box(side * .15, .1, -.07, .17, .11, .32, 1);
+        const wing = new THREE.Group();
+        wing.position.set(side * .31, .61, 0);
+        for (let n = 0; n < 6; n++) {
+          wing.add(box(side * (.1 + .12 * n), -.04 * n, 0, .15, .09, .65 - .07 * n, n % 2));
+        }
+        group.add(wing);
+        wings.push(wing);
+      }
+      group.userData.animate = (t, raised) => wings.forEach((wing, i) => {
+        wing.rotation.z = (2 * i - 1) * ((raised ? .88 : -.36) + .2 * Math.sin(t * 5));
+      });
+    } else if (form === 'phoenix') {
       // The train rises behind the bird as it draws breath for a cast.
       const train = [];
       for (let i = -5; i <= 5; i++) {
@@ -745,34 +831,37 @@ export class Renderer {
     }
   }
   updateCrops() {
-    const s = this.game.state,
-      signature = Object.entries(s.crops).map(([k, c]) => `${k}:${c.type}:${s.time >= c.ready ? 2 : s.time >= c.ready - 55 ? 1 : 0}`).join('|');
+    const s = this.game.state, beds = Object.entries(s.crops);
+    const growth = c => s.time >= c.ready ? 1 : s.time >= c.ready - 55 ? .65 : .3;
+    const signature = beds.map(([k, c]) => `${k}:${c.type}:${growth(c)}`).join('|');
     if (signature === this.cropRevision) return;
     this.cropRevision = signature;
     for (const child of [...this.cropGroup.children]) {
+      child.dispose();
       child.geometry.dispose();
       child.material.dispose();
       this.cropGroup.remove(child);
     }
-    const groups = new Map();
-    for (const [k, c] of Object.entries(s.crops)) {
-      const [x, y, z] = W.decodeKey(k),
-        grow = s.time >= c.ready ? 1 : s.time >= c.ready - 55 ? .65 : .3;
-      if (!groups.has(c.type)) groups.set(c.type, []);
-      for (let j = 0; j < 4; j++) groups.get(c.type).push([x + .25 + j % 2 * .5, y + .22, z + .25 + Math.floor(j / 2) * .5, grow]);
+    if (!beds.length) return;
+    // One colored instance batch for all beds, including the four plants in each.
+    const parts = beds.map(([, c]) => D.provisions.plantParts(c.type, s.time >= c.ready));
+    const count = parts.reduce((sum, list) => sum + list.length * 4, 0);
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial(), count);
+    const matrix = new THREE.Matrix4(), color = new THREE.Color();
+    let index = 0;
+    for (const [i, [k, c]] of beds.entries()) {
+      const [x, y, z] = W.decodeKey(k), scale = growth(c);
+      for (let j = 0; j < 4; j++) {
+        const cx = x + .25 + j % 2 * .5, cz = z + .25 + Math.floor(j / 2) * .5;
+        for (const [dx, dy, dz, width, height, depth, tint] of parts[i]) {
+          matrix.makeScale(width * scale, height * scale, depth * scale)
+            .setPosition(cx + dx * scale, y + .22 + dy * scale, cz + dz * scale);
+          mesh.setMatrixAt(index, matrix);
+          mesh.setColorAt(index++, color.set(tint));
+        }
+      }
     }
-    for (const [type, list] of groups) {
-      const crop = D.provisions.crops[type];
-      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(crop.width, 1, crop.width),
-        new THREE.MeshLambertMaterial({ color: crop.color }), list.length),
-        matrix = new THREE.Matrix4();
-      list.forEach(([x, y, z, h], index) => {
-        const height = h * crop.height;
-        matrix.compose(new THREE.Vector3(x, y + height / 2, z), new THREE.Quaternion(), new THREE.Vector3(1, height, 1));
-        mesh.setMatrixAt(index, matrix);
-      });
-      this.cropGroup.add(mesh);
-    }
+    this.cropGroup.add(mesh);
   }
   updateLights(p) {
     const cx = Math.floor(p.x / 16), cz = Math.floor(p.z / 16);
@@ -867,7 +956,7 @@ export class Renderer {
     const hit = this.game.target(), actor = this.game.encounters.target();
     this.target.visible = !!(hit || actor) && !storm;
     this.target.material.color.set(actor ? '#ffd18a' : '#ffdc83');
-    const targetScale = actor?.species.guardian ? 2.5 : 1;
+    const targetScale = actor?.species.guardian ? 2.5 : actor?.species.scale || 1;
     this.target.scale.setScalar(targetScale);
     if (actor) this.target.position.set(actor.x, actor.y + targetScale / 2, actor.z);
     else if (hit) this.target.position.set(hit.x + .5, hit.y + .5, hit.z + .5);
@@ -913,6 +1002,7 @@ export class Renderer {
   dispose() {
     this.crew.dispose();
     this.highwater?.motes.dispose();
+    for (const mesh of this.cropGroup.children) mesh.dispose();
     for (const mesh of this.wildlife.batches) mesh.dispose();
     removeEventListener('resize', this.resize);
     for (const scene of [this.scene, this.far, this.skyScene]) scene.traverse(o => {

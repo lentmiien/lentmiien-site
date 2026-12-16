@@ -5,17 +5,19 @@ const Soundings = require('../../multiplayer/emberwake/js/soundings');
 const W = require('../../multiplayer/emberwake/js/world');
 const G = require('../../multiplayer/emberwake/js/game');
 
-const { guardianWindowMs } = require('../../multiplayer/emberwake/js/actors');
+const { guardianWindowMs, recoveryWindow } = require('../../multiplayer/emberwake/js/actors');
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_CREW = 64;
 const MAX_ONLINE = 8;
 const LEGACY_SHARED = ['placed', 'crops', 'harvests', 'boats', 'expedition'];
 const SHARED = [...LEGACY_SHARED, 'facings'];
-const VERSION = 6;
+const VERSION = 7;
 const HIGHWATER = Object.keys(W.realms.highwater);
 const FRONTIERS = Object.keys(W.realms.frontiers);
-const EXPEDITIONS = ['reach', 'light', 'dark', ...FRONTIERS, ...HIGHWATER];
+const SOLSTICE = Object.keys(W.realms.solstice);
+const V6_REGIONS = ['reach', 'light', 'dark', ...FRONTIERS, ...HIGHWATER];
+const EXPEDITIONS = [...V6_REGIONS, ...SOLSTICE];
 const OLD_PERSONAL = [
   'player',
   'inventory',
@@ -96,7 +98,7 @@ function coords(key) {
 }
 const boundRelics = new Set(W.realms.boundRelics);
 const forbidden = new Set([
-  ...D.legends.slice(1),
+  ...D.legends.filter(id => !G.offerings[id]),
   'bedrock',
   'relic',
   'skyCoffer',
@@ -213,7 +215,7 @@ function migrateFrontiers(s, now) {
   });
   return { ...s, version: 5, ...Object.fromEntries(FRONTIERS.map(id => [id, emptyRegion(id)])), crew };
 }
-function migrate(s, now) {
+function migrateHighwater(s, now) {
   s = migrateFrontiers(s, now);
   if (s?.version !== 5) return s;
   exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'reach', 'light', 'dark', ...FRONTIERS, 'crew']);
@@ -221,9 +223,23 @@ function migrate(s, now) {
   const crew = s.crew.map(r => {
     exact(r.data, [...OLD_PERSONAL, 'skyFinds']);
     exact(r.data.quest, ['finds', 'restored', 'expeditionOpen', 'frontierOpen', 'wards']);
-    return { ...r, data: { ...r.data, accessories: [null, null], quest: { ...r.data.quest, ...G.newPassage() } } };
+    const defaults = G.newPassage();
+    delete defaults.starBreaker;
+    return { ...r, data: { ...r.data, accessories: [null, null], quest: { ...r.data.quest, ...defaults } } };
   });
-  return { ...s, version: VERSION, ...Object.fromEntries(HIGHWATER.map(id => [id, emptyRegion(id)])), crew };
+  return { ...s, version: 6, ...Object.fromEntries(HIGHWATER.map(id => [id, emptyRegion(id)])), crew };
+}
+function migrate(s, now) {
+  s = migrateHighwater(s, now);
+  if (s?.version !== 6) return s;
+  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', ...V6_REGIONS, 'crew']);
+  valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW);
+  const crew = s.crew.map(r => {
+    const q = r.data.quest;
+    valid(plain(q) && !Object.hasOwn(q, 'starBreaker'));
+    return { ...r, data: { ...r.data, quest: { ...q, starBreaker: false } } };
+  });
+  return { ...s, version: VERSION, ...Object.fromEntries(SOLSTICE.map(id => [id, emptyRegion(id)])), crew };
 }
 function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
   const extent = W.realms.limitsFor(realm).extent;
@@ -279,9 +295,10 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
   }
   valid(plain(s.crops) && Object.keys(s.crops).length <= 512);
   for (const [key, c] of Object.entries(s.crops)) {
+    exact(c, ['type', 'ready', 'watered']);
     valid(
       s.placed[key] === D.ids.farmland &&
-        plain(c) &&
+        typeof c.type === 'string' &&
         Object.hasOwn(D.provisions.crops, c.type) &&
         finite(c.ready, 0, time + D.provisions.crops[c.type].seconds + 1) &&
         typeof c.watered === 'boolean'
@@ -327,16 +344,17 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
   const actors = new Map(
     habitats
       .filter(i => i.enemies)
-      .flatMap(i => Array.from({ length: i.count || (i.species?.guardian ? 1 : 6) }, (_, n) => [i.id + ':' + n, i.species?.health || 3]))
+      .flatMap(i => Array.from({ length: i.count || (i.species?.guardian ? 1 : 6) }, (_, n) => [i.id + ':' + n, i.species]))
   );
   const guardianId = guardian && guardian.id + ':0';
   for (const [id, v] of Object.entries(e.creatures)) {
-    valid(actors.has(id) && plain(v) && integer(v.health, 0, actors.get(id)));
-    if (id === guardianId) {
+    const species = actors.get(id);
+    valid(actors.has(id) && plain(v) && integer(v.health, 0, species?.health || 3));
+    if (recoveryWindow(species)) {
       exact(v, ['health', 'recoveryAt']);
       valid(integer(v.recoveryAt, 0, 8640000000000000));
-      valid((v.health === guardian.species.health) === (v.recoveryAt === 0));
-      valid(v.health > 0 || e.guardianDefeated);
+      valid((v.health === species.health) === (v.recoveryAt === 0));
+      if (id === guardianId) valid(v.health > 0 || e.guardianDefeated);
     } else valid(finite(v.respawn, 0, time + 301));
   }
   if (guardian && e.guardianDefeated) valid(!!e.creatures[guardianId]);
@@ -351,7 +369,7 @@ function validatePassage(p, world) {
   valid(!accessories[0] || accessories[0] !== accessories[1]);
   valid(typeof q.wayfinder === 'boolean' && (!q.wayfinder || q.restored));
   if (inventory.wayfinder) valid(inventory.wayfinder === 1 && q.restored && !q.wayfinder);
-  list(q.echoes, q.wards);
+  list(q.echoes, q.wards.filter(id => FRONTIERS.includes(id)));
   list(q.highwaterOpen, HIGHWATER);
   exact(q.tuning, HIGHWATER);
   for (const realm of HIGHWATER) {
@@ -365,10 +383,10 @@ function validatePassage(p, world) {
   valid(plain(q.daily));
   const accessible = ['home', ...G.destinations(q)];
   for (const [realm, day] of Object.entries(q.daily)) valid(accessible.includes(realm) && integer(day, 0, 100000000));
-  valid(typeof q.legendary === 'boolean' && (inventory.firstLight || 0) === Number(q.legendary));
-  if (q.legendary) {
-    const victories = HIGHWATER.filter(realm => world[realm].expedition.guardianDefeated);
-    valid(G.legendTasks(q, victories).every(([done]) => done));
+  const victories = [...HIGHWATER, ...SOLSTICE].filter(realm => world[realm].expedition.guardianDefeated);
+  for (const [id, { flag }] of Object.entries(G.offerings)) {
+    valid(typeof q[flag] === 'boolean' && (inventory[id] || 0) === Number(q[flag]));
+    if (q[flag]) valid(G.legendTasks(q, victories, id).every(([done]) => done));
   }
 }
 function validate(s, now = Date.now()) {
@@ -425,11 +443,12 @@ function validate(s, now = Date.now()) {
       const deepFinds = [...W.realms.caches.light, ...W.realms.caches.dark];
       valid(!deepFinds.some(c => p.quest.finds.includes(c.id)));
     }
-    list(p.quest.frontierOpen, FRONTIERS);
+    list(p.quest.frontierOpen, Object.keys(W.realms.wardRoutes));
     list(p.quest.wards, p.quest.frontierOpen);
     stock(p.inventory);
-    for (const realm of FRONTIERS) {
-      const frontier = W.realms.frontiers[realm];
+    for (const [realm, frontier] of Object.entries(W.realms.wardRoutes)) {
+      if (SOLSTICE.includes(realm) && p.quest.finds.includes(frontier.keyFinds[1]))
+        valid(s[frontier.origin].expedition.guardianDefeated);
       validateBoundCraft(p, frontier.keyFinds, frontier.key, p.quest.frontierOpen.includes(realm));
       validateBoundCraft(p, frontier.wardFinds, frontier.writ, p.quest.wards.includes(realm));
       if (p.quest.frontierOpen.includes(realm)) {
@@ -448,7 +467,7 @@ function validate(s, now = Date.now()) {
     position(p.camp);
     valid(finite(p.player.yaw, -Math.PI, Math.PI) && finite(p.player.pitch, -1.5, 1.5));
     for (const key of ['food', 'warmth']) valid(finite(p.player[key], 0, 100));
-    const maxHealth = p.player.health > 100 ? G.campBonuses(G.campComfort(s.placed, p.base).points, p.quest).maxHealth : 100;
+    const maxHealth = p.player.health > 100 ? G.campBonuses(G.campComfort(s.placed, p.base, s.facings).points, p.quest).maxHealth : 100;
     valid(finite(p.player.health, 0, maxHealth));
     valid(
       ['alive', 'disaster', 'dead'].includes(p.status) && finite(p.disaster, 0, 6.1) && finite(p.buff, 0, 320)

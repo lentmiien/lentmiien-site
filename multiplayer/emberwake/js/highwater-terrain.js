@@ -47,7 +47,10 @@
           }
       }
       for (const [i, site] of course.trial.entries()) this.resonator(site, i);
-      for (const [i, site] of R.caches[realm].entries()) this.trove(site, i);
+      for (const [i, site] of R.caches[realm].entries()) {
+        if (site.gate) this.surveyVault(site);
+        else this.trove(site, i);
+      }
       this.treasury(course.vault);
       this.shrine(this.world.regions.at(-1));
     }

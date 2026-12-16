@@ -2,7 +2,7 @@
 const D = require('../../multiplayer/emberwake/js/data');
 const { boundRelics } = require('./state');
 const { boxesFor } = require('../../multiplayer/emberwake/js/mesher');
-const { Game, campComfort, chestCapacity, destinations, legendTasks, legendCost } = require('../../multiplayer/emberwake/js/game');
+const { Game, campComfort, chestCapacity, destinations, legendTasks, offerings } = require('../../multiplayer/emberwake/js/game');
 const { baseRadius, treasureBuffer } = require('../../multiplayer/emberwake/js/soundings');
 const { key, decodeKey, realms } = require('../../multiplayer/emberwake/js/world');
 
@@ -23,7 +23,7 @@ class Voyager extends Game {
   }
   luxury() {
     if (!this.campRating || this.ratedBase !== this.state.base) {
-      this.campRating = campComfort(this.sea.shared.placed, this.state.base);
+      this.campRating = campComfort(this.sea.shared.placed, this.state.base, this.sea.shared.facings);
       this.ratedBase = this.state.base;
     }
     return this.campRating;
@@ -110,6 +110,8 @@ class Voyager extends Game {
     }
     if (!super.place()) return false;
     if (D.items[item].rotatable && facing) this.setFacing(key(x, y, z), facing);
+    if (this.state.realm === 'home' && this.state.player.health > 100 && !this.campRating)
+      this.state.player.health = Math.min(this.state.player.health, this.campStats().maxHealth);
     if (item === 'baseMarker') {
       this.state.base = key(x, y, z);
       this.state.camp = { x: x + 0.5, y: y + 1, z: z + 0.5 };
@@ -152,6 +154,12 @@ class Voyager extends Game {
       }
     }
     this.setFacing(k, turns);
+    // Only the owner can turn blocks inside a camp. A broken wall may
+    // immediately lower the health cap, including on a same-tick checkpoint.
+    if (this.state.realm === 'home' && D.blocks[id].arms) {
+      this.campRating = null;
+      this.state.player.health = Math.min(this.state.player.health, this.campStats().maxHealth);
+    }
     this.notify('Turned ' + D.blocks[id].name + ' a quarter turn.');
     return true;
   }
@@ -164,7 +172,7 @@ class Voyager extends Game {
       return this.notify('The guardian still holds this crossing. Your crew has 24 hours from the first wound to defeat it.');
     if (gate.future) return this.notify(gate.hint);
     const destination = gate.destination;
-    const frontier = realms.frontiers[destination.realm];
+    const frontier = realms.wardRoutes[destination.realm];
     const route = realms.highwater[destination.realm];
     const outbound = s.realm === 'home' || (s.realm === 'reach' && destination.realm !== 'home') || !!frontier || !!route;
     if (outbound && (!s.base || this.sea.world.get(...decodeKey(s.base)) !== D.ids.baseMarker))
@@ -263,21 +271,22 @@ class Voyager extends Game {
     return D.legends[i] || null;
   }
   claimLegend() {
-    const q = this.state.quest;
-    if (this.exhibitAt(this.target()) !== 'firstLight' || q.legendary)
-      return this.notify('Face the First Light plinth to claim your bow once.');
-    if (!legendTasks(q, this.sea.passageStatus().victories).every(([done]) => done))
-      return this.notify('Finish both trials and defeat both guardians with your crew.');
-    const offering = Object.fromEntries(Object.entries(legendCost).map(([id, n]) => [id, -n]));
-    if (!Object.keys(offering).every(id => this.state.inventory[id] >= legendCost[id]))
-      return this.notify('Bring the required dew from both charts.');
-    if (!this.give({ ...offering, firstLight: 1 })) return false;
-    q.legendary = true;
-    this.notify('First Light answers your call. Assign it to a hotbar slot in Pack.');
+    const q = this.state.quest, id = this.exhibitAt(this.target()), offer = offerings[id];
+    if (!offer || q[offer.flag]) return this.notify('Face an unclaimed, open legend in the Treasury.');
+    if (!legendTasks(q, this.sea.passageStatus().victories, id).every(([done]) => done))
+      return this.notify('Complete the tasks on this plinth before making an offering.');
+    const delta = { [id]: 1 };
+    for (const [dew, count] of Object.entries(offer.cost)) {
+      if (!(this.state.inventory[dew] >= count)) return this.notify('Bring the required dew from both charts.');
+      delta[dew] = -count;
+    }
+    if (!this.give(delta)) return false;
+    q[offer.flag] = true;
+    this.notify(D.items[id].name + ' answers your call. Assign it to a hotbar slot in Pack.');
     return true;
   }
   unlockWard(hit) {
-    const s = this.state, frontier = realms.frontiers[s.realm];
+    const s = this.state, frontier = realms.wardRoutes[s.realm];
     if (!frontier || this.world.wardLock?.join(',') !== key(hit.x, hit.y, hit.z)) return false;
     if (this.wardOpen()) return this.notify('The ward already recognizes you. You may enter the arena.');
     if (!frontier.wardFinds.every(id => s.quest.finds.includes(id)))

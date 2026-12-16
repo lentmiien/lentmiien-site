@@ -13,7 +13,18 @@
     const angle = Math.atan2(x - ox, z - oz);
     const sx = Math.sin(angle), cz = Math.cos(angle);
     const shapes = [{ kind: 'disc', x: ox, y: oy, z: oz, radius: guardRadius }];
-    if (cast.form === 'phoenix') {
+    if (cast.form === 'ram') {
+      // The ram leaves two hot rails and strikes the strip between them.
+      for (const side of [-1, 1])
+        shapes.push({ kind: 'fault', x: x + 6 * side * cz, y, z: z - 6 * side * sx, angle, length: 26, width: 4 });
+      if (cast.double) shapes.push({ kind: 'fault', x, y, z, angle: angle + Math.PI / 2, length: 24, width: 4 });
+      else shapes.push({ kind: 'disc', x, y, z, radius: 7, clearance: .9 });
+    } else if (cast.form === 'owl') {
+      // The outer two stars leave a channel along the owl’s sight line.
+      for (const side of [-1, 1])
+        shapes.push({ kind: 'disc', x: x + 7 * side * cz, y, z: z - 7 * side * sx, radius: 5 });
+      shapes.push({ kind: 'disc', x, y, z, radius: cast.double ? 12 : 4, inner: cast.double ? 2 : 0 });
+    } else if (cast.form === 'phoenix') {
       if (cast.double) {
         // The second fan reaches all heights. Strafing across its ribs is safe.
         for (const tilt of [-.48, 0, .48])
@@ -67,6 +78,8 @@
     });
   }
   function castWarning(cast) {
+    if (cast.form === 'ram') return cast.double ? 'Crossbar! Run along the gap between the rails.' : 'Hammerfall! Jump between the rails.';
+    if (cast.form === 'owl') return cast.double ? 'Midnight! Stay in the central eye.' : 'Falling stars! Run toward or away from the owl.';
     if (cast.form === 'phoenix') return cast.double ? 'Rising tail! Dodge sideways across the feathers.' : 'Brushfire! Jump as the ring closes.';
     if (cast.form === 'nautilus') return cast.double ? 'Conch! Step toward the shell into the clear eye.' : 'Undertow! Slip between the bright rings.';
     if (cast.form === 'scarab') return cast.double ? 'Salt fan! Move through its narrow edge.' : 'Fossil wake! Step across the line of shells.';
@@ -76,11 +89,88 @@
   }
   const guardianWindowMs = 24 * 60 * 60 * 1000;
 
-  function recoverGuardian(record, maxHealth, now) {
+  function recoveryWindow(species) {
+    return species?.roamer ? 7 * guardianWindowMs : species?.guardian ? guardianWindowMs : 0;
+  }
+  function recoverCreature(record, maxHealth, now) {
     if (record?.recoveryAt && now >= record.recoveryAt) {
       record.health = maxHealth;
       record.recoveryAt = 0;
     }
+  }
+
+  function visibleTo(a, game) {
+    const eye = game.eye(), x = a.x - eye.x, y = a.y + (a.species.scale || 1) / 2 - eye.y, z = a.z - eye.z;
+    const d = Math.hypot(x, y, z);
+    return d === 0 || !game.world.ray(eye, { x: x / d, y: y / d, z: z / d }, d);
+  }
+
+  // A skimming flight above the surface follows a figure eight on the shared
+  // clock, even when the last sailor leaves this realm and its actors unload.
+  function roam(a, game, visitors, dt) {
+    const { world, state: { time } } = game;
+    const phase = time * .075 + (world.realm === 'frost' ? Math.PI / 2 : 0);
+    const routeX = 130 * Math.sin(phase), routeZ = 12 + 95 * Math.sin(2 * phase);
+    const distance = p => Math.hypot(p.x - a.x, p.z - a.z);
+    function skim() {
+      // Do not bring distant chunks into the server's cache just for a fox.
+      const near = visitors.some(v => distance(v.state.player) < 70);
+      a.y = near ? world.top(a.x, a.z) : world.surfaceHeight(Math.floor(a.x), Math.floor(a.z)) + 1;
+    }
+    if (!a.alive) {
+      Object.assign(a, { x: routeX, z: routeZ, alive: true, winding: false, lunge: null, attacks: 0, fleeUntil: 0 });
+      skim();
+    }
+    const eligible = v => {
+      const p = v.state.player;
+      return v.state.status === 'alive' && p.health > 0 && p.boat === null &&
+        !v.isSanctuary(p.x, p.z) && !world.arenaAt(p.x, p.z) && Math.abs(p.y - a.y) <= 4;
+    };
+    const flee = () => {
+      a.attacks = 0;
+      a.fleeUntil = time + 12;
+    };
+    if (!a.lunge) {
+      let target, nearest = 16;
+      if (time >= a.fleeUntil) for (const v of visitors) {
+        const p = v.state.player, range = distance(p);
+        // Keep even a sequence of dodged lunges clear of both precincts.
+        if (range < nearest && p.z > -89 && p.z < 134 && eligible(v) && visibleTo(a, v)) {
+          target = v;
+          nearest = range;
+        }
+      }
+      if (!target) {
+        if (a.attacks) flee();
+        const d = Math.hypot(routeX - a.x, routeZ - a.z);
+        const step = Math.min(1, dt * a.species.speed / (d || 1));
+        a.x += (routeX - a.x) * step;
+        a.z += (routeZ - a.z) * step;
+        skim();
+        return;
+      }
+      const p = target.state.player;
+      a.lunge = { start: time - dt, target, x: p.x, z: p.z, angle: Math.atan2(a.x - p.x, a.z - p.z), range: nearest };
+      a.winding = true;
+      target.notify(`Comet fox · lunge ${a.attacks + 1}/3. Sidestep now!`);
+    }
+    // Circle a locked point and dive, counting misses toward the same three
+    // attempts for the whole party. Recheck the victim and cover on impact.
+    const lunge = a.lunge, t = Math.min(1, (time - lunge.start) / 1.55);
+    const angle = lunge.angle + (a.attacks % 2 ? -1 : 1) * t * 1.5;
+    const r = lunge.range * (1 - t * t) + 1.3 * t * t + 3 * Math.sin(Math.PI * t);
+    a.x = lunge.x + r * Math.sin(angle);
+    a.z = lunge.z + r * Math.cos(angle);
+    skim();
+    if (t < 1) return;
+    const v = lunge.target;
+    if (visitors.includes(v) && eligible(v) && distance(v.state.player) <= 2.7 && visibleTo(a, v)) {
+      const damage = v.creatureDamage(a.species.damage);
+      v.notify(`Comet fox struck you (−${damage}).`);
+    }
+    a.lunge = null;
+    a.winding = false;
+    if (++a.attacks === 3) flee();
   }
 
   class Encounters {
@@ -123,7 +213,7 @@
         const guardian = island.species?.guardian;
         for (let n = 0; n < (island.count || (guardian ? 1 : 6)); n++) {
           const spacing = island.layer ? 7 : reach ? 19 : 13, depth = island.layer ? 8 : reach ? 19 : 10;
-          const home = guardian ? { x: island.x + .5, z: island.z + .5 } :
+          const home = guardian || island.species?.roamer ? { x: island.x + .5, z: island.z + .5 } :
             { x: island.x + (n % 3 - 1) * spacing + .5, z: island.z - depth + Math.floor(n / 3) * depth * 2 + .5 };
           if (island.posts) {
             const [x, y, z] = island.posts[n];
@@ -135,10 +225,16 @@
       for (const a of this.actors) {
         const maxHealth = a.species.health || 3;
         const guardian = !!a.species.guardian;
-        const record = s.expedition.creatures[a.id] ||= guardian
+        const windowMs = recoveryWindow(a.species);
+        const record = s.expedition.creatures[a.id] ||= windowMs
           ? { health: maxHealth, recoveryAt: 0 }
           : { health: maxHealth, respawn: 0 };
-        if (guardian && !g.sharedEncounters) recoverGuardian(record, maxHealth, Date.now());
+        if (windowMs && !g.sharedEncounters) recoverCreature(record, maxHealth, Date.now());
+        if (a.species.roamer) {
+          if (record.health) roam(a, g, visitors, dt);
+          else a.alive = false;
+          continue;
+        }
         if (!guardian && !record.health && s.time >= record.respawn) {
           record.health = maxHealth;
           record.respawn = 0;
@@ -187,10 +283,7 @@
             continue;
           }
           // Even a Reach predator cannot hit through a wall or floor.
-          const eye = targetGame.eye(), target = { x: a.x, y: a.y + .5, z: a.z };
-          const d = Math.hypot(target.x - eye.x, target.y - eye.y, target.z - eye.z);
-          const wall = g.world.ray(eye, { x: (target.x - eye.x) / d, y: (target.y - eye.y) / d, z: (target.z - eye.z) / d }, d);
-          if (!wall) {
+          if (visibleTo(a, targetGame)) {
             const damage = targetGame.creatureDamage(a.species.damage || 2);
             targetGame.notify(reach ? `${a.species.name} struck you (−${damage}). Step back or strike with a staff.` : `${a.species.name} nudged you (−2). Hold left click to shoo it.`);
           }
@@ -201,7 +294,7 @@
     }
     guardianCast(a, target, visitors) {
       const now = this.game.state.time, form = a.species.form;
-      const bell = form === 'bell' || form === 'manta' || form === 'nautilus';
+      const bell = form === 'bell' || form === 'manta' || form === 'nautilus' || form === 'owl';
       if (a.cast?.landed && now - a.cast.impactAt > .75) a.cast = null;
       const p = target?.state.player, previous = a.sample;
       a.sample = p ? { target, x: p.x, z: p.z, time: now } : null;
@@ -228,6 +321,7 @@
             if (!visitor.canFightGuardian(a)) continue;
             const damage = visitor.creatureDamage(a.species.damage);
             const strike = {
+              ram: cast.double ? 'Crossbar' : 'Hammerfall', owl: cast.double ? 'Midnight' : 'Falling stars',
               phoenix: cast.double ? 'Rising tail' : 'Brushfire',
               nautilus: cast.double ? 'Conch' : 'Undertow',
               manta: 'The thunder warp', scarab: 'The fossil wake', bell: 'The rupture'
@@ -262,7 +356,7 @@
       for (const a of this.actors) {
         if (!a.alive) continue;
         let near = 0, far = distance;
-        const scale = a.species.guardian ? 2.5 : 1;
+        const scale = a.species.guardian ? 2.5 : a.species.scale || 1;
         for (const [axis, lo, hi] of [['x', a.x - .55 * scale, a.x + .55 * scale], ['y', a.y, a.y + scale], ['z', a.z - .55 * scale, a.z + .55 * scale]]) {
           if (Math.abs(d[axis]) < 1e-8) { if (o[axis] < lo || o[axis] > hi) far = -1; }
           else { const t1 = (lo - o[axis]) / d[axis], t2 = (hi - o[axis]) / d[axis]; near = Math.max(near, Math.min(t1, t2)); far = Math.min(far, Math.max(t1, t2)); }
@@ -290,7 +384,7 @@
       const record = s.expedition.creatures[a.id], held = g.selected();
       const weapon = s.inventory[held] && D.items[held];
       this.nextSwing = s.time + (weapon?.swing || .55);
-      const armored = a.species.guardian && ['glass', 'loom', 'bloom', 'deep'].includes(g.world.realm);
+      const armored = a.species.guardian && ['glass', 'loom', 'bloom', 'deep', 'ash', 'frost'].includes(g.world.realm);
       const resisted = armored && weapon?.breach !== 'all' && weapon?.breach !== g.world.realm;
       const power = (weapon?.weapon || 1) * (s.time < a.exposedUntil ? 2 : 1) / (resisted ? 3 : 1);
       const strength = power * (1 + g.campStats().strength / 100) * (g.hasAccessory('attack') ? 1.1 : 1);
@@ -299,16 +393,17 @@
       const whole = Math.floor(strength);
       const damage = Math.max(1, whole + (strength > whole && Math.random() < strength - whole ? 1 : 0));
       if (!record || record.health <= 0) return true;
-      if (a.species.guardian) {
+      const windowMs = recoveryWindow(a.species);
+      if (windowMs) {
         const now = g.sea ? g.sea.now() : Date.now();
-        recoverGuardian(record, a.species.health, now);
-        if (!record.recoveryAt) record.recoveryAt = now + guardianWindowMs;
+        recoverCreature(record, a.species.health, now);
+        if (!record.recoveryAt) record.recoveryAt = now + windowMs;
       }
       if (record.health <= damage) {
         const gathered = g.give(a.species.loot);
         if (!gathered && !a.species.guardian) return true;
         record.health = 0;
-        if (!a.species.guardian) record.respawn = s.time + 300;
+        if (!windowMs) record.respawn = s.time + 300;
         a.alive = false;
         if (a.species.guardian) {
           s.expedition.guardianDefeated = true;
@@ -326,5 +421,5 @@
       return true;
     }
   }
-  return { Encounters, mite, insideCast, castShapes, castWarning, guardianWindowMs, recoverGuardian };
+  return { Encounters, mite, insideCast, castShapes, castWarning, guardianWindowMs, recoverCreature, recoveryWindow };
 });

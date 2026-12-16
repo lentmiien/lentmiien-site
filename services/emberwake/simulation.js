@@ -2,7 +2,7 @@
 const D = require('../../multiplayer/emberwake/js/data');
 const W = require('../../multiplayer/emberwake/js/world');
 const G = require('../../multiplayer/emberwake/js/game');
-const { Encounters, recoverGuardian } = require('../../multiplayer/emberwake/js/actors');
+const { Encounters, recoverCreature, recoveryWindow } = require('../../multiplayer/emberwake/js/actors');
 const { baseRadius } = require('../../multiplayer/emberwake/js/soundings');
 const { Voyager } = require('./voyager');
 const State = require('./state');
@@ -22,7 +22,7 @@ function flag(number) {
 class Simulation {
   constructor(data, now = Date.now) {
     this.now = now;
-    this.guardians = [];
+    this.recoveries = [];
     this.seed = data.seed;
     this.time = data.time;
     this.homeLayout = data.homeLayout;
@@ -34,8 +34,9 @@ class Simulation {
       const world = new W.World(data.seed, saved.edits, undefined, name, this.homeLayout);
       const region = { world, shared, changes: new Map(), cropChanges: new Set(), facingChanges: new Set() };
       this.realms[name] = region;
-      const guardian = world.regions.find(r => r.species?.guardian);
-      if (guardian) this.guardians.push({ creatures: shared.expedition.creatures, id: guardian.id + ':0', health: guardian.species.health });
+      for (const { id, species } of world.habitats) {
+        if (recoveryWindow(species)) this.recoveries.push({ creatures: shared.expedition.creatures, id: id + ':0', health: species.health });
+      }
       world.turnsAt = (x, y, z) => shared.facings[W.key(x, y, z)] || 0;
       world.onEdit = (x, y, z, id) => {
         const k = W.key(x, y, z);
@@ -70,7 +71,7 @@ class Simulation {
     );
     this.habitats = new Map();
     this.order = 0;
-    this.refreshGuardians();
+    this.refreshRecoveries();
   }
   bases() {
     const bases = [];
@@ -237,13 +238,13 @@ class Simulation {
     }
     return { ok, ...panel, message: g.message, chest: a.op === 'use' ? g.accessibleChest() : null };
   }
-  refreshGuardians() {
+  refreshRecoveries() {
     const now = this.now();
-    for (const { creatures, id, health } of this.guardians) recoverGuardian(creatures[id], health, now);
+    for (const { creatures, id, health } of this.recoveries) recoverCreature(creatures[id], health, now);
   }
   // Each inhabited habitat has a single encounter shared by its visitors.
   wildlife(dt) {
-    this.refreshGuardians();
+    this.refreshRecoveries();
     const groups = new Map();
     for (const g of this.online.values()) {
       g.encounters.actors = [];
@@ -353,7 +354,7 @@ class Simulation {
   passageStatus() {
     return {
       utcDay: Math.floor(this.now() / 86400000),
-      victories: Object.keys(W.realms.highwater).filter(id => this.realms[id].shared.expedition.guardianDefeated)
+      victories: [...Object.keys(W.realms.highwater), ...Object.keys(W.realms.solstice)].filter(id => this.realms[id].shared.expedition.guardianDefeated)
     };
   }
   joined(g) {

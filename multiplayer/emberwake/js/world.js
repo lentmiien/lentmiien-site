@@ -17,6 +17,7 @@
   const RealmTerrain = typeof module === 'object' ? require('./realm-terrain.js') : window.EWRealmTerrain;
   const ExpeditionTerrain = typeof module === 'object' ? require('./expedition-terrain.js') : window.EWExpeditionTerrain;
   const FrontierTerrain = typeof module === 'object' ? require('./frontier-terrain.js') : window.EWFrontierTerrain;
+  const SolsticeTerrain = typeof module === 'object' ? require('./solstice-terrain.js') : window.EWSolsticeTerrain;
   const HighwaterTerrain = typeof module === 'object' ? require('./highwater-terrain.js') : window.EWHighwaterTerrain;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function hash(x, z, seed = 0) {
@@ -142,7 +143,7 @@
         const [cx, cz] = ck.split(',').map(Number);
         for (const index of map.keys()) this.editedColumns.add(`${cx * 16 + index % 16},${cz * 16 + Math.floor(index / 16) % 16}`);
       }
-      const Terrain = realms.highwater[realm] ? HighwaterTerrain :
+      const Terrain = realms.solstice[realm] ? SolsticeTerrain : realms.highwater[realm] ? HighwaterTerrain :
         realms.frontiers[realm] ? FrontierTerrain : realms.surveys[realm] ? ExpeditionTerrain : RealmTerrain;
       this.survey = new Terrain(this, noise, hash, homeLayout);
       this.gates = this.survey.gates;
@@ -201,7 +202,7 @@
     }
     hazardAt(x, y, z) { return this.survey.hazardAt(x, y, z); }
     habitatAt(x, z) {
-      if (realms.surveys[this.realm] || realms.frontiers[this.realm] || realms.highwater[this.realm]) {
+      if (realms.surveys[this.realm] || realms.wardRoutes[this.realm] || realms.highwater[this.realm]) {
         let closest, distance = 120;
         for (const region of this.regions) {
           const d = Math.hypot(x - region.x, z - region.z);
@@ -215,13 +216,13 @@
       return hash(site.x, site.z, this.seed) % realms.settings[this.realm].length;
     }
     nearbyHabitats(x, y, z) {
-      if (!realms.surveys[this.realm] && !realms.frontiers[this.realm] && !realms.highwater[this.realm]) {
+      if (!realms.surveys[this.realm] && !realms.wardRoutes[this.realm] && !realms.highwater[this.realm]) {
         const site = this.habitatAt(x, z);
         return site ? [site] : [];
       }
-      return this.habitats.filter(site => site.posts
+      return this.habitats.filter(site => site.species.roamer || (site.posts
         ? site.posts.some(([px, py, pz]) => Math.abs(y - py) < 12 && Math.hypot(x - px, z - pz) < 42)
-        : Math.hypot(x - site.x, z - site.z) < (site.species.guardian ? 66 : site.layer ? 52 : 66));
+        : Math.hypot(x - site.x, z - site.z) < (site.species.guardian ? 66 : site.layer ? 52 : 66)));
     }
     waterAt(x, y, z) {
       // Existing ocean stays wet under bridges; mined land can open new water columns.

@@ -10,13 +10,23 @@ test('the Highwater checkpoint retains every original block ID and all eight edi
   expect(createHash('sha256').update(JSON.stringify(keys)).digest('hex'))
     .toBe('15ddcc991aa17f3b487e48c78d9045158daa8d1c39f8d86d8ad4c599046be9f5');
   const sea = new Simulation(State.decode(JSON.stringify(highwater)));
-  for (const { world } of Object.values(sea.realms)) {
+  for (const [name, { world }] of Object.entries(sea.realms)) {
+    if (['ash', 'frost'].includes(name)) {
+      expect(world.serialize()).toEqual({});
+      continue;
+    }
     expect(world.get(45, 1, 47)).toBe(0);
     expect(world.get(46, 79, 47)).toBe(D.ids.chair);
     expect(world.turnsAt(46, 79, 47)).toBe(3);
     expect(world.get(47, 79, 47)).toBe(D.ids.orchidLamp);
   }
-  expect(JSON.parse(sea.checkpoint())).toEqual(highwater);
+  const { ash, frost, ...original } = JSON.parse(sea.checkpoint());
+  expect(ash).toEqual(State.initial(1).ash);
+  expect(frost).toEqual(State.initial(1).frost);
+  expect(original.version).toBe(7);
+  expect(original.crew[0].data.quest.starBreaker).toBe(false);
+  delete original.crew[0].data.quest.starBreaker;
+  expect({ ...original, version: 6 }).toEqual(highwater);
 });
 
 test('16-bit storage includes air and fits the final tile without accepting overflow', () => {
@@ -44,7 +54,7 @@ test('unregistered and out-of-range IDs cannot wrap into valid edits', () => {
 test('wide catalog IDs survive live edits, chart sampling, replication, remeshing and reload', () => {
   jest.isolateModules(() => {
     // Extend only this module graph through the first atlas width change.
-    const pack = require('../../../multiplayer/emberwake/js/highwater-catalog');
+    const pack = require('../../../multiplayer/emberwake/js/house-catalog');
     for (let id = pack.firstBlock + pack.blocks.length; id <= 2057; id++) {
       pack.blocks.push(['fixture' + id, 'Fixture', '#123456']);
     }
@@ -53,7 +63,7 @@ test('wide catalog IDs survive live edits, chart sampling, replication, remeshin
     const codec = require('../../../services/emberwake/state');
     const { Simulation } = require('../../../services/emberwake/simulation');
     const sea = new Simulation(codec.decode(JSON.stringify(highwater)));
-    const ids = [catalog.ids.fixture256, catalog.ids.fixture2057];
+    const ids = [catalog.ids.redPumice, catalog.ids.fixture2057];
     expect(ids).toEqual([256, 2057]);
     for (const { world, shared } of Object.values(sea.realms)) {
       ids.forEach((id, i) => {
@@ -61,7 +71,7 @@ test('wide catalog IDs survive live edits, chart sampling, replication, remeshin
         expect(world.set(x, 79, 40, id)).toBe(true);
         shared.placed[x + ',79,40'] = id;
         expect(world.get(x, 79, 40)).toBe(id);
-        expect(world.mapColumn(x, 40)).toMatchObject({ h: 79, color: '#123456' });
+        expect(world.mapColumn(x, 40)).toMatchObject({ h: 79, color: i ? '#123456' : catalog.items.redPumice.color });
       });
       world.chunks.clear();
       expect(world.get(40, 79, 40)).toBe(256);
@@ -74,7 +84,7 @@ test('wide catalog IDs survive live edits, chart sampling, replication, remeshin
       expect(world.get(40, 79, 40)).toBe(256);
       expect(world.get(41, 79, 40)).toBe(2057);
       expect(shared.placed['41,79,40']).toBe(2057);
-      expect(world.get(47, 79, 47)).toBe(255);
+      expect(world.get(47, 79, 47)).toBe(['ash', 'frost'].includes(name) ? 0 : 255);
     }
     const { uvs } = mesh(restored.world, 2, 2, 79);
     expect(catalog.atlas.columns).toBe(16);

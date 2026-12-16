@@ -4,8 +4,70 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (D) {
   'use strict';
 
+  // The dark posts and rails lap over the plaster on both faces of a wall.
+  const post = [.35,0,.35,.65,1,.65,'oakPost'];
+  const wallArms = [
+    [[.65,0,.4,1,.89,.6], [.65,.89,.37,1,1,.63,'oakBeam']],
+    [[.4,0,.65,.6,.89,1], [.37,.89,.65,.63,1,1,'oakBeam']],
+    [[0,0,.4,.35,.89,.6], [0,.89,.37,.35,1,.63,'oakBeam']],
+    [[.4,0,0,.6,.89,.35], [.37,.89,0,.63,1,.35,'oakBeam']]
+  ];
+  // Climb one block towards +Z. The overlap hides the sky at the stair risers.
+  const slope = Array.from({ length: 4 }, (_, i) =>
+    [0, Math.max(0, (i - 1) / 4), i / 4, 1, (i + 1) / 4, (i + 1) / 4]);
+  const ridge = [
+    [0,0,0,1,.25,.25], [0,0,.75,1,.25,1], [0,.12,.25,1,.4,.75],
+    [0,.4,.38,1,.49,.62,'copperTile']
+  ];
   // Box silhouettes are merged into chunk geometry, including every furnishing.
   const shapes = {
+    thinWall: [[0,0,.4,1,.89,.6], [0,.89,.37,1,1,.63,'oakBeam']],
+    wallCorner: [post, ...wallArms[0], ...wallArms[1]],
+    wallTee: [post, ...wallArms[0], ...wallArms[1], ...wallArms[2]],
+    wallCross: [post, ...wallArms.flat()],
+    bayWindow: [
+      [0,0,.33,1,.1,.67], [0,.89,.37,1,1,.63],
+      [0,.1,.4,.08,.89,.6], [.92,.1,.4,1,.89,.6],
+      [.28,.1,.47,.32,.89,.53,'copperTile'], [.68,.1,.47,.72,.89,.53,'copperTile'],
+      [.08,.6,.46,.92,.64,.54,'copperTile']
+    ],
+    doorJamb: [
+      [0,.18,.35,.09,1,.65], [.91,.18,.35,1,1,.65],
+      [0,0,.31,.135,.18,.69,'cobble'], [.865,0,.31,1,.18,.69,'cobble']
+    ],
+    doorArch: [
+      [0,0,.35,.09,.82,.65], [.91,0,.35,1,.82,.65], [0,.82,.32,1,1,.68],
+      [.09,.66,.36,.15,.82,.64], [.85,.66,.36,.91,.82,.64],
+      [.15,.75,.37,.24,.82,.63], [.76,.75,.37,.85,.82,.63], [.43,.79,.3,.57,.99,.7,'copperTile']
+    ],
+    oakPost: [[.35,.12,.35,.65,.88,.65], [.3,0,.3,.7,.12,.7,'cobble'], [.32,.88,.32,.68,1,.68,'copperTile']],
+    oakBeam: [[0,.76,.35,1,1,.65], [.36,.72,.32,.64,.99,.68,'copperTile']],
+    roofSlope: slope,
+    roofRidge: ridge,
+    gableSlope: [
+      ...slope, [.4,0,.5,.6,.25,.75,'limeWall'], [.4,0,.75,.6,.5,1,'limeWall']
+    ],
+    gableRidge: [...ridge, [.4,0,.25,.6,.12,.75,'limeWall']],
+    roofHip: [
+      [0,0,0,1,.25,1], [.25,.25,.25,1,.5,1], [.5,.5,.5,1,.75,1], [.75,.75,.75,1,1,1]
+    ],
+    roofEave: [
+      [0,.32,0,1,.56,.33], [0,.47,.33,1,.76,.66], [0,.66,.66,1,1,1],
+      [0,.19,.02,1,.32,.23,'copperTile'], [.41,.19,.69,.59,.66,1,'oakBeam']
+    ],
+    chimney: [[.25,0,.25,.75,1,.75], [.22,.83,.22,.78,.94,.78,'cobble']],
+    chimneyPot: [
+      [.2,0,.2,.8,.16,.8,'cobble'], [.32,.16,.32,.68,.67,.68],
+      [.26,.67,.26,.74,.8,.74], [.32,.8,.32,.68,.81,.68,'basalt']
+    ],
+    cometHearth: [
+      [0,0,.08,1,.13,.92,'inkStone'], [.06,.13,.7,.94,.73,.88,'basalt'],
+      [.06,.13,.23,.21,.73,.7,'reefBrick'], [.79,.13,.23,.94,.73,.7,'reefBrick'],
+      [.03,.73,.19,.97,.8,.91,'copperTile'], [0,.8,.15,1,.9,.95,'inkStone'],
+      [.34,.9,.41,.66,1,.72,'copperTile'], [.19,.13,.16,.81,.21,.67,'inkStone'],
+      [.3,.21,.29,.7,.37,.62], [.39,.37,.4,.57,.58,.59], [.48,.58,.42,.57,.67,.54],
+      [.27,.37,.37,.35,.5,.5,'reliquary'], [.63,.37,.43,.71,.54,.54,'reliquary']
+    ],
     // Optional seventh entry selects an atlas tile for that piece's material.
     tuningBud: [
       [.13,0,.13,.87,.14,.87,'inkStone'], [.29,.14,.29,.71,.28,.71,'reefBrick'],

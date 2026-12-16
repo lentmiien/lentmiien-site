@@ -2,6 +2,10 @@
 
 Sign in and choose **Emberwake Together · Multiplayer** on the Games page, or open `/emberwake-online/`. The harbormaster lives at `/emberwake-online/harbormaster`. The cooperative client is maintained in its own directory. The original single-player game remains at `/emberwake-isles/` with its browser saves. [Multiplayer source guide](../../multiplayer/emberwake/README.md)
 
+## Solstice
+
+The Summer Door now reaches the Apricot Caldera. The Soundless Door leads to the Winter Archive. [Read the news article](solstice-news.md) or follow the [crossing and guardian guide](solstice.md). At home, try the [starter cottage plan](houses.md) and [garden and kitchen guide](gardens.md).
+
 ## Highwater
 
 The Unwound Hour and the Uncut Thread now lead to the Hanging Orchard and Pulse Reef. [Read the Highwater guide](highwater.md) for crossing keys, trials, gear, daily wells, the Wayfinder and the Treasury of Rain.
@@ -12,7 +16,7 @@ One fresh, seeded archipelago spans 3,072 × 3,072 horizontal blocks and 80 vert
 
 - WASD moves, the mouse looks, Space climbs or swims up, and C dives. Hold the left mouse button to mine. The server awards the block to the first player to finish it. Right click places the selected item. E opens a chest, boards a vessel, fishes or tends a garden. Player avatars take no combat damage from one another.
 - B opens the recipe book, I the pack, M the chart and J the journal. Each player has a permanent crew callsign and coat color. The world advances while anyone is aboard, including when field notes are open.
-- Each account can collect 34 home treasures, eight Reach caches, the Equinox and frontier finds and three hidden treasures in each Highwater realm once. The home chart includes three flooded reef passages, two land chambers and the three personal seals. The journal gives clues. Shared storage contains actual item counts. A successful withdrawal immediately changes the contents for everyone using the box.
+- Each account can collect 34 home treasures, eight Reach caches, the Equinox and frontier finds and the Highwater and Solstice finds once. Each Highwater realm has three hidden treasures and two key fragments. Each Solstice realm has five coffers. The home chart includes three flooded reef passages, two land chambers and the three personal seals. The journal gives clues. Shared storage contains actual item counts. A successful withdrawal immediately changes the contents for everyone using the box.
 - A new character has one harbor pennant in slot 8. Place it on a dry floor with headroom. It protects a 64-block horizontal radius at every elevation. Keep markers over 128 blocks apart, over 76 blocks from any treasure and over 84 blocks from the shared landing. Mine your pennant to move home. Visitors can enter and use portals. The owner controls blocks, stations, gardens and storage inside the claim.
 - If you get trapped, press Esc and choose **Unstuck** in the field-notes footer. It takes you and your pack to your own pennant, or to the starter island if you have yet to plant one. It works on every chart until a boundary disaster begins.
 - At the outer storm line, a short disaster returns the sailor to their pennant with their pack. The shared landing is the fallback for a sailor without a base. A disconnect during a storm carries the same consequence. An abandoned vessel drifts back to the warning ring on its original bearing. Shared portal exits appear on the chart when a player stands on a placed pad.
@@ -36,8 +40,8 @@ The two Equinox worlds’ arrival precincts are sanctuaries from the start. The 
 
 ## Fishing, gardens and storage
 
-- Cast a rod toward water. Shallow water favors lagoon darters, deeper water bluewater bonito. Saltglass perch live in the Reach, dawn koi on the Strand and veil eels in the Hollows. Silverfin still bite in every realm.
-- Leaves and berry bushes yield local seeds. Select lantern bean, frost pea or ember beet seed and use a tilled bed to plant that crop. Watering speeds growth. Harvest returns produce and seed for the next planting.
+- Cast a rod toward water. Shallow water favors lagoon darters, deeper water bluewater bonito. Saltglass perch live in the Reach, dawn koi on the Strand and veil eels in the Hollows. Coal bream live in the Caldera, glass smelt in the Archive. Silverfin still bite in every realm.
+- Leaves and berry bushes yield local seeds. Select lantern bean, frost pea, ember beet, tide mint, spark pepper, dusk tomato, sun maize or honey squash seed and use a tilled bed to plant that crop. Watering speeds growth. Harvest returns produce and seed for the next planting.
 - Use a Cedar chest, choose **1**, **10**, **100**, **1000** or **All**, then click an item under Deposit or Withdraw. Both lists show icons and names in alphabetical order. **All** moves as much as will fit.
 - A visual day and night runs over twenty minutes of active world time. Lighting and the sky change throughout the cycle. Fishing, crops and enemy behavior keep their usual rules.
 
@@ -57,7 +61,7 @@ One app process runs the shared world at up to 20 simulation steps per second an
 
 The Mongoose model uses collection `emberwake_worlds` and document `shared-archipelago`. One validated, schema-versioned checkpoint holds the seed, changed voxels, constructed objects, farms, storage, vessels and all character records. A single majority-acknowledged update commits them together. A revision and renewable 90-second writer lease guard competing processes. An operation ID allows a retry after a lost write acknowledgement. An invalid existing payload closes the harbor for investigation.
 
-Checkpoint payload version 6 adds two regions, two empty accessory slots and personal Highwater progress to a v5 save. It preserves the original voxel IDs, saved home anchorages, Reach edits, character positions and treasure receipts. A version 2 crew starts with empty outer realms, unclaimed Equinox relics and empty armor slots. The version 1 migration first chooses clear anchorages for the four home survey sites. The three new Reach vaults sit inside existing protected gate footprints. The next normal checkpoint saves the upgrade. The Mongo envelope and lease keep schema version 1. Use a pre-Highwater backup to roll back to a server that only understands v5.
+Version 7 adds ash and frost with empty shared state and an unclaimed Starbreaker flag per character. Checkpoint payload version 6 adds two regions, two empty accessory slots and personal Highwater progress to a v5 save. It preserves the original voxel IDs, saved home anchorages, Reach edits, character positions and treasure receipts. A version 2 crew starts with empty outer realms, unclaimed Equinox relics and empty armor slots. The version 1 migration first chooses clear anchorages for the four home survey sites. The three new Reach vaults sit inside existing protected gate footprints. The next normal checkpoint saves the upgrade. The Mongo envelope and lease keep schema version 1. Use a pre-Highwater backup to roll back to a server that only understands v5.
 
 Active play checkpoints every 30 seconds. Leaving saves the character’s location and shared changes. The last departure releases the writer. After an abrupt stop, the latest confirmed checkpoint is the recovery point. A new process may wait for the previous writer lease to expire. Vessels from a crash checkpoint remain at their saved positions and can be boarded again. A storage failure freezes play, sends the crew ashore, logs the problem and retries the pending checkpoint. The game retains the prior durable revision until a subsequent write succeeds. Database backups provide historical recovery.
 
@@ -65,13 +69,13 @@ Before planned maintenance, choose **Pause and save** in the harbormaster and wa
 
 ### Deploying 16-bit block IDs
 
-The latest Highwater checkpoint loads directly. Keep the existing database and world document. The payload stays at version 6 and the MongoDB envelope at version 1. Checkpoints store changed cells as numeric `[index, blockId]` pairs. Only the in-memory chunks change size, from 20 KiB to 40 KiB of cell data each. The larger catalog capacity leaves the current terrain, art, block IDs 0–255 and player progress intact.
+Solstice requires 16-bit blocks. The v6 Highwater checkpoint loads directly, preserving original IDs 0–255. Blocks 256–279 belong to the new realms and 280–300 to houses and the Comet hearth. Each 40 KiB chunk uses unsigned 16-bit cells in memory. Checkpoints still store sparse numeric `[index, blockId]` pairs.
 
-Use **Pause and save** as above, confirm the checkpoint and keep a backup. Deploy the server, client and assets together, reopen the harbor and have players reload the game. No conversion job or reset is required. The previous Highwater build can still read this release’s saves. Once a future release saves a new block ID, use a build that knows that catalog or restore a backup from before those changes. The old validator rejects unfamiliar IDs.
+Use **Pause and save**, confirm the checkpoint and keep a backup. Deploy the server, client and assets together, reopen the harbor and have players reload the game. The next checkpoint writes version 7 without a separate conversion job. To roll back to Highwater, restore the pre-Solstice backup. The v6 validator cannot load a v7 payload.
 
 ### Capacity
 
-The small-crew design supports eight concurrent players and 64 persistent accounts in one world. Each map supports 45,000 changed voxel cells, 12,000 placed objects, 512 planted beds, 64 storage chests and 64 vessels. All eight maps and their players share an 8 MiB checkpoint limit. The interface targets desktop keyboard/mouse and WebGL 2. It has no distributed simulation or client-side movement prediction.
+The small-crew design supports eight concurrent players and 64 persistent accounts in one world. Each map supports 45,000 changed voxel cells, 12,000 placed objects, 512 planted beds, 64 storage chests and 64 vessels. All ten maps and their players share an 8 MiB checkpoint limit. The interface targets desktop keyboard/mouse and WebGL 2. It has no distributed simulation or client-side movement prediction.
 
 ## Local verification
 

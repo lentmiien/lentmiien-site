@@ -32,6 +32,10 @@ const rainbow = ['poppyStone1', 'poppyStone2', 'sundialStone1', 'fernStone1', 'i
 // Each new material has a legible 16-pixel motif, also at oblique angles.
 function skyGrain(grain, x, y) {
   switch (grain) {
+    case 'pitted': return (x * 13 + y * 7) % 29 < 4 ? -43 : (x + y * 9) % 19 < 3 ? 19 : 0;
+    case 'rift': return (y + Math.round(1.7 * Math.sin(.39 * x))) % 7 === 0 ? -19 : 0;
+    case 'obsidian': return (x * 2 + y) % 13 === 1 ? 23 : (x - y) % 7 === 1 ? -16 : 0;
+    case 'bond': return y % 4 === 0 || (x + 4 * Math.floor(y / 4)) % 8 === 0 ? -37 : y % 4 === 1 ? 13 : 0;
     case 'sod': return (x + y * 3) % 13 < 2 && y % 5 < 3 ? 22 : 0;
     case 'bedded': return (y + Math.floor(x / 5)) % 7 === 0 ? -20 : 0;
     case 'mica': return (x + y * 2) % 11 < 3 ? 25 : (x + y) % 8 < 2 ? -25 : 0;
@@ -46,6 +50,27 @@ function skyGrain(grain, x, y) {
 function reachColor(block, x, y, radius) {
   const diagonal = Math.abs(x - 7.5) + Math.abs(y - 7.5);
   switch (block.grain) {
+    case 'magma': return (x + 2 * y) % 11 === 0 ? '#ffec88' : Math.abs(x - 6 + Math.round(3 * Math.cos(.8 * y))) < 2 ? '#ff6526' : null;
+    case 'starlit': return diagonal < 4 ? '#fffaff' : diagonal === 4 || (x - 2 * y) % 9 === 0 ? '#6cf5ff' : null;
+    case 'iceLens': return (x + y) % 13 < 2 ? '#a0e0f1' : (2 * y - x) % 17 === 0 ? '#5697c5' : null;
+    case 'corona': return radius < 3 || radius < 7 && Math.cos(8 * Math.atan2(x - 7.5, y - 7.5)) > .1 ? '#ffe482' : radius > 7 ? '#963b29' : null;
+    case 'snowStar': return x === y || x + y === 15 || diagonal === 6 || diagonal < 3 ? '#ceffff' : radius > 7 ? '#303d72' : null;
+    case 'limewash': return (3 * x + 7 * y) % 37 < 2 ? '#e3c28f' : (9 * x + y) % 31 === 0 ? '#fff0c7' : null;
+    case 'oak': return (x + Math.round(Math.sin(y * Math.PI / 8))) % 5 === 0 ? '#925b3e' : null;
+    case 'clapboard': return y % 4 === 0 ? '#753b30' : y % 4 === 1 ? '#d59060' : null;
+    case 'mortar': return y % 4 === 0 || (x + 4 * Math.floor(y / 4)) % 8 === 0 ? '#edce9a' : null;
+    case 'parquet': {
+      const grain = (x < 8) === (y < 8) ? x : y;
+      const [edge, joint, light] = block.key === 'smokeBoards' ? ['#482e36', '#693d39', '#b07961'] :
+        block.key === 'firBoards' ? ['#5c536c', '#8d7880', '#eccabe'] : ['#925b37', '#b47946', '#e8b571'];
+      return x % 8 === 0 || y % 8 === 0 ? edge : grain % 4 === 0 ? joint : grain % 4 === 1 ? light : null;
+    }
+    case 'fishScale': {
+      const tile = (x + 4 * Math.floor(y / 8)) % 8;
+      const edge = y % 8 - Math.round(Math.sqrt(16 - (tile - 3.5) ** 2));
+      return edge === 2 || tile === 0 && edge < 2 ? '#253c54' : edge === 1 ? '#7eabb5' : null;
+    }
+    case 'starfire': return diagonal < 5 ? '#fffcbb' : diagonal < 7 ? '#bdffe1' : diagonal > 10 ? '#368ef5' : null;
     case 'gilt': return diagonal === 6 || diagonal === 9 || y === 1 || y === 14 ? '#fff2bf' :
       diagonal < 5 ? '#1f6071' : '#b37745';
     case 'spring': return diagonal < 4 ? '#ffffe5' : radius < 6 ? '#acfff5' : null;

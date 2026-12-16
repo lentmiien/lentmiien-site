@@ -102,6 +102,35 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
     await page.locator('.legend').waitFor();
     await capture(page, next + '-legend');
     await play();
+
+    // Stage the Highwater victory and prior treasure receipts. Collect both
+    // new fragments under the plinths, then use the actual crafting and travel commands.
+    const exit = g.world.gates[1], destination = exit.destination.realm;
+    const route = W.realms.solstice[destination], guardian = g.world.regions.at(-1);
+    g.state.expedition.guardianDefeated = true;
+    g.state.expedition.creatures[guardian.id + ':0'] = { health: 0, recoveryAt: Date.now() + guardianWindowMs };
+    for (const [i, id] of route.keyFinds.entries()) {
+      g.state.quest.finds.push(g.world.wayCaches[i].id);
+      const { chest, dx } = g.world.wayCaches.find(c => c.id === id);
+      const [x, y, z] = chest;
+      await shift(x + .5 + dx * 2, y, z + .5);
+      await target(...chest);
+      assert((await act({ op: 'use' })).ok, id);
+    }
+    await craftAtStation(route.key, route.keyFinds);
+    await gate(exit, destination);
+    await page.keyboard.press('j');
+    await page.getByRole('button', { name: 'Expedition', exact: true }).click();
+    await page.getByRole('heading', { name: 'The Comet fox' }).waitFor();
+    await capture(page, destination + '-expedition');
+    await page.keyboard.press('m');
+    await page.getByText(W.realms.names[destination], { exact: true }).first().waitFor();
+    await capture(page, destination + '-chart');
+    await play();
+    await approach(...g.world.wardLock);
+    assert.equal((await act({ op: 'use' })).ok, false);
+    await capture(page, destination + '-ward');
+    await gate(g.world.gates[0], next);
     await gate(g.world.gates[0], realm);
     await gate(g.world.gates[0], f.origin);
     assert(Math.hypot(g.state.player.x - arch.x, g.state.player.z - arch.z) < 5);

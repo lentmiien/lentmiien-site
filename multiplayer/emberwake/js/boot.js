@@ -219,18 +219,19 @@ function treasuryPage() {
   const row = el('div', undefined, 'cost');
   for (const stat of stats) row.append(el('strong', stat, 'chip'));
   copy.append(row);
-  if (viewingLegend !== 'firstLight') {
+  const offer = G.offerings[viewingLegend];
+  if (!offer) {
     paragraph('Sealed · Its story continues in a later expedition.', copy, 'caption');
-  } else if (s.quest.legendary) {
-    paragraph('✓ Yours to carry. Assign First Light to your hotbar in Pack.', copy, 'done');
+  } else if (s.quest[offer.flag]) {
+    paragraph('✓ Yours to carry. Assign ' + item.name + ' to your hotbar in Pack.', copy, 'done');
   } else {
-    const tasks = G.legendTasks(s.quest, s.victories);
-    for (const [id, n] of Object.entries(G.legendCost))
+    const tasks = G.legendTasks(s.quest, s.victories, viewingLegend);
+    for (const [id, n] of Object.entries(offer.cost))
       tasks.push([(s.inventory[id] || 0) >= n, D.items[id].name + ' · ' + (s.inventory[id] || 0) + ' / ' + n]);
-    copy.append(el('h3', 'Dawn offering'));
+    copy.append(el('h3', viewingLegend === 'firstLight' ? 'Dawn offering' : 'Solstice offering'));
     const list = el('ul', undefined, 'legend-tasks');
     for (const [done, label] of tasks) list.append(el('li', (done ? '✓ ' : '○ ') + label, done ? 'done' : ''));
-    const claim = button('Offer dew and claim First Light', () => act({ op: 'claimLegend' }, () => audio.effect('craft')), 'primary');
+    const claim = button('Offer dew and claim ' + item.name, () => act({ op: 'claimLegend' }, () => audio.effect('craft')), 'primary');
     claim.disabled = tasks.some(([done]) => !done);
     copy.append(list, claim);
   }
@@ -254,8 +255,36 @@ function highwaterNotes() {
   paragraph('Both charts lead to the same treasure at 0, 0. Face any of the five plinths and press E to study its legend. Save two drops of Cherry dew and two of Abyssal dew for First Light.');
   guardianNotes(realm, expedition);
   for (const id of bloom ? ['sunSilk', 'nectarBow', 'petalCoat'] : ['lunarPearl', 'opalLance', 'abyssPlate']) paragraph(recipeClue(id));
+  const gate = game.world.gates[1], next = gate.destination.realm;
+  const route = W.realms.solstice[next];
+  content.append(el('h3', gate.name + ' · ' + W.realms.names[next]));
+  for (const id of route.keyFinds) cacheClue(id);
+  paragraph(quest.frontierOpen.includes(next) ? '✓ Your key has opened this crossing.' :
+    recipeClue(route.key) + ' Use it at the northern keystone.');
   content.append(el('h3', 'Hidden treasures'));
-  for (const c of game.world.wayCaches) cacheClue(c.id);
+  for (const c of game.world.wayCaches) if (!c.gate) cacheClue(c.id);
+}
+function solsticeNotes(route) {
+  const { realm, expedition, quest } = game.state;
+  const ash = realm === 'ash';
+  content.append(el('h3', ash ? 'Inside the cone' : 'Along the glacier'));
+  paragraph(ash ? 'The southern notch leads through the crater rim. Avoid exposed vents. Look for red geodes on the slopes and beside the monuments.' :
+    'Bring a coat, a Hearthfire brooch or warming food. Follow the blue ice north through the silver firs. Look for pale geodes on the banks and beside the monuments.');
+  wardNotes(route);
+  for (const id of ash ? ['rubySteel', 'sunMaul', 'rubyScale', 'ashPortal'] :
+    ['polarSilver', 'winterStaff', 'silverRuff', 'frostPortal']) paragraph(recipeClue(id));
+  guardianNotes(realm, expedition);
+  paragraph(ash ? 'Stay between the two rails. Jump over Hammerfall, then run along the rails to dodge Crossbar.' :
+    'Run toward or away from the owl to dodge Falling Stars. For Midnight, stand still in the small clear eye.');
+  content.append(el('h3', 'The Comet fox'));
+  paragraph('A lone fox loops through the centre and both flanks. Sidestep three lunges before it bolts. Its first wound starts a seven-day hunt. The final blow earns a Comet hearth worth 60 comfort.');
+  const record = expedition.creatures[realm + 'Comet:0'];
+  if (record?.recoveryAt) paragraph(record.health + ' HP · Full recovery ' + new Date(record.recoveryAt).toLocaleString());
+  content.append(el('h3', 'Starbreaker'));
+  paragraph(quest.starBreaker ? '✓ Starbreaker is yours.' :
+    'Claim First Light, open both Solstice wards and defeat both guardians with the crew. Offer two Smouldering and two Winter dew at the second plinth in either Treasury of Rain.');
+  content.append(el('h3', 'Other hidden treasures'));
+  for (const c of game.world.wayCaches) if (!route.wardFinds.includes(c.id)) cacheClue(c.id);
 }
 function dewNotes() {
   const { quest, utcDay, realm } = game.state;
@@ -269,6 +298,7 @@ function expeditionPage() {
   const { quest, inventory, realm, expedition } = game.state;
   dewNotes();
   if (W.realms.highwater[realm]) return highwaterNotes();
+  if (W.realms.solstice[realm]) return solsticeNotes(W.realms.solstice[realm]);
   const frontier = W.realms.frontiers[realm];
   if (frontier) {
     frontierNotes(frontier);
@@ -327,10 +357,18 @@ function recipeClue(id) {
   const cost = Object.entries(r.cost).map(([key, n]) => n + ' × ' + D.items[key].name).join(', ');
   return 'Craft ' + D.items[id].name + ' at the ' + D.items[r.station].name + ' with ' + cost + '.';
 }
+function wardNotes(frontier) {
+  const [x, , z] = game.world.wardLock;
+  content.append(el('h3', 'The arena ward'));
+  paragraph('Three scattered coffers hold the pieces of your writ. Each sailor claims their own set.');
+  for (const id of frontier.wardFinds) cacheClue(id);
+  paragraph(recipeClue(frontier.writ));
+  paragraph(game.wardOpen() ? '✓ The ward recognizes your writ. Enter the arena when you are ready.' :
+    'Approach the south side of the ring at ' + x + ', ' + z + ' and press E on the ward lock to present your writ.');
+}
 function frontierNotes(frontier) {
   const glass = game.state.realm === 'glass';
   const station = glass ? 'glassKiln' : 'stormFrame';
-  const [x, , z] = game.world.wardLock;
   const gate = game.world.gates.find(g => g.guarded);
   const next = gate.destination.realm, quest = game.state.quest;
   const route = W.realms.highwater[next];
@@ -339,12 +377,7 @@ function frontierNotes(frontier) {
   paragraph((quest.highwaterOpen.includes(next) || game.state.inventory[route.key] ? '✓ ' : '○ ') + recipeClue(route.key));
   paragraph(quest.highwaterOpen.includes(next) ? '✓ You have opened the route.' :
     '○ After your crew defeats the guardian, use the keystone at ' + gate.x + ', ' + gate.z + ' to turn your key.');
-  content.append(el('h3', 'The arena ward'));
-  paragraph('Three scattered coffers hold the pieces of your writ. Each sailor claims their own set.');
-  for (const id of frontier.wardFinds) cacheClue(id);
-  paragraph(recipeClue(frontier.writ));
-  paragraph(game.wardOpen() ? '✓ The ward recognizes your writ. Enter the arena when you are ready.' :
-    'Approach the south side of the ring at ' + x + ', ' + z + ' and press E on the ward lock to present your writ.');
+  wardNotes(frontier);
   content.append(el('h3', 'Sounding the deposits'));
   paragraph(recipeClue('soundingMallet'));
   paragraph('Select the mallet and press E on a ' + D.items[glass ? 'hourglassGeode' : 'fulguriteSpool'].name +
@@ -725,6 +758,8 @@ function packPage() {
       act({ op: 'assign', slot: s.selected, item: id });
     });
     b.append(icon(id), el('span', D.items[id].name), el('b', `× ${n}`));
+    const crop = D.provisions.crops[D.items[id].crop];
+    if (crop) b.title = `Press E at an empty garden bed to plant. Grows in ${crop.seconds} seconds.`;
     grid.append(b);
   }
   content.append(grid);
@@ -789,6 +824,7 @@ function craftPage() {
       card.append(title);
       const item = D.items[r.out];
       if (item.accessory) paragraph(item.effect + '. Equip in Pack.', card);
+      if (item.food) paragraph(`+${item.food} food · +15 health` + (item.buff ? ` · ${item.buff} s of warmth` : ''), card);
       if (r.out === 'wayfinder') paragraph('Install at the home Causeway for direct crossings.', card);
       if (item.armor) paragraph(`${item.armor}% less creature damage when worn. Equip in Pack.`, card);
       if (item.storage) paragraph(`Holds up to ${item.storage.toLocaleString()} items.`, card);
@@ -884,7 +920,15 @@ function chartPage() {
       : ['dunes', 'frost'].includes(i.id)
         ? 'left'
         : 'center';
-    ctx.fillText(i.name, map(i.x), map(i.z) + (i.id === 'iris' ? -24 : 33));
+    const besideWard = i.species?.guardian && W.realms.solstice[game.state.realm];
+    const baseline = map(i.z) + (besideWard ? 8 : i.id === 'iris' ? -24 : 33);
+    if (W.realms.solstice[game.state.realm]) {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#182536';
+      ctx.strokeText(i.name, map(i.x), baseline);
+      ctx.lineWidth = 1;
+    }
+    ctx.fillText(i.name, map(i.x), baseline);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffc247';
     if (!onExpedition()) ctx.fillText('✦', map(i.x + 12), map(i.z - 10));
@@ -904,10 +948,30 @@ function chartPage() {
   for (const gate of game.world.gates) {
     ctx.fillStyle = gate.future ? '#dec3a3' : '#b1ffff';
     ctx.font = 'bold 19px system-ui';
-    ctx.fillText(gate.future ? '◆' : '◇', map(gate.x), map(gate.z));
+    const symbol = gate.future ? '◆' : '◇';
+    if (W.realms.solstice[game.state.realm]) {
+      ctx.strokeStyle = '#182536';
+      ctx.lineWidth = 3;
+      ctx.strokeText(symbol, map(gate.x), map(gate.z));
+      ctx.lineWidth = 1;
+    }
+    ctx.fillText(symbol, map(gate.x), map(gate.z));
   }
   const p = game.state.player;
   ctx.save();
+  const ward = W.realms.solstice[game.state.realm]?.arena;
+  if (ward) {
+    const [x, , z] = game.world.wardLock;
+    ctx.strokeStyle = game.wardOpen() ? '#115548' : '#892b32';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(map(ward.x), map(ward.z), map(ward.radius) - map(0), 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.fillStyle = '#ffe17f';
+    ctx.fillRect(map(x) - 4, map(z) - 4, 8, 8);
+    ctx.strokeRect(map(x) - 4, map(z) - 4, 8, 8);
+    paragraph((game.wardOpen() ? '✓ Open ward' : '■ Ward lock') + ' · ' + x + ', ' + z + '. See Expedition for the three coffer clues.', notes);
+  }
   if (game.world.trials?.length) {
     ctx.fillStyle = '#ffcf65';
     ctx.strokeStyle = '#181f27';
@@ -965,7 +1029,7 @@ function chartPage() {
   }
   paragraph(
     'The chart and local map reflect mining and building. North is up (−Z). The white arrow marks you. Dots mark other sailors. Dashed rings mark warning waters and the fatal boundary.' +
-      (onExpedition() ? ' ▲ Cave entrances.' : ' Colored circles mark home claims. ✦ Tidekeeper landmarks.'),
+      (onExpedition() ? (game.world.networks.length ? ' ▲ Cave entrances.' : '') : ' Colored circles mark home claims. ✦ Tidekeeper landmarks.'),
     notes
   );
   for (const i of [...game.world.regions, ...game.world.sky.sites]) {
@@ -1064,16 +1128,20 @@ function campPage() {
   paragraph(stats.level < G.levelCap(game.state.quest)
     ? `Next level at ${stats.level * G.comfortStep} camp comfort. Each level adds 3 maximum health, 3% strength and 2% resistance.`
     : stats.level === G.maxCampLevel ? 'Your camp grants the highest comfort level.' :
-      'Open both the Hanging Orchard and the Pulse Reef to unlock levels 12–16. Each step takes another 20 comfort.');
+      stats.level < 16 ? 'Open both the Hanging Orchard and the Pulse Reef to unlock levels 12–16.' :
+      'Each Solstice crossing you open adds three more levels, up to 22. Each step takes another 20 comfort.');
   if (!game.state.base) paragraph('Plant your harbor pennant to start earning comfort from your furnishings.');
   if (onExpedition()) paragraph('Your home camp in the archipelago grants these bonuses on every chart.');
   paragraph('Moving your pennant or removing furnishings immediately changes your level. Health above the new maximum is lost. Rebuild and rest to regain it.');
   paragraph(
-    `${l.varieties} distinct furnishings · ${l.categories} comfort categories · ${l.architecture} architecture points`
+    `${l.varieties} distinct furnishings · ${l.categories} comfort categories · ${l.architecture} architecture points · ${l.house} house bonus`
   );
   paragraph(
-    'Comfort is measured within 24 blocks of your camp anchor. Place your harbor pennant to move it. Each furnishing design scores once; repeated cheap chairs cannot buy an estate. Mix light, rest, gardens, art, water, knowledge, textiles, music and social spaces. Spread furnishings into several areas; add a floor and roof. Architecture is capped at 18 points.'
+    'Build within 24 blocks of the pennant and 14 levels of the camp landing. Each furnishing design scores once. Mix categories and spread furnishings into several areas. General architecture adds up to 18 points.'
   );
+  content.append(el('h3', l.house ? '✓ A sheltered home' : `Build a home for +${G.houseBonus} comfort`));
+  paragraph('At a workbench, choose Houses. Lay a 5 × 5 floor and build two rows of walls around the edges. Fit the upper arch over the lower posts and turn each corner with R until the walls join. Cover the whole 3 × 3 interior with a roof. One house bonus per camp.');
+  paragraph(`A Comet hearth adds ${D.items.cometHearth.quality} comfort. Track the roaming Comet fox in the two lands beyond Highwater.`);
   const grid = el('div', undefined, 'grid');
   for (const [rank, threshold] of [
     ['Welcoming homestead', 30],
@@ -1152,7 +1220,12 @@ function helpPage() {
   }
   b.append(el('h3', 'Life in the archipelago'));
   paragraph(
-    'No oxygen timer or tool durability. Honeycomb and each of the four Spectrum Shores host six weak local creatures. Hold left click to shoo them: three hits barehanded, one with a bamboo staff or copper sabre. They rest five minutes after defeat and leave regional materials. They cannot leave their island or kill you. Hunger and cold can lower health to 25, never to death. Rest restores health. Garden seeds grow roots or grain by bed position. Bushes and leaves also yield lantern bean, frost pea or ember beet seeds. Select one on your hotbar and press E at an empty bed to plant it. The watering can speeds up growth. Look for darters in the shallows and bonito offshore. Each expedition map has its own fish, and every fourth catch brings a pearl. World time advances while anyone is aboard. Your food and warmth advance only while you are connected.',
+    'No oxygen timer or tool durability. Honeycomb and each of the four Spectrum Shores host six weak local creatures. Hold left click to shoo them: three hits barehanded, one with a bamboo staff or copper sabre. They rest five minutes after defeat and leave regional materials. They cannot leave their island or kill you. Hunger and cold can lower health to 25, never to death. Rest restores health. Look for darters in the shallows and bonito offshore. Each expedition map has its own fish, and every fourth catch brings a pearl. World time advances while anyone is aboard. Your food and warmth advance only while you are connected.',
+    b
+  );
+  b.append(el('h3', 'Kitchen garden'));
+  paragraph(
+    'Pick bushes or mine leaves for garden seeds and specialty seeds. Garden seeds grow golden roots or grain by bed position. For beans, peas, beets, mint, peppers, tomatoes, maize or squash, select that seed on your hotbar. Press E at an empty garden bed to plant, E with a watering can to speed growth and E at maturity to harvest. Find dishes by ingredient in Craft → Kitchen.',
     b
   );
   paragraph(
@@ -1318,6 +1391,8 @@ addEventListener('keyup', event => {
   sendInput();
 });
 document.addEventListener('pointerlockchange', () => {
+  // A shortcut can finish and open the journal while mouse capture is still pending.
+  if (panel.open && document.pointerLockElement === canvas) document.exitPointerLock();
   if (document.pointerLockElement !== canvas) {
     clearInputs();
     if (started && !panel.open && $('fatal').hidden && game.state.status === 'alive') openPanel('Journal');
@@ -1355,9 +1430,11 @@ function hud(now) {
   const guardian = game.encounters.actors.find(a => a.species.guardian);
   const sanctuary = game.isSanctuary(p.x, p.z);
   const encounter = $('encounter');
-  encounter.hidden = !guardian && !sanctuary;
+  const fox = game.encounters.actors.find(a => a.species.roamer && a.alive && Math.hypot(a.x - p.x, a.z - p.z) < 30);
+  encounter.hidden = !guardian && !sanctuary && !fox;
   if (!encounter.hidden) {
     const details = [];
+    if (fox) details.push('Comet fox · ' + s.expedition.creatures[fox.id].health + ' HP' + (fox.winding ? ' · Sidestep!' : ''));
     if (sanctuary) details.push('Sanctuary · concealed from creatures');
     if (guardian) {
       details.push(`${guardian.species.name} · ${s.expedition.creatures[guardian.id]?.health ?? guardian.species.health}/${guardian.species.health} HP`);

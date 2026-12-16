@@ -11,6 +11,11 @@ async function guardianPoses(page, out, metrics, realm) {
     const { Renderer } = await import('/js/renderer.js');
     const state = EWGame.fresh(741092);
     Object.assign(state, { realm, time: 310 });
+    if (EWRealms.wardRoutes[realm]) {
+      state.quest.wards.push(realm);
+      state.inventory.abyssPlate = 1;
+      state.armor = 'abyssPlate';
+    }
     if (realm in state.quest.tuning) state.quest.tuning[realm] = 3;
     state.settings.view = 3;
     const game = new EWGame.Game(state), w = game.world;
@@ -95,6 +100,8 @@ async function survey() {
     'expedition-catalog',
     'frontier-catalog',
     'highwater-catalog',
+    'solstice-catalog',
+    'house-catalog',
     'provisions',
     'data',
     'sky-terrain',
@@ -104,6 +111,7 @@ async function survey() {
     'expedition-terrain',
     'frontier-terrain',
     'highwater-terrain',
+    'solstice-terrain',
     'world',
     'mesher',
     'actors',
@@ -190,7 +198,7 @@ async function survey() {
       await page.screenshot({ path: path.join(out, pose + '.png') });
     }
     await page.evaluate(() => window.survey.scene.dispose());
-    for (const realm of ['light', 'dark', 'bloom', 'deep']) await guardianPoses(page, out, metrics, realm);
+    for (const realm of ['light', 'dark', 'bloom', 'deep', 'ash', 'frost']) await guardianPoses(page, out, metrics, realm);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ out, metrics }, null, 2));
   } finally {

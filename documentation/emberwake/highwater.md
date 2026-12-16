@@ -24,7 +24,7 @@ Press M to see the order of the three buds and J → Expedition for the story an
 - **Hanging Orchard.** Walk forward and tap Space in the middle of a pink spring bed. Aim for the opposite petals for a soft landing. Swim to a low pink platform to get back up. Each launch gives 30 seconds of pollen. Pollinate Honey, Thorn and Crown in order, gathering fresh pollen for each. Bring a Honeysong bow and a Sunsilk haori to the Burning Bough. The Cinder Peacock has 2,400 health. Jump over Brushfire and sidestep Rising Tail.
 - **Pulse Reef.** The ground shocks you every 12 seconds. Take the high turquoise paths, shelter at a sanctuary or jump just before impact. Tune the Murmur in the last three seconds before a pulse, the Overtone in the first three seconds after one, and the Undertow in the last three seconds before one. The Cathedral Nautilus has 2,700 health. Take a Night opal lance and Abyssal plate. Slip into the gaps in Undertow’s rings. For Conch, step about four metres from the mark toward the shell.
 
-Move clear of the guardian’s feet before impact. Hit during the glow after a cast for double damage. The first wound starts a shared 24-hour recovery timer, even when no one is playing. The Summer Door and Soundless Door are reserved for later voyages.
+Move clear of the guardian’s feet before impact. Hit during the glow after a cast for double damage. The first wound starts a shared 24-hour recovery timer, even when no one is playing. The Summer Door and Soundless Door lead to [Solstice](solstice.md).
 
 ## Dew and equipment
 
@@ -33,7 +33,7 @@ Press E on the well beside the first arch on any chart. The home well is at the 
 | Accessory | Effect |
 | --- | --- |
 | Hearthfire brooch | Prevents snow chills |
-| Skylark anklet | 15% faster upward launch on ordinary jumps |
+| Skylark anklet | Jump about 1.5 blocks higher on land, enough to climb a two-block ledge |
 | Cloud down pin | 75% less fall damage |
 | Poppy locket | 50% faster natural health recovery |
 | Crown of thorns | 10% extra attack damage |
@@ -41,4 +41,4 @@ Press E on the well beside the first arch on any chart. The home well is at the 
 
 ## Treasury of Rain
 
-Head to 0, 0 on either new chart. Face the pedestal beneath a floating legend and press E for art, history and stats. To claim **First Light**, finish all six buds, have the crew defeat both new guardians and offer two Cherry dew and two Abyssal dew at the bow's pedestal. The bow deals 64 base damage at 24 metres, fires every 0.9 seconds and pierces every guardian shell. Both vaults honor the same personal claim. Starbreaker, Godtide, the Mantle of Seven Suns and The Last Eclipse are previews only.
+Head to 0, 0 on either new chart. Face the pedestal beneath a floating legend and press E for art, history and stats. To claim **First Light**, finish all six buds, have the crew defeat both new guardians and offer two Cherry dew and two Abyssal dew at the bow's pedestal. The bow deals 64 base damage at 24 metres, fires every 0.9 seconds and pierces every guardian shell. Both vaults honor the same personal claim. [Starbreaker](solstice.md) is the next claim. Godtide, the Mantle of Seven Suns and The Last Eclipse are previews only.

@@ -46,7 +46,72 @@
     }
     return total(next) <= limit ? next : null;
   }
-  function campComfort(placed, base) {
+  const houseBonus = 60;
+  function hasHouse(placed, facings, doors, inCamp) {
+    // Flood the squares between four block centres. Their edges coincide with
+    // thin walls, so an open corner or a turned wall really does let the flood out.
+    const visited = new Set(), columns = new Map();
+    const east = 1, south = 2, west = 4, north = 8;
+    const cube = b => b?.solid && !b.shape && !b.category;
+    const frame = b => b.id === B.doorJamb || b.id === B.doorArch;
+    function arms(b, k) {
+      if (cube(b)) return 15;
+      const turns = facings[k] || 0, mask = b?.arms || 0;
+      return ((mask << turns) | (mask >> (4 - turns))) & 15;
+    }
+    // Positive masks are connected wall arms at BOTH heights. Zero means
+    // sheltered floor space and -1 means that this room is incomplete.
+    function columnAt(x, y, z) {
+      const k = key(x, y, z), upper = key(x, y + 1, z);
+      if (columns.has(k)) return columns.get(k);
+      if (!inCamp(x, y, z) || !inCamp(x, y + 1, z)) return -1;
+      const bottom = blocks[placed[k]], top = blocks[placed[upper]];
+      const low = arms(bottom, k), high = arms(top, upper);
+      let value = -1;
+      if (low & high) {
+        if ((!frame(bottom) && !frame(top)) || (bottom.id === B.doorJamb && top.id === B.doorArch)) value = low & high;
+      } else if (!low && !high && inCamp(x, y - 1, z) && cube(blocks[placed[key(x, y - 1, z)]])) {
+        for (let h = y + 2; h <= y + 10 && inCamp(x, h, z); h++) {
+          const roof = blocks[placed[key(x, h, z)]];
+          if (roof?.roof || cube(roof)) { value = 0; break; }
+        }
+      }
+      columns.set(k, value);
+      return value;
+    }
+    function enclosed(startX, y, startZ) {
+      const pending = [[startX, startZ]], floor = new Set();
+      let closed = true;
+      while (pending.length) {
+        const [x, z] = pending.pop(), k = key(x, y, z);
+        if (visited.has(k)) continue;
+        const nw = columnAt(x, y, z), ne = columnAt(x + 1, y, z);
+        const sw = columnAt(x, y, z + 1), se = columnAt(x + 1, y, z + 1);
+        if (Math.min(nw, ne, sw, se) < 0) { closed = false; continue; }
+        visited.add(k);
+        if (!nw) floor.add(k); // Visit each interior column once, as a northwest corner.
+        if (!(nw & east) || !(ne & west)) pending.push([x, z - 1]);
+        if (!(sw & east) || !(se & west)) pending.push([x, z + 1]);
+        if (!(nw & south) || !(sw & north)) pending.push([x - 1, z]);
+        if (!(ne & south) || !(se & north)) pending.push([x + 1, z]);
+      }
+      if (!closed || floor.size < 9) return false;
+      for (const k of floor) {
+        const [x, , z] = decodeKey(k);
+        if ([-1, 0, 1].every(i => [-1, 0, 1].every(j => floor.has(key(x + i, y, z + j))))) return true;
+      }
+      return false;
+    }
+    return doors.some(([x, y, z]) => {
+      const mask = columnAt(x, y, z);
+      if (mask <= 0) return false;
+      const dx = mask === (east | west) ? 1 : 0, dz = 1 - dx;
+      const a = columnAt(x - dx, y, z - dz), b = columnAt(x + dx, y, z + dz);
+      if (a <= 0 || b <= 0 || !(a & (dx ? east : south)) || !(b & (dx ? west : north))) return false;
+      return enclosed(x, y, z) || enclosed(x - dz, y, z - dx);
+    });
+  }
+  function campComfort(placed, base, facings = {}) {
     const seen = new Set(),
       categories = new Set(),
       zones = new Set();
@@ -56,9 +121,12 @@
     const active = base && placed[base] === B.baseMarker;
     const [cx, cy, cz] = active ? decodeKey(base) : [0, 0, 0];
     const c = { x: cx + .5, y: cy + 1, z: cz + .5 };
+    const doors = [];
+    const inCamp = (x, y, z) => Math.hypot(x - c.x, z - c.z) <= 24 && Math.abs(y - c.y) <= 14;
     for (const [k, id] of Object.entries(active ? placed : {})) {
       const [x, y, z] = decodeKey(k);
-      if (Math.hypot(x - c.x, z - c.z) > 24 || Math.abs(y - c.y) > 14) continue;
+      if (!inCamp(x, y, z)) continue;
+      if (id === B.doorJamb) doors.push([x, y, z]);
       const b = blocks[id];
       if (b.category && !seen.has(id)) {
         points += b.quality;
@@ -71,17 +139,19 @@
       }
     }
     const architecture = Math.min(12, Math.floor(builds / 8)) + Math.min(6, Math.floor(roof / 4));
-    points += architecture + Math.min(12, Math.max(0, categories.size - 2) * 2) + Math.min(8, zones.size * 2);
+    const house = doors.length && hasHouse(placed, facings, doors, inCamp) ? houseBonus : 0;
+    points += house + architecture + Math.min(12, Math.max(0, categories.size - 2) * 2) + Math.min(8, zones.size * 2);
     return {
       points,
       varieties: seen.size,
       categories: categories.size,
       architecture,
+      house,
       rank: points >= 135 ? 'Tidekeeper sanctuary' : points >= 95 ? 'Island estate' : points >= 60 ? 'Coastal retreat' : points >= 30 ? 'Welcoming homestead' : 'Beach camp'
     };
   }
   function newPassage() {
-    return { echoes: [], highwaterOpen: [], tuning: { bloom: 0, deep: 0 }, daily: {}, wayfinder: false, legendary: false };
+    return { echoes: [], highwaterOpen: [], tuning: { bloom: 0, deep: 0 }, daily: {}, wayfinder: false, legendary: false, starBreaker: false };
   }
   function destinations(quest) {
     return [
@@ -91,15 +161,27 @@
     ];
   }
   const legendCost = { bloomDew: 2, deepDew: 2 };
-  function legendTasks(quest, victories) {
+  const offerings = {
+    firstLight: { flag: 'legendary', cost: legendCost },
+    starBreaker: { flag: 'starBreaker', cost: { ashDew: 2, frostDew: 2 } }
+  };
+  function legendTasks(quest, victories, id = 'firstLight') {
+    if (id === 'starBreaker') return [
+      [quest.legendary, 'Claim First Light'],
+      ...Object.keys(W.realms.solstice).flatMap(realm => [
+        [quest.wards.includes(realm), 'Open the arena ward in ' + W.realms.names[realm]],
+        [victories.includes(realm), 'Crew victory over ' + W.realms.regionsFor(realm).find(r => r.species.guardian).species.name]
+      ])
+    ];
     return Object.keys(W.realms.highwater).flatMap(realm => [
       [quest.tuning[realm] === 3, 'Tune all three buds in ' + W.realms.names[realm]],
       [victories.includes(realm), 'Crew victory over ' + W.realms.regionsFor(realm).find(r => r.species.guardian).species.name]
     ]);
   }
-  const comfortStep = 20, maxCampLevel = 16;
+  const comfortStep = 20, maxCampLevel = 22;
   function levelCap(quest) {
-    return quest?.highwaterOpen?.length === 2 ? maxCampLevel : 11;
+    if (quest?.highwaterOpen?.length !== 2) return 11;
+    return 16 + 3 * Object.keys(W.realms.solstice).filter(id => quest.frontierOpen?.includes(id)).length;
   }
   function campBonuses(points, quest) {
     const earned = Math.min(levelCap(quest) - 1, Math.floor(points / comfortStep));
@@ -252,7 +334,7 @@
     canFightGuardian(actor) {
       if (!actor.species.guardian) return true;
       if (W.realms.highwater[this.world.realm]) return this.state.quest.tuning[this.world.realm] === 3;
-      if (!W.realms.frontiers[this.world.realm]) return true;
+      if (!W.realms.wardRoutes[this.world.realm]) return true;
       const p = this.state.player;
       return this.wardOpen() && this.world.arenaAt(p.x, p.z) && this.world.arenaAt(actor.x, actor.z);
     }
@@ -454,6 +536,8 @@
         delta.seed = 1;
         delta[this.wildSeedAt(hit.x, hit.z)] = 1;
       }
+      if (b.seedDrop && !this.state.placed[k] && W.hash(hit.x, hit.z, this.world.seed + hit.y) % 3 === 0)
+        delta[b.seedDrop] = 1;
       const inv = change(this.state.inventory, delta);
       if (!inv) return this.notify('Your pack is full.');
       if (!this.world.set(hit.x, hit.y, hit.z, 0)) return this.notify('The shared world has reached its edit limit.');
@@ -463,7 +547,7 @@
       delete this.state.harvests['chest:' + k];
       this.state.stats.mined++;
       this.mineProgress = 0;
-      this.notify(`Gathered ${items[drop].name}`);
+      this.notify(`Gathered ${items[drop].name}` + (delta[b.seedDrop] ? ' and ' + items[b.seedDrop].name : ''));
       return true;
     }
     place() {
@@ -803,7 +887,7 @@
       return true;
     }
     luxury() {
-      return this.state.homeComfort || campComfort(this.state.placed, this.state.base);
+      return this.state.homeComfort || campComfort(this.state.placed, this.state.base, this.state.facings);
     }
     campStats() {
       return campBonuses(this.luxury().points, this.state.quest);
@@ -908,7 +992,10 @@
           if (!swimming && s.realm === 'bloom' && this.world.get(p.x, p.y - .2, p.z) === B.springPetal) {
             this.velocity = 28.5;
             this.pollenUntil = s.time + 30;
-          } else this.velocity = swimming ? 4 : this.hasAccessory('jump') ? 7.5 * 1.15 : 7.5;
+          } else {
+            // Gravity applies before each 50 ms step. These launches peak at 2.725 and 1.225 blocks.
+            this.velocity = swimming ? 4 : this.hasAccessory('jump') ? 10.95 : 7.5;
+          }
           this.grounded = false;
         }
         if (swimming) {
@@ -940,7 +1027,7 @@
         this.notify(`Discovered ${bi.name} · new recipes recorded`);
       }
       p.food = Math.max(0, p.food - dt * .013);
-      const cold = bi?.id === 'frost' && !s.inventory.coat && !this.hasAccessory('warmth') && s.buff === 0;
+      const cold = (bi?.id === 'frost' || s.realm === 'frost') && !s.inventory.coat && !this.hasAccessory('warmth') && s.buff === 0;
       p.warmth = clamp(p.warmth + dt * (cold ? -.5 : .9), 0, 100);
       if (p.food < 10 || p.warmth < 10) p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - dt * .1 * exposure);else p.health = Math.min(maxHealth, p.health + dt * (this.hasAccessory('recovery') ? .3 : .2));
       if (s.realm !== 'home') {
@@ -982,6 +1069,7 @@
     transferLimit,
     chestCapacity,
     campComfort,
+    houseBonus,
     campBonuses,
     comfortStep,
     maxCampLevel,
@@ -990,6 +1078,7 @@
     destinations,
     legendTasks,
     legendCost,
+    offerings,
     resonanceSites,
     total,
     distance
