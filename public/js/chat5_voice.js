@@ -364,6 +364,7 @@ function generateTtsForMessage(msg) {
     setStatus('Generating audio response...');
     socket.emit('chat5-tts', {
       conversation_id: state.conversationId || 'NEW',
+      ...window.chat5WorkHub?.(),
       prompt,
       voiceId,
       settings: buildSettingsPayload(),
@@ -472,9 +473,16 @@ function handleTranscript(text) {
   setStatus('Sending message and waiting for response...');
   socket.emit('chat5-append', {
     conversation_id: state.conversationId || 'NEW',
+    ...window.chat5WorkHub?.(),
     prompt: trimmed,
     response: true,
     settings: buildSettingsPayload(),
+  }, (result) => {
+    if (result?.ok === false) {
+      state.awaitingResponse = false;
+      setBusy(false);
+      setStatus(result.message || 'Unable to send this message.');
+    }
   });
 }
 

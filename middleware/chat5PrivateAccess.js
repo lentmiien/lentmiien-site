@@ -1,4 +1,5 @@
 const User = require('../models/useraccount');
+const { authorizeCreation } = require('./chat5WorkHub');
 const Role = require('../models/role');
 const Conversation = require('../models/conversation5');
 const Legacy = require('../models/conversation4');
@@ -24,7 +25,7 @@ async function listPage(req, res, next) {
 }
 async function currentReader(id) {
   if (!/^[a-f\d]{24}$/i.test(String(id || ''))) return null;
-  const user = await User.findById(id).select('_id name type_user hash_password two_factor.enabled two_factor.version').lean();
+  const user = await User.findById(id).select('_id name type_user hash_password two_factor.enabled two_factor.version workHubIds primaryWorkHubId').lean();
   if (!user || !await hasCapabilities(user, ['chat.conversation.read'], { roleModel: Role, roleCapabilityBundles: MIIEN_ROLE_CAPABILITY_BUNDLES })) return null;
   return user;
 }
@@ -79,6 +80,7 @@ function socketGuard(socket) {
       // Message reads/edits must be backed by an authorized parent as well.
       const messageId = payload.messageId || payload.message_id;
       if (messageId && !await Conversation.exists({ messages: messageId, members: user.name })) throw new Error('Access denied');
+      if (await authorizeCreation(event, payload, user, current) === false) throw new Error('Access denied');
       next();
     } catch (_) {
       for (const room of socket.rooms || []) if (room.startsWith('conversation:')) socket.leave(room);

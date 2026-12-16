@@ -1089,7 +1089,7 @@ class ConversationService {
   // CHAT5
   // CHAT5
   // CHAT5
-  async createNewConversation(userId, settings = DEFAULT_SETTINGS, conv_property = DEFAULT_PROPERTY) {
+  async createNewConversation(userId, settings = DEFAULT_SETTINGS, conv_property = DEFAULT_PROPERTY, workHubId) {
     const memberList = Array.isArray(conv_property.members) ? [...conv_property.members] : [];
     if (memberList.indexOf(userId) === -1) memberList.push(userId);
 
@@ -1105,6 +1105,7 @@ class ConversationService {
         : [...DEFAULT_PROPERTY.tags]);
 
     const conv = new Conversation5Model({
+      workHubId,
       title: conv_property.title || DEFAULT_PROPERTY.title,
       summary: conv_property.summary || '',
       category: conv_property.category || DEFAULT_PROPERTY.category,
@@ -1117,10 +1118,11 @@ class ConversationService {
     return conv;
   }
 
-  async findOrCreateEmptyConversation({ userId, settings = {}, properties = {} } = {}) {
+  async findOrCreateEmptyConversation({ userId, settings = {}, properties = {}, workHubId } = {}) {
     const normalizedUser = String(userId);
     let conversation = await Conversation5Model.findOne({
       members: normalizedUser,
+      workHubId: workHubId || null,
       messages: { $size: 0 }
     });
 
@@ -1177,7 +1179,7 @@ class ConversationService {
       members: Array.isArray(properties.members) ? [...properties.members] : [],
     };
 
-    return this.createNewConversation(userId, { ...DEFAULT_SETTINGS, ...settings }, mergedProps);
+    return this.createNewConversation(userId, { ...DEFAULT_SETTINGS, ...settings }, mergedProps, workHubId);
   }
 
   async copyConversationToChat5({ sourceConversationId, userId, deepCopy = false }) {

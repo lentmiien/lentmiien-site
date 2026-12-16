@@ -5,6 +5,7 @@ block styles
 
 block content
   include ../partials/vllm_image_limits
+  include _workHub
   - const state = codexState || {};
   - const session = state.session || {};
   - const workspace = state.workspace || {};
@@ -60,6 +61,14 @@ block content
         span= 'Provider: ' + sessionProviderLabel
         span= 'Turns: ' + (session.turnCount || turns.length)
         span= 'Updated: ' + fmt(session.updatedAt)
+
+      if state.workHub
+        form#codex-work-hub-form.codex-panel.codex-form(method='post')
+          input(type='hidden', name='previousId', value=state.workHub.selectedId)
+          +codexWorkHub(state.workHub)
+          .codex-actions
+            button.codex-button.codex-button--secondary(type='submit', disabled) Save work hub
+            span.codex-form-status(role='status')
 
       section.codex-panel.codex-session-stats(data-codex-session-stats)
         .codex-panel__header
@@ -224,6 +233,7 @@ block content
               .codex-field-label-row
                 label(for='codex-followup-prompt') Prompt
                 a.codex-small-link(href='/codex/templates') Manage templates
+              +codexSharingNotice(state.workHubShared)
               select#codex-followup-template(data-codex-template-select, data-prompt-target='codex-followup-prompt', aria-label='Prompt template', disabled=!promptTemplates.length)
                 option(value='')= promptTemplates.length ? 'Select a template…' : 'No templates available for this workspace'
                 each template in promptTemplates

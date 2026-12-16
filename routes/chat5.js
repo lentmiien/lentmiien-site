@@ -33,6 +33,7 @@ const Role = require('../models/role');
 const { createRequireCapabilities, PRIVATE_NO_STORE } = require('../middleware/requireCapabilities');
 const { createSessionCsrf } = require('../middleware/sessionCsrf');
 const chat5Access = require('../middleware/chat5PrivateAccess');
+const workHub = require('../middleware/chat5WorkHub');
 const { WRITE, MIIEN_ROLE_CAPABILITY_BUNDLES } = require('../utils/miienAuthorizationPolicy');
 
 // Model cards are a shared, admin-managed catalog. Explicit grants may delegate management.
@@ -81,8 +82,11 @@ router.get('/chat/:id', chat5Access.page, csrf.issueToken, vllmImageLimits, cont
 router.post('/chat/:id/messages/:messageId/:action', chat5Access.listPage,
   createRequireCapabilities({ capabilities: [WRITE], roleModel: Role, roleCapabilityBundles: MIIEN_ROLE_CAPABILITY_BUNDLES }),
   csrf.requireToken, controller.changeChatMessage);
-router.get('/voice/:id', require('../middleware/chat5PrivateAccess').page, vllmImageLimits, controller.view_chat5_voice);
-router.post('/chat/:id', require('../middleware/chat5PrivateAccess').page, controller.post_chat5);
+router.post('/chat/:id/work-hub', chat5Access.listPage,
+  createRequireCapabilities({ capabilities: [WRITE], roleModel: Role, roleCapabilityBundles: MIIEN_ROLE_CAPABILITY_BUNDLES }),
+  csrf.requireToken, workHub.changeLink);
+router.get('/voice/:id', chat5Access.page, csrf.issueToken, vllmImageLimits, controller.view_chat5_voice);
+router.post('/chat/:id', chat5Access.page, workHub.preparePost, controller.post_chat5);
 
 // PDF ingestion for Chat5
 router.post('/documents/pdf', upload.single('pdf'), chat5DocumentController.uploadPdf);

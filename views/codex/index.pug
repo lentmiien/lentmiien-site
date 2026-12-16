@@ -5,6 +5,7 @@ block styles
 
 block content
   include ../partials/vllm_image_limits
+  include _workHub
   - const state = codexState || {};
   - const config = state.config || {};
   - const maxPromptChars = Number(config.maxPromptChars) > 0 ? Number(config.maxPromptChars) : 20000;
@@ -151,6 +152,8 @@ block content
               select#codex-venice-model(name='model', disabled, required)
                 each model in config.veniceModelOptions || []
                   option(value=model.value)= model.label
+            if state.workHub
+              +codexWorkHub(state.workHub)
             .codex-field
               .codex-field-label-row
                 label(for='codex-prompt') Prompt

@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const Conversation5 = new mongoose.Schema({
+  workHubId: { type: mongoose.Schema.Types.ObjectId, index: true, select: false },
   title: { type: String, required: true, max: 255 },
   summary: { type: String },
   category: { type: String, required: true, max: 100, index: true },
@@ -32,6 +33,13 @@ const Conversation5 = new mongoose.Schema({
 Conversation5.index({ category: 1, updatedAt: 1 });
 Conversation5.index({ lastCleanupAt: 1, updatedAt: 1 });
 Conversation5.index({ messages: 1 });
+// Legacy shallow copies can share message IDs. Only one may publish them,
+// even if two people link the copies concurrently. Empty chats have no IDs.
+Conversation5.index({ messages: 1 }, {
+  name: 'work_hub_unique_messages',
+  unique: true,
+  partialFilterExpression: { workHubId: { $type: 'objectId' }, 'messages.0': { $exists: true } },
+});
 
 Conversation5.pre('validate', function setInitialCleanupDate() {
   if (this.isNew && !this.lastCleanupAt) {

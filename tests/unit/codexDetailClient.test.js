@@ -4,8 +4,10 @@ const { detailFixture } = require('../fixtures/codexDetails');
 let dom;
 afterEach(() => dom?.window.close());
 const flush = async () => { for (let i = 0; i < 40; i += 1) await Promise.resolve(); };
-function setup(page = 'session', respond) {
+function setup(page = 'session', respond, workHub) {
   const fixture = detailFixture();
+  fixture.state.workHub = workHub;
+  fixture.state.workHubShared = Boolean(workHub?.selectedId);
   dom = new JSDOM(fixture.html(page), { url: `http://localhost/codex/${page}s/${page}-1`, runScripts: 'outside-only', pretendToBeVisual: true });
   const win = dom.window;
   win.HTMLElement.prototype.scrollIntoView = jest.fn();
@@ -24,6 +26,36 @@ function setup(page = 'session', respond) {
     async pollActivity() { intervals.get(2000)?.(); await flush(); },
   };
 }
+
+test('existing session sharing sends CSRF and the previous choice and restores saved state on failure', async () => {
+  const selectedId = 'a'.repeat(24);
+  let allowed = true;
+  const h = setup('session', url => url.endsWith('/work-hub') ? {
+    ok: allowed, status: allowed ? 200 : 404,
+    text: async () => JSON.stringify(allowed ? { ok: true, workHubId: '' } : { ok: false, error: 'Unavailable' }),
+  } : null, { selectedId, hubs: [{ _id: selectedId, name: 'Team' }] });
+  const form = h.doc.getElementById('codex-work-hub-form');
+  const select = form.elements.namedItem('workHubId');
+  expect(select.value).toBe(selectedId);
+  expect(h.doc.querySelector('[data-codex-sharing-notice]').hidden).toBe(false);
+  async function save(value) {
+    select.value = value;
+    select.dispatchEvent(new h.win.Event('change'));
+    form.querySelector('button').click();
+    await flush();
+  }
+  await save('');
+  const [, sent] = h.win.fetch.mock.calls.find(([url]) => url.endsWith('/work-hub'));
+  expect(sent.method).toBe('PATCH');
+  expect(sent.headers['X-CSRF-Token']).toBe(h.fixture.state.csrfToken);
+  expect(JSON.parse(sent.body)).toEqual({ workHubId: '', previousId: selectedId });
+  expect(form.elements.namedItem('previousId').value).toBe('');
+  expect(h.doc.querySelector('[data-codex-sharing-notice]').hidden).toBe(true);
+  allowed = false;
+  await save(selectedId);
+  expect(select.value).toBe('');
+  expect(form.querySelector('[role="status"]').textContent).toBe('Unavailable');
+});
 
 test.each([401, 403, 404])('terminal activity HTTP %s triggers one access refresh and cannot be re-added by stale session polling', async status => {
   const h = setup('session', url => url.includes('/events') ? {

@@ -33,7 +33,7 @@ async function upload({ service, actor, key, conversationId, bytes, normalize })
   if (!linked.matchedCount) throw problem('source_access_revoked', 403);
   return { userMessage: await operation('chat5.upload.read_message', () => Message.findById(messageId).lean()), artifact: descriptor(record) };
 }
-async function startConversation({ service, actor, key }) {
+async function startConversation({ service, actor, key, workHubId }) {
   if (typeof key !== 'string' || !ID.test(key)) throw problem('idempotency_key_required', 400);
   const user = await service.principal(actor.ownerId, actor.tokenId);
   const { hasCapabilities } = require('../../utils/authorization');
@@ -42,7 +42,7 @@ async function startConversation({ service, actor, key }) {
     roleModel: require('../../models/role'), roleCapabilityBundles: CHAT_BUNDLES,
   })) throw problem('forbidden', 403);
   const id = digest(['chat5-upload-conversation', actor.ownerId, key]).slice(0, 24);
-  await Conversation.updateOne({ _id: id, members: user.name }, { $setOnInsert: {
+  await Conversation.updateOne({ _id: id, members: user.name, workHubId: workHubId || null }, { $setOnInsert: {
     title: 'NEW', category: 'Chat5', tags: ['chat5'], members: [user.name], messages: [],
     metadata: { model: 'gpt-5.6-luna' },
   } }, { upsert: true, writeConcern: { w: 'majority', j: true } });

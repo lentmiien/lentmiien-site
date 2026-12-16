@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { validatedHub } = require('../../middleware/chat5WorkHub');
 const context = require('./chat5_5context');
 const logger = require('../../utils/logger');
 const AsrApiService = require('../../services/asrApiService');
@@ -767,7 +768,7 @@ module.exports = async function registerChat5_5Handlers({
 
       let createdNewConversation = false;
       if (conversationId === 'NEW') {
-        const created = await conversationService.createNewConversation(userName, settingParams, conversationParams);
+        const created = await conversationService.createNewConversation(userName, settingParams, conversationParams, raw[validatedHub]);
         conversationId = created._id.toString();
         createdNewConversation = true;
       }
@@ -900,7 +901,7 @@ module.exports = async function registerChat5_5Handlers({
 
       let createdNewConversation = false;
       if (conversationId === 'NEW') {
-        const created = await conversationService.createNewConversation(userName, settingParams, conversationParams);
+        const created = await conversationService.createNewConversation(userName, settingParams, conversationParams, raw[validatedHub]);
         conversationId = created._id.toString();
         createdNewConversation = true;
       }
@@ -1166,7 +1167,7 @@ module.exports = async function registerChat5_5Handlers({
 
       let createdNewConversation = false;
       if (conversationId === 'NEW') {
-        const created = await conversationService.createNewConversation(userName, settingParams, conversationParams);
+        const created = await conversationService.createNewConversation(userName, settingParams, conversationParams, raw[validatedHub]);
         conversationId = created._id.toString();
         createdNewConversation = true;
       }
@@ -1282,7 +1283,7 @@ module.exports = async function registerChat5_5Handlers({
         if (!safeEqual(socket.request?.session?.csrfToken, raw.csrfToken)) throw Object.assign(new Error('csrf_rejected'), { code: 'csrf_rejected' });
         const service = require('../../services/localAi').service;
         if (conversationId === 'NEW') {
-          conversationId = await uploadOperation('chat5.upload.conversation', () => require('../../services/localAi/chatUpload').startConversation({ service, actor: { ownerId: String(principal._id) }, key: raw.uploadKey }));
+          conversationId = await uploadOperation('chat5.upload.conversation', () => require('../../services/localAi/chatUpload').startConversation({ service, actor: { ownerId: String(principal._id) }, key: raw.uploadKey, workHubId: raw[validatedHub] }));
           createdNewConversation = true;
         }
         await uploadOperation('chat5.upload.authorize', () => service.sourceAccess({ ownerId: String(principal._id), source: { conversationId } }));
@@ -1318,7 +1319,7 @@ module.exports = async function registerChat5_5Handlers({
       }
 
       if (conversationId === 'NEW') {
-        const created = await conversationService.createNewConversation(userName);
+        const created = await conversationService.createNewConversation(userName, undefined, undefined, raw[validatedHub]);
         conversationId = created._id.toString();
         createdNewConversation = true;
       }

@@ -1,9 +1,10 @@
 const pug = require('pug');
 const formAssetUrl = require('../../utils/formAssets').createFormAssets().url;
 
-function dashboardFixture(admin = true) {
+function dashboardFixture(admin = true, workHub) {
   const workspace = { id: 'workspace-1', name: 'Lentmiien workspace', rootPath: '/workspace/project', enabled: true };
   const state = {
+    workHub,
     config: {
       modelProviderOptions: [
         { value: 'openai', label: 'OpenAI', controlMode: 'openai-profile' },

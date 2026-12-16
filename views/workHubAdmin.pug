@@ -1,0 +1,46 @@
+extends layout
+
+block styles
+  link(rel="stylesheet" href="/css/work-hub.css")
+
+block content
+  main.wh
+    header.wh-head
+      img(src="/i/work-hubs.svg" width="48" height="48" alt="")
+      div
+        small Administration
+        h1 Work hubs
+      if hasHubs
+        a(href="/work-hubs") My hubs →
+    .wh-split
+      aside.wh-stack
+        section.wh-card
+          h2 Create a hub
+          form(method="post" action="/work-hubs/admin/create")
+            input(type="hidden" name="_csrf" value=csrfToken)
+            label Hub name
+              input(name="name" required maxlength="80" placeholder="Project or team name")
+            button Create hub
+        if all.length
+          nav.wh-stack(aria-label="Manage a hub")
+            each item in all
+              a.wh-card(href="/work-hubs/admin?hub=" + item._id aria-current=String(item._id) === String(active._id) ? "page" : null)= item.name
+      if active
+        section.wh-card
+          small Membership
+          h2= active.name
+          p Choosing Primary keeps the previous hub as a regular membership. Removing access also clears that hub’s primary setting.
+          each account in accounts
+            form.wh-row.wh-user(id='user-' + account.id method="post" action="/work-hubs/admin/assign")
+              input(type="hidden" name="_csrf" value=csrfToken)
+              input(type="hidden" name="hub" value=active._id)
+              input(type="hidden" name="account" value=account.id)
+              strong= account.name
+              select(name="role" aria-label="Membership for " + account.name)
+                each label, role in {none:'No access', member:'Member', primary:'Primary'}
+                  option(value=role selected=account.role === role)= label
+              button.secondary Save
+      else
+        section.wh-card
+          h2 Set up your first hub
+          p Create a hub, then assign the people who can see its shared history, reports and knowledge. Include yourself if you need access.

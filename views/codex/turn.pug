@@ -5,6 +5,7 @@ block styles
 
 block content
   include ../partials/vllm_image_limits
+  include _workHub
   - const state = codexState || {};
   - const turn = state.turn || {};
   - const session = state.session || {};
@@ -135,6 +136,7 @@ block content
               .codex-field
                 .codex-field-label-row
                   label(for='codex-additional-message') Message
+                +codexSharingNotice(state.workHubShared)
                 textarea#codex-additional-message(
                   name='message',
                   rows='3',

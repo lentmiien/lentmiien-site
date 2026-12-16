@@ -23,6 +23,7 @@ const {
 // Instantiate the services
 const MessageService = require('../services/messageService');
 const ConversationService = require('../services/conversationService');
+const chatHub = require('../middleware/chat5WorkHub');
 const KnowledgeService = require('../services/knowledgeService');
 const TemplateService = require('../services/templateService');
 const TtsService = require('../services/ttsService');
@@ -717,6 +718,7 @@ exports.view_chat5 = async (req, res) => {
   ]);
   const ttsVoices = await loadTtsVoicesSafe();
   res.render("chat5_chat", {
+    workHub: await chatHub.pageOptions(req.user, id, conversationSource),
     conversation: conversation || DEFAULT_CONVERSATION,
     canEditChatMessages,
     uploadOwnerId: String(req.user._id),
@@ -786,6 +788,7 @@ exports.view_chat5_voice = async (req, res) => {
   const ttsVoices = await loadTtsVoicesSafe();
 
   res.render('chat5_voice', {
+    workHub: await chatHub.pageOptions(req.user, id, conversationSource),
     conversation: conversationPayload,
     messages: recentMessages,
     chat_models: models,
@@ -800,7 +803,7 @@ exports.post_chat5 = async (req, res) => {
 
   // If new conversation
   if (id === "NEW") {
-    const c = await conversationService.createNewConversation(user_id);
+    const c = await conversationService.createNewConversation(user_id, undefined, undefined, req[chatHub.validatedHub]);
     id = c._id.toString();
   }
 

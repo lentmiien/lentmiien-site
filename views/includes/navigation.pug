@@ -46,7 +46,7 @@ dialog#navbar.account-tools(aria-labelledby='tools-title')
     section.tools-shortcuts(aria-labelledby='shortcuts-title')
       .tools-section-heading
         h3#shortcuts-title Shortcuts
-        a(href='/mypage#customize-shortcuts') Customize
+        a(href=(typeof hubRedirect !== 'undefined' && hubRedirect) ? '/mypage?dashboard=1#customize-shortcuts' : '/mypage#customize-shortcuts') Customize
       .tools-icon-grid
         each item in navCatalog.filter(n => !n.hidden && !n.public).slice(0, 8)
           a.tool-link(href=item.href, data-tool-search=`${item.label} ${item.group}`)

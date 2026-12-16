@@ -1,6 +1,7 @@
 const codexToolService = require('../services/codexToolService');
 const codexQueueWorker = require('../services/codexQueueWorker');
 const codexSessionHistoryService = require('../services/codexSessionHistoryService');
+const workHubAccess = require('../services/workHubAccess');
 const {
   latestCodexRemainingUsage,
   presentCodexEvents,
@@ -82,21 +83,25 @@ function addCsrfToken(state, res) {
   };
 }
 
+const privateErrorOptions = { includeErrorDetail: false, includeUser: false, sanitizeError: true };
+
 exports.renderHome = async (req, res) => {
   try {
-    const [state, promptTemplates] = await Promise.all([
+    const [state, promptTemplates, { hubs, primaryId }] = await Promise.all([
       codexToolService.getDashboardState({ user: req.user }),
       codexToolService.listPromptTemplates(req.user),
+      workHubAccess.choices(req.user),
     ]);
+    if (hubs.length) state.workHub = { hubs, selectedId: primaryId };
     state.promptTemplates = promptTemplates;
     const pageState = addCsrfToken(state, res);
     return res.render('codex/index', {
       pageTitle: 'Codex Workspace Assistant',
       codexState: pageState,
-      codexStateJson: stringifyForScript(pageState),
+      codexStateJson: serializeForInlineScript(pageState),
     });
   } catch (error) {
-    return renderPageError(req, res, error, 'Unable to load Codex workspace assistant.');
+    return renderPageError(req, res, error, 'Unable to load Codex workspace assistant.', privateErrorOptions);
   }
 };
 
@@ -113,7 +118,7 @@ exports.renderSession = async (req, res) => {
       codexStateJson: serializeForInlineScript(pageState),
     });
   } catch (error) {
-    return renderPageError(req, res, error, 'Unable to load Codex session.');
+    return renderPageError(req, res, error, 'Unable to load Codex session.', privateErrorOptions);
   }
 };
 
@@ -206,10 +211,25 @@ exports.renderProfiles = async (req, res) => {
 
 exports.createSession = async (req, res) => {
   try {
-    const result = await codexToolService.createSession(req.body || {}, req.user);
+    const result = await codexToolService.createSession(req.body || {}, req.user, { interactive: true });
     return res.status(202).json({ ok: true, ...result });
   } catch (error) {
-    return renderJsonError(req, res, error, 'Unable to create Codex session.');
+    return renderJsonError(req, res, error, 'Unable to create Codex session.', privateErrorOptions);
+  }
+};
+
+exports.setSessionWorkHub = async (req, res) => {
+  try {
+    const workHubId = await codexToolService.setSessionWorkHub(req.params.sessionId, req.body, req.user);
+    return res.json({ ok: true, workHubId });
+  } catch (error) {
+    const status = error?.statusCode || 500;
+    if (status >= 500) {
+      logger.error('Unable to update Codex session work hub', {
+        category: 'codex_tool', metadata: { errorName: error?.name || 'Error' },
+      });
+    }
+    return res.status(status).json({ ok: false, error: status >= 500 ? 'Unable to update the work hub.' : error.message });
   }
 };
 
@@ -256,7 +276,7 @@ exports.getSession = async (req, res) => {
     const state = await codexToolService.getSessionDetail(req.params.sessionId, { user: req.user });
     return res.json({ ok: true, ...presentCodexTranscripts(state) });
   } catch (error) {
-    return renderJsonError(req, res, error, 'Unable to load Codex session.');
+    return renderJsonError(req, res, error, 'Unable to load Codex session.', privateErrorOptions);
   }
 };
 

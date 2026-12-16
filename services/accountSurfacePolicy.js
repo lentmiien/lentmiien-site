@@ -32,7 +32,7 @@ function groupFor(item) {
   if (p === '/secret-json-vault' || p === '/secret-vault' || p === '/settings' || p.startsWith('/health-check') || PERSONAL_PATH.test(p)) return GROUPS[4];
   if (/^\/admin\/(runpod|ai-gateway|tapo|disasters|ask-lennart)/.test(p) || p === '/codex') return GROUPS[6];
   if (p.startsWith('/admin') || p === '/tmp-files' || p === '/codex-log-review') return GROUPS[7];
-  if (/^\/chat/.test(p)) return GROUPS[0];
+  if (p === '/work-hubs' || /^\/chat/.test(p)) return GROUPS[0];
   if (/^\/(gpt-image|image_gen|music|sora|qwen3|trellis|pixal|prompt-to|lego)/.test(p)) return GROUPS[1];
   if (/^\/(cooking|scheduleTask|es|shopping-list|reminders)/.test(p)) return GROUPS[3];
   if (/^\/(blog|news|learning|games)/.test(p) || p === '/mypage/blogpost') return GROUPS[5];
@@ -40,6 +40,7 @@ function groupFor(item) {
 }
 const NAVIGATION = MYPAGE_ICON_DEFINITIONS.map(item => ({ ...item, public: false }));
 NAVIGATION.push({ id: 'experimental_models', href: '/admin/experimental-models', label: 'Experimental Models', src: '/i/ai_gateway.svg', adminOnly: true });
+NAVIGATION.push({ id: 'work_hubs', href: '/work-hubs', label: 'Work hubs', src: '/i/work-hubs.svg', subgroup: 'Conversations' });
 NAVIGATION.push({ id: 'user_settings', href: '/settings', label: 'User settings', src: '/i/product.svg', capability: 'account.profile.read', subgroup: 'Account' });
 NAVIGATION.push({ id: 'smallest_box', href: '/binpacking-smallest', label: 'Smallest Box Finder', src: '/i/binpacking.svg', capability: 'packing.container.read', subgroup: 'Packing tools' });
 NAVIGATION.push({ id: 'multi_box', href: '/binpacking-multi', label: 'Multi-box Packer', src: '/i/binpacking.svg', capability: 'packing.container.read', subgroup: 'Packing tools' });
@@ -117,6 +118,7 @@ async function resolvePolicy(user, roleModel, ownerId) {
 function allows(policy, item) {
   if (item.public) return true;
   if (!policy.user || !policy.capabilities.includes('dashboard.account.read')) return false;
+  if (item.id === 'work_hubs' && !policy.isAdmin && !policy.user.workHubIds?.length) return false;
   if (item.ownerOnly && !policy.isOwner) return false;
   if (item.adminOnly && !policy.isAdmin) return false;
   if (item.scope === 'Operations' && !policy.capabilities.includes('dashboard.operations.read')) return false;

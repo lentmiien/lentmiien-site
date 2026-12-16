@@ -15,14 +15,14 @@ let dom, doc, handlers, socket;
 const entry = n => doc.querySelector(`.chat5-entry[data-id="${id(n)}"]`);
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-async function openChat({ start = id(2), saved = true, phone = false, canEdit = true, model = 'test', replies = [message(2), message(3)] } = {}) {
+async function openChat({ workHub, start = id(2), saved = true, phone = false, canEdit = true, model = 'test', replies = [message(2), message(3)] } = {}) {
   const messages = saved ? replies : [];
   const messageWindow = {
     source: saved ? 'conversation5' : 'unsaved', loadedStart: saved ? 1 : 0, loadedEnd: saved ? 3 : 0,
     total: saved ? 3 : 0, hasMoreOlder: saved, batchSize: 25,
   };
   const html = render({
-    loggedIn: true, bookmarks: [], htmlPaths: [], permissions: ['chat5'], csrfToken: 'test-token',
+    workHub, loggedIn: true, bookmarks: [], htmlPaths: [], permissions: ['chat5'], csrfToken: 'test-token',
     canEditChatMessages: canEdit, conversationSource: messageWindow.source, messageWindow, messages,
     conversation: { _id: saved ? conversationId : 'NEW', title: 'Test', members: ['member'], tags: [],
       messages: saved ? [id(1), id(2), id(3)] : [],
@@ -44,6 +44,7 @@ async function openChat({ start = id(2), saved = true, phone = false, canEdit = 
     return { ok: true, json: async () => ({ conversationId, messageId, action }) };
   });
   win.chat5MessageWindow = messageWindow;
+  if (workHub) win.eval(fs.readFileSync('public/js/chat5_work_hub.js', 'utf8'));
   win.eval(source);
   doc.dispatchEvent(new win.Event('DOMContentLoaded'));
   return win;
@@ -163,6 +164,7 @@ test('saved phone chat starts minimized and keeps the same editor and draft thro
 test('new chats expose quick settings, then gain saved-message controls on first delivery', async () => {
   const win = await openChat({ saved: false, start: '', phone: true });
   expect(doc.getElementById('chat5QuickSettings').open).toBe(true);
+  expect(doc.getElementById('chat5WorkHub')).toBeNull();
   expect(doc.getElementById('chat5ComposerBody').hidden).toBe(false);
   handlers.get('chat5-messages')({ id: conversationId, messages: [message(1)] });
   expect(doc.getElementById('chat5QuickSettings').open).toBe(false);
@@ -228,4 +230,40 @@ test('renders saved processing feedback and image limits on reopening a vLLM con
   expect(entry(2).textContent).toContain(reply.content.imageProcessingNotice);
   expect(doc.querySelector('#chat5Composer [data-vllm-image-limits]').hidden).toBe(false);
   expect(entry(3).textContent).not.toContain(reply.content.imageProcessingNotice);
+});
+
+test('work hub selection applies to the first prompt, then confirms and saves changes against the saved chat', async () => {
+  const workHub = { hubs: [{ _id: id(1), name: '<img src=x>' }, { _id: id(2), name: 'Second' }], selected: id(1) };
+  const win = await openChat({ saved: false, workHub });
+  const picker = doc.getElementById('chat5WorkHub');
+  const badge = doc.getElementById('chat5HubLabel');
+  expect(picker.value).toBe(id(1));
+  expect(badge.textContent).toContain('<img src=x>');
+  expect(badge.querySelector('img')).toBeNull();
+  picker.value = '';
+  picker.dispatchEvent(new win.Event('change'));
+  win.editor.draft = 'A private question';
+  doc.getElementById('sendAndResponse').click();
+  expect(socket.emit).toHaveBeenCalledWith('chat5-append', expect.objectContaining({
+    csrfToken: 'test-token', workHubId: '', conversation_id: 'NEW',
+  }), expect.any(Function));
+  handlers.get('chat5-messages')({ id: conversationId, messages: [message(1)] });
+  expect(win.chat5WorkHub()).toEqual({});
+  win.confirm = jest.fn().mockReturnValue(true);
+  win.fetch.mockResolvedValue({ ok: true, json: async () => ({ workHubId: id(2) }) });
+  picker.value = id(2);
+  picker.dispatchEvent(new win.Event('change'));
+  await flush();
+  expect(win.confirm).toHaveBeenCalled();
+  expect(win.fetch).toHaveBeenCalledWith(`/chat5/chat/${conversationId}/work-hub`, expect.objectContaining({
+    method: 'POST', headers: expect.objectContaining({ 'X-CSRF-Token': 'test-token' }),
+    body: JSON.stringify({ workHubId: id(2), previousId: '' }),
+  }));
+  expect(badge.textContent).toContain('Second');
+  win.fetch.mockResolvedValue({ ok: false, status: 409 });
+  picker.value = id(1);
+  picker.dispatchEvent(new win.Event('change'));
+  await flush();
+  expect(picker.value).toBe(id(2));
+  expect(doc.getElementById('chat5HubStatus').textContent).toContain('already belong');
 });

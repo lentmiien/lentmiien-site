@@ -731,7 +731,7 @@ function Append(send, resp, userId) {
   const completionWindow = completionWindows[Number(document.getElementById('completionWindow')?.value)] || 'soonest';
   const notice = document.getElementById('completionWindowNotice');
   if (notice) notice.textContent = '';
-  const payload = {conversation_id, prompt: send ? prompt : null, response: resp, settings, completionWindow};
+  const payload = {conversation_id, prompt: send ? prompt : null, response: resp, settings, completionWindow, ...globalThis.chat5WorkHub?.()};
   if (typeof userId === 'string' && userId.trim().length > 0) {
     payload.user_id = userId.trim();
   }
@@ -760,7 +760,7 @@ function GenerateTTS() {
   const settings = collectChatSettings();
   const voiceId = getVoiceIdValue();
   showLoadingPopup();
-  socket.emit('chat5-tts', { conversation_id, prompt, voiceId, settings }, (resp) => {
+  socket.emit('chat5-tts', { conversation_id, prompt, voiceId, settings, ...globalThis.chat5WorkHub?.() }, (resp) => {
     hideLoadingPopup();
     if (!resp || resp.ok !== true) {
       alert(resp && resp.message ? resp.message : 'Unable to generate TTS audio.');
@@ -938,7 +938,7 @@ function QueueBatch(includePrompt) {
   const conversation_id = document.getElementById("id").textContent;
   const prompt = includePrompt ? editor.getMarkdown() : null;
   const settings = collectChatSettings();
-  socket.emit('chat5-batch', { conversation_id, prompt, includePrompt, settings });
+  socket.emit('chat5-batch', { conversation_id, prompt, includePrompt, settings, ...globalThis.chat5WorkHub?.() });
   if (includePrompt) {
     editor.reset();
     updatePromptCharCounter();
@@ -1035,7 +1035,7 @@ document.getElementById('fileInput').addEventListener('change', async () => {
       sessionStorage.setItem(pendingKey, conversation_id);
       const response = await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('Upload acknowledgement uncertain. Retry the same file.')), 65000);
-        socket.emit('chat5-uploadImage', { conversation_id, name, buffer, uploadKey, csrfToken }, reply => {
+        socket.emit('chat5-uploadImage', { conversation_id, name, buffer, uploadKey, csrfToken, ...globalThis.chat5WorkHub?.() }, reply => {
           clearTimeout(timer);
           resolve(reply);
         });
@@ -1134,6 +1134,11 @@ socket.on('chat5-generatesummary-error', (data) => {
 // Handle upload errors
 socket.on('chat5-uploadError', (data) => {
   alert(`\nError: ${data.message}`);
+});
+
+socket.on('chat5-batch:error', () => {
+  hideLoadingPopup();
+  alert('Check your access and reload this conversation.');
 });
 
 socket.on('chat5-batch-error', (data) => {

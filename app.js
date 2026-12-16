@@ -185,6 +185,7 @@ app.use('/webhook', webhook);
 // Body parsers
 const DEFAULT_BODY_LIMIT = '5mb';
 app.use(require('./middleware/accountSurfaceBody'));
+app.use('/work-hubs', express.urlencoded({ extended: false, limit: '512kb', parameterLimit: 10 }), express.json({ limit: '256kb' }));
 // Miien applies small, route-specific parsers after authentication/authorization.
 // Dedicated TARIC machine authentication must precede all legacy body parsing/auth.
 const taricTool = require('./services/taric');
@@ -305,6 +306,7 @@ app.use(async (req, res, next) => {
   res.locals.currentPath = req.originalUrl || '/';
   if (res.locals.loggedIn) {
     res.locals.name = req.user.name;
+    res.locals.hubRedirect = req.user.redirectToWorkHub;
     res.locals.admin = req.user.type_user === 'admin';
   }
   res.locals.gtag = !res.locals.loggedIn
@@ -533,6 +535,7 @@ app.use('/blog', blogRouter);
 app.use('/cookingp', cookingPublicRouter);
 app.use('/yaml-viewer', yamlRouter);
 app.use('/settings', require('./routes/userSettings').createUserSettingsRouter());
+app.use('/work-hubs', isAuthenticated, require('./routes/workHubs'));
 app.use('/mypage', (req, res, next) => {
   if (!req.isAuthenticated?.() && (req.path.startsWith('/api/') || req.path === '/icon-settings')) {
     return res.status(401).set('Cache-Control', 'private, no-store').json({ ok: false, error: 'Login required.' });
@@ -840,6 +843,7 @@ function startDatabaseServices() {
     ['disaster ingestion', scheduleDisasterIngestion],
     ['OCR embedding reconciliation', scheduleOcrEmbeddingReconciliation],
     ['embedding queue', scheduleEmbeddingQueue],
+    ['Work hub summaries', require('./schedulers/workHubNightly')],
     ['Codex log review', scheduleCodexLogReview],
     ['emergency stock maintenance', scheduleEmergencyStockMaintenance],
     ['Pushover reminders', schedulePushoverReminders],

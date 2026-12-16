@@ -1,0 +1,11 @@
+if typeof workHub !== 'undefined' && workHub && workHub.shared
+  p.small.text-muted Members of a work hub can read the text prompts and replies in this conversation.
+else if typeof workHub !== 'undefined' && workHub && workHub.hubs.length
+  .mb-2
+    label.form-label.small(for="chat5WorkHub") Work hub
+    select#chat5WorkHub.form-select.form-select-sm(data-csrf=csrfToken data-saved=workHub.selected aria-describedby="chat5HubHint chat5HubStatus")
+      option(value="" selected=!workHub.selected) No work hub
+      each hub in workHub.hubs
+        option(value=String(hub._id) selected=String(hub._id) === workHub.selected)= hub.name
+    small#chat5HubHint.d-block.text-muted Linking shares all past and future text prompts and replies with hub members. Reports and knowledge stay after unlinking.
+    small#chat5HubStatus.d-block(role="status")

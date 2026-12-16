@@ -1917,10 +1917,16 @@
     existing.forEach((card) => card.remove());
   }
 
+  function showSharingNotice(shared) {
+    const notice = root.querySelector('[data-codex-sharing-notice]');
+    if (notice) notice.hidden = !shared;
+  }
+
   async function refreshSession() {
     const sessionId = root.dataset.sessionId;
     if (!sessionId) return null;
     const payload = await requestJson(`/codex/api/sessions/${encodeURIComponent(sessionId)}`);
+    showSharingNotice(payload.workHubShared);
     syncLiveActivityTurns(payload.turns || []);
     renderTimeline(payload.turns || [], payload.workspace);
     renderSessionStats(payload.stats);
@@ -2037,6 +2043,7 @@
     const turnId = root.dataset.turnId;
     if (!turnId) return null;
     const payload = await requestJson(`/codex/api/turns/${encodeURIComponent(turnId)}`);
+    showSharingNotice(payload.workHubShared);
     bootstrap.turn = payload.turn;
     syncLiveActivityTurns([payload.turn]);
     renderTurnDetail(payload.turn, payload.workspace);
@@ -3239,6 +3246,8 @@
           });
           setStatus(status, `Accepted. Turn ${payload.turn.id} is queued.`, 'success');
           form.querySelector('[name="prompt"]').value = '';
+          const hub = form.elements.namedItem('workHubId');
+          if (hub) hub.value = bootstrap.workHub.selectedId;
           if (promptControl) promptControl.sync();
           resetPromptTemplateSelection(form);
           clearYoloConfirmation(form);
@@ -3286,7 +3295,43 @@
     syncLiveActivityTurns([...(bootstrap.runningTurns || []), ...(bootstrap.queuedTurns || [])]);
   }
 
+  function initSessionWorkHub() {
+    const form = document.getElementById('codex-work-hub-form');
+    if (!form) return;
+    const select = form.elements.namedItem('workHubId');
+    const previous = form.elements.namedItem('previousId');
+    const status = form.querySelector('[role="status"]');
+    const save = form.querySelector('[type="submit"]');
+    select.addEventListener('change', () => {
+      const changed = select.value !== previous.value;
+      save.disabled = !changed;
+      setStatus(status, changed ? 'Unsaved change' : '', '');
+    });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (save.disabled) return;
+      const body = JSON.stringify(formToPayload(form));
+      select.disabled = save.disabled = true;
+      setStatus(status, 'Saving…', '');
+      try {
+        const { workHubId } = await requestJson(`/codex/api/sessions/${encodeURIComponent(root.dataset.sessionId)}/work-hub`, {
+          method: 'PATCH', body,
+        });
+        if (workHubId !== select.value) throw new Error('Reload this session to check the saved hub.');
+        previous.value = workHubId;
+        showSharingNotice(workHubId);
+        setStatus(status, workHubId ? 'Work hub saved.' : 'Session unlinked.', 'success');
+      } catch (error) {
+        select.value = previous.value;
+        setStatus(status, error.message, 'error');
+      } finally {
+        select.disabled = false;
+      }
+    });
+  }
+
   function initSession() {
+    initSessionWorkHub();
     const form = document.getElementById('codex-followup-form');
     const status = document.getElementById('codex-followup-status');
     let refreshTimer = null;

@@ -1,0 +1,234 @@
+extends layout
+
+block styles
+  link(rel="stylesheet" href="/css/work-hub.css")
+
+mixin csrf
+  input(type="hidden" name="_csrf" value=csrfToken)
+
+mixin workflow(item)
+  details.wh-card
+    summary
+      if item
+        span= item.name
+        small= item.enabled ? 'Active' : 'Paused'
+      else
+        | + Add summary type
+    form(method="post" action=base + '/workflows')
+      +csrf
+      if item
+        input(type="hidden" name="id" value=item._id)
+      label Name
+        input(name="name" required maxlength="80" value=item && item.name)
+      label System prompt
+        textarea(name="systemPrompt" required maxlength="4000" rows="3")= item && item.systemPrompt
+      label Summary prompt
+        textarea(name="summaryPrompt" required maxlength="4000" rows="4")= item && item.summaryPrompt
+      label
+        input(type="checkbox" name="enabled" checked=!item || item.enabled)
+        | Run nightly
+      button Save summary type
+
+block content
+  - const dayOf = d => new Date(+new Date(d) + 32400000).toISOString().slice(0, 10)
+  - const timeOf = d => new Date(+new Date(d) + 32400000).toISOString().slice(11, 16)
+  - const primary = String(hub._id) === primaryId
+  main.wh
+    header.wh-head
+      img(src="/i/work-hubs.svg" width="48" height="48" alt="")
+      div
+        small= primary ? 'Primary work hub' : 'Work hub'
+        h1= hub.name
+      .wh-row
+        if hubs.length > 1
+          details.wh-switch
+            summary Switch hub
+            nav.wh-stack.wh-card
+              each h in hubs
+                a(href="/work-hubs/" + h._id aria-current=String(h._id) === String(hub._id) ? "page" : null)= h.name
+        a(href="/mypage?dashboard=1") My account
+        if canManage
+          a(href="/work-hubs/admin?hub=" + hub._id) Manage members
+    nav.wh-row.wh-links(aria-label="Hub shortcuts")
+      if typeof permissions === 'undefined' || permissions.includes('chat5')
+        a(href="/chat5/chat/NEW") + Chat5
+      if typeof permissions === 'undefined' || permissions.includes('codex.session.write')
+        a(href="/codex") Codex
+      each link in hub.links
+        - const external = /^https?:/.test(link.url)
+        a(href=link.url rel="noopener noreferrer" target=external ? "_blank" : null title=link.url)= link.label + (external ? ' ↗' : '')
+      a(href="?tab=settings#links") + Shortcut
+    nav.wh-tabs(aria-label="Work hub")
+      each title, key in tabs
+        a(href='?tab=' + key aria-current=tab === key ? 'page' : null)
+          = title
+          if key === 'review' && reviewCount
+            span.wh-tag= reviewCount
+    if tab === 'history'
+      .wh-split
+        aside.wh-stack
+          details.wh-card#compose(open=!!reply || !rows.length)
+            summary= reply ? 'Reply to ' + reply.sender : 'New message'
+            form(method="post" action=base + '/messages')
+              +csrf
+              if reply
+                input(type="hidden" name="parentId" value=reply._id)
+                p In response to “#{reply.title}”
+              label Sender
+                input(name="sender" maxlength="120" required placeholder="Name or email")
+              label Title
+                input(name="title" maxlength="180" required value=reply && reply.title)
+              label Message
+                textarea(name="text" rows="6" maxlength="50000" required placeholder="Paste an email or write a note…")
+              .wh-row
+                button= reply ? 'Post reply' : 'Post to hub'
+                if reply
+                  a(href=base) Cancel
+          p Shared with all hub members. Daily reports use local models and Tokyo time.
+          unless primary
+            p New Chat5 and Codex sessions follow your #[a(href="?tab=settings") primary setting]. Select this hub in the tool to share here.
+        section
+          .wh-row.wh-between
+            h2= query.thread ? 'Thread' : 'Recent activity'
+            if query.thread
+              a(href=base) All activity
+          unless rows.length
+            .wh-card
+              h3 No messages yet
+              p Post a message or select this work hub in Chat5 or Codex to share prompts and replies here.
+          each row, i in rows
+            if !i || dayOf(row.at) !== dayOf(rows[i-1].at)
+              h3.wh-day= dayOf(row.at) + ' · JST'
+            article.wh-event
+              .wh-row
+                span.wh-tag= row.source
+                strong= row.sender
+                time= timeOf(row.at)
+              if row.title
+                h3= row.title
+              if row.parentId
+                small Reply in thread
+              if row.text.length > 700
+                details.wh-more
+                  summary
+                    span.wh-text= row.text.slice(0, 350) + '…'
+                    | Read full message
+                  .wh-text= row.text
+              else
+                .wh-text= row.text
+              .wh-row
+                unless query.thread
+                  a(href='?thread=' + encodeURIComponent(row.thread)) View thread
+                if row.messageId
+                  a(href='?reply=' + row.messageId + '#compose') Reply
+    if tab === 'summaries'
+      .wh-row.wh-between
+        h2 Daily summaries
+        form.wh-row(method="get")
+          input(type="hidden" name="tab" value="summaries")
+          input(type="date" name="day" value=query.day aria-label="Report date in Tokyo")
+          button.secondary Filter
+          if query.day
+            a(href="?tab=summaries") Clear
+      p Reports run after midnight in Tokyo on days with activity.
+      unless rows.length
+        .wh-card No reports for this period.
+      each row, i in rows
+        if !i || row.day !== rows[i-1].day
+          h3.wh-day= row.day
+        details.wh-card(open=i === 0)
+          summary= row.name
+          .wh-text= row.text
+    if tab === 'knowledge'
+      .wh-row.wh-between
+        h2= entry ? 'Versions of ' + entry.title : 'Knowledge base'
+        if entry
+          a(href="?tab=knowledge") All entries
+      unless rows.length
+        .wh-card Approved suggestions appear here. #[a(href="?tab=review") Open review queue →]
+      each row in rows
+        details.wh-card
+          summary
+            span= entry ? row.acceptedTitle : row.title
+            small= 'v' + row.version + ' · ' + dayOf(row.reviewedAt || row.updatedAt)
+          .wh-text= entry ? row.acceptedText : row.text
+          unless entry
+            a(href='?tab=knowledge&entry=' + row._id) Version history
+    if tab === 'review'
+      h2 Knowledge review
+      p Compare the evidence, edit the proposed entry if needed, and approve it to publish a version.
+      unless rows.length
+        .wh-card No suggestions awaiting review.
+      each row in rows
+        article.wh-card
+          small= row.knowledgeId ? 'Proposed update' : 'New entry'
+          h3= row.title
+          if row.report
+            details
+              summary= row.report.name + ' · ' + row.report.day
+              .wh-text= row.report.text
+          if row.entry
+            details(open=row.baseVersion !== row.entry.version)
+              summary= 'Current version ' + row.entry.version + ' · ' + row.entry.title
+              .wh-text= row.entry.text
+          form(method="post" action=base + '/review')
+            +csrf
+            input(type="hidden" name="id" value=row._id)
+            if row.status === 'applying'
+              p A saved decision still needs to finish publishing.
+              button(name="decision" value="resume") Finish publishing
+            else
+              if row.entry && row.baseVersion !== row.entry.version
+                p.wh-warning The entry changed since this suggestion. Merge the latest changes before approving.
+              input(type="hidden" name="expected" value=row.entry ? row.entry.version : 0)
+              label Title
+                input(name="title" maxlength="180" required value=row.title)
+              label Proposed text
+                textarea(name="text" rows="8" maxlength="24000" required)= row.text
+              .wh-row
+                button(name="decision" value="accept") Approve version
+                button.secondary(name="decision" value="reject" formnovalidate) Reject
+    if tab === 'settings'
+      .wh-split
+        aside
+          section.wh-card
+            h2 My preferences
+            form(method="post" action=base + '/preferences')
+              +csrf
+              label Primary hub
+                select(name="primary")
+                  option(value="") No work hub
+                  each h in hubs
+                    option(value=h._id selected=String(h._id) === primaryId)= h.name
+              p New chats and Codex sessions default to this selection.
+              label
+                input(type="checkbox" name="redirect" checked=redirect)
+                | Open my primary hub instead of My account
+              button Save preferences
+        section
+          .wh-card#links
+            h2 Hub shortcuts
+            each link in hub.links
+              form.wh-row.wh-between(method="post" action=base + '/remove-link')
+                +csrf
+                input(type="hidden" name="id" value=link._id)
+                span= link.label
+                button.secondary Remove
+            form(method="post" action=base + '/links')
+              +csrf
+              label Label
+                input(name="label" maxlength="60" required)
+              label Address
+                input(name="url" maxlength="2048" placeholder="/chat5/top or https://example.org" required)
+              button Add shortcut
+          h2#workflows Summary types
+          p Each active prompt receives the day’s messages and earlier thread context automatically. Changes apply to future runs for everyone here.
+          each item in hub.workflows
+            +workflow(item)
+          +workflow(null)
+    if previous || nextPage
+      nav.wh-row.wh-between(aria-label="Pagination")
+        if previous
+          a(href=previous) ← Previous
+        if nextPage
+          a(href=nextPage) Next →

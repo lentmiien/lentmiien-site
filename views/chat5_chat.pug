@@ -375,7 +375,13 @@ block content
       .chat5-thread-inner
         details#chat5QuickSettings.chat5-disclosure(open=conversationSource === 'unsaved')
           summary Quick settings
+            if typeof workHub !== 'undefined' && workHub
+              if workHub.shared
+                span  · Shared with a work hub
+              else
+                span#chat5HubLabel
           .chat5-disclosure-body
+            include partials/chat5_work_hub
             .chat5-quick-settings-grid
               if conversationSource === 'unsaved'
                 div(data-quick-new-only)
@@ -805,4 +811,6 @@ block content
   script(src="/js/chat5_quick_settings.js", defer)
   script(src="/js/chat5_export.js", defer)
   script(src="/js/chat5-upload-image.js", defer)
+  if typeof workHub !== 'undefined' && workHub && workHub.hubs
+    script(src='/js/chat5_work_hub.js', defer)
   script(src="/js/chat5_5.js", defer)

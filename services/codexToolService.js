@@ -17,6 +17,7 @@ const CodexRequestProfile = require('../models/codex_request_profile');
 const CodexPromptTemplate = require('../models/codex_prompt_template');
 const RunpodPod = require('../models/runpod_pod');
 const Role = require('../models/role');
+const workHubAccess = require('./workHubAccess');
 const logger = require('../utils/logger');
 const { hasCapabilities } = require('../utils/authorization');
 const {
@@ -1827,6 +1828,7 @@ async function ensureCodexSessionIndexes() {
   }
 
   await Promise.all([
+    CodexSession.collection.createIndex({ workHubId: 1 }, { name: 'workHubId_1' }),
     CodexSession.collection.createIndex(
       { workspaceId: 1, updatedAt: -1 },
       { name: 'workspaceId_1_updatedAt_-1' }
@@ -2050,6 +2052,40 @@ async function resolveTurnRequestOptions(payload = {}, workspace = {}, options =
   };
 }
 
+async function resolveSessionHub(user, requestedId, currentId) {
+  await assertCodexCapability(user, CODEX_CAPABILITIES.sessionWrite, 'You cannot share Codex sessions.');
+  try {
+    return await workHubAccess.resolveLink(user, requestedId, currentId);
+  } catch (error) {
+    if ([400, 403, 404].includes(error.status)) {
+      throw createHttpError(error.status, 'Work hub unavailable. Reload and choose a hub you belong to.');
+    }
+    throw error;
+  }
+}
+
+async function setSessionWorkHub(sessionId, body, user) {
+  const ownerId = getPrincipalId(user);
+  if (!ownerId) throw createHttpError(403, 'A session owner is required.');
+  if (typeof sessionId !== 'string' || !/^[A-Za-z0-9:_-]{1,160}$/.test(sessionId)
+    || !body || typeof body.workHubId !== 'string' || typeof body.previousId !== 'string'
+    || body.workHubId === body.previousId || !/^(?:[a-f\d]{24})?$/i.test(body.previousId)
+    || Object.keys(body).some(key => !['workHubId', 'previousId', '_csrf'].includes(key))) {
+    throw createHttpError(400, 'Invalid session or work hub.');
+  }
+  const previousId = body.previousId || null;
+  const workHubId = await resolveSessionHub(user, body.workHubId, previousId);
+  // Only the creator can share a session. Match the previous link atomically
+  // so a stale page cannot overwrite a newer sharing decision.
+  const session = await CodexSession.findOneAndUpdate(
+    { _id: sessionId, 'createdBy.id': ownerId, workHubId: previousId },
+    { $set: { workHubId } },
+    { new: true }
+  ).exec();
+  if (!session) throw createHttpError(404, 'Session unavailable or changed. Reload and try again.');
+  return String(workHubId || '');
+}
+
 async function createSession(payload = {}, user, internalOptions = {}) {
   const prompt = normalizePrompt(payload.prompt);
   const mode = normalizeMode(payload.mode);
@@ -2059,6 +2095,10 @@ async function createSession(payload = {}, user, internalOptions = {}) {
     throw createHttpError(500, 'Durable Codex requests require both internal resource ids.');
   }
   const owner = makeOwner(user);
+  // Automated log reviews and tool calls must never inherit an interactive default.
+  const workHubId = internalOptions.interactive && (user?.workHubIds?.length || payload.workHubId !== undefined)
+    ? await resolveSessionHub(user, payload.workHubId)
+    : null;
 
   if (turnId) {
     const existingTurn = await loadModelById(CodexTurn, turnId);
@@ -2118,6 +2158,7 @@ async function createSession(payload = {}, user, internalOptions = {}) {
 
   const sessionPayload = {
     ...(sessionId ? { _id: sessionId } : {}),
+    ...(workHubId ? { workHubId } : {}),
     workspaceId: workspace._id,
     targetId: target._id,
     title: titleFromPrompt(prompt),
@@ -2806,7 +2847,17 @@ async function getSessionDetail(sessionId, options = {}) {
     publicConfig(options),
   ]);
   const turnsWithUsage = annotateTurnsWithTokenUsage(turns);
+  let workHub;
+  if (session.createdBy?.id && session.createdBy.id === getPrincipalId(options.user)) {
+    const { hubs } = await workHubAccess.choices(options.user);
+    const selectedId = String(session.workHubId || '');
+    if (hubs.length && (!selectedId || hubs.some(hub => String(hub._id) === selectedId))) {
+      workHub = { hubs, selectedId };
+    }
+  }
   return {
+    ...(workHub ? { workHub } : {}),
+    ...(session.workHubId ? { workHubShared: true } : {}),
     session: serializeSession(session, { workspace, target }),
     workspace: serializeWorkspace(workspace, { target }),
     target: serializeTarget(target),
@@ -2856,6 +2907,7 @@ async function getTurnDetail(turnId, options = {}) {
   });
   serializedTurn.canAddMessage = canAddMessage;
   return {
+    ...(session?.workHubId ? { workHubShared: true } : {}),
     turn: serializedTurn,
     session: serializeSession(session, {
       workspace,
@@ -3454,6 +3506,7 @@ module.exports = {
   TERMINAL_TURN_STATUSES,
   annotateTurnsWithTokenUsage,
   archiveSession,
+  setSessionWorkHub,
   assertModelProviderAvailable,
   buildSessionStats,
   canSteerCodexTurns,

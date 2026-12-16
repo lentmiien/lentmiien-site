@@ -10,6 +10,7 @@ const UserRefSchema = new Schema({
 
 const CodexSessionSchema = new Schema({
   _id: { type: String, default: () => randomUUID() },
+  workHubId: { type: Schema.Types.ObjectId, index: true },
   workspaceId: { type: String, required: true, index: true },
   targetId: { type: String, required: true, index: true },
   codexThreadId: { type: String, default: undefined },

@@ -355,3 +355,14 @@ EXPERIMENTAL_MODELS_TIMEOUT_MS=2000000
 
 # Multi-box Packer: private parcel worker HTTP(S) origin (no path/credentials).
 MULTI_BOX_PACKING_URL=http://192.168.0.20:8094
+
+# Work hub automation uses the local AI Gateway's Ollama catalog and /embed/nomic.
+# Optional origin override. Only loopback or private IPv4 addresses are accepted.
+# Defaults to OLLAMA_BASE_URL, then AI_GATEWAY_BASE_URL, then http://192.168.0.20:8080.
+# WORK_HUB_GATEWAY_URL=http://192.168.0.20:8080
+WORK_HUB_MODEL=qwen4:35b-a3b-q4_K_M
+WORK_HUB_FALLBACK_MODEL=qwen4-gsq:35b-a3b-iq3-xxs-r9700
+WORK_HUB_SIMILARITY_THRESHOLD=0.72
+
+# Optional disposable MongoDB for Work hub integration tests only.
+# WORK_HUB_TEST_MONGO_URI=mongodb://127.0.0.1:27017

@@ -38,6 +38,14 @@ const redirectLegacyLifeLog = (req, res) => {
 };
 
 /* GET home page. */
+router.get('/', async (req, res, next) => {
+  if (!req.user?.redirectToWorkHub || Object.keys(req.query).length) return next();
+  const { allowed, USE, isMember } = require('../services/workHubAccess');
+  const primary = req.user.primaryWorkHubId;
+  if (!isMember(req.user, primary) || !await allowed(req.user, USE)) return next();
+  res.set('Cache-Control', 'private, no-store');
+  return res.redirect('/work-hubs/' + primary);
+});
 router.use('/api/tasks', mypageTasks);
 router.use((req, res, next) => {
   if (req.path === '/' || req.path === '/icon-settings' || req.path.startsWith('/api/')) return dashboard(req, res, next);

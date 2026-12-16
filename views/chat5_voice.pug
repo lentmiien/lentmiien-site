@@ -16,6 +16,7 @@ block content
     .d-flex.flex-wrap.gap-2
       a.btn.btn-outline-secondary.btn-sm(href=`/chat5/chat/${conversationId}`) Open full chat
       button.btn.btn-outline-primary.btn-sm(type='button', data-bs-toggle='modal', data-bs-target='#voiceSettingsModal') Settings
+  include partials/chat5_work_hub
   .card.voice-chat-card
     .card-body
       p.text-muted.small.mb-2 Showing the last two visible messages (audio and hidden messages are omitted).
@@ -107,4 +108,6 @@ block script
     window.chatModels = !{safeJson(chat_models)};
     window.conversationSource = !{safeJson(conversationSource)};
     window.ttsVoices = !{safeJson(ttsVoices || {})};
+  if typeof workHub !== 'undefined' && workHub && workHub.hubs
+    script(src='/js/chat5_work_hub.js', defer)
   script(src='/js/chat5_voice.js', defer)

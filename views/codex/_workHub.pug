@@ -1,0 +1,11 @@
+mixin codexWorkHub(options)
+  .codex-field
+    label(for='codex-work-hub') Work hub
+    select#codex-work-hub(name='workHubId', aria-describedby='codex-work-hub-help', autocomplete='off')
+      option(value='', selected=!options.selectedId) No work hub
+      each hub in options.hubs
+        option(value=String(hub._id), selected=String(hub._id) === options.selectedId)= hub.name
+    small#codex-work-hub-help.codex-field-help Hub members can read your past and future requests and final responses. Unlinking leaves existing reports and knowledge in the hub.
+
+mixin codexSharingNotice(shared)
+  small.codex-field-help(data-codex-sharing-notice, hidden=!shared) A work hub can read the session creator’s requests and final responses. Replies may quote earlier messages.

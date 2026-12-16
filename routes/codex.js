@@ -73,6 +73,7 @@ router.get('/api/session-history', createRequireCapabilities({
 router.get('/api/sessions', controller.listSessions);
 router.post('/api/sessions', csrf.requireToken, controller.createSession);
 router.get('/api/sessions/:sessionId', controller.getSession);
+router.patch('/api/sessions/:sessionId/work-hub', csrf.requireToken, controller.setSessionWorkHub);
 router.post('/api/sessions/:sessionId/archive', csrf.requireToken, controller.archiveSession);
 router.post('/api/sessions/:sessionId/turns', csrf.requireToken, controller.createFollowupTurn);
 

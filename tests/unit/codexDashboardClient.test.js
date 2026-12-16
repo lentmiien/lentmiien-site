@@ -5,8 +5,8 @@ let dom;
 afterEach(() => dom?.window.close());
 const flush = async () => { for (let i = 0; i < 40; i += 1) await Promise.resolve(); };
 
-function setup() {
-  const fixture = dashboardFixture();
+function setup(workHub) {
+  const fixture = dashboardFixture(true, workHub);
   dom = new JSDOM(fixture.html, { url: 'http://localhost/codex', runScripts: 'outside-only', pretendToBeVisual: true });
   const win = dom.window;
   const intervals = new Map();
@@ -16,6 +16,7 @@ function setup() {
   win.fetch = jest.fn(async (url) => {
     let payload = {};
     if (url.includes('/session-history')) payload = await historyResponder(url);
+    else if (url === '/codex/api/sessions') payload = { turn: { id: 'turn-1' } };
     else if (url.includes('/queue')) payload = fixture.state;
     else if (url.includes('/stats')) payload = { stats: fixture.state.stats };
     else if (url.includes('/events')) payload = { events: [], lastSeq: 0 };
@@ -30,6 +31,7 @@ function setup() {
 test('disclosures default closed, links named, active controls and metric details remain', async () => {
   const { win } = setup(); await flush();
   const doc = win.document;
+  expect(doc.getElementById('codex-work-hub')).toBeNull();
   expect(doc.querySelector('#codex-new-request-panel').open).toBe(false);
   expect([...doc.querySelectorAll('details')].find((node) => node.textContent.includes('Token Prices')).open).toBe(false);
   expect([...doc.querySelectorAll('.codex-dashboard-nav [aria-label]')].map((node) => node.getAttribute('aria-label'))).toEqual(['Prompt Library', 'Profiles', 'Workspaces', 'Health']);
@@ -39,6 +41,23 @@ test('disclosures default closed, links named, active controls and metric detail
   expect(doc.getElementById('codex-new-request-maximize').getAttribute('aria-pressed')).toBe('true');
   expect(doc.querySelector('[data-codex-monthly-body]').rows[0].cells).toHaveLength(10);
   expect(doc.querySelector('[data-codex-workspace-body]').rows[0].cells).toHaveLength(12);
+});
+
+test('new requests default to the primary hub, submit an explicit opt-out, then reset the default', async () => {
+  const selectedId = 'a'.repeat(24);
+  const { win } = setup({ hubs: [{ _id: selectedId, name: '<b>Team</b>' }], selectedId });
+  const form = win.document.getElementById('codex-new-session-form');
+  const select = form.elements.namedItem('workHubId');
+  expect(select.value).toBe(selectedId);
+  expect(select.options[1].textContent).toBe('<b>Team</b>');
+  expect(select.querySelector('b')).toBeNull();
+  select.value = '';
+  form.elements.namedItem('prompt').value = 'Test request';
+  form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+  await flush();
+  const [, sent] = win.fetch.mock.calls.find(([url]) => url === '/codex/api/sessions');
+  expect(JSON.parse(sent.body).workHubId).toBe('');
+  expect(select.value).toBe(selectedId);
 });
 
 test('older-page navigation loads real rows and polling preserves page and filters', async () => {

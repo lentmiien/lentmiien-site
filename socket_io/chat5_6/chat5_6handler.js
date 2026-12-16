@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { validatedHub } = require('../../middleware/chat5WorkHub');
 const pdfUtils = require('../../utils/pdf');
 const context = require('./chat5_6context');
 const logger = require('../../utils/logger');
@@ -30,6 +31,7 @@ function toClientConversation(conversation) {
   const plain = toPlain(conversation);
   if (!plain) return plain;
   if (plain._id && typeof plain._id !== 'string') plain._id = plain._id.toString();
+  delete plain.workHubId;
   if (!plain.members) plain.members = [];
   return plain;
 }
@@ -324,6 +326,7 @@ module.exports = async function registerChat5_6Handlers({
         userId: userName,
         settings,
         properties,
+        workHubId: raw[validatedHub],
       });
 
       await ensureConversationRoom(conversation._id.toString());
@@ -485,7 +488,7 @@ module.exports = async function registerChat5_6Handlers({
 
       let created = false;
       if (!conversationId || conversationId.toUpperCase() === 'NEW') {
-        const conversation = await conversationService.createNewConversation(userName);
+        const conversation = await conversationService.createNewConversation(userName, undefined, undefined, raw[validatedHub]);
         conversationId = conversation._id.toString();
         created = true;
       }
@@ -555,7 +558,7 @@ module.exports = async function registerChat5_6Handlers({
 
       let created = false;
       if (!conversationId || conversationId.toUpperCase() === 'NEW') {
-        const conversation = await conversationService.createNewConversation(userName);
+        const conversation = await conversationService.createNewConversation(userName, undefined, undefined, raw[validatedHub]);
         conversationId = conversation._id.toString();
         created = true;
       }
@@ -684,7 +687,7 @@ module.exports = async function registerChat5_6Handlers({
       promotedFiles.push(...moved);
 
       if (!conversationId || conversationId.toUpperCase() === 'NEW') {
-        const conversation = await conversationService.createNewConversation(userName);
+        const conversation = await conversationService.createNewConversation(userName, undefined, undefined, raw[validatedHub]);
         conversationId = conversation._id.toString();
         created = true;
       }
@@ -857,7 +860,7 @@ module.exports = async function registerChat5_6Handlers({
       const prompt = typeof raw.prompt === 'string' ? raw.prompt : null;
 
       if (!conversationId || conversationId.toUpperCase() === 'NEW') {
-        const conversation = await conversationService.createNewConversation(userName);
+        const conversation = await conversationService.createNewConversation(userName, undefined, undefined, raw[validatedHub]);
         conversationId = conversation._id.toString();
       }
 
