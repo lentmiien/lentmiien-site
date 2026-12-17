@@ -1,8 +1,8 @@
 (() => {
-  const root = document.getElementById('account-dashboard');
+  const hubTasks = document.getElementById('hub-tasks');
+  const root = hubTasks || document.getElementById('account-dashboard');
   if (!root) return;
-  let settings = JSON.parse(document.getElementById('account-settings').textContent);
-  const token = root.dataset.csrfToken;
+  const token = (hubTasks ? document.getElementById('mypage-tasks') : root).dataset.csrfToken;
   const csrfHelp = 'Your secure form session is unavailable or was rejected. Your choices are still here; note them before reloading and sign in again if asked.';
   const dialog = document.getElementById('account-customizer');
   const globalStatus = document.getElementById('account-status');
@@ -249,6 +249,11 @@
     if (card.hidden || card.querySelector('.account-card-content').hidden || inflight.has(card.dataset.section) || queue.includes(card)) return;
     if (force || !loaded.has(card.dataset.section)) { queue.push(card); pump(); }
   }
+  if (hubTasks) {
+    void load(hubTasks);
+    return;
+  }
+  let settings = JSON.parse(document.getElementById('account-settings').textContent);
   cards.forEach(card => {
     card.querySelector('.account-collapse').addEventListener('click', event => {
       const content = card.querySelector('.account-card-content'); content.hidden = !content.hidden;

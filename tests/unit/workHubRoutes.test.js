@@ -2,6 +2,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const { once } = require('node:events');
 const { randomUUID } = require('node:crypto');
+const Task = require('../../models/scheduleTask/Task');
+const { resolvePolicy } = require('../../services/accountSurfacePolicy');
 const User = require('../../models/useraccount');
 const Conversation = require('../../models/conversation5');
 const Chat = require('../../models/chat5');
@@ -19,10 +21,14 @@ let server, actor;
 beforeAll(async () => {
   const app = express();
   app.set('view engine', 'pug');
+  app.locals.formAssetUrl = require('../../utils/formAssets').createFormAssets().url;
   app.use(express.urlencoded({ extended: false }), async (req, res, next) => {
     req.user = typeof actor === 'string' ? await User.findById(actor) : actor;
     req.isAuthenticated = () => !!req.user;
     req.session = session;
+    req.accountSurfacePolicy = await resolvePolicy(req.user, {
+      findOne: ({ type }) => type === 'user' ? { permissions: req.user.permissions } : null,
+    });
     next();
   });
   app.use('/work-hubs', router);
@@ -57,6 +63,41 @@ test('denies anonymous, unknown roles, non-member admins, non-admin managers and
     await request('/admin/create', { name: 'Name' }, 403);
     await request('/admin', null, 403);
     await expect(resolveLink(actor, '', id())).rejects.toMatchObject({ status: 404 });
+  }
+});
+
+test('task tab requires membership and account access and counts only the viewer’s incomplete tasks', async () => {
+  const hub = new Hub({ name: 'Studio' });
+  const path = '/' + hub.id;
+  actor = { _id: id(), name: 'Member', type_user: 'user', workHubIds: [hub._id] };
+  const count = jest.spyOn(Task, 'countDocuments');
+  try {
+    jest.spyOn(Hub, 'findById').mockReturnValue({ select: () => ({ lean: async () => hub }) });
+    jest.spyOn(Hub, 'find').mockReturnValue({ select: () => ({ sort: () => ({ lean: async () => [hub] }) }) });
+    jest.spyOn(Suggestion, 'countDocuments').mockResolvedValue(0);
+    expect(await request(path + '?tab=settings')).not.toContain('?tab=tasks');
+    await request(path + '?tab=tasks', null, 400);
+    actor.permissions = ['scheduletask'];
+    await request('/' + id() + '?tab=tasks', null, 404);
+    expect(count).not.toHaveBeenCalled();
+
+    const maxTimeMS = jest.fn().mockResolvedValueOnce(45).mockResolvedValueOnce(0).mockRejectedValueOnce(new Error('timeout'));
+    count.mockReturnValue({ maxTimeMS });
+    const settings = await request(path + '?tab=settings');
+    expect(settings).toMatch(/id="hub-task-count"[^>]*>45</);
+    expect(settings).not.toContain('mypage_tasks.js');
+    expect(count).toHaveBeenCalledWith(expect.objectContaining({
+      userId: actor.name, done: false, type: { $in: ['todo', 'tobuy'] }, $or: expect.any(Array),
+    }));
+    expect(maxTimeMS).toHaveBeenCalledWith(2000);
+    const tasks = await request(path + '?tab=tasks');
+    expect(tasks).toMatch(/id="hub-task-count"[^>]*>0</);
+    expect(tasks).toContain('id="mypage-tasks"');
+    expect(tasks).toContain('mypage_tasks.js');
+    expect(await request(path + '?tab=settings')).not.toContain('hub-task-count');
+    expect(require('../../utils/logger').warning).toHaveBeenCalledWith('Work hub personal task count unavailable', expect.any(Object));
+  } finally {
+    jest.restoreAllMocks();
   }
 });
 

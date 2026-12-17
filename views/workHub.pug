@@ -1,6 +1,8 @@
 extends layout
 
 block styles
+  if tab === 'tasks'
+    link(rel="stylesheet" href="/css/mypage_tasks.css")
   link(rel="stylesheet" href="/css/work-hub.css")
 
 mixin csrf
@@ -64,6 +66,18 @@ block content
           = title
           if key === 'review' && reviewCount
             span.wh-tag= reviewCount
+          if key === 'tasks' && Number.isInteger(taskCount)
+            span#hub-task-count.wh-tag(title="Ongoing and overdue tasks" aria-live="polite")= taskCount
+    if tab === 'tasks'
+      section#hub-tasks.wh-card(data-section="tasks" aria-labelledby="hub-task-title")
+        .wh-row.wh-between
+          h2#hub-task-title To do & to buy
+          a(href="?tab=tasks") Refresh
+        p Only you can see these tasks. The count includes Ongoing and Overdue.
+        .account-card-state(role="status") Loading…
+        include partials/accountTasks
+        p.account-card-note
+        a(href="/scheduleTask/upcoming") Open task planner →
     if tab === 'history'
       .wh-split
         aside.wh-stack
@@ -232,3 +246,8 @@ block content
           a(href=previous) ← Previous
         if nextPage
           a(href=nextPage) Next →
+
+block script
+  if tab === 'tasks'
+    script(src=formAssetUrl('mypage_tasks.js') defer)
+    script(src=formAssetUrl('account_dashboard.js') defer)

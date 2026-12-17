@@ -59,6 +59,10 @@
         const wrapper = item.closest?.('.account-task-row');
         const group = item.closest?.('[data-task-group]');
         const hadFocus = doc.activeElement === item || Boolean(wrapper?.contains(doc.activeElement));
+        const count = doc.getElementById('hub-task-count');
+        if (count && ['Ongoing', 'Overdue'].includes(group?.dataset.taskGroup)) {
+          count.textContent = String(Math.max(0, Number(count.textContent) - 1));
+        }
         (wrapper || item).remove();
         if (group && !group.querySelector('.account-task-row')) group.remove();
         const nextTask = section.querySelector('[data-task-id]');

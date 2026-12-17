@@ -101,3 +101,29 @@ test('compact task dates hide started and missing dates, warn at exact deadline 
   expect(refreshed.dataset.taskState).toBe('ongoing');
   expect(refreshed.dataset.deadline).toBe('overdue');
 });
+
+test('hub loads only the task card and decrements the full count only for confirmed Ongoing and Overdue completions', async () => {
+  const hub = { _id: 'fixture', name: 'Studio', links: [] };
+  const html = pug.renderFile('views/workHub.pug', { formAssetUrl, csrfToken: 'fixture-token', hub, hubs: [hub],
+    tabs: { tasks: 'To do & to buy' }, tab: 'tasks', taskCount: 45 });
+  dom = new JSDOM(html, { url: 'http://localhost/work-hubs/fixture?tab=tasks', runScripts: 'outside-only' });
+  const win = dom.window;
+  const rows = ['Upcoming', 'Due today', 'Ongoing', 'Overdue'].map(group => ({
+    group, taskId: group, type: 'tobuy', title: group, href: '/scheduleTask/upcoming', canComplete: true,
+  }));
+  win.fetch = jest.fn().mockResolvedValueOnce({ ok: true, json: async () => ({
+    ok: true, rows, state: 'ready', fetchedAt: new Date().toISOString(),
+  }) }).mockResolvedValueOnce({ ok: false }).mockResolvedValue({ ok: true, json: async () => ({ ok: true, done: true }) });
+  for (const file of ['mypage_tasks.js', 'account_dashboard.js']) win.eval(fs.readFileSync(`public/js/${file}`, 'utf8'));
+  await flush();
+  expect(win.fetch).toHaveBeenCalledTimes(1);
+  expect(win.fetch).toHaveBeenCalledWith('/mypage/api/cards/tasks', expect.any(Object));
+  const count = win.document.getElementById('hub-task-count');
+  for (const [group, expected] of [['Ongoing', 45], ['Due today', 45], ['Upcoming', 45], ['Ongoing', 44], ['Overdue', 43]]) {
+    const item = win.document.querySelector(`[data-task-id="${group}"]`);
+    for (const type of ['keydown', 'keyup']) item.dispatchEvent(new win.KeyboardEvent(type, { key: ' ', bubbles: true }));
+    await flush();
+    expect(count.textContent).toBe(String(expected));
+  }
+  expect(win.document.querySelector('.account-task-list').children).toHaveLength(0);
+});

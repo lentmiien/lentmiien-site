@@ -8,6 +8,12 @@ Source records retain their own access policy. Optional workHubId on Conversatio
 
 No external machine callers. The in-process scheduler works one hub at a time with bounded local inference, no tools, no redirects or external providers. All retrieval, suggestions and writes are hub scoped. Humans approve changes. Test denied roles, foreign IDs, revoked membership, CSRF, invalid/oversized inputs, inert rendering, source filtering, isolation, local-only fallback and repeat execution. Use existing authenticated origin and session secrets, bypass edge caches, retain existing WAF and rate limits. No secret changes or required backfill. Roll back by stopping workers and reverting application code, preserving database backups.
 
+### Personal tasks
+
+The logged-in **To do & to buy** tab and badge also require the My Account task policy (dashboard.account.read and scheduletask) for every role. The count uses one time-limited query scoped to the signed-in account name. It includes all incomplete Ongoing and Overdue to-do and purchase items under the [Tokyo date rules](task-planning-release.md), independent of the 40-row preview. Due today, Upcoming and automatic accounting reminders remain visible but do not count.
+
+The tab reuses the private dashboard card and [owner-only completion shortcut](mypage-task-shortcut.md), including their existing limits, accounting access checks, text rendering, and CSRF-protected PATCH. Tasks never enter shared history, summaries or storage. No new integrations, retention or deployment changes. Test missing grants, non-members, owner isolation, count failures and confirmed completion.
+
 ## Getting started
 
 1. Open **Work hubs** from Tools & navigation or visit `/work-hubs/admin` as an administrator. Create the hub and choose a membership for each user, including yourself if you need access.

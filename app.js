@@ -315,6 +315,7 @@ app.use(async (req, res, next) => {
   // Navigation uses typed group/user grants; tool authorization remains in its routes.
   const { resolvePolicy, navigationFor, bookmarkAllowed, GROUPS } = require('./services/accountSurfacePolicy');
   const surfacePolicy = await resolvePolicy(req.isAuthenticated() ? req.user : null, RoleModel);
+  req.accountSurfacePolicy = surfacePolicy;
   res.locals.permissions = surfacePolicy.capabilities;
   res.locals.accountNavigation = navigationFor(surfacePolicy, req.user?.navbar_settings || req.user?.mypage_icon_settings);
   res.locals.navigationGroups = GROUPS;

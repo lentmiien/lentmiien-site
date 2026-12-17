@@ -14,6 +14,21 @@ function dashboardTaskStartFilter(now) {
   return { $or: [{ start: null }, { start: { $lte: new Date(now.getTime() + 14 * DAY) } }] };
 }
 
+// Match the dashboard groups before the preview limits. Overdue takes
+// precedence over a future start, while Due today is a separate group.
+function ongoingOrOverdueFilter(now) {
+  const day = tokyoDay(now);
+  return {
+    $or: [
+      { ...dashboardTaskStartFilter(now), end: { $lt: day.start, $ne: null } },
+      { $and: [
+        { $or: [{ start: null }, { start: { $lte: now } }] },
+        { $or: [{ end: null }, { end: { $gte: day.end } }] },
+      ] },
+    ],
+  };
+}
+
 function taskDates(task, now = new Date()) {
   const start = task.start == null ? null : new Date(task.start);
   const end = task.end == null ? null : new Date(task.end);
@@ -33,4 +48,4 @@ const monthFormatter = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, m
 const formatTaskDate = date => dateFormatter.format(date);
 const taskMonth = date => ({ key: tokyoDay(date).key.slice(0, 7), label: monthFormatter.format(date) });
 
-module.exports = { tokyoDay, dashboardTaskStartFilter, taskDates, formatTaskDate, taskMonth, TASK_STATES };
+module.exports = { tokyoDay, dashboardTaskStartFilter, ongoingOrOverdueFilter, taskDates, formatTaskDate, taskMonth, TASK_STATES };

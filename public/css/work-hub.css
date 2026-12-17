@@ -44,6 +44,9 @@
 .wh-event time { margin-left: auto; font-variant-numeric: tabular-nums; }
 .wh-tag { display: inline-block; color: var(--accent); background: var(--accent-tint); font-weight: 600; font-size: .8rem; padding: .12rem .5rem; border-radius: .4rem; }
 .wh-tabs .wh-tag { margin-left: .45rem; }
+.wh #mypage-task-status.is-error, .wh #hub-tasks[data-state="error"] .account-card-state { color: var(--danger); }
+.wh #mypage-task-status:empty { margin: 0; }
+.wh #hub-tasks .account-card-state { color: var(--text-muted); font-size: .85rem; }
 .wh-text { color: var(--text-secondary); font-weight: 400; display: block; white-space: pre-wrap; margin-block: .7rem; }
 .wh-more[open] summary span { display: none; }
 .wh :is(form,details + details) { margin-top: .9rem; }

@@ -4,6 +4,9 @@ const { createSessionCsrf } = require('../middleware/sessionCsrf');
 const { resolveLocalRedirect } = require('../utils/localRedirect');
 const logger = require('../utils/logger');
 const User = require('../models/useraccount');
+const Task = require('../models/scheduleTask/Task');
+const { allows, SECTIONS } = require('../services/accountSurfacePolicy');
+const { ongoingOrOverdueFilter } = require('../utils/scheduleTaskDates');
 const { Hub, Knowledge, Message, Report, Suggestion } = require('../models/work_hub');
 const { USE, MANAGE, roleCapabilityBundles, allowed, choices, isMember, objectId, HubError } = require('../services/workHubAccess');
 const { historyQuery } = require('../services/workHubHistory');
@@ -14,7 +17,8 @@ const csrf = createSessionCsrf();
 const guard = capability => createRequireCapabilities({ capabilities: [capability], roleCapabilityBundles });
 const root = '/work-hubs';
 const size = 20;
-const tabs = { history: 'History', summaries: 'Daily summaries', knowledge: 'Knowledge', review: 'Review', settings: 'Settings' };
+const taskSection = SECTIONS.find(section => section.id === 'tasks');
+const sharedTabs = { history: 'History', summaries: 'Daily summaries', knowledge: 'Knowledge', review: 'Review' };
 const invalid = () => new HubError(400, 'Check the submitted fields and try again.');
 function fields(input, keys) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
@@ -116,6 +120,8 @@ router.get('/:hubId', async (req, res) => {
   fields(req.query, ['tab', 'page', 'thread', 'reply', 'entry', 'day']);
   const { hub, user, query } = req;
   const hubId = hub._id;
+  const showTasks = req.accountSurfacePolicy && allows(req.accountSurfacePolicy, taskSection);
+  const tabs = { ...sharedTabs, ...(showTasks && { tasks: taskSection.title }), settings: 'Settings' };
   const tab = choice(query.tab ?? 'history', Object.keys(tabs));
   const page = number(query.page ?? '0');
   const offset = page * size;
@@ -126,6 +132,16 @@ router.get('/:hubId', async (req, res) => {
     canManage: await allowed(user, MANAGE), redirect: !!user.redirectToWorkHub,
     reviewCount: await Suggestion.countDocuments(pending), page, query,
   };
+  if (showTasks) {
+    try {
+      data.taskCount = await Task.countDocuments({
+        userId: user.name, done: false, type: { $in: ['todo', 'tobuy'] },
+        ...ongoingOrOverdueFilter(new Date()),
+      }).maxTimeMS(2000);
+    } catch (error) {
+      logger.warning('Work hub personal task count unavailable', { category: 'work_hub', metadata: { errorName: error.name } });
+    }
+  }
   let rows = [];
   const list = cursor => cursor.skip(offset).limit(size + 1).lean();
   if (tab === 'history') {

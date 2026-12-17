@@ -1,5 +1,5 @@
-const { taskDates, taskMonth, tokyoDay, formatTaskDate } = require('../../utils/scheduleTaskDates');
-const { now, cases } = require('../fixtures/taskDates');
+const { ongoingOrOverdueFilter, taskDates, taskMonth, tokyoDay, formatTaskDate } = require('../../utils/scheduleTaskDates');
+const { now, cases, matches } = require('../fixtures/taskDates');
 
 test.each(cases)('%s has coherent status', (_id, dates, status) => {
   expect(taskDates(dates, now).status).toBe(status);
@@ -22,4 +22,8 @@ test('available no-deadline tasks plan in the current month without inventing st
   expect(dates.planningDate).toBe(now);
   expect(dates.end).toBeNull();
   expect(taskDates({}, now).start).toBeNull();
+});
+
+test.each(cases)('%s matches the work hub count only for visible Ongoing or Overdue tasks', (_id, dates, status, visible = true) => {
+  expect(matches(dates, ongoingOrOverdueFilter(now))).toBe(visible && ['Ongoing', 'Overdue'].includes(status));
 });
