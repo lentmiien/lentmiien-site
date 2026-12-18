@@ -79,7 +79,7 @@
   const newsNotice = document.getElementById('toolTesterNewsNotice');
   if (testerName && testerArguments && newsNotice && testerSubmit) {
     // Preserve edits in both forms when switching tools.
-    let newsDraft = JSON.stringify({ title: '', articleText: '', imagePrompt: '', language: 'en' }, null, 2);
+    let newsDraft = JSON.stringify({ title: '', articleText: '', imagePrompt: '', language: 'en', publishDate: '' }, null, 2);
     let otherDraft = testerArguments.value;
     function updateNewsTester() {
       const selected = pageConfig.tools?.find(tool => tool.name === testerName.value);

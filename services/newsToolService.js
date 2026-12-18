@@ -36,12 +36,23 @@ function newsEncoder() {
   return 'ffmpeg';
 }
 
+function parsePublishDate(value = '') {
+  if (typeof value === 'string' && value.length <= 10) {
+    if (!value.trim()) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      const date = new Date(value + 'T00:00:00Z');
+      if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value) return date;
+    }
+  }
+  throw createHttpError(400, 'Provide a valid publishDate (YYYY-MM-DD) or leave it blank.');
+}
+
 function parseArticle(args) {
   const limits = { title: 180, articleText: 6000, imagePrompt: 4000 };
   if (!args || typeof args !== 'object' || Array.isArray(args)
-    || Object.keys(args).some(key => !['language', ...Object.keys(limits)].includes(key))
+    || Object.keys(args).some(key => !['language', 'publishDate', ...Object.keys(limits)].includes(key))
     || !['en', 'ja'].includes(args.language)) {
-    throw createHttpError(400, 'Provide title, articleText, imagePrompt and language (en or ja) only.');
+    throw createHttpError(400, 'Provide title, articleText, imagePrompt, language (en or ja) and optionally publishDate.');
   }
   for (const [field, limit] of Object.entries(limits)) {
     const value = args[field];
@@ -57,7 +68,10 @@ function parseArticle(args) {
   }
   const lead = paragraphs[0];
   const summary = lead.length <= 240 ? lead : lead.slice(0, 239).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + '…';
-  return { title, text, paragraphs, summary, language: args.language, prompt: args.imagePrompt.trim() };
+  return {
+    title, text, paragraphs, summary, language: args.language, prompt: args.imagePrompt.trim(),
+    publishedAt: parsePublishDate(args.publishDate),
+  };
 }
 
 // Keep VOICEVOX query URLs short and prefer breaks between sentences.
@@ -161,7 +175,7 @@ async function execute(args, context) {
     stage = 'database insert';
     const { title, paragraphs, summary, language } = article;
     const result = await publishArticle({
-      slug, title, paragraphs, summary, publishedAt: new Date(), ...files,
+      slug, title, paragraphs, summary, publishedAt: article.publishedAt ?? new Date(), ...files,
       section: language === 'ja' ? 'ニュース' : 'News',
       imageAlt: language === 'ja' ? `「${title}」のイラスト` : `Illustration for ${title}`,
       narrationCredit: credit,

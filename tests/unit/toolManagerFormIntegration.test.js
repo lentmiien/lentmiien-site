@@ -50,7 +50,7 @@ test('rendered Tool Manager tester uses the revisioned script and session header
   change('publish_news');
   expect(doc.getElementById('toolTesterNewsNotice').hidden).toBe(false);
   expect(doc.getElementById('toolTesterSubmit').textContent).toBe('Publish to /news');
-  expect(JSON.parse(input.value)).toEqual({ title: '', articleText: '', imagePrompt: '', language: 'en' });
+  expect(JSON.parse(input.value)).toEqual({ title: '', articleText: '', imagePrompt: '', language: 'en', publishDate: '' });
   input.value = 'unfinished draft';
   change('synthetic');
   expect(input.value).toBe(original);

@@ -70,9 +70,12 @@ afterEach(async () => {
   for (const file of await fs.readdir(root)) await fs.unlink(path.join(root, file));
 });
 
-test('registers four required inputs with no model or voice overrides', () => {
+test('registers four required inputs and an optional publication date', () => {
   expect(seed.enabled).toBe(true);
-  expect(seed.toolDefinition.parameters).toMatchObject({ required: Object.keys(args), additionalProperties: false });
+  expect(seed.toolDefinition.parameters).toMatchObject({
+    properties: { publishDate: { type: 'string', maxLength: 10 } },
+    required: Object.keys(args), additionalProperties: false,
+  });
 });
 
 test('publishes a valid article, WebP cover, feed thumbnail and MP3', async () => {
@@ -101,6 +104,20 @@ test('publishes a valid article, WebP cover, feed thumbnail and MP3', async () =
   expect(await sharp(cover).metadata()).toMatchObject({ format: 'webp', width: 720 });
   expect(await sharp(thumbnail).metadata()).toMatchObject({ format: 'webp', width: 640, height: 392 });
   expect((await fs.readFile(path.join(root, record.audio))).toString('ascii', 0, 3)).toBe('ID3');
+});
+
+test.each([{}, { publishDate: '' }, { publishDate: '  ' }])('publishes immediately for %j', async overrides => {
+  const before = Date.now();
+  await run({ ...args, ...overrides });
+  const [{ publishedAt }] = publishing.publishArticle.mock.calls[0];
+  expect(publishedAt.getTime()).toBeGreaterThanOrEqual(before);
+  expect(publishedAt.getTime()).toBeLessThanOrEqual(Date.now());
+});
+
+test.each(['2024-02-29', '2099-01-01'])('uses midnight UTC for publishDate %s', async publishDate => {
+  await run({ ...args, publishDate });
+  const [record] = publishing.publishArticle.mock.calls[0];
+  expect(record.publishedAt.toISOString()).toBe(publishDate + 'T00:00:00.000Z');
 });
 
 test('a missing configured encoder fails without falling back or exposing its path', async () => {
@@ -134,6 +151,8 @@ test('an explicit grant permits Japanese publication and long narration uses one
 });
 
 test.each([{}, { language: 'sv' }, { title: ' ' }, { articleText: 1 }, { articleText: 'x'.repeat(6001) },
+  { publishDate: '2025-02-29' }, { publishDate: '2026-13-01' }, { publishDate: '2026-1-2' },
+  { publishDate: '2026-01-01T12:00:00Z' }, { publishDate: 123 }, { publishDate: ['2026-01-01'] },
   { imagePrompt: 'x'.repeat(4001) }, { voiceId: 'other' }, { slug: '../x' }, { model: 'other' }])(
   'invalid arguments %#: reject before providers', async overrides => {
     await expect(run(Object.keys(overrides).length ? { ...args, ...overrides } : {})).rejects.toMatchObject({ statusCode: 400 });

@@ -75,7 +75,7 @@ module.exports = [
   {
     name: 'publish_news',
     displayName: 'Publish News Article',
-    description: 'Immediately publish a public /news article with GPT Image 2.5 Flare artwork and narration. Test runs publish too.',
+    description: 'Publish or schedule a public /news article with GPT Image 2.5 Flare artwork and narration. Test runs publish too.',
     enabled: true,
     handlerKey: 'news.publish',
     sourcePath: 'services/newsToolService.js',
@@ -83,8 +83,8 @@ module.exports = [
     toolDefinition: {
       type: 'function',
       name: 'publish_news',
-      description: 'Publish a new public /news article immediately. Only call when explicitly asked to publish. The prompt and original image are saved in shared GPT Image Studio.',
-      strict: true,
+      description: 'Publish or schedule a new public /news article. Only call when explicitly asked to publish. The prompt and original image are saved in shared GPT Image Studio.',
+      strict: false,
       parameters: {
         type: 'object',
         additionalProperties: false,
@@ -101,6 +101,10 @@ module.exports = [
           language: {
             type: 'string', enum: ['en', 'ja'],
             description: 'Article language. A random English Piper or Japanese VOICEVOX voice reads the article.',
+          },
+          publishDate: {
+            type: 'string', maxLength: 10,
+            description: 'Optional YYYY-MM-DD date at midnight UTC. Omit or leave blank to publish now. Future dates schedule publication.',
           },
         },
         required: ['title', 'articleText', 'imagePrompt', 'language'],

@@ -34,11 +34,14 @@ Startup seeds `publish_news` under /admin/tools. **The manual tester publishes a
   "title": "Garden opens for spring",
   "articleText": "The school garden reopened today.\n\nVisitors can follow a new path through the orchard.",
   "imagePrompt": "A winding path through a school orchard in spring, editorial illustration",
-  "language": "en"
+  "language": "en",
+  "publishDate": ""
 }
 ```
 
 Supply a separate title and plain text body with paragraphs separated by blank lines. The feed excerpt comes from the opening paragraph. Narration includes the title and full text. Use `en` for English Piper or `ja` for Japanese VOICEVOX. One matching voice is chosen randomly per article. Each successful call creates a new permanent URL.
+
+Omit `publishDate` or leave it blank to publish today at the current time. A date in `YYYY-MM-DD` sets publication to midnight UTC on that day. Future dates schedule the article, but its image and audio files are public immediately.
 
 ### MP3 encoder
 
