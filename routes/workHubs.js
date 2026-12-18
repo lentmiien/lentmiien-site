@@ -10,7 +10,8 @@ const { ongoingOrOverdueFilter } = require('../utils/scheduleTaskDates');
 const { Hub, Knowledge, Message, Report, Suggestion } = require('../models/work_hub');
 const { USE, MANAGE, roleCapabilityBundles, allowed, choices, isMember, objectId, HubError } = require('../services/workHubAccess');
 const { historyQuery } = require('../services/workHubHistory');
-const { review } = require('../services/workHubReview');
+const { archive, review, reviewQueue } = require('../services/workHubReview');
+const { renderTranscriptMarkdown } = require('../utils/codexTranscriptPresentation');
 
 const router = express.Router();
 const csrf = createSessionCsrf();
@@ -126,11 +127,11 @@ router.get('/:hubId', async (req, res) => {
   const page = number(query.page ?? '0');
   const offset = page * size;
   const { hubs, primaryId } = await choices(user);
-  const pending = { hubId, status: { $in: ['pending', 'applying'] } };
+  const [pending] = await reviewQueue(hubId, { countOnly: true }).count('total');
   const data = {
     pageTitle: hub.name + ' · Work hub', tabs, tab, hub, hubs, primaryId, base: req.hubPath,
     canManage: await allowed(user, MANAGE), redirect: !!user.redirectToWorkHub,
-    reviewCount: await Suggestion.countDocuments(pending), page, query,
+    reviewCount: pending?.total || 0, page, query, markdown: text => renderTranscriptMarkdown(text, 'work_hub'),
   };
   if (showTasks) {
     try {
@@ -160,20 +161,17 @@ router.get('/:hubId', async (req, res) => {
   }
   if (tab === 'knowledge') {
     if (query.entry) {
-      data.entry = found(await Knowledge.findOne({ _id: objectId(query.entry), hubId }).select('title version').lean());
+      data.entry = found(await Knowledge.findOne({ _id: objectId(query.entry), hubId }).select('title version archivedAt').lean());
       rows = await list(Suggestion.find({ hubId, knowledgeId: data.entry._id, status: 'accepted' }).sort({ version: -1 }));
     } else {
-      rows = await list(Knowledge.find({ hubId }).select('-embedding').sort({ updatedAt: -1, _id: -1 }));
+      rows = await list(Knowledge.find({ hubId }).select('-embedding').sort({ archivedAt: 1, updatedAt: -1, _id: -1 }));
     }
   }
   if (tab === 'review') {
-    rows = await list(Suggestion.find(pending).sort({ createdAt: -1, _id: -1 }));
-    const reports = await Report.find({ hubId, _id: { $in: rows.map(row => row.reportId) } }).lean();
-    const entries = await Knowledge.find({ hubId, _id: { $in: rows.map(row => row.knowledgeId).filter(Boolean) } }).select('-embedding').lean();
-    for (const row of rows) {
-      row.report = reports.find(r => r._id.equals(row.reportId));
-      row.entry = entries.find(e => e._id.equals(row.knowledgeId));
-    }
+    rows = await reviewQueue(hubId).skip(offset).limit(size + 1);
+    const legacyIds = rows.filter(row => !row.topic).map(row => row.reportId);
+    const reports = legacyIds.length ? await Report.find({ hubId, _id: { $in: legacyIds } }).lean() : [];
+    for (const row of rows) row.report = reports.find(r => r._id.equals(row.reportId));
   }
   const pageUrl = n => '?' + new URLSearchParams({ ...query, page: String(n) });
   res.render('workHub', { ...data, rows: rows.slice(0, size), previous: page && pageUrl(page - 1), nextPage: rows.length > size && pageUrl(page + 1) });
@@ -223,6 +221,10 @@ post('/:hubId/workflows', ['id', 'name', 'systemPrompt', 'summaryPrompt', 'enabl
     if (!result.matchedCount) throw new HubError(400, 'This hub has reached its summary type limit.');
   }
   res.redirect(303, req.hubPath + '?tab=settings#workflows');
+});
+post('/:hubId/knowledge/archive', ['id'], async (req, res) => {
+  await archive(req.hub._id, objectId(req.body.id));
+  res.redirect(303, req.hubPath + '?tab=knowledge');
 });
 post('/:hubId/review', ['id', 'decision', 'title', 'text', 'expected'], async (req, res) => {
   const decision = choice(req.body.decision, ['accept', 'reject', 'resume']);

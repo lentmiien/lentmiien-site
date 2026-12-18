@@ -10,7 +10,7 @@ function plainHtml(text) {
 
 // Transcript text is private, untrusted user/model output. No embedded resources,
 // active HTML, IDs, styles or event handlers may reach either rendering context.
-function renderTranscriptMarkdown(value) {
+function renderTranscriptMarkdown(value, category = 'codex_tool') {
   const source = String(value == null ? '' : value);
   if (!source) return '';
   // Bound Markdown parsing without silently truncating older, oversized responses.
@@ -47,8 +47,11 @@ function renderTranscriptMarkdown(value) {
       },
     });
   } catch (error) {
-    logger.warning('Unable to render Codex transcript Markdown; showing plain text', {
-      category: 'codex_tool', metadata: { errorName: error?.name || 'Error' },
+    const message = category === 'work_hub'
+      ? 'Unable to render work hub Markdown. Showing plain text.'
+      : 'Unable to render Codex transcript Markdown; showing plain text';
+    logger.warning(message, {
+      category, metadata: { errorName: error?.name || 'Error' },
     });
     return plainHtml(source);
   }

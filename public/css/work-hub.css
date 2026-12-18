@@ -73,3 +73,15 @@
   .wh-tabs a { padding-block: .55rem; }
   .wh-card { padding: .9rem; }
 }
+
+.wh-markdown { overflow-x: auto; margin-block: .8rem; }
+.wh-markdown p { color: var(--text-secondary); font-size: inherit; }
+.wh-markdown :is(h1,h2,h3,h4,h5,h6) { margin-block: 1rem .45rem; font-size: 1.05rem; }
+.wh-markdown :is(h1,h2) { font-size: 1.2rem; }
+.wh-markdown :first-child { margin-top: 0; }
+.wh-markdown blockquote { border-left: 3px solid var(--brand); margin-inline: 0; padding-left: 1rem; }
+.wh-markdown :is(pre,code) { background: var(--bg); color: var(--text); border-radius: .35rem; }
+.wh-markdown pre { overflow-x: auto; padding: .9rem; }
+.wh-markdown table { border-collapse: collapse; }
+.wh-markdown :is(th,td) { padding: .4rem .7rem; border: 1px solid var(--border); }
+.wh-markdown th { background: var(--surface-2); }

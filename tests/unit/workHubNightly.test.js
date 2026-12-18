@@ -3,13 +3,14 @@ jest.mock('../../services/workHubHistory', () => ({ history: jest.fn() }));
 jest.mock('../../models/work_hub', () => ({
   Hub: { findOneAndUpdate: jest.fn(), updateOne: jest.fn() },
   Report: { find: jest.fn(), findOneAndUpdate: jest.fn() },
+  TopicPlan: { findOne: jest.fn(), findOneAndUpdate: jest.fn() },
   Suggestion: { exists: jest.fn(), updateOne: jest.fn() },
-  Knowledge: { find: jest.fn(), updateOne: jest.fn() },
+  Knowledge: { exists: jest.fn(), find: jest.fn(), updateOne: jest.fn() },
 }));
 
 const logger = require('../../utils/logger');
 const { history } = require('../../services/workHubHistory');
-const { Hub, Report, Suggestion, Knowledge } = require('../../models/work_hub');
+const { Hub, Report, TopicPlan, Suggestion, Knowledge } = require('../../models/work_hub');
 const { midnight, processDay } = require('../../services/workHubNightly');
 const { catchUp } = require('../../schedulers/workHubNightly');
 
@@ -24,10 +25,12 @@ const hub = {
   ],
 };
 const today = { thread: 'chat:1', source: 'Chat5', sender: 'Author', text: 'Today', at: start };
-const draft = JSON.stringify({ title: 'New', text: 'Draft', status: 'accepted', knowledgeId: 'wrong' });
-let ai, reports, suggestions, entries;
+const topics = ['Cache expiry', 'Log retention', 'Backup cadence'];
+const draft = JSON.stringify({ target: 0, title: 'New', text: 'Draft', status: 'accepted', knowledgeId: 'wrong' });
+let ai, reports, suggestions, entries, plan;
 
 beforeEach(() => {
+  plan = null;
   reports = [];
   suggestions = [];
   entries = [];
@@ -35,6 +38,7 @@ beforeEach(() => {
     threshold: 0.72,
     embed: jest.fn(async () => ({ embedding: [1, 0], embeddingModel: 'model' })),
     chat: jest.fn(async (system, prompt, options) => {
+      if (options?.format?.properties.topics) return JSON.stringify({ topics });
       if (options?.format) return draft;
       if (system.includes('continuing conversation')) return 'Short background';
       return 'Completed report';
@@ -48,6 +52,12 @@ beforeEach(() => {
     reports.push(row);
     return row;
   });
+  TopicPlan.findOne.mockImplementation(() => ({ lean: async () => plan }));
+  TopicPlan.findOneAndUpdate.mockImplementation(async (key, update) => {
+    plan = { ...key, topics: update.$setOnInsert.topics.map((t, i) => ({ ...t, _id: 'topic' + i })) };
+    return plan;
+  });
+  Knowledge.exists.mockResolvedValue(true);
   Suggestion.exists.mockImplementation(async key => suggestions.some(s => s.reportId === key.reportId));
   Suggestion.updateOne.mockImplementation(async (key, update) => {
     suggestions.push({ ...key, ...update.$setOnInsert });
@@ -86,11 +96,11 @@ test('summarizes only earlier days of active threads once, then gives that conte
   }
   expect(reports).toHaveLength(2);
   expect(reports[0]).toMatchObject({ day: '2026-01-02', hubId: 'a', name: 'Incidents', workflowId: 'w1' });
-  expect(suggestions).toHaveLength(2);
+  expect(suggestions).toHaveLength(3);
   expect(suggestions[0]).toMatchObject({ hubId: 'a', knowledgeId: null, status: 'pending', title: 'New', text: 'Draft' });
   expect(Knowledge.updateOne).not.toHaveBeenCalled();
   expect(Report.find).toHaveBeenCalledWith({ hubId: 'a', day: '2026-01-02' });
-  expect(Knowledge.find).toHaveBeenCalledWith({ hubId: 'a' }, expect.any(String));
+  expect(Knowledge.find).toHaveBeenCalledWith({ hubId: 'a', archivedAt: null }, expect.any(String));
 });
 
 test('rolls oversized days through multiple calls without dropping the start or end', async () => {
@@ -101,23 +111,72 @@ test('rolls oversized days through multiple calls without dropping the start or 
   expect(calls[0][1]).toContain('Start');
   expect(calls[1][1]).toContain('Completed report');
   expect(calls[1][1]).toContain('Finish');
+  const structured = ai.chat.mock.calls.filter(([, , options]) => options?.format);
+  expect(structured).toHaveLength(8);
+  for (let i = 0; i < structured.length; i += 2) {
+    expect(structured[i][1]).toContain('Start');
+    expect(structured[i + 1][1]).toContain('Finish');
+    expect(structured[i + 1][1]).toContain('Previous draft');
+  }
 });
 
-test('a missing or stale embedding is refreshed against the specific version, then cosine selects an update or a new entry', async () => {
+test('uses exactly three focused topics with no summary workflows and passes daily evidence to each step', async () => {
+  await processDay({ ...hub, workflows: [] }, start, ai);
+  expect(reports).toEqual([]);
+  expect(ai.chat).toHaveBeenCalledTimes(4);
+  expect(ai.embed.mock.calls.flat()).toEqual(topics);
+  expect(suggestions.map(s => s.topic)).toEqual(topics);
+  expect(ai.chat.mock.calls[0][1]).toContain('Today');
+  for (const [i, [, prompt, options]] of ai.chat.mock.calls.slice(1).entries()) {
+    expect(prompt).toContain('Today');
+    expect(prompt).toContain(`"focus":"${topics[i]}"`);
+    expect(prompt).toContain(JSON.stringify(topics.filter((_, j) => i !== j)));
+    expect(options.format.properties.target.enum).toEqual([0]);
+  }
+});
+
+test('refreshes stale embeddings, ranks two candidates and lets the model choose either or neither', async () => {
   entries.push(
     { _id: 'different', version: 2, embeddingModel: 'model', embedding: [0, 1], text: 'unrelated' },
+    { _id: 'second', version: 5, embeddingModel: 'model', embedding: [0.6, 0.8], text: 'second facts' },
     { _id: 'match', title: 'Known', text: 'existing facts', version: 3 },
   );
-  ai.embed.mockResolvedValueOnce({ embedding: [1, 0], embeddingModel: 'model' })
-    .mockResolvedValueOnce({ embedding: [1, 0], embeddingModel: 'model' })
-    .mockResolvedValueOnce({ embedding: [0.6, -0.8], embeddingModel: 'model' });
-  await processDay(hub, start, ai);
-  expect(Knowledge.updateOne).toHaveBeenCalledWith({ _id: 'match', hubId: 'a', version: 3 },
+  ai.chat.mockResolvedValueOnce(JSON.stringify({ topics }))
+    .mockResolvedValueOnce(JSON.stringify({ target: 2, title: 'Two', text: 'Edit' }))
+    .mockResolvedValueOnce(JSON.stringify({ target: 1, title: 'One', text: 'Edit' }));
+  await processDay({ ...hub, workflows: [] }, start, ai);
+  expect(Knowledge.updateOne).toHaveBeenCalledWith({ _id: 'match', hubId: 'a', version: 3, archivedAt: null },
     { $set: { embedding: [1, 0], embeddingModel: 'model' } }, { timestamps: false });
-  expect(ai.chat.mock.calls[2][1]).toContain('existing facts');
-  expect(ai.chat.mock.calls[2][1]).not.toContain('unrelated');
-  expect(suggestions[0]).toMatchObject({ knowledgeId: 'match', baseVersion: 3, status: 'pending' });
-  expect(suggestions[1]).toMatchObject({ knowledgeId: null, baseVersion: 0, status: 'pending' });
+  const prompt = ai.chat.mock.calls[1][1];
+  expect(prompt).toContain('existing facts');
+  expect(prompt).toContain('second facts');
+  expect(prompt).not.toContain('unrelated');
+  expect(suggestions[0]).toMatchObject({ knowledgeId: 'second', baseVersion: 5, status: 'pending' });
+  expect(suggestions[1]).toMatchObject({ knowledgeId: 'match', baseVersion: 3 });
+  expect(suggestions[2]).toMatchObject({ knowledgeId: null, baseVersion: 0 });
+});
+
+test.each([
+  { topics: ['one'] },
+  { topics: ['one', 'two', ' ONE '] },
+  { topics: ['one', 'two', 'three', 'four'] },
+])('rejects invalid topic plan $topics', async ({ topics: invalid }) => {
+  ai.chat.mockResolvedValueOnce(JSON.stringify({ topics: invalid }));
+  await expect(processDay({ ...hub, workflows: [] }, start, ai)).rejects.toThrow('invalid_topics');
+  expect(suggestions).toEqual([]);
+});
+
+test('rejects out-of-range targets and resumes only the missing topics after a partial failure', async () => {
+  ai.chat.mockResolvedValueOnce(JSON.stringify({ topics })).mockResolvedValueOnce(draft)
+    .mockResolvedValueOnce(JSON.stringify({ target: 1, title: 'Bad', text: 'Draft' }));
+  const paused = { ...hub, workflows: [] };
+  await expect(processDay(paused, start, ai)).rejects.toThrow('invalid_proposal');
+  expect(suggestions).toHaveLength(1);
+  suggestions[0].status = 'accepted';
+  await processDay(paused, start, ai);
+  expect(suggestions.map(s => s.topic)).toEqual(topics);
+  expect(suggestions[0].status).toBe('accepted');
+  expect(TopicPlan.findOneAndUpdate).toHaveBeenCalledTimes(1);
 });
 
 test('saves reports before proposals, retries incomplete work and never resets a decision', async () => {
@@ -129,9 +188,9 @@ test('saves reports before proposals, retries incomplete work and never resets a
   suggestions[0].status = 'rejected';
   await processDay(hub, start, ai);
   expect(reports).toHaveLength(2);
-  expect(suggestions).toHaveLength(2);
+  expect(suggestions).toHaveLength(3);
   expect(suggestions[0].status).toBe('rejected');
-  expect(ai.chat).toHaveBeenCalledTimes(4);
+  expect(ai.chat).toHaveBeenCalledTimes(6);
 });
 
 test('a failure retains the day for retry and redacts private content from logs', async () => {

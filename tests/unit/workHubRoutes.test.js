@@ -74,7 +74,7 @@ test('task tab requires membership and account access and counts only the viewer
   try {
     jest.spyOn(Hub, 'findById').mockReturnValue({ select: () => ({ lean: async () => hub }) });
     jest.spyOn(Hub, 'find').mockReturnValue({ select: () => ({ sort: () => ({ lean: async () => [hub] }) }) });
-    jest.spyOn(Suggestion, 'countDocuments').mockResolvedValue(0);
+    jest.spyOn(Suggestion, 'aggregate').mockReturnValue({ option: () => ({ count: async () => [] }) });
     expect(await request(path + '?tab=settings')).not.toContain('?tab=tasks');
     await request(path + '?tab=tasks', null, 400);
     actor.permissions = ['scheduletask'];
@@ -148,21 +148,75 @@ const uri = process.env.WORK_HUB_TEST_MONGO_URI;
     expect(html).not.toMatch(/Tool secret|Foreign turn|Private title|Pending response|<script>bad/);
     expect(await request(path + '?thread=custom:' + parent.id)).not.toContain('Request text');
     const ai = { threshold: 0.7, embed: async () => ({ embeddingModel: 'test', embedding: [1] }),
-      chat: async (system, prompt, options) => options?.format ? '{"title":"Suggestion","text":"Draft"}' : 'Daily report' };
-    await processDay(hub, midnight(new Date()), ai);
-    expect(await request(path + '?tab=summaries')).toContain('Daily report');
-    expect(await request(path + '?tab=review')).toContain('Draft');
+      chat: async (system, prompt, options) => {
+        if (options?.format?.properties.topics) return JSON.stringify({ topics: ['Letters', 'Chat', 'Requests'] });
+        if (options?.format) {
+          const target = options.format.properties.target.enum.includes(1) ? 1 : 0;
+          return JSON.stringify({ target, title: 'Suggestion', text: '**Draft**' });
+        }
+        return '## Daily report\n\n![tracker](https://example.org/pixel) [bad](javascript:alert(1))';
+      } };
+    const configuredHub = await Hub.findById(hub._id);
+    const today = midnight(new Date());
+    await processDay(configuredHub, today, ai);
+    await processDay(configuredHub, today, ai);
+    expect(await Suggestion.countDocuments()).toBe(3);
+    expect(await Report.countDocuments()).toBe(4);
+    const summaries = await request(path + '?tab=summaries');
+    expect(summaries).toContain('<h2>Daily report</h2>');
+    expect(summaries).not.toMatch(/<img[^>]*pixel|href="javascript:/);
+    const queue = await request(path + '?tab=review');
+    expect(queue).toContain('<strong>Draft</strong>');
+    expect(queue).toContain('Letters');
     const [first, second, third] = await Suggestion.find();
-    const accept = { id: first.id, decision: 'accept', title: 'Edited', text: 'Approved', expected: '0' };
+    const accept = { id: first.id, decision: 'accept', title: 'Edited', text: '**Approved**', expected: '0' };
     await request('/' + other.id + '/review', accept, 404);
     await request(path + '/review', accept, 303);
     const entry = await Knowledge.findOne();
     await Suggestion.updateOne({ _id: second._id }, { $set: { knowledgeId: entry._id, baseVersion: 1 } });
     await request(path + '/review', { ...accept, id: second.id }, 409);
-    await request(path + '/review', { ...accept, id: second.id, expected: '1', text: 'Revised' }, 303);
+    await request(path + '/review', { ...accept, id: second.id, expected: '1', text: '**Revised** <script>bad()</script>' }, 303);
     await request(path + '/review', { id: third.id, decision: 'reject' }, 303);
-    expect(await request(path + '?tab=knowledge')).toContain('Revised');
-    expect(await request(path + '?tab=knowledge&entry=' + entry.id)).toContain('Approved');
+    const knowledge = await request(path + '?tab=knowledge');
+    expect(knowledge).toContain('<strong>Revised</strong>');
+    expect(knowledge).not.toContain('<script>bad()');
+    expect(await request(path + '?tab=knowledge&entry=' + entry.id)).toContain('<strong>Approved</strong>');
+
+    const pending = await Suggestion.create({ hubId: hub._id, reportId: (await Report.findOne())._id,
+      knowledgeId: entry._id, baseVersion: 2, title: 'Legacy proposal', text: 'Change' });
+    const legacy = await request(path + '?tab=review');
+    expect(legacy).toContain('Legacy proposal');
+    expect(legacy).toContain('Current version 2');
+    expect(legacy).toContain('<h2>Daily report</h2>');
+    const archive = path + '/knowledge/archive';
+    await request(archive, { id: entry.id, _csrf: '' }, 403);
+    await request(archive, { id: 'invalid' }, 400);
+    await request('/' + other.id + '/knowledge/archive', { id: entry.id }, 404);
+    await request(archive, { id: entry.id }, 303);
+    await request(archive, { id: entry.id }, 404);
+    await request(path + '/review', { ...accept, id: pending.id, expected: '2' }, 404);
+    await request(path + '/review', { id: pending.id, decision: 'reject' }, 404);
+    expect(await request(path + '?tab=review')).toContain('No suggestions awaiting review');
+    expect(await request(path + '?tab=knowledge&entry=' + entry.id)).toContain('Archived');
+    const active = await Knowledge.create({ hubId: hub._id, title: 'Active item', text: 'Active text', version: 1,
+      lastSuggestionId: id(), updatedAt: new Date(0) });
+    const listing = await request(path + '?tab=knowledge');
+    expect(listing).toContain('Archived entries');
+    expect(listing).toContain('Active item');
+    expect(listing.indexOf('Active item')).toBeLessThan(listing.indexOf('Archived entries'));
+    expect(listing.indexOf('Archived entries')).toBeLessThan(listing.indexOf('<strong>Revised</strong>'));
+    const next = new Date(+today + 86400000);
+    await Message.create({ workHubId: hub._id, threadId: id(), createdBy: admin._id, sender: 'Me',
+      title: 'Next day', text: 'More work', createdAt: next });
+    const chat = jest.fn(ai.chat);
+    await processDay(configuredHub, next, { ...ai, chat });
+    expect(await Suggestion.countDocuments({ knowledgeId: active._id, status: 'pending', baseVersion: 1 })).toBe(3);
+    const proposals = chat.mock.calls.filter(([, , options]) => options?.format?.properties.target);
+    expect(proposals).toHaveLength(3);
+    for (const [, prompt] of proposals) {
+      expect(prompt).toContain('Active text');
+      expect(prompt).not.toContain('Revised');
+    }
     await assign(other, 'none');
     expect((await User.findById(actor)).primaryWorkHubId).toBeUndefined();
     await request('/' + other.id, null, 404);

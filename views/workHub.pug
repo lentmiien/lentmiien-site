@@ -152,22 +152,40 @@ block content
           h3.wh-day= row.day
         details.wh-card(open=i === 0)
           summary= row.name
-          .wh-text= row.text
+          .wh-markdown!= markdown(row.text)
     if tab === 'knowledge'
       .wh-row.wh-between
         h2= entry ? 'Versions of ' + entry.title : 'Knowledge base'
         if entry
+          if entry.archivedAt
+            span.wh-tag Archived
           a(href="?tab=knowledge") All entries
       unless rows.length
         .wh-card Approved suggestions appear here. #[a(href="?tab=review") Open review queue →]
-      each row in rows
+      each row, i in rows
+        if !entry && row.archivedAt && (!i || !rows[i-1].archivedAt)
+          h3.wh-day Archived entries
         details.wh-card
           summary
+            if row.archivedAt
+              span.wh-tag Archived
+              = ' '
             span= entry ? row.acceptedTitle : row.title
             small= 'v' + row.version + ' · ' + dayOf(row.reviewedAt || row.updatedAt)
-          .wh-text= entry ? row.acceptedText : row.text
+          .wh-markdown!= markdown(entry ? row.acceptedText : row.text)
           unless entry
-            a(href='?tab=knowledge&entry=' + row._id) Version history
+            .wh-row.wh-between
+              a(href='?tab=knowledge&entry=' + row._id) Version history
+              if row.archivedAt
+                small= 'Archived on ' + dayOf(row.archivedAt)
+              else
+                details
+                  summary Archive entry
+                  form(method="post" action=base + '/knowledge/archive')
+                    +csrf
+                    input(type="hidden" name="id" value=row._id)
+                    p This keeps the version history and removes the entry from nightly suggestions and pending reviews.
+                    button.secondary Archive
     if tab === 'review'
       h2 Knowledge review
       p Compare the evidence, edit the proposed entry if needed, and approve it to publish a version.
@@ -177,14 +195,20 @@ block content
         article.wh-card
           small= row.knowledgeId ? 'Proposed update' : 'New entry'
           h3= row.title
+          if row.topic
+            p= row.topic
+            a(href='?tab=summaries&day=' + row.day)= 'Daily summaries · ' + row.day
           if row.report
             details
               summary= row.report.name + ' · ' + row.report.day
-              .wh-text= row.report.text
+              .wh-markdown!= markdown(row.report.text)
           if row.entry
             details(open=row.baseVersion !== row.entry.version)
               summary= 'Current version ' + row.entry.version + ' · ' + row.entry.title
-              .wh-text= row.entry.text
+              .wh-markdown!= markdown(row.entry.text)
+          details
+            summary Preview suggestion
+            .wh-markdown!= markdown(row.acceptedText || row.text)
           form(method="post" action=base + '/review')
             +csrf
             input(type="hidden" name="id" value=row._id)

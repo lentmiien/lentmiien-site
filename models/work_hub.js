@@ -52,10 +52,23 @@ const report = new Schema({
 }, options);
 report.index({ hubId: 1, day: -1, workflowId: 1 }, { unique: true });
 
+// Keep the same topic IDs across partial nightly runs, independent of the
+// number of configured summary workflows.
+const topicPlan = new Schema({
+  hubId: requiredId,
+  day: string(10),
+  topics: [{ focus: string(500) }],
+}, options);
+topicPlan.index({ hubId: 1, day: 1 }, { unique: true });
+
 const entry = { hubId: requiredId, title: string(180), text: string(24000) };
 const suggestion = new Schema({
   ...entry,
+  // The existing unique source key points to a topic subdocument for new
+  // suggestions and to a daily report for legacy suggestions.
   reportId: { ...requiredId, unique: true },
+  day: { type: String, maxlength: 10 },
+  topic: { type: String, maxlength: 500 },
   knowledgeId: id,
   baseVersion: { type: Number, default: 0 },
   status: { type: String, enum: ['pending', 'applying', 'accepted', 'rejected'], default: 'pending' },
@@ -73,15 +86,17 @@ const knowledge = new Schema({
   ...entry,
   version: { type: Number, required: true, min: 1 },
   lastSuggestionId: requiredId,
+  archivedAt: Date,
   embedding: { type: [Number], default: undefined },
   embeddingModel: String,
 }, options);
-knowledge.index({ hubId: 1, updatedAt: -1 });
+knowledge.index({ hubId: 1, archivedAt: 1, updatedAt: -1, _id: -1 });
 
 module.exports = {
   Hub: mongoose.model('work_hub', hub),
   Message: mongoose.model('work_hub_message', message),
   Report: mongoose.model('work_hub_report', report),
+  TopicPlan: mongoose.model('work_hub_topic_plan', topicPlan),
   Suggestion: mongoose.model('work_hub_suggestion', suggestion),
   Knowledge: mongoose.model('work_hub_knowledge', knowledge),
 };
