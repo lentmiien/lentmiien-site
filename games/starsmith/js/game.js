@@ -62,6 +62,9 @@ export class Game {
       if (k === "p") this.togglePause();
       if (k === "m" && this.ui) this.ui.toggleMute();
       if (k === "escape") { if (this.state === "paused") this.resume(); }
+      if ((k === "shift" || k === " ") && this.state === "playing" && this.player) {
+        if (this.player.tryDash()) this.audio.sfx("dash");
+      }
     };
     const ku = (e) => { this.keys[e.key.toLowerCase()] = false; };
     const mm = (e) => {
@@ -91,6 +94,11 @@ export class Game {
     this.level = 1; this.xp = 0; this.xpNext = CFG.xpToNextLevel(1);
     this.pendingLevelUps = 0; this.orbitOrbs = []; this.beamAngle = null;
     const granted = this.build.grantStartingAbilities(this.rng);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * 6.283;
+      const ss = CFG.spawn;
+      this.enemies.push(new Enemy(ENEMIES.mote, this.world.w / 2 + Math.cos(a) * 250, this.world.h / 2 + Math.sin(a) * 250, { hpScale: ss.hpScale(0), dmgScale: 1, speedScale: 1 }));
+    }
     this.state = "playing";
     this.audio.unlock();
     this.audio.sfx("start");
@@ -493,7 +501,7 @@ export class Game {
         c.radius = 8; this.enemies.push(c);
       }
     }
-    if (e.boss) { this.shake = 26; this.audio.sfx("boss"); this.particles.ring(e.x, e.y, { r: 24, color: "#ff9a3c", dur: 0.9, grow: 260 }); }
+    if (e.boss) { this.shake = 26; this.audio.sfx("boss"); this.particles.ring(e.x, e.y, { r: 24, color: "#ff9a3c", dur: 0.9, grow: 260 }); this.bossTimer = CFG.spawn.bossEvery; }
   }
 
   // ---------------- pickups / xp ----------------

@@ -31,10 +31,10 @@ globalThis.cancelAnimationFrame = noop;
 const assert = (cond, msg) => { if (!cond) { console.error("ASSERT FAIL:", msg); process.exit(1); } };
 const log = (...a) => console.log("  •", ...a);
 
-const { Game } = await import("./js/game.js");
-const { Meta } = await import("./js/meta.js");
-const { Build } = await import("./js/build.js");
-const { UPGRADES, UPGRADE_MAP, COMBOS, ENEMIES } = await import("./js/config.js");
+const { Game } = await import("../js/game.js");
+const { Meta } = await import("../js/meta.js");
+const { Build } = await import("../js/build.js");
+const { UPGRADES, UPGRADE_MAP, COMBOS, ENEMIES } = await import("../js/config.js");
 
 log("modules imported OK");
 
@@ -51,7 +51,7 @@ assert(b.s.orbitCount >= 3, "orbit count applied");
 assert(b.s.beamDps > 0, "beam dps applied");
 let choices = b.rollChoices({ int: (a,c)=>a, range:(a,c)=>a }, 3);
 // use a proper rng
-const { RNG } = await import("./js/util.js");
+const { RNG } = await import("../js/util.js");
 const rng = new RNG(1234);
 choices = b.rollChoices(rng, 3);
 assert(choices.length === 3, "roll 3 choices");
@@ -98,7 +98,7 @@ assert(game.player.hp <= game.build.s.maxHp, "hp bounded");
 game.player.x = 640; game.player.y = 400;
 for (let i = 0; i < 60; i++) {
   const a = (i / 60) * 6.283;
-  game.enemies.push(Object.assign(new (await import("./js/entities.js")).Enemy(ENEMIES.mote, 640 + Math.cos(a) * 60, 400 + Math.sin(a) * 60, { hpScale: 1, dmgScale: 1, speedScale: 1 }), {}));
+  game.enemies.push(Object.assign(new (await import("../js/entities.js")).Enemy(ENEMIES.mote, 640 + Math.cos(a) * 60, 400 + Math.sin(a) * 60, { hpScale: 1, dmgScale: 1, speedScale: 1 }), {}));
 }
 // grant a full kit to exercise all systems
 game.build.owned = { ember_edge: 4, rapid_forge: 3, split_sparks: 2, pierce: 1, crit_strike: 3,

@@ -12,19 +12,55 @@ export class Player {
     this.hurtFlash = 0;
     this.hasInput = false;
     this.moveDir = -Math.PI / 2;
+    // flame dash
+    this.dashCd = 0;
+    this.dashTime = 0;
+    this.dashVx = 0; this.dashVy = 0;
+  }
+  tryDash() {
+    if (this.dashCd > 0 || this.dashTime > 0 || this.build == null) return false;
+    let dx = this.build.gameInput?.dx ?? 0, dy = this.build.gameInput?.dy ?? 0;
+    let len = Math.hypot(dx, dy);
+    if (len < 0.01) { dx = Math.cos(this.moveDir); dy = Math.sin(this.moveDir); len = 1; }
+    dx /= len; dy /= len;
+    const dashSpeed = this.build.s.moveSpeed * 3.2;
+    this.dashVx = dx * dashSpeed; this.dashVy = dy * dashSpeed;
+    this.dashTime = 0.16;
+    this.dashCd = this.build.s.dashCooldown;
+    this.iframes = Math.max(this.iframes, 0.28);
+    this.ghostCd = 0;
+    return true;
   }
   update(dt, input, game) {
-    let dx = input.dx, dy = input.dy;
-    const len = Math.hypot(dx, dy);
-    if (len > 1) { dx /= len; dy /= len; }
-    const spd = this.build.s.moveSpeed;
-    this.x += dx * spd * dt;
-    this.y += dy * spd * dt;
-    const r = this.radius;
-    this.x = Math.max(r, Math.min(game.world.w - r, this.x));
-    this.y = Math.max(r, Math.min(game.world.h - r, this.y));
-    this.hasInput = len > 0.02;
-    if (this.hasInput) this.moveDir = Math.atan2(dy, dx);
+    // remember input so a mid-dash press knows the last direction
+    this.build.gameInput = input;
+    this.dashCd = Math.max(0, this.dashCd - dt);
+    if (this.dashTime > 0) {
+      this.dashTime -= dt;
+      this.x += this.dashVx * dt;
+      this.y += this.dashVy * dt;
+      // fading ghost trail
+      this.ghostCd = (this.ghostCd ?? 0) - dt;
+      if (this.ghostCd <= 0) {
+        this.ghostCd = 0.02;
+        game.particles.burst(this.x, this.y, { count: 2, color: "#ffd27a", speed: [0, 12], life: [0.22, 0.38], size: [3, 6] });
+      }
+      const r = this.radius;
+      this.x = Math.max(r, Math.min(game.world.w - r, this.x));
+      this.y = Math.max(r, Math.min(game.world.h - r, this.y));
+      this.dashVx *= Math.pow(0.4, dt);
+      this.dashVy *= Math.pow(0.4, dt);
+      if (this.dashTime <= 0) this.dashVx = this.dashVy = 0;
+    } else {
+      let dx = input.dx, dy = input.dy;
+      const len = Math.hypot(dx, dy);
+      if (len > 1) { dx /= len; dy /= len; }
+      const spd = this.build.s.moveSpeed;
+      this.x += dx * spd * dt;
+      this.y += dy * spd * dt;
+      this.hasInput = len > 0.02;
+      if (this.hasInput) this.moveDir = Math.atan2(dy, dx);
+    }
     this.iframes = Math.max(0, this.iframes - dt);
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 2.4);
     // regen

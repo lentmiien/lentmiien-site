@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#07060f" />
+  <title>STARSMITH II — Ember Rising</title>
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+  <div id="stage">
+    <div id="game-shell">
+      <canvas id="game" aria-label="Starsmith II game arena"></canvas>
+
+      <!-- HUD is aligned to the game shell, not the whole browser window. -->
+      <div id="hud" class="hidden">
+        <div class="hud-top">
+          <div class="hud-left">
+            <div class="stat-block time"><span class="stat-icon">◷</span><span class="stat-label">TIME</span><span id="time" class="stat-value">0:00</span></div>
+            <div class="stat-block level"><span class="stat-icon">✦</span><span class="stat-label">LV</span><span id="level-num" class="stat-value">1</span></div>
+            <div class="stat-block score"><span class="stat-icon">✧</span><span class="stat-label">SCORE</span><span id="score" class="stat-value">0</span></div>
+          </div>
+          <div class="hud-right">
+            <div id="boss-timer" class="boss-timer hidden"><span>☠</span><span id="boss-text">Dreadforge</span></div>
+            <div id="abilities" class="abilities" title="Active forges"></div>
+            <button id="btn-pause" class="icon-btn" title="Pause (P)" aria-label="Pause">❚❚</button>
+            <button id="btn-mute" class="icon-btn" title="Mute (M)" aria-label="Mute">♫</button>
+          </div>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="resource-panel">
+            <div class="bar hp-bar"><div id="hp-bar-fill" class="fill"></div><span id="hp-text" class="bar-text">100 / 100</span></div>
+            <div class="bar xp-bar"><div id="xp-bar-fill" class="fill"></div><span id="xp-text" class="bar-text">0 / 8</span></div>
+            <div class="bar dash-bar"><div id="dash-bar-fill" class="fill"></div><span id="dash-text" class="bar-text">DASH READY — SHIFT</span></div>
+          </div>
+          <div class="combat-panel">
+            <div id="combo-chip" class="combo-chip hidden"><span id="combo-num">0×</span><span class="combo-label">CHAIN</span></div>
+            <div id="surge-panel" class="surge-panel">
+              <div class="surge-label"><span>STAR SURGE</span><span id="surge-count">0</span></div>
+              <div id="surge-pips" class="surge-pips"></div>
+            </div>
+            <div id="event-chip" class="event-chip hidden"><span id="event-icon"></span><span id="event-name"></span><span id="event-left"></span></div>
+          </div>
+        </div>
+
+        <div id="mobile-hint" class="mobile-hint hidden">DRAG ANYWHERE TO STEER</div>
+      </div>
+
+      <!-- Main menu -->
+      <div id="menu" class="overlay splash-bg">
+        <div class="panel menu-panel">
+          <div class="v2-badge">II · EMBER RISING</div>
+          <h1 class="title-glow">STARSMITH</h1>
+          <div class="subtitle">FORGED IN THE VOID</div>
+          <p class="tagline">A spark against the dark. Build a blazing constellation, chain kills into <b>Star Surges</b>, and evolve your forges into powers the void cannot bury.</p>
+
+          <div class="menu-stats">
+            <div><span class="k">Best Score</span><span id="menu-best" class="v">0</span></div>
+            <div><span class="k">Longest Run</span><span id="menu-best-time" class="v">0:00</span></div>
+            <div><span class="k">Star Dust</span><span id="menu-stardust" class="v dust">✧ 0</span></div>
+          </div>
+
+          <div class="feature-row">
+            <span>⚡ Fast first levels</span><span>✹ Auto Star Surges</span><span>☄ Realm events</span><span>⚒ 7 evolutions</span>
+          </div>
+          <div class="controls-hint">
+            <span><kbd>WASD</kbd> move</span><span><kbd>Mouse</kbd> aim beam</span><span><kbd>Shift</kbd> dash</span><span><kbd>P</kbd> pause</span><span class="touch-only">Drag to steer on touch</span>
+          </div>
+
+          <div class="menu-actions">
+            <button id="btn-start" class="btn primary big">⚒ ENTER THE FORGE</button>
+            <button id="btn-shop" class="btn">✧ UPGRADE FOUNDRY <span id="shop-ready-dot" class="ready-dot hidden"></span></button>
+          </div>
+          <div class="menu-foot">Combat is automatic. Just move, aim, and keep the chain alive.</div>
+        </div>
+      </div>
+
+      <!-- Level up -->
+      <div id="levelup" class="overlay hidden">
+        <div class="panel levelup-panel">
+          <div class="lu-head">
+            <div><div id="lu-title">LEVEL UP</div><div id="lu-sub">Choose a forge · game is paused</div></div>
+            <div id="lu-kicker" class="lu-kicker">POWER AWAITS</div>
+          </div>
+          <div id="levelup-cards" class="cards"></div>
+          <div id="lu-reroll-row" class="lu-reroll-row">
+            <button id="btn-reroll" class="btn small">↻ REROLL <span id="reroll-count">0</span></button>
+            <span class="key-help">Press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to pick</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause -->
+      <div id="pause" class="overlay hidden">
+        <div class="panel small-panel">
+          <div class="eyebrow">THE FORGE WAITS</div>
+          <div class="title-glow small">PAUSED</div>
+          <div class="pause-summary" id="pause-summary">Level 1 · 0:00</div>
+          <div class="menu-actions column">
+            <button id="btn-resume" class="btn primary">▶ RESUME</button>
+            <button id="btn-quit" class="btn">⏻ ABANDON RUN</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game over -->
+      <div id="gameover" class="overlay splash-bg hidden">
+        <div class="panel over-panel">
+          <div class="over-star">✦</div>
+          <div class="eyebrow">RUN COMPLETE</div>
+          <div class="title-glow small">THE EMBER FADES</div>
+          <div id="over-reason" class="over-reason">Consumed by the void.</div>
+          <div id="new-best" class="new-best hidden">★ NEW BEST SCORE</div>
+          <div class="over-stats">
+            <div><span class="k">Survived</span><span id="over-time" class="v">0:00</span></div>
+            <div><span class="k">Final Level</span><span id="over-level" class="v">1</span></div>
+            <div><span class="k">Slain</span><span id="over-kills" class="v">0</span></div>
+            <div><span class="k">Score</span><span id="over-score" class="v">0</span></div>
+            <div><span class="k">Best Chain</span><span id="over-combo" class="v">0×</span></div>
+            <div><span class="k">Star Surges</span><span id="over-surges" class="v">0</span></div>
+            <div class="dust-row"><span class="k">Star Dust Earned</span><span id="over-dust" class="v dust">+✧ 0</span></div>
+          </div>
+          <div class="menu-actions">
+            <button id="btn-restart" class="btn primary big">⚒ FORGE AGAIN</button>
+            <button id="btn-shop-from-over" class="btn">✧ FOUNDRY</button>
+          </div>
+          <div class="menu-foot">Spend Star Dust in the Foundry to start every run stronger.</div>
+        </div>
+      </div>
+
+      <!-- Foundry -->
+      <div id="shop" class="overlay hidden">
+        <div class="panel shop-panel">
+          <div class="shop-head">
+            <div><div class="eyebrow">PERMANENT POWER</div><div class="title-glow small">UPGRADE FOUNDRY</div><div class="subtitle">Power that survives every run</div></div>
+            <div class="shop-balance"><span>✧</span><span id="shop-balance">0</span></div>
+          </div>
+          <div id="shop-items" class="shop-items"></div>
+          <div class="shop-foot"><button id="btn-shop-close" class="btn primary">CLOSE</button></div>
+        </div>
+      </div>
+
+      <div id="toast" class="toast hidden" role="status"></div>
+    </div>
+  </div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

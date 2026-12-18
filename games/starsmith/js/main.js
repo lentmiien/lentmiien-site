@@ -27,6 +27,9 @@ const ui = {
     const xpk = Math.max(0, Math.min(1, game.xp / game.xpNext));
     $("#xp-bar-fill").style.width = (xpk * 100).toFixed(1) + "%";
     $("#xp-text").textContent = `${fmt(game.xp)} / ${fmt(game.xpNext)}`;
+    const dk = 1 - Math.min(1, p.dashCd / b.s.dashCooldown);
+    $("#dash-bar-fill").style.width = (dk * 100).toFixed(1) + "%";
+    $("#dash-text").textContent = dk >= 1 ? "FLAME DASH — SHIFT" : "CHARGING…";
     // boss timer
     const bt = $("#boss-timer"), btxt = $("#boss-text");
     if (game.bossActive()) { bt.classList.remove("hidden"); btxt.textContent = "Dreadforge rages — end it!"; }
@@ -81,6 +84,10 @@ const ui = {
   lastOver: null,
   showGameOver(data) {
     ui.lastOver = data;
+    const ov = $("#gameover");
+    ov.classList.remove("fade-red");
+    void ov.offsetWidth;
+    ov.classList.add("fade-red");
     $("#over-reason").textContent = data.reason;
     $("#over-time").textContent = timeFmt(data.time);
     $("#over-level").textContent = data.level;

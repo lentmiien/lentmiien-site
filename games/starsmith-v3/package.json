@@ -1,0 +1,11 @@
+{
+  "name": "starsmith-v3",
+  "private": true,
+  "type": "module",
+  "description": "Starsmith III (browser roguelite)",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "export": "node export.mjs",
+    "test": "node test/smoke.mjs && node test/boss-cadence.mjs && node test/v2-features.mjs && node test/dom.mjs && node test/build.mjs && node test/foundry.mjs && node test/boss.mjs && node test/guard.mjs && node test/v3.mjs"
+  }
+}

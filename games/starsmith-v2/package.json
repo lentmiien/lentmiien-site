@@ -1,0 +1,10 @@
+{
+  "name": "starsmith-v2",
+  "private": true,
+  "type": "module",
+  "description": "STARSMITH II - Ember Rising (browser roguelite)",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node test/smoke.mjs && node test/boss-cadence.mjs && node test/v2-features.mjs && node test/dom.mjs"
+  }
+}

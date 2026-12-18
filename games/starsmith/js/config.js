@@ -27,6 +27,7 @@ export const CFG = {
     meteorDps: 0, meteorRate: 0,
     chainDps: 0, chainRange: 0, chainCount: 0,
     globalSlow: 0,
+    dashCooldown: 1.4,
   },
   bulletsMax: 420,
   enemiesMax: 260,
@@ -34,9 +35,9 @@ export const CFG = {
   xpToNextLevel: (lvl) => Math.round(14 + lvl * 7 + Math.pow(lvl, 1.35) * 3.4),
   // difficulty / spawn scaling
   spawn: {
-    startInterval: 1.15,   // seconds between spawns at t=0
+    startInterval: 0.85,   // seconds between spawns at t=0
     minInterval: 0.22,
-    ramp: 42,             // seconds to reach min interval
+    ramp: 34,             // seconds to reach min interval
     hpScale: (t) => 1 + t / 22 + Math.pow(t / 90, 1.7) * 0.9,
     dmgScale: (t) => 1 + t / 120,
     speedScale: (t) => 1 + Math.min(0.6, t / 160),
@@ -52,13 +53,13 @@ export const CFG = {
 // ---------------- Enemies ----------------
 // type: chase | swarm | ranged | splitter | boss
 export const ENEMIES = {
-  mote:     { id:"mote",     name:"Rust Mote",   hp:3,   speed:74,  radius:10, damage:9,  xp:1,   ore:0.5, color:"#c77b3a", shape:"poly", sides:5,  minWave:0,   weight:100 },
-  crawler:  { id:"crawler",  name:"Crawler",     hp:9,   speed:122, radius:12, damage:13, xp:2,   ore:1,   color:"#7fae4a", shape:"poly", sides:6,  minWave:60,  weight:80 },
-  wisp:     { id:"wisp",     name:"Void Wisp",   hp:2,   speed:158, radius:9,  damage:7,  xp:1,   ore:0.5, color:"#b98cff", shape:"circle",        minWave:110, weight:90, swarm:true },
-  brute:    { id:"brute",    name:"Brute",       hp:70,  speed:46,  radius:23, damage:30, xp:9,   ore:5,   color:"#d65a5a", shape:"poly", sides:7,  minWave:210, weight:40, elite:true },
-  splitter: { id:"splitter", name:"Shardling",   hp:16,  speed:96,  radius:14, damage:15, xp:3,   ore:2,   color:"#5ef2d6", shape:"poly", sides:3,  minWave:280, weight:55, splits:2 },
-  spitter:  { id:"spitter",  name:"Spitter",     hp:13,  speed:64,  radius:13, damage:11, xp:4,   ore:2,   color:"#ffd27a", shape:"poly", sides:4,  minWave:360, weight:50, ranged:true },
-  dread:    { id:"dread",    name:"Dreadforge",  hp:720, speed:42,  radius:48, damage:46, xp:90,  ore:60,  color:"#7b5cff", shape:"poly", sides:8,  minWave:0,   boss:true, elite:true },
+  mote:     { id:"mote",     name:"Rust Mote",   hp:3,   speed:115,  radius:10, damage:9,  xp:1,   ore:0.5, color:"#c77b3a", shape:"poly", sides:5,  minWave:0,   weight:100 },
+  crawler:  { id:"crawler",  name:"Crawler",     hp:9,   speed:165, radius:12, damage:13, xp:2,   ore:1,   color:"#7fae4a", shape:"poly", sides:6,  minWave:60,  weight:80 },
+  wisp:     { id:"wisp",     name:"Void Wisp",   hp:2,   speed:205, radius:9,  damage:7,  xp:1,   ore:0.5, color:"#b98cff", shape:"circle",        minWave:110, weight:90, swarm:true },
+  brute:    { id:"brute",    name:"Brute",       hp:70,  speed:80,  radius:23, damage:30, xp:9,   ore:5,   color:"#d65a5a", shape:"poly", sides:7,  minWave:210, weight:40, elite:true },
+  splitter: { id:"splitter", name:"Shardling",   hp:16,  speed:135,  radius:14, damage:15, xp:3,   ore:2,   color:"#5ef2d6", shape:"poly", sides:3,  minWave:280, weight:55, splits:2 },
+  spitter:  { id:"spitter",  name:"Spitter",     hp:13,  speed:100,  radius:13, damage:11, xp:4,   ore:2,   color:"#ffd27a", shape:"poly", sides:4,  minWave:360, weight:50, ranged:true },
+  dread:    { id:"dread",    name:"Dreadforge",  hp:720, speed:62,  radius:48, damage:46, xp:90,  ore:60,  color:"#7b5cff", shape:"poly", sides:8,  minWave:0,   boss:true, elite:true },
 };
 
 // ---------------- Upgrades (stat + ability) ----------------

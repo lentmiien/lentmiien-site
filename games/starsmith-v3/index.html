@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080722">
+  <title>Starsmith III</title>
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="./fonts/jersey-10.woff2">
+  <link rel="preload" as="image" href="./img/forge.png">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="icon" href="./img/star.svg">
+</head>
+<body>
+  <main id="stage">
+    <div id="game-shell">
+      <canvas id="game" aria-label="Starsmith III arena. Move with WASD, arrows or touch. Attacks fire automatically."></canvas>
+    </div>
+    <div id="hud" class="hidden">
+      <div id="stick" class="hidden"><i></i></div>
+      <header class="hud-top">
+        <div class="counters">
+          <span><i data-icon="clock"></i><b id="time">0:00</b></span>
+          <span>LV <b id="level-num">1</b></span>
+          <span><i data-icon="trophy"></i><b id="score">0</b></span>
+        </div>
+        <div id="boss-timer" class="hidden">
+          <div class="boss-label"><span id="boss-text"></span><span id="guard-count"></span></div>
+          <div id="boss-track" class="track"><div id="boss-fill"></div><div id="guard-fill"></div></div>
+        </div>
+        <div class="tools">
+          <button class="square" id="btn-mute" aria-label="Mute" title="Mute (M)"></button>
+          <button class="square" id="btn-pause" aria-label="Pause" title="Pause (P)"><i data-icon="pause"></i></button>
+        </div>
+      </header>
+      <div id="abilities"></div>
+      <div id="event-chip" class="hidden"></div>
+      <div id="toast" class="hidden" role="status"></div>
+      <div id="move-tip"><span class="desktop">Move with WASD or arrows</span><span class="mobile">Drag to move</span> · Auto-fire on</div>
+      <footer class="hud-bottom">
+        <div class="meters">
+          <div><i data-icon="heart"></i><div class="track hp"><div id="hp-bar-fill"></div><span id="hp-text"></span></div></div>
+          <div><b>XP</b><div class="track xp"><div id="xp-bar-fill"></div><span id="xp-text"></span></div></div>
+        </div>
+        <div id="charge">
+          <div id="chain-line"><b id="combo-num"></b><span id="combo-label">CHAIN</span></div>
+          <div class="track" id="combo-track"><div id="combo-fill"></div></div>
+          <div class="surge">Star Surge <span id="surge-pips"></span></div>
+        </div>
+        <button id="btn-dash" title="Dash (Shift or Space)" aria-label="Dash">
+          <span id="dash-bar-fill"></span>
+          <i data-icon="chain"></i> <b id="dash-text">Dash</b><kbd class="desktop">Shift</kbd>
+        </button>
+      </footer>
+    </div>
+  </main>
+
+  <section id="menu" class="screen" aria-label="Main menu">
+    <div class="landscape"></div>
+    <div class="embers" aria-hidden="true"></div>
+    <div class="menu-top">
+      <div class="wallet"><i data-icon="star"></i><b id="menu-stardust">0</b> Star Dust</div>
+      <div class="tools">
+        <button class="square" id="menu-mute" aria-label="Mute" title="Mute (M)"></button>
+        <button class="square" id="btn-full" aria-label="Fullscreen" title="Fullscreen"><i data-icon="expand"></i></button>
+      </div>
+    </div>
+    <div class="menu-body">
+      <h1><img alt="Starsmith III" src="./img/title.svg"><i></i><i></i><i></i></h1>
+      <div class="menu-stack">
+        <div class="selector">
+          <button id="prev" aria-label="Previous starting spark"><i data-icon="left"></i></button>
+          <div><div class="label">Starting spark</div><div id="starter" aria-live="polite"></div></div>
+          <button id="next" aria-label="Next starting spark"><i data-icon="left"></i></button>
+        </div>
+        <button id="btn-start" class="btn primary"><i data-icon="start"></i> Start run</button>
+        <button id="btn-shop" class="btn"><i data-icon="anvil"></i> Foundry <span id="shop-ready-dot" class="hidden"></span></button>
+        <button id="btn-help" class="btn"><i data-icon="book"></i> How to play</button>
+      </div>
+    </div>
+    <div class="records">
+      <span><i data-icon="trophy"></i> Best score <b id="menu-best">0</b></span>
+      <span><i data-icon="clock"></i> Best time <b id="menu-best-time">0:00</b></span>
+    </div>
+  </section>
+
+  <section id="help" class="screen overlay hidden" aria-labelledby="help-title">
+    <div class="panel">
+      <h2 id="help-title">How to play</h2>
+      <div class="guide">
+        <div><i data-icon="sword"></i><p><strong>Keep moving</strong>
+          <span class="desktop">Move with WASD or arrows. Shift or Space dashes. Aim Nova Beam with the mouse.</span>
+          <span class="mobile">Drag to steer. Tap Dash with a second finger to dodge.</span>
+          Your star fires automatically.</p></div>
+        <div><i data-icon="orbit"></i><p><strong>Forge a build</strong>
+          Purple gems give XP. Pick a power each level. Pair matching powers to unlock evolutions.</p></div>
+        <div><i data-icon="chain"></i><p><strong>Chain your kills</strong>
+          Five kills charge a Star Surge. Chain 20 without taking a hit to fire extra bolts in Overdrive.</p></div>
+        <div><i data-icon="shield"></i><p><strong>Break the boss guard</strong>
+          Dodge marked attacks to break all four gold segments. Each hit repairs one until the guard breaks.
+          A timed dash counts as a dodge. A shield block doesn't.</p></div>
+        <div><i data-icon="anvil"></i><p><strong>Return stronger</strong>
+          Teal gems raise your score. After a run, spend Star Dust at the Foundry for permanent upgrades.</p></div>
+      </div>
+      <button id="btn-help-close" class="btn primary">Got it</button>
+    </div>
+  </section>
+
+  <section id="levelup" class="screen overlay hidden" aria-labelledby="lu-title">
+    <div class="forge-pane">
+      <div class="label" id="lu-level"></div>
+      <h2 id="lu-title">Choose a forge</h2>
+      <div id="levelup-cards"></div>
+      <button id="btn-reroll" class="btn compact"><kbd class="desktop">R</kbd> Reroll <span id="reroll-count">1</span></button>
+    </div>
+  </section>
+
+  <section id="pause" class="screen overlay hidden" aria-labelledby="pause-title">
+    <div class="panel">
+      <h2 id="pause-title">Paused</h2>
+      <div id="pause-summary"></div>
+      <div id="pause-kit"></div>
+      <div class="settings">
+        <button id="sound-setting">Sound <b></b></button>
+        <button id="scenes-setting">Boss intros <b></b></button>
+        <button id="motion-setting">Screen shake &amp; flashes <b></b></button>
+      </div>
+      <div class="stack">
+        <button id="btn-resume" class="btn primary"><i data-icon="start"></i> Resume</button>
+        <button id="btn-quit" class="btn">Abandon run</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="gameover" class="screen overlay hidden" aria-labelledby="over-title">
+    <div class="panel">
+      <div id="new-best" class="label hidden">New best score</div>
+      <h2 id="over-title">Run complete</h2>
+      <div id="over-reason"></div>
+      <div class="results">
+        <div>Score <b id="over-score"></b></div>
+        <div>Time <b id="over-time"></b></div>
+        <div>Level <b id="over-level"></b></div>
+        <div>Kills <b id="over-kills"></b></div>
+        <div>Best chain <b id="over-combo"></b></div>
+        <div>Surges <b id="over-surges"></b></div>
+        <div>Overdrives <b id="over-drives"></b></div>
+        <div>Bosses <b id="over-bosses"></b></div>
+      </div>
+      <div class="earned"><i data-icon="star"></i> <b id="over-dust"></b> Star Dust</div>
+      <div class="stack">
+        <button id="btn-restart" class="btn primary"><i data-icon="start"></i> Play again</button>
+        <button id="btn-shop-from-over" class="btn"><i data-icon="anvil"></i> Foundry</button>
+        <button id="btn-home" class="text-btn">Main menu</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="shop" class="screen overlay hidden" aria-labelledby="shop-title">
+    <div class="panel">
+      <div class="shop-head">
+        <h2 id="shop-title">Foundry</h2>
+        <div class="wallet"><i data-icon="star"></i><b id="shop-balance"></b> Star Dust</div>
+      </div>
+      <p id="shop-hint" role="status">Upgrades last across all runs.</p>
+      <div id="shop-groups" role="group" aria-label="Upgrade categories"></div>
+      <div id="shop-items"></div>
+      <button id="btn-shop-close" class="btn compact">Back</button>
+    </div>
+  </section>
+
+  <button id="intro" class="screen hidden" aria-label="Skip boss intro">
+    <span class="scene"></span>
+    <span class="intro-copy">
+      <span class="label" id="intro-count"></span>
+      <span id="intro-name"></span>
+      <span id="intro-hint"></span>
+      <span id="intro-guard"><i data-icon="shield"></i> Dodge to break the guard · Hits repair it</span>
+    </span>
+    <span class="skip">Skip <i data-icon="left"></i></span>
+  </button>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
