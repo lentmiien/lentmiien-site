@@ -5,18 +5,32 @@ block styles
 
 block content
   main.news-shell
-    h1 News
+    nav.news-links(aria-label='News')
+      a(href='/news', aria-current=!months ? 'page' : null) Latest news
+      a(href='/news/archive', aria-current=months ? 'page' : null) Archive
+      if Array.isArray(permissions) && permissions.includes('news.article.manage')
+        a(href='/admin/news') Manage news
+    h1= pageTitle
+    if months && months.length
+      nav.news-links(aria-label='Archive months')
+        each month in months
+          a(href='/news/archive?month=' + month._id, aria-current=selected === month._id ? 'page' : null) #{month._id} (#{month.count})
+    else if !months
+      p.news-meta Published in the last 14 days
     if articles.length
       ul.news-list
         each article in articles
           li
-            a.news-story(href='/news/' + article._id)
-              img(src='/news-media/' + article.thumbnail, alt='', loading='lazy', width='320', height='196')
+            a.news-story(class=!article.thumbnail && 'news-text-only', href='/news/' + article._id)
+              if article.thumbnail
+                img(src='/news-media/' + article.thumbnail, alt='', loading='lazy', width='320', height='196')
               div
-                .news-meta #{article.section} · #[time(datetime=article.publishedAt.toISOString())= article.publishedAt.toLocaleDateString('en', { dateStyle: 'long', timeZone: 'UTC' })]
+                include meta
                 h2= article.title
                 p= article.summary
-      if older
-        a(href='/news?before=' + older) Older news →
+      if nextCursor
+        a(href='/news/archive?month=' + selected + '&before=' + nextCursor) Older articles in #{selected} →
+    else if months
+      p No articles have been archived yet.
     else
-      p No articles have been published yet.
+      p No news in the last 14 days. #[a(href='/news/archive') Browse the archive →]

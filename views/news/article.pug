@@ -5,14 +5,18 @@ block styles
 
 block content
   main.news-shell
-    a(href='/news') ← All news
+    if backMonth
+      a(href='/news/archive?month=' + backMonth) ← Archive · #{backMonth}
+    else
+      a(href='/news') ← Latest news
     article.news-article
       header
-        .news-meta #{article.section} · #[time(datetime=article.publishedAt.toISOString())= article.publishedAt.toLocaleDateString('en', { dateStyle: 'long', timeZone: 'UTC' })]
+        include meta
         h1= article.title
         if !article.paragraphs[0].startsWith(article.summary.replace(/…$/, ''))
           p.news-deck= article.summary
-      img.news-cover(src='/news-media/' + article.image, alt=article.imageAlt)
+      if article.image
+        img.news-cover(src='/news-media/' + article.image, alt=article.imageAlt)
       if article.audio
         figure
           figcaption Listen to this article

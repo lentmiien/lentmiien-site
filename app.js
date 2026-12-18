@@ -532,6 +532,7 @@ app.use('/api', isAuthenticated, apiRouter);
 app.use('/mydhlapi/test', dummyapiRouter);
 app.use('/webapi/servlet', dummyapiRouter);
 app.use('/news', require('./routes/news'));
+app.use('/admin/news', require('./routes/newsAdmin'));
 app.use('/blog', blogRouter);
 app.use('/cookingp', cookingPublicRouter);
 app.use('/yaml-viewer', yamlRouter);
@@ -909,7 +910,7 @@ function startDatabaseServices() {
 
 databaseLifecycle.on('ready', startDatabaseServices);
 databaseLifecycle.on('ready', () => {
-  require('./services/newsPublishing').publishArticle(require('./content/news/emberwake-frontiers.json'))
+  require('./services/newsPublishing').seedArticle(require('./content/news/emberwake-frontiers.json'))
     .catch(error => logger.error('Could not publish the Emberwake release article', {
       category: 'news', metadata: { errorName: error.name }
     }));

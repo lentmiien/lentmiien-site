@@ -1,0 +1,61 @@
+extends ../layout
+
+block styles
+  link(rel='stylesheet', href='/css/news.css')
+
+block content
+  main.news-shell
+    a(href=creating || scheduled ? '/admin/news' : '/admin/news?status=published') ← Manage news
+    h1= pageTitle
+    if problem
+      p.news-problem(role='alert')= problem
+    if !creating && !scheduled && !problem
+      p Published #{article.publishedAt.toISOString().replace('T', ' ').replace('Z', ' UTC')} · #[a(href='/news/' + article._id) View article]
+      p Saving keeps the original publication time and feed position.
+    form.news-editor(method='post', action=creating ? '/admin/news' : '/admin/news/' + article._id)
+      input(type='hidden', name='_csrf', value=csrfToken)
+      if creating
+        label Article URL under /news/
+          small Use lowercase letters, numbers and hyphens. The URL cannot be changed later.
+          input(name='slug', maxlength='100', pattern='[a-z0-9]+(-[a-z0-9]+)*', value=article.slug, placeholder='garden-opens-for-spring', required)
+      if scheduled || creating
+        label Publish at (UTC)
+          input(type='datetime-local', name='publishedAt', required=!creating, step='0.001', value=creating || problem ? article.publishedAt : article.publishedAt.toISOString().slice(0, -1))
+        small= creating ? 'Leave blank to publish now. Future dates schedule publication. Past dates backdate the article.' : 'A time in the past publishes this article immediately.'
+      label Title
+        input(name='title', value=article.title, maxlength='180', required)
+      label Section
+        input(name='section', value=article.section, maxlength='60', required)
+      label Summary
+        textarea(name='summary', rows='3', maxlength='600', required)= article.summary
+      label Article text
+        small Separate paragraphs with a blank line. Use up to 100 paragraphs of 5,000 characters each.
+        textarea(name='paragraphs', rows='16', required)= creating || problem ? article.paragraphs : article.paragraphs.join('\n\n')
+      if !creating && !problem && article.image
+        img.news-cover(src='/news-media/' + article.image, alt=article.imageAlt)
+      if !creating && !problem && article.audio
+        audio(controls, preload='none', src='/news-media/' + article.audio)
+        small Text edits leave the recording unchanged.
+      fieldset
+        legend Media (optional)
+        p.news-meta Use existing public files in /news-media/. Anyone with a file URL can access it before publication.
+        label Cover filename
+          input(name='image', maxlength='255', value=article.image, placeholder='cover.webp')
+        label Thumbnail filename
+          input(name='thumbnail', maxlength='255', value=article.thumbnail, placeholder='Defaults to the cover')
+        label Image description (required with a cover)
+          input(name='imageAlt', maxlength='400', value=article.imageAlt)
+        label Narration filename
+          input(name='audio', maxlength='255', value=article.audio, placeholder='recording.mp3')
+        label Narration credit
+          input(name='narrationCredit', value=article.narrationCredit, maxlength='200')
+      button(type='submit')= creating ? 'Publish or schedule' : scheduled ? 'Save changes' : 'Save silently'
+    if canDelete
+      details.news-delete
+        summary Delete article
+        form.news-editor(method='post', action='/admin/news/' + article._id + '/delete')
+          input(type='hidden', name='_csrf', value=csrfToken)
+          label
+            input(type='checkbox', name='confirm', value='delete', required)
+            |  Permanently delete “#{article.title}” and its URL. Media files will remain.
+          button(type='submit') Delete permanently

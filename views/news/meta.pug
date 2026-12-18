@@ -1,0 +1,4 @@
+.news-meta
+  | #{article.section} · #[time(datetime=article.publishedAt.toISOString())= article.publishedAt.toLocaleDateString('en', { dateStyle: 'long', timeZone: 'UTC' })]
+  if yesterday && article.publishedAt >= yesterday
+    span.news-badge NEW

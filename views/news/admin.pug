@@ -1,0 +1,30 @@
+extends ../layout
+
+block styles
+  link(rel='stylesheet', href='/css/news.css')
+
+block content
+  main.news-shell
+    a(href='/news') ← Public feed
+    h1 Manage news
+    nav.news-links(aria-label='Publication status')
+      a(href='/admin/news', aria-current=scheduled ? 'page' : null) Scheduled
+      a(href='/admin/news?status=published', aria-current=!scheduled ? 'page' : null) Published
+      if canPublish
+        a.news-create(href='/admin/news/new') New article
+    if articles.length
+      p.news-meta= scheduled ? 'Next to publish first · UTC' : 'Newest first, including archived articles · UTC'
+      ul.news-list
+        each article in articles
+          li
+            a.news-story(class=!article.thumbnail && 'news-text-only', href='/admin/news/' + article._id + '/edit')
+              if article.thumbnail
+                img(src='/news-media/' + article.thumbnail, alt='', loading='lazy', width='320', height='196')
+              div
+                .news-meta #{article.section} · #{article.publishedAt.toISOString().slice(0, 16).replace('T', ' ')} UTC
+                h2= article.title
+                span Review and edit →
+      if nextCursor
+        a(href='/admin/news?status=' + status + '&cursor=' + nextCursor) More articles →
+    else
+      p No #{status} articles.
