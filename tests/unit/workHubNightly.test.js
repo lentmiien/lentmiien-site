@@ -81,7 +81,9 @@ test('summarizes only earlier days of active threads once, then gives that conte
   expect(midnight(new Date(+end - 1))).toEqual(start);
   expect(await processDay(hub, start, ai)).toEqual(end);
   expect(history.mock.calls).toEqual([
-    ['a', { start, end }], ['a', { thread: today.thread, end: start }], ['a', { thread: 'custom:2', end: start }],
+    ['a', { start, end }],
+    ['a', { thread: today.thread, end: start, reverse: true, limit: 10 }],
+    ['a', { thread: 'custom:2', end: start, reverse: true, limit: 10 }],
   ]);
   const [previous, first, second] = ai.chat.mock.calls;
   expect(previous[1]).toContain('Prior days only');
@@ -101,6 +103,34 @@ test('summarizes only earlier days of active threads once, then gives that conte
   expect(Knowledge.updateOne).not.toHaveBeenCalled();
   expect(Report.find).toHaveBeenCalledWith({ hubId: 'a', day: '2026-01-02' });
   expect(Knowledge.find).toHaveBeenCalledWith({ hubId: 'a', archivedAt: null }, expect.any(String));
+});
+
+test('limits background to the latest ten whole messages while keeping all daily evidence', async () => {
+  const previous = Array.from({ length: 500 }, (_, i) => ({
+    ...today, at: new Date(+start - 500 + i), text: 'Earlier ' + i,
+  }));
+  previous[495].text = 'x'.repeat(24000) + 'continuation';
+  const daily = Array.from({ length: 15 }, (_, i) => ({ ...today, text: 'Daily ' + i }));
+  history.mockImplementation((id, { thread, reverse, limit }) => {
+    if (!thread) return daily;
+    return (reverse ? previous.toReversed() : previous).slice(0, limit);
+  });
+
+  await processDay(hub, start, ai);
+
+  const [background, ...workflows] = ai.chat.mock.calls;
+  const records = prompt => prompt.split('Records (JSON lines):\n')[1].split('\n').map(line => JSON.parse(line));
+  const prior = records(background[1]);
+  expect(prior.filter(row => !row.continued).map(row => row.text)).toEqual(
+    previous.slice(-10).map(row => row.text.slice(0, 24000))
+  );
+  expect(prior[6]).toMatchObject({ continued: true, text: 'continuation' });
+  expect(workflows).toHaveLength(6);
+  for (const [, prompt, options] of workflows) {
+    const rows = records(prompt);
+    if (!options?.format) expect(rows.shift()).toEqual({ thread: today.thread, background: 'Short background' });
+    expect(rows.map(row => row.text)).toEqual(daily.map(row => row.text));
+  }
 });
 
 test('rolls oversized days through multiple calls without dropping the start or end', async () => {
