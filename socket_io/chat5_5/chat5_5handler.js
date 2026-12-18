@@ -1256,6 +1256,7 @@ module.exports = async function registerChat5_5Handlers({
   // Append to conversation //
   socket.on('chat5-uploadImage', async (raw, ack) => {
     const eventName = 'chat5-uploadImage';
+    const retryMessage = 'Could not confirm the image upload. Retry the same file.';
     const adjustments = [];
     let createdNewConversation = false;
     let conversationId = 'NEW';
@@ -1405,16 +1406,19 @@ module.exports = async function registerChat5_5Handlers({
       } else if (error.status === 403) {
         accessMessage = 'Your account does not have permission to upload images to this conversation.';
       }
-      const message = accessMessage || rejection || (error.status === 507
-        ? 'Private input storage quota is full. Contact the operator, then retry the same file.'
-        : 'Upload was not acknowledged; retry the same file before batching.');
-      const rejectedBeforeUpload = error.code === 'csrf_rejected' || (accessMessage &&
+      const storageUnavailable = ['GPT_IMAGE_STORAGE_PERMISSIONS', 'GPT_IMAGE_STORAGE_UNSAFE',
+        'input_storage_config', 'input_storage_unsafe'].includes(error.code);
+      const message = accessMessage || rejection || (storageUnavailable
+        ? 'Image storage is unavailable. Contact the site operator, then retry the same file.'
+        : error.status === 507 ? 'Image storage is full. Contact the site operator, then retry the same file.'
+        : retryMessage);
+      const rejectedBeforeUpload = error.code === 'csrf_rejected' || diagnostic.operation === 'chat5.upload.storage' || (accessMessage &&
         ['chat5.upload.authorize', 'chat5.upload.conversation'].includes(diagnostic.operation));
       completeUpload({ ok: false, message, rejectedImage: Boolean(rejection),
         ...(rejectedBeforeUpload ? { rejectedBeforeUpload: true } : {}) });
       respondWithError(eventName, message, { adjustments });
     } finally {
-      if (!acknowledged) completeUpload({ ok: false, message: 'Upload was not acknowledged; retry the same file before batching.' });
+      if (!acknowledged) completeUpload({ ok: false, message: retryMessage });
     }
   });
 

@@ -38,7 +38,7 @@
     function eligible(showReason = true) {
       const reason = ineligible(collectChatSettings());
       button.disabled = submitting || Boolean(reason);
-      if (showReason && (!batchReason || window.chat5UploadBarrier?.pending)) status.textContent = reason;
+      if (showReason && !batchReason) status.textContent = reason;
       if (batchReason) {
         batchReason.textContent = reason === status.textContent ? '' : reason;
         batchReason.hidden = !batchReason.textContent;

@@ -340,6 +340,32 @@ images. This describes the later canary; none was run during source completion.
    Physical cold/warm handoff, cutoff, cancellation and resident restoration remain
    canary gates. No automatic dispatch is enabled by this runbook.
 
+## Chat5 upload storage on Windows
+
+With media enabled, even a single Chat5 attachment saves a private copy of the
+normalized JPEG. A storage denial can therefore affect every Chat5 account.
+Check the site log for `chat5.upload.storage` or `chat5.upload.capture` with
+`GPT_IMAGE_STORAGE_PERMISSIONS`. Older versions reported `unexpected_error`.
+
+For a LocalSystem service, run the following in elevated Windows PowerShell
+from the checkout. Exit code 0 means the directory passes the service's ACL
+policy. The switch excludes grants to the interactive operator from the trusted
+list. It does not impersonate the service.
+
+```powershell
+powershell.exe -NoProfile -File .\scripts\assert-gpt-image-acl.ps1 -StoragePath C:\ProgramData\LennartWebLocalAI\inputs -AsLocalSystem
+$LASTEXITCODE
+```
+
+If the dedicated default tree grants Full Control directly to the operator
+alongside SYSTEM and Administrators, preview the targeted repair with
+`./scripts/repair-local-ai-windows-acl.ps1`. Check that backups can run with
+elevated access. Running the same script with `-Apply` as that elevated operator
+removes the direct grant from the parent and its inheriting children, then
+checks the parent, inputs and outputs against the LocalSystem policy. Ordinary
+desktop sessions lose direct access. The service rechecks storage on each
+upload. Retry the same file in the original tab to reuse its upload key.
+
 ## Offline validation
 
 Fixtures are sanitized **committed** policies from `8105a1b`, not private local

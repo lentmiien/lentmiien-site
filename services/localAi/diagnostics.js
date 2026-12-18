@@ -22,6 +22,7 @@ const reasonCodes = new Set(['admission_index_invalid', 'coordinator_fenced', 'j
   'unsupported_image', 'animated_image', 'image_dimensions', 'invalid_image', 'input_storage_config',
   'input_storage_unsafe', 'input_integrity_failed', 'input_storage_free_space', 'input_digest_mismatch',
   'input_preparation_busy', 'input_preparation_fenced', 'retained_input_record_quota', 'retained_input_bytes_quota',
+  'input_upload_busy', 'GPT_IMAGE_STORAGE_PERMISSIONS', 'GPT_IMAGE_STORAGE_UNSAFE',
   'batch_media_disabled', 'input_quota_config', 'invalid_artifact_id', 'forbidden', 'private_media_delivery_busy',
   'csrf_rejected', 'idempotency_key_required']);
 function errorDiagnostic(error, fallbackOperation) {

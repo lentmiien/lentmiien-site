@@ -1,5 +1,7 @@
 jest.mock('../../socket_io/chat5_5/chat5_5context', () => ({
-  models: {}, services: {}, helpers: {}, TEMP_DIR: require('node:os').tmpdir(),
+  models: {}, services: {}, helpers: {
+    ProcessUploadedImage: async (_path, options) => options.beforePublish(Buffer.from('normalized')),
+  }, TEMP_DIR: require('node:os').tmpdir(),
 }));
 jest.mock('../../services/asrApiService', () => jest.fn());
 jest.mock('../../services/localAi/gateway', () => ({ config: () => ({ media: true }) }));
@@ -22,6 +24,7 @@ function fixture() {
   jest.spyOn(storage, 'validateRaster').mockResolvedValue({});
   jest.spyOn(storage, 'read').mockResolvedValue(normalized);
   const service = {
+    principal: jest.fn(async () => ({ name: 'fixture', type_user: 'admin' })),
     sourceAccess: jest.fn(async () => ({ user: { name: 'fixture' } })),
     db: { Input: { findOne: jest.fn(() => ({ lean: async () => record })) } },
     inputs: { capture: jest.fn(async (actor, key, content, source) => {
@@ -31,7 +34,10 @@ function fixture() {
   };
   Message.updateOne.mockImplementation(async ({ _id }, update) => { if (!messages.has(_id)) messages.set(_id, { _id, ...update.$setOnInsert }); });
   Message.findById.mockImplementation(id => ({ lean: async () => messages.get(id) }));
-  Conversation.updateOne.mockImplementation(async (_filter, update) => { links.add(update.$addToSet.messages); return { matchedCount: 1 }; });
+  Conversation.updateOne.mockImplementation(async (_filter, update) => {
+    if (update.$addToSet) links.add(update.$addToSet.messages);
+    return { matchedCount: 1 };
+  });
   const input = { service, actor: { ownerId: 'owner' }, key: 'upload-key', conversationId: 'conversation', bytes,
     normalize: async options => {
       const content = options.frozenBytes || normalized;
@@ -66,19 +72,51 @@ test.each(['invalid_image', 'unsupported_image', 'image_dimensions', 'input_deco
   expect(f.messages.size).toBe(0); expect(f.published.size).toBe(0);
 });
 
-async function socketUpload(service, suppliedToken) {
+async function socketUpload(service, suppliedToken, conversationId = 'conversation') {
   Object.assign(require('../../services/localAi').service, service);
   const csrfToken = 'a'.repeat(43);
   const socket = { on: jest.fn(), emit: jest.fn(), request: { session: { csrfToken } } };
   const register = require('../../socket_io/chat5_5/chat5_5handler');
-  await register({ io: { conversationRoom: id => id }, socket, userName: 'fixture', principal: { _id: 'owner' } });
+  await register({ io: { conversationRoom: id => id, to: () => socket }, socket, userName: 'fixture', principal: { _id: 'owner' } });
   const [, uploadImage] = socket.on.mock.calls.find(([name]) => name === 'chat5-uploadImage');
   const ack = jest.fn();
-  await uploadImage({ name: 'photo.jpg', conversation_id: 'conversation', csrfToken: suppliedToken,
+  await uploadImage({ name: 'photo.jpg', conversation_id: conversationId, csrfToken: suppliedToken,
     uploadKey: 'upload-key', buffer: Buffer.from('fixture') }, ack);
   expect(ack).toHaveBeenCalledTimes(1);
+  if (ack.mock.calls[0][0].ok) {
+    expect(socket.emit).toHaveBeenCalledWith('chat5-messages', {
+      id: ack.mock.calls[0][0].conversationId, messages: [expect.objectContaining({ contentType: 'image' })],
+    });
+  }
   return ack.mock.calls[0][0];
 }
+test.each(['NEW', 'conversation'])('Chat5 reports storage denial and recovers in %s', async conversationId => {
+  const { service, messages, links } = fixture();
+  const denied = problem('GPT_IMAGE_STORAGE_PERMISSIONS', 503);
+  const probe = jest.spyOn(storage, 'ensureStorage').mockResolvedValue('fixture');
+  if (conversationId === 'NEW') probe.mockRejectedValueOnce(denied);
+  else service.inputs.capture.mockRejectedValueOnce(denied);
+  Conversation.updateOne.mockClear();
+  const send = () => socketUpload(service, 'a'.repeat(43), conversationId);
+  const failure = await send();
+  expect(failure.ok).toBe(false);
+  expect(failure.message).toMatch(/image storage is unavailable/i);
+  expect(failure.message).not.toMatch(/batch/i);
+  if (conversationId === 'NEW') expect(failure.rejectedBeforeUpload).toBe(true);
+  expect(Conversation.updateOne).not.toHaveBeenCalled();
+  expect(messages.size).toBe(0);
+  expect(require('../../utils/logger').error).toHaveBeenCalledWith('Failed to upload image in Chat5', {
+    category: 'local_ai', metadata: expect.objectContaining({
+      operation: conversationId === 'NEW' ? 'chat5.upload.storage' : 'chat5.upload.capture',
+      reasonCode: 'GPT_IMAGE_STORAGE_PERMISSIONS',
+    }),
+  });
+  const success = await send();
+  expect(success).toMatchObject({ ok: true, artifact: { artifact_id: 'in_fixture' } });
+  expect(await send()).toEqual(success);
+  expect(messages.size).toBe(1);
+  expect(links.size).toBe(1);
+});
 test.each([
   ['image_dimensions', 413, /16 megapixels.*8,192 pixels/],
   ['invalid_image', 422, /Export a new JPEG or PNG/],

@@ -2,15 +2,18 @@ param(
   [Parameter(Mandatory = $true)][string]$StoragePath,
   # Provisioning preflight only: inspect an existing ancestor before a new root
   # exists. Default callers still reject EVERY untrusted Allow on the root.
-  [switch]$AncestorOnly
+  [switch]$AncestorOnly,
+  # Operator preflight for services running as LocalSystem. Do not trust
+  # extra grants to the account running the check.
+  [switch]$AsLocalSystem
 )
 $ErrorActionPreference = 'Stop'
 try {
   $trusted = @(
-    [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value,
     'S-1-5-18', 'S-1-5-32-544',
     'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'
   )
+  if (!$AsLocalSystem) { $trusted += [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value }
   $current = [System.IO.Path]::GetFullPath($StoragePath)
   $isRoot = !$AncestorOnly
   while ($true) {

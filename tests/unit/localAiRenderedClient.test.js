@@ -162,6 +162,7 @@ test('real rendered upload handler blocks batch through FileReader and server ac
     if (event === 'chat5-uploadImage') { expect(payload.csrfToken).toBe('chat-page-token'); expect(payload.uploadKey).toBeTruthy(); acknowledge = ack; }
   });
   input.dispatchEvent(new window.Event('change'));
+  expect(status.textContent).toContain('Uploading image');
   expect(button.disabled).toBe(true); button.dispatchEvent(new window.Event('click')); await flush(); expect(requests).toHaveLength(0);
   for (let i = 0; i < 30 && !acknowledge; i++) await new Promise(resolve => setTimeout(resolve, 5));
   expect(acknowledge).toBeDefined(); expect(status.textContent).toContain('acknowledged');
@@ -213,6 +214,29 @@ test.each([
     expect(window.sessionStorage.getItem('chat5-upload-pending:' + key)).toBe(id);
   }
   expect(window.localAiBatch.load).not.toHaveBeenCalled();
+});
+
+test.each([true, false])('a pending NEW photo key follows only its own conversation (matching=%s)', async matching => {
+  const owner = 'synthetic-owner';
+  const key = 'pending-key';
+  const createdId = require('../../services/localAi/policy').digest(['chat5-upload-conversation', owner, key]).slice(0, 24);
+  const { window, status } = await chat({ conversationId: matching ? createdId : id, mediaEnabled: true });
+  window.TextEncoder = TextEncoder;
+  Object.defineProperty(window.crypto, 'subtle', { value: require('crypto').webcrypto.subtle });
+  const hash = require('crypto').createHash('sha256').update('synthetic').digest('hex');
+  window.sessionStorage.setItem(`chat5-upload:${owner}:NEW:${hash}`, key);
+  window.sessionStorage.setItem('chat5-upload-pending:' + key, 'NEW');
+  const input = window.document.getElementById('fileInput');
+  Object.defineProperty(input, 'files', { value: [new window.File(['synthetic'], 'photo.png')] });
+  const finished = new Promise(resolve => window.addEventListener('chat5-upload-state', () => {
+    if (!window.chat5UploadBarrier.pending) resolve();
+  }));
+  window.socket.emit = jest.fn((_event, _data, ack) => ack({ ok: true, artifact: {} }));
+  input.dispatchEvent(new window.Event('change'));
+  await finished;
+  expect(window.socket.emit.mock.calls[0][1].uploadKey === key).toBe(matching);
+  expect(status.textContent).toBe('Image added.');
+  expect(window.sessionStorage.getItem('chat5-upload-pending:' + key)).toBe(matching ? null : 'NEW');
 });
 
 test.each(['missing page token', 'disconnected socket'])('an upload with a %s stops before dispatch', async reason => {

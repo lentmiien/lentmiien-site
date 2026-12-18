@@ -41,6 +41,12 @@ async function startConversation({ service, actor, key, workHubId }) {
   if (!await hasCapabilities(user, ['chat.conversation.read', 'chat.conversation.write'], {
     roleModel: require('../../models/role'), roleCapabilityBundles: CHAT_BUNDLES,
   })) throw problem('forbidden', 403);
+  // A persistent storage failure must not create an empty chat per selected file.
+  // Bound the native ACL probe and keep the independent checks at publication.
+  await operation('chat5.upload.storage', async () => {
+    const release = require('./inputWork').acquire();
+    try { await storage.ensureStorage(); } finally { release(); }
+  });
   const id = digest(['chat5-upload-conversation', actor.ownerId, key]).slice(0, 24);
   await Conversation.updateOne({ _id: id, members: user.name, workHubId: workHubId || null }, { $setOnInsert: {
     title: 'NEW', category: 'Chat5', tags: ['chat5'], members: [user.name], messages: [],

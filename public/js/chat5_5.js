@@ -1005,11 +1005,17 @@ function UpdateConversation(options = {}) {
 const hasUnacknowledgedUploads = () => Object.keys(sessionStorage).some(key => key.startsWith('chat5-upload-pending:'));
 window.chat5UploadBarrier = { pending: 0, failed: hasUnacknowledgedUploads() };
 const announceUploadState = () => window.dispatchEvent(new Event('chat5-upload-state'));
+async function uploadDigest(bytes) {
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, '0')).join('');
+}
 document.getElementById('fileInput').addEventListener('change', async () => {
   const input = document.getElementById('fileInput');
   const files = Array.from(input.files || []);
   if (!files.length || input.disabled) return;
   input.disabled = true;
+  const status = document.getElementById('localAiBatchStatus');
+  if (status) status.textContent = 'Uploading image…';
   window.chat5UploadBarrier.pending += files.length;
   window.chat5UploadBarrier.failed = false;
   announceUploadState();
@@ -1022,13 +1028,18 @@ document.getElementById('fileInput').addEventListener('change', async () => {
       const conversation_id = document.getElementById('id').textContent.trim();
       // Key retries by the selected file, including pending uploads from before browser resizing.
       const hash = uploadMedia === 'true'
-        ? Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', original))).map(n => n.toString(16).padStart(2, '0')).join('')
+        ? await uploadDigest(original)
         : Array.from(crypto.getRandomValues(new Uint8Array(16))).map(n => n.toString(16).padStart(2, '0')).join('');
       if (socket.connected === false) throw new Error('Reconnect to this conversation and sign in again if prompted before uploading.');
       const recoveryKey = `chat5-upload:${uploadOwner}:${conversation_id}:${hash}`;
       let uploadKey = sessionStorage.getItem(recoveryKey);
       const newConversationKey = sessionStorage.getItem(`chat5-upload:${uploadOwner}:NEW:${hash}`);
-      if (!uploadKey && newConversationKey && sessionStorage.getItem(`chat5-upload-pending:${newConversationKey}`)) uploadKey = newConversationKey;
+      if (!uploadKey && newConversationKey && sessionStorage.getItem(`chat5-upload-pending:${newConversationKey}`)) {
+        // Match startConversation's deterministic ID. A failed NEW upload must
+        // never reuse its key when the same photo is added to a different chat.
+        const seed = JSON.stringify(['chat5-upload-conversation', uploadOwner, newConversationKey]);
+        if ((await uploadDigest(new TextEncoder().encode(seed))).slice(0, 24) === conversation_id) uploadKey = newConversationKey;
+      }
       if (!uploadKey) { uploadKey = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(n => n.toString(16).padStart(2, '0')).join(''); sessionStorage.setItem(recoveryKey, uploadKey); }
       const pendingKey = `chat5-upload-pending:${uploadKey}`;
       const previouslyPending = sessionStorage.getItem(pendingKey) !== null;
@@ -1044,21 +1055,20 @@ document.getElementById('fileInput').addEventListener('change', async () => {
         if (response?.rejectedImage || (response?.rejectedBeforeUpload && !previouslyPending)) sessionStorage.removeItem(pendingKey);
         throw new Error(response?.message || 'Upload failed.');
       }
-      if (uploadMedia === 'true' && !response.artifact) throw new Error('Image lacks immutable provenance; reupload before batching.');
+      if (uploadMedia === 'true' && !response.artifact) throw new Error('Could not confirm image storage. Retry the same file.');
       sessionStorage.removeItem(pendingKey);
       resized ||= buffer !== original;
     } catch (error) {
       window.chat5UploadBarrier.failed = true;
-      const status = document.getElementById('localAiBatchStatus');
       if (status) status.textContent = error.message;
     } finally { window.chat5UploadBarrier.pending -= 1; announceUploadState(); }
+  }
+  if (status && !window.chat5UploadBarrier.failed) {
+    status.textContent = resized ? 'Image resized and added.' : 'Image added.';
   }
   window.chat5UploadBarrier.failed ||= hasUnacknowledgedUploads();
   input.value = '';
   input.disabled = false;
-  if (!window.chat5UploadBarrier.failed) {
-    document.getElementById('localAiBatchStatus').textContent = resized ? 'Image resized and added.' : 'Image added.';
-  }
   announceUploadState();
 });
 
