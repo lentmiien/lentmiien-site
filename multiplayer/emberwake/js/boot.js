@@ -280,7 +280,7 @@ function solsticeNotes(route) {
   paragraph(ash ? 'Stay between the two rails. Jump over Hammerfall, then run along the rails to dodge Crossbar.' :
     'Run toward or away from the owl to dodge Falling Stars. For Midnight, stand still in the small clear eye.');
   content.append(el('h3', 'The Comet fox'));
-  paragraph('A lone fox loops through the centre and both flanks. Sidestep three lunges before it bolts. Its first wound starts a seven-day hunt. The final blow earns a Comet hearth worth 60 comfort.');
+  paragraph('A lone fox loops through the centre and both flanks. Sidestep each lunge and strike back while it pauses. It bolts after three lunges. Its first wound starts a seven-day hunt. The final blow earns a Comet hearth worth 60 comfort.');
   const record = expedition.creatures[realm + 'Comet:0'];
   if (record?.recoveryAt) paragraph(record.health + ' HP · Full recovery ' + new Date(record.recoveryAt).toLocaleString());
   content.append(el('h3', 'Starbreaker'));

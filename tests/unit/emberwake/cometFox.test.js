@@ -73,7 +73,17 @@ test('the fox telegraphs three strikes across the entire crew, then outruns a sp
   expect(fox.winding).toBe(true);
   expect(sailor.message).toMatch(/1\/3/);
   expect(sailor.state.player.health).toBe(100);
-  for (let i = 0; i < 104; i++) advance();
+  for (let strike = 1; strike <= 3; strike++) {
+    for (let i = 0; i < 34 && fox.winding; i++) advance();
+    expect(fox.winding).toBe(false);
+    const { x, y, z } = fox;
+    for (let i = 0; i < 29; i++) advance();
+    expect(fox).toMatchObject({ x, y, z, winding: false });
+    if (strike < 3) {
+      for (let i = 0; i < 3 && !fox.winding; i++) advance();
+      expect(fox.winding).toBe(true);
+    }
+  }
   const hits = () => [sailor, friend].reduce((sum, g) => sum + g.creatureDamage.mock.calls.length, 0);
   expect(hits()).toBe(3);
   expect(fox.winding).toBe(false);
@@ -87,6 +97,26 @@ test('the fox telegraphs three strikes across the entire crew, then outruns a sp
   expect(fox.winding).toBe(false);
 });
 
+test.each(['ash', 'frost'])('%s fox stays in reach for two counterattacks after a dodge', realm => {
+  const { sailor, fox, record, advance, approach } = hunt(realm);
+  approach(sailor);
+  advance();
+  expect(fox.winding).toBe(true);
+  sailor.state.player.z += 4;
+  for (let i = 0; i < 34 && fox.winding; i++) advance();
+  expect(sailor.state.player.health).toBe(100);
+  const { x, y, z } = fox;
+  const p = sailor.state.player;
+  p.yaw = Math.atan2(p.x - x, p.z - z);
+  p.pitch = Math.atan2(y + .9 - sailor.eye().y, Math.hypot(x - p.x, z - p.z));
+  for (let i = 0; i < 5; i++) advance();
+  sailor.mine(.05);
+  for (let i = 0; i < 23; i++) advance();
+  sailor.mine(.05);
+  expect(fox).toMatchObject({ x, y, z, winding: false });
+  expect(record.health).toBe(fox.species.health - 2 * D.items.reedBow.weapon);
+});
+
 test('a dodge, a sanctuary and a realm change each prevent a telegraphed hit', () => {
   const { sea, sailor, fox, advance, approach } = hunt('ash');
   approach(sailor);
@@ -95,7 +125,7 @@ test('a dodge, a sanctuary and a realm change each prevent a telegraphed hit', (
     () => { sailor.isSanctuary = () => true; },
     () => sea.enterRealm(sailor, 'home')
   ]) {
-    advance();
+    for (let i = 0; i < 32 && !fox.winding; i++) advance();
     expect(fox.winding).toBe(true);
     escape();
     for (let i = 0; i < 34 && fox.winding; i++) advance();

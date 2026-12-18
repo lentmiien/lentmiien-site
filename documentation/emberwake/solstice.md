@@ -24,7 +24,7 @@ Claim First Light, open both Solstice wards and secure both crew victories. Brin
 
 ## The weekly hunt and home
 
-One Comet fox patrols each chart in a figure eight. Watch the centre and both flanks. Move away from the marked spot as the fox circles. It breaks off after three lunges, including misses. The first wound starts a seven-day real-time clock. At the deadline the fox heals fully or respawns. The last hit awards one Comet hearth if there is room in the pack. A full pack leaves the fox alive.
+One Comet fox patrols each chart in a figure eight. Watch the centre and both flanks. Move away from the marked spot as the fox circles. Strike back during the 1.5-second pause after each lunge. It breaks off after three lunges, including misses. The first wound starts a seven-day real-time clock. At the deadline the fox heals fully or respawns. The last hit awards one Comet hearth if there is room in the pack. A full pack leaves the fox alive.
 
 Place the hearth near your home pennant for 60 Comfort. A [roofed house](houses.md) grants 60 more. Once both Highwater routes are open, each Solstice route adds three levels to the cap, reaching 22 at 420 Comfort. See [Gardens](gardens.md) for new seeds, meals and catches. The Skylark anklet adds about 1.5 blocks to a normal land jump.
 

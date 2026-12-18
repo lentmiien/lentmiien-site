@@ -118,9 +118,10 @@
       a.y = near ? world.top(a.x, a.z) : world.surfaceHeight(Math.floor(a.x), Math.floor(a.z)) + 1;
     }
     if (!a.alive) {
-      Object.assign(a, { x: routeX, z: routeZ, alive: true, winding: false, lunge: null, attacks: 0, fleeUntil: 0 });
+      Object.assign(a, { x: routeX, z: routeZ, alive: true, winding: false, lunge: null, attacks: 0, restUntil: 0, fleeUntil: 0 });
       skim();
     }
+    if (time < a.restUntil) return;
     const eligible = v => {
       const p = v.state.player;
       return v.state.status === 'alive' && p.health > 0 && p.boat === null &&
@@ -128,7 +129,7 @@
     };
     const flee = () => {
       a.attacks = 0;
-      a.fleeUntil = time + 12;
+      a.fleeUntil = Math.max(time, a.restUntil) + 12;
     };
     if (!a.lunge) {
       let target, nearest = 16;
@@ -170,6 +171,8 @@
     }
     a.lunge = null;
     a.winding = false;
+    // Leave a counterattack window even after a miss or the final lunge.
+    a.restUntil = time + 1.5;
     if (++a.attacks === 3) flee();
   }
 

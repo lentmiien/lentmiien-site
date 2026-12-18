@@ -115,6 +115,30 @@ test('house parts craft at a workbench and use real, bounded materials in each o
   }
 });
 
+test.each([0, 1, 2, 3])('doorway facing %i admits a walking sailor in both directions and keeps solid edges', turns => {
+  const g = new Simulation(State.initial(74621)).connect('a'.repeat(24));
+  const p = g.state.player;
+  const across = turns % 2 ? 'z' : 'x', through = turns % 2 ? 'x' : 'z';
+  for (let x = 98; x <= 102; x++) for (let z = 98; z <= 102; z++) g.world.set(x, 60, z, B.parquet);
+  for (const [y, id] of [[61, B.doorJamb], [62, B.doorArch]]) {
+    g.world.set(100, y, 100, id);
+    g.state.facings[key(100, y, 100)] = turns;
+  }
+  // A landing can leave the feet slightly above the floor between gravity steps.
+  expect(g.collides(100.5, 61.04, 100.5)).toBe(false);
+  expect(g.collides(100.5, 61.25, 100.5)).toBe(true);
+  for (const sign of [-1, 1]) {
+    Object.assign(p, { x: 100.5, y: 61.04, z: 100.5, yaw: turns % 2 ? Math.PI / 2 : 0 });
+    p[across] += sign * .18;
+    expect(g.collides(p.x, p.y, p.z)).toBe(true);
+    p[across] = 100.5 + sign * .12;
+    p[through] += sign * 1.5;
+    for (let i = 0; i < 13; i++) g.step({ forward: sign > 0, back: sign < 0 }, .05);
+    expect((100.5 - p[through]) * sign).toBeGreaterThan(1);
+    expect(p.y).toBeCloseTo(61.04);
+  }
+});
+
 test('crew can walk through the arch, only the owner can rotate it, and saves recompute the bonus', () => {
   const sea = new Simulation(State.initial(74621));
   const a = sea.connect('a'.repeat(24)), b = sea.connect('b'.repeat(24));
