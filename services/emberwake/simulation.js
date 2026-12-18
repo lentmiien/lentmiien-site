@@ -26,12 +26,13 @@ class Simulation {
     this.seed = data.seed;
     this.time = data.time;
     this.homeLayout = data.homeLayout;
+    this.eventSite = data.eventSite;
     this.online = new Map();
     this.realms = {};
     for (const name of ['home', ...State.EXPEDITIONS]) {
       const saved = name === 'home' ? data : data[name];
       const shared = State.fields(saved, State.SHARED);
-      const world = new W.World(data.seed, saved.edits, undefined, name, this.homeLayout);
+      const world = new W.World(data.seed, saved.edits, undefined, name, this.homeLayout, this.eventSite);
       const region = { world, shared, changes: new Map(), cropChanges: new Set(), facingChanges: new Set() };
       this.realms[name] = region;
       for (const { id, species } of world.habitats) {
@@ -72,6 +73,20 @@ class Simulation {
     this.habitats = new Map();
     this.order = 0;
     this.refreshRecoveries();
+    this.refreshEvent();
+  }
+  refreshEvent() {
+    const now = this.now(), event = D.events.activeAt(now);
+    const eventId = event?.id || '', eventPhase = D.events.phaseAt(event, now);
+    if (this.eventId === eventId && this.eventPhase === eventPhase) return;
+    this.eventId = eventId;
+    this.eventPhase = eventPhase;
+    for (const crew of this.crew.values()) {
+      const sailor = this.online.get(crew.user);
+      const state = sailor?.state || crew.data;
+      State.expireEvent(state, eventId);
+      if (sailor) Object.assign(state, { eventId, eventPhase });
+    }
   }
   bases() {
     const bases = [];
@@ -91,6 +106,7 @@ class Simulation {
     );
   }
   connect(user) {
+    this.refreshEvent();
     if (this.online.has(user)) return this.online.get(user);
     if (this.online.size >= State.MAX_ONLINE) throw problem('ROOM_FULL');
     let crew = this.crew.get(user);
@@ -125,7 +141,10 @@ class Simulation {
     }
     Object.assign(state, State.fields(crew.data, State.PERSONAL), this.realms[crew.data.realm].shared, {
       time: this.time,
-      homeLayout: this.homeLayout
+      homeLayout: this.homeLayout,
+      eventSite: this.eventSite,
+      eventId: this.eventId,
+      eventPhase: this.eventPhase
     });
     state.sky.finds = crew.data.skyFinds;
     const g = new Voyager(state, this, crew);
@@ -164,6 +183,7 @@ class Simulation {
     g.state.player.pitch = p.pitch;
   }
   action(g, a) {
+    this.refreshEvent();
     if (g.state.status !== 'alive') return { ok: false, message: 'Wait until you are back on shore.' };
     const s = g.state,
       region = this.realms[s.realm];
@@ -227,7 +247,7 @@ class Simulation {
         ok = g.equipArmor(a.item);
         break;
       case 'assign':
-        if (s.inventory[a.item]) s.hotbar[a.slot] = a.item;
+        if (s.inventory[a.item] && !D.items[a.item].temporary) s.hotbar[a.slot] = a.item;
         else ok = g.notify('Gather this item before equipping it.');
         break;
       case 'settings':
@@ -268,6 +288,7 @@ class Simulation {
     for (const id of this.habitats.keys()) if (!active.has(id)) this.habitats.delete(id);
   }
   tick(dt, now) {
+    this.refreshEvent();
     if (!this.online.size) return;
     this.time += dt;
     this.wildlife(dt);
@@ -333,7 +354,9 @@ class Simulation {
     g.pendingArrival = true;
   }
   checkpoint() {
+    this.refreshEvent();
     return State.encode({
+      eventSite: this.eventSite,
       version: State.VERSION,
       homeLayout: this.homeLayout,
       ...Object.fromEntries(State.EXPEDITIONS.map(name => {
@@ -384,6 +407,9 @@ class Simulation {
     g.openChest = chest;
     const self = {
       ...State.fields(s, [
+        'eventProgress',
+        'eventId',
+        'eventPhase',
         'inventory',
         'armor',
         'accessories',

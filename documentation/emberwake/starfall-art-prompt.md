@@ -1,0 +1,7 @@
+# Starfall Christmas cover art prompt
+
+Create a wide 16:9 editorial illustration for Emberwake Together, an original cooperative voxel sailing adventure. It’s New Year’s Eve on Starfall Shoal, a small, nearly flat crescent-edged sandbar just one block above a deep teal ocean. Frame the scene from a moored wooden raft, looking slightly upward past two sailors in weathered sea coats. One holds a tiny blue snow globe with a miniature fir inside. The other is pointing up at the first burst of fireworks.
+
+Make a towering evergreen the unmistakable focal point just right of center. Build its silhouette from tiers of blocky, snow-edged boughs, red and gold ornaments, little turquoise lights and a brilliant eight-pointed golden star. A ring of twelve red-and-ivory striped lantern posts carries sagging strings of colored bulbs. Red runners cross the pale sand toward a low square Tideglass portal pad with luminous turquoise rings. At the foot of the tree, a baker in a white toque offers an iced starcake, a green-coated wreath maker holds holly and a bell keeper in navy raises a brass handbell.
+
+Let trails of amber and turquoise sparks curl above the tree and break into reflections on the ripples. Echo the real tree’s star in the sailor’s snow globe. Use stepped cubic silhouettes, hand-painted pixel textures, warm pools of lantern light and cool indigo shadows. Keep the sand visible and the distant islands in soft silhouette. Leave the upper left sky quiet for a headline. No lettering, logos, HUD, borders or watermark.

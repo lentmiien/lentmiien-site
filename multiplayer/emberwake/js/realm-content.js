@@ -653,7 +653,7 @@
       return true;
     });
   }
-  function homeLayout(edits = {}, bases = [], positions = []) {
+  function editedFootprint(edits, radius) {
     // Only a few neighbouring buckets need checking per candidate, independent
     // of the total number of voxel edits in an established camp.
     const used = new Map();
@@ -665,15 +665,18 @@
         [...columns].map((n) => [cx * 16 + (n % 16), cz * 16 + Math.floor(n / 16)])
       );
     }
-    function obstructed(x, z) {
-      for (let cx = Math.floor((x - 10) / 16); cx <= Math.floor((x + 10) / 16); cx++) {
-        for (let cz = Math.floor((z - 10) / 16); cz <= Math.floor((z + 10) / 16); cz++) {
-          if (used.get(cx + ',' + cz)?.some(([px, pz]) => Math.abs(px - x) <= 10 && Math.abs(pz - z) <= 10))
+    return (x, z) => {
+      for (let cx = Math.floor((x - radius) / 16); cx <= Math.floor((x + radius) / 16); cx++) {
+        for (let cz = Math.floor((z - radius) / 16); cz <= Math.floor((z + radius) / 16); cz++) {
+          if (used.get(cx + ',' + cz)?.some(([px, pz]) => Math.abs(px - x) <= radius && Math.abs(pz - z) <= radius))
             return true;
         }
       }
       return false;
-    }
+    };
+  }
+  function homeLayout(edits = {}, bases = [], positions = []) {
+    const obstructed = editedFootprint(edits, 10);
     const reserved = [];
     return homeSites.map((site) => {
       // Prefer the original anchorage, then contiguous rings out across the
@@ -712,6 +715,33 @@
       throw new Error('No clear anchorage for the Wayfarer survey sites');
     });
   }
+  // Open water inside the Sundial–Mossbell–Saffron triangle. A migrated world
+  // can move the shoal away from existing camps without moving its survey sites.
+  const eventRadius = 36;
+  const berths = [];
+  for (let dx = -120; dx <= 120; dx += 24) {
+    for (let dz = -144; dz <= 144; dz += 24) berths.push([-104 + dx, -656 + dz]);
+  }
+  const distance = ([x, z]) => Math.hypot(x + 104, z + 656);
+  berths.sort((a, b) => distance(a) - distance(b));
+  function validEventSite(site, layout) {
+    if (!Array.isArray(site) || site.length !== 2) return false;
+    const [x, z] = site;
+    return berths.some(([bx, bz]) => bx === x && bz === z) && homeSites.every((s, i) => {
+      const [dx, dz] = layout?.[i] || [0, 0];
+      return Math.hypot(x - s.x - dx, z - s.z - dz) > eventRadius + 24;
+    });
+  }
+  function eventSite(edits = {}, bases = [], positions = [], layout) {
+    const obstructed = editedFootprint(edits, eventRadius);
+    for (const site of berths) {
+      const [x, z] = site;
+      const near = (p, r) => Math.hypot(p.x - x - .5, p.z - z - .5) <= eventRadius + r;
+      if (validEventSite(site, layout) && !obstructed(x, z) &&
+        !bases.some(p => near(p, soundings.baseRadius + 1)) && !positions.some(p => near(p, 2))) return [...site];
+    }
+    throw new Error('No clear anchorage for Starfall Shoal');
+  }
   function homeClue(site, layout) {
     const index = homeSites.findIndex((s) => s.id === site.id);
     const [dx, dz] = layout?.[index] || [0, 0];
@@ -725,5 +755,5 @@
       '.'
     );
   }
-  return { names, highwater, highwaterProtected, frontiers, solstice, wardRoutes, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue };
+  return { names, highwater, highwaterProtected, frontiers, solstice, wardRoutes, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue, eventRadius, eventSite, validEventSite };
 });

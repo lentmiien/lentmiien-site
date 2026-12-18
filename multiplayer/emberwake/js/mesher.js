@@ -21,6 +21,21 @@
   ];
   // Box silhouettes are merged into chunk geometry, including every furnishing.
   const shapes = {
+    hollyLantern: [
+      [.17,0,.17,.83,.09,.83,'fernStone0'], [.21,.09,.21,.79,.14,.79,'sundialStone2'],
+      [.26,.14,.26,.74,.61,.74],
+      ...[.22,.68].flatMap(x => [.22,.68].map(z => [x,.14,z,x+.1,.61,z+.1,'fernStone0'])),
+      [.15,.61,.15,.85,.68,.85,'fernStone0'], [.22,.68,.22,.78,.76,.78,'poppyStone1'],
+      [.32,.76,.32,.68,.83,.68,'poppyStone0'],
+      [.38,.83,.46,.44,.95,.54,'sundialStone2'], [.56,.83,.46,.62,.95,.54,'sundialStone2'],
+      [.38,.95,.46,.62,1,.54,'sundialStone1']
+    ],
+    snowGlobe: [
+      [.15,0,.15,.85,.1,.85,'inkStone'], [.18,.1,.18,.82,.16,.82,'sundialStone2'],
+      [.22,.16,.22,.78,.24,.78,'slateGneiss'], [.21,.24,.21,.79,.29,.79,'rimeSnow'],
+      [.13,.29,.13,.87,.81,.87], [.21,.81,.21,.79,.91,.79,'blueIce'],
+      [.31,.91,.31,.69,.96,.69,'rimeSnow']
+    ],
     thinWall: [[0,0,.4,1,.89,.6], [0,.89,.37,1,1,.63,'oakBeam']],
     wallCorner: [post, ...wallArms[0], ...wallArms[1]],
     wallTee: [post, ...wallArms[0], ...wallArms[1], ...wallArms[2]],

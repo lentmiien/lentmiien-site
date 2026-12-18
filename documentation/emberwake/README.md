@@ -2,6 +2,21 @@
 
 Sign in and choose **Emberwake Together · Multiplayer** on the Games page, or open `/emberwake-online/`. The harbormaster lives at `/emberwake-online/harbormaster`. The cooperative client is maintained in its own directory. The original single-player game remains at `/emberwake-isles/` with its browser saves. [Multiplayer source guide](../../multiplayer/emberwake/README.md)
 
+## Starfall Christmas
+
+[Read the news article](starfall-news.md) · [Cover art prompt](starfall-art-prompt.md) · [Event guide and security contract](events.md)
+
+From **December 18, 2026 through January 2, 2027** (Japan time), sail to **Starfall Shoal** between Sundial Mesa, Mossbell Reach and Saffron Atoll. Press **M** for its location or select it from any Tideglass pad on the home chart. The usual center is **−104, −656**. An older world may use a nearby clear site. The sandbar and portal are permanent. Its 36-block radius is protected at every elevation. Between festivals the portal stands alone.
+
+Open **J → Festival** for rewards and route requirements. Face a host and press **E** to accept their quest. Follow the new clues, use **E** at each coffer and return to the same host before the festival ends. A previous visit never locks you out. If the ordinary treasure is still there, press **E** again to claim it. Each sailor can complete each quest once.
+
+- Pip offers five Winter starcakes for one find in home waters.
+- Juniper offers four Holly lanterns for two finds across home waters and Wayfarer’s Reach.
+- Noelle offers the Wintertide charm for three finds across Pulse Reef, the Apricot Caldera and the Winter Archive.
+- **December 25 only** · Press **E** on the wrapped present for your own Starfall snow globe. **December 31 and January 1** · Watch for fireworks during each in-game night.
+
+Your quest finds stay in your pack and expire at midnight starting January 3 JST. Earned rewards, including uneaten cakes, persist.
+
 ## Solstice
 
 The Summer Door now reaches the Apricot Caldera. The Soundless Door leads to the Winter Archive. [Read the news article](solstice-news.md) or follow the [crossing and guardian guide](solstice.md). At home, try the [starter cottage plan](houses.md) and [garden and kitchen guide](gardens.md).
@@ -12,7 +27,7 @@ The Unwound Hour and the Uncut Thread now lead to the Hanging Orchard and Pulse 
 
 ## Playing together
 
-One fresh, seeded archipelago spans 3,072 × 3,072 horizontal blocks and 80 vertical layers. Mossbell Reach, Saffron Atoll, Cloudrest, Prism Crown, Reedglass Haven and Honeycomb Isle have greater footprints and wider channels. The chart includes eleven sea islands, four islets and the two floating islands. The crew shares buildings, rafts, resources, crops, restoration projects, animals and portals. Each sailor keeps their inventory, provisions, discoveries and treasure receipts.
+One fresh, seeded archipelago spans 3,072 × 3,072 horizontal blocks and 80 vertical layers. Mossbell Reach, Saffron Atoll, Cloudrest, Prism Crown, Reedglass Haven and Honeycomb Isle have greater footprints and wider channels. The chart includes eleven sea islands, Starfall Shoal, four islets and the two floating islands. The crew shares buildings, rafts, resources, crops, restoration projects, animals and portals. Each sailor keeps their inventory, provisions, discoveries and treasure receipts.
 
 - WASD moves, the mouse looks, Space climbs or swims up, and C dives. Hold the left mouse button to mine. The server awards the block to the first player to finish it. Right click places the selected item. E opens a chest, boards a vessel, fishes or tends a garden. Player avatars take no combat damage from one another.
 - B opens the recipe book, I the pack, M the chart and J the journal. Each player has a permanent crew callsign and coat color. The world advances while anyone is aboard, including when field notes are open.
@@ -61,13 +76,15 @@ One app process runs the shared world at up to 20 simulation steps per second an
 
 The Mongoose model uses collection `emberwake_worlds` and document `shared-archipelago`. One validated, schema-versioned checkpoint holds the seed, changed voxels, constructed objects, farms, storage, vessels and all character records. A single majority-acknowledged update commits them together. A revision and renewable 90-second writer lease guard competing processes. An operation ID allows a retry after a lost write acknowledgement. An invalid existing payload closes the harbor for investigation.
 
+Version 8 pins the shared event island and adds private festival progress. Before upgrading, use **Pause and save**, confirm the checkpoint and back up the database. Deploy the server, client and regenerated assets together. Reopen and reload the game. The next checkpoint writes v8 automatically. Restore the pre-event backup if rolling back to a v7 server. No new credentials, proxy rules, schema envelope or scheduled database jobs are required.
+
 Version 7 adds ash and frost with empty shared state and an unclaimed Starbreaker flag per character. Checkpoint payload version 6 adds two regions, two empty accessory slots and personal Highwater progress to a v5 save. It preserves the original voxel IDs, saved home anchorages, Reach edits, character positions and treasure receipts. A version 2 crew starts with empty outer realms, unclaimed Equinox relics and empty armor slots. The version 1 migration first chooses clear anchorages for the four home survey sites. The three new Reach vaults sit inside existing protected gate footprints. The next normal checkpoint saves the upgrade. The Mongo envelope and lease keep schema version 1. Use a pre-Highwater backup to roll back to a server that only understands v5.
 
 Active play checkpoints every 30 seconds. Leaving saves the character’s location and shared changes. The last departure releases the writer. After an abrupt stop, the latest confirmed checkpoint is the recovery point. A new process may wait for the previous writer lease to expire. Vessels from a crash checkpoint remain at their saved positions and can be boarded again. A storage failure freezes play, sends the crew ashore, logs the problem and retries the pending checkpoint. The game retains the prior durable revision until a subsequent write succeeds. Database backups provide historical recovery.
 
 Before planned maintenance, choose **Pause and save** in the harbormaster and wait for the confirmed checkpoint time. This stops simulation, removes all players and saves the paused flag with the world. The flag survives an app restart. **Reopen harbor** admits players again. A failed write is shown as unconfirmed.
 
-### Deploying 16-bit block IDs
+### Historical upgrade to 16-bit block IDs (v6 to v7)
 
 Solstice requires 16-bit blocks. The v6 Highwater checkpoint loads directly, preserving original IDs 0–255. Blocks 256–279 belong to the new realms and 280–300 to houses and the Comet hearth. Each 40 KiB chunk uses unsigned 16-bit cells in memory. Checkpoints still store sparse numeric `[index, blockId]` pairs.
 

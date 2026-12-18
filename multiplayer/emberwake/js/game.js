@@ -28,6 +28,7 @@
     return blocks[blockId]?.storage || 0;
   }
   function transferLimit(pack, chest, id, toChest, armor, capacity = chestCapacity(B.chest), accessories = []) {
+    if (items[id]?.temporary) return 0;
     const source = toChest ? pack : chest;
     const destination = toChest ? chest : pack;
     const available = (source[id] || 0) - (toChest && (armor === id || accessories.includes(id)) ? 1 : 0);
@@ -196,6 +197,7 @@
       p = w.spawn();
     return {
       version: C.version,
+      eventProgress: null,
       realm: 'home',
       quest: { restored: false, expeditionOpen: false, finds: [], frontierOpen: [], wards: [], ...newPassage() },
       facings: {},
@@ -251,7 +253,7 @@
   class Game {
     constructor(state = fresh(), world) {
       this.state = state;
-      this.world = world || new World(state.seed, state.edits, state.sky, state.realm, state.homeLayout);
+      this.world = world || new World(state.seed, state.edits, state.sky, state.realm, state.homeLayout, state.eventSite);
       this.world.turnsAt ||= (x, y, z) => state.facings?.[key(x, y, z)] || 0;
       this.encounters = new (typeof module === 'object' ? require('./actors.js') : window.EWActors).Encounters(this);
       this.velocity = 0;
@@ -364,12 +366,20 @@
     get portalBlock() {
       return B[W.realms.portalKeys[this.state.realm]];
     }
+    isPortal(k) {
+      return typeof k === 'string' && (k === this.world.eventPortal || this.state.placed[k] === this.portalBlock);
+    }
+    portalStops() {
+      const stops = Object.keys(this.state.placed).filter(k => this.isPortal(k));
+      if (this.world.eventPortal) stops.push(this.world.eventPortal);
+      return stops;
+    }
     standingPortal() {
       const p = this.state.player;
       if (this.state.status !== 'alive' || p.boat !== null) return null;
       const x = Math.floor(p.x), y = Math.floor(p.y), z = Math.floor(p.z);
       const here = key(x, y, z), height = p.y - y;
-      return height >= .175 && this.state.placed[here] === this.portalBlock ? here : null;
+      return height >= .175 && this.isPortal(here) ? here : null;
     }
     enteredPortal() {
       const here = this.standingPortal(), entered = here && here !== this.lastPortal;
@@ -386,14 +396,14 @@
       if (!origin) return null;
       const [x, y, z] = decodeKey(origin), p = this.state.player;
       // Allow a short overshoot while movement stops and the sailor chooses an exit.
-      if (this.state.status !== 'alive' || p.boat !== null || this.state.placed[origin] !== this.portalBlock ||
+      if (this.state.status !== 'alive' || p.boat !== null || !this.isPortal(origin) ||
           Math.abs(p.y - (y + .18)) > 1 || Math.hypot(p.x - x - .5, p.z - z - .5) > 2.5)
         this.travelEntrance = null;
       return this.travelEntrance;
     }
     travelPortal(destination) {
       const origin = this.portalOrigin();
-      if (!origin || destination === origin || this.state.placed[destination] !== this.portalBlock) return this.notify('Stand on a portal and choose another placed portal.');
+      if (!origin || destination === origin || !this.isPortal(destination)) return this.notify('Stand on a portal and choose another portal.');
       const [x, y, z] = decodeKey(destination);
       const arrival = { x: x + .5, y: y + .18, z: z + .5 };
       if (this.lockedGateAt(arrival.x, arrival.z)) return this.notify('This exit is behind a sealed ward.');
@@ -560,6 +570,7 @@
       if (id === 'sailMantle') return this.notify('Carry the mantle in your pack and hold Space as you fall to slow your descent.');
       if (item?.armor) return this.equipArmor(id);
       if (item?.accessory) return this.notify('Choose a slot in Pack → Accessories.');
+      if (item?.temporary) return this.notify('Take this seasonal find back to Starfall Shoal.');
       if (item?.weapon) return this.notify(`Aim at a creature within ${item.range || 3.2} m and hold left click to attack.`);
       if (!item?.block || blocks[item.block].generatedOnly) return this.notify('This item is used through crafting or E interactions.');
       const hit = this.target();
@@ -590,7 +601,7 @@
         [id]: -1
       });
       this.state.player.food = clamp(this.state.player.food + items[id].food, 0, 100);
-      this.state.player.health = clamp(this.state.player.health + 15, 0, this.campStats().maxHealth);
+      this.state.player.health = clamp(this.state.player.health + (items[id].healing ?? 15), 0, this.campStats().maxHealth);
       this.state.buff = Math.max(this.state.buff, items[id].buff || 0);
       this.notify(`Enjoyed ${items[id].name}`);
       return true;
@@ -934,9 +945,10 @@
       const exposure = 1 - resistance / 100;
       if (this.resonance && (s.time > this.resonance.close || this.selected() !== 'soundingMallet'))
         this.resonance = null;
-      const swimming = this.world.waterAt(p.x, p.y, p.z),
+      const wintertide = this.hasAccessory('wintertide'),
+        swimming = this.world.waterAt(p.x, p.y, p.z),
         boat = s.boats.find(b => b.id === p.boat),
-        baseSpeed = boat ? items[boat.type].boat : swimming ? 4.2 : input.sprint ? 7 : 4.7,
+        baseSpeed = boat ? items[boat.type].boat : swimming ? 4.2 * (wintertide ? 1.25 : 1) : input.sprint ? 7 : 4.7,
         radius = Math.hypot(p.x, p.z),
         speed = Math.min(baseSpeed, boat && radius > this.world.limits.danger ? 6 : boat && radius > this.world.limits.warning ? 8 : baseSpeed);
       let f = (input.forward ? 1 : 0) - (input.back ? 1 : 0),
@@ -1024,9 +1036,9 @@
       const bi = this.world.islandAt(p.x, p.y, p.z);
       if (bi && p.y > C.sea - 2 && !s.discoveries.includes(bi.id)) {
         s.discoveries.push(bi.id);
-        this.notify(`Discovered ${bi.name} · new recipes recorded`);
+        this.notify(bi === this.world.eventIsland ? `Discovered ${bi.name} · protected event island` : `Discovered ${bi.name} · new recipes recorded`);
       }
-      p.food = Math.max(0, p.food - dt * .013);
+      p.food = Math.max(0, p.food - dt * .013 * (wintertide ? .5 : 1));
       const cold = (bi?.id === 'frost' || s.realm === 'frost') && !s.inventory.coat && !this.hasAccessory('warmth') && s.buff === 0;
       p.warmth = clamp(p.warmth + dt * (cold ? -.5 : .9), 0, 100);
       if (p.food < 10 || p.warmth < 10) p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - dt * .1 * exposure);else p.health = Math.min(maxHealth, p.health + dt * (this.hasAccessory('recovery') ? .3 : .2));

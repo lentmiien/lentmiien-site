@@ -59,6 +59,36 @@ function itemArt(item) {
   if (dewMarks[item.key]) return dewIcon(item);
   if (sealMark[item.key]) return path('M31 6l21 11 5 23-16 16-25-3L6 32l9-20z', '#6d665d') + path('M31 11l16 8 5 19-13 13-20-2-8-17 8-16z', c) + line(sealMark[item.key], ink, 3);
   switch (item.key) {
+    case 'starcake': return path('M6 44q26-14 52 0-1 12-26 12T6 44', '#93c5dc') +
+      path('M11 27q21-14 42 0v16q-20 15-42 0z', '#a45334') +
+      path('M11 36q21 11 42 0v5q-21 11-42 0z', c) +
+      path('M10 31v-6q22-15 44 0v8q-4 6-9 0-6 13-11 3-7 6-11-3-6 8-13-2z', '#fffaee') +
+      path('M32 4l4 9 10 1-8 7 2 10-8-5-9 5 2-10-7-7 10-1z', c) +
+      dot(41, 28, 4, '#cf334f') + dot(47, 25, 3, '#ef4860');
+    case 'winterCharm': return line('M13 7l19 18L51 7', brass, 4) +
+      dot(32, 37, 21, brass) + dot(32, 37, 18, '#1b4e76') +
+      [0, 60, 120, 180, 240, 300].map(a => '<g transform="rotate(' + a + ' 32 37)">' +
+        line('M32 37V21m-5 4 5 5 5-5', c, 2.5) + '</g>').join('') + dot(32, 37, 4, '#fff');
+    case 'eventToken0': return path('M32 5l8 17 19 3-14 14 3 18-16-9-17 9 4-18L5 25l19-3z', c) +
+      line('M32 16l5 11 11 1-9 9 2 10-9-5-10 5 3-10-9-9 11-1z', '#fff', 3) +
+      dot(31, 31, 2, '#e57130');
+    case 'eventToken1': return path('M31 41Q24 33 12 34q4-10-7-18 12 1 16-7 1 10 13 12-5 13-3 20z', c) +
+      path('M32 41q5-10 4-19 10 2 12-11 3 11 12 10-10 6-7 16-10-4-21 4z', '#65bf73') +
+      line('M18 21l14 22 15-17', '#c0e582', 2) + dot(25, 43, 7, '#d82e45') +
+      dot(39, 41, 7, '#ed4757') + dot(33, 51, 7, '#bd2540') + dot(22, 41, 2, cream);
+    case 'eventToken2': return path('M26 29L12 56l11-6 3 8 6-26 10 26 3-9 11 4-17-27z', '#95acd6') +
+      path('M32 24Q5-4 6 28q0 16 26 4 26 12 26-4 1-32-26-4z', c) +
+      line('M13 26q4-4 14 2m10 0q10-6 14-2', '#758bbc', 4) + dot(32, 28, 7, '#fff');
+    case 'eventToken3': case 'eventToken4': case 'eventToken5': {
+      const mark = {
+        eventToken3: dot(32, 31, 5, cream) + line('M32 21v2m0 16v2M22 31h2m16 0h2', cream, 2),
+        eventToken4: line('M32 22v18m-8-14 16 10m-16 0 16-10', '#fff', 2.8),
+        eventToken5: path('M36 21Q21 26 26 36q6 10 15 0-12-1-5-15z', cream)
+      };
+      return line('M26 18V12a6 6 0 0 1 12 0v6', brass, 4) + dot(32, 50, 7, brass) +
+        path('M11 45q6-5 6-15a15 15 0 0 1 30 0q0 10 6 15v6H11z', c) +
+        line('M11 46h42', cream, 3) + mark[item.key];
+    }
     case 'ashKey': return crossingKey(c, 'M34 26l5-10 3 5 3-4 3 9z');
     case 'frostKey': return crossingKey(c, 'M41 14v14m-6-11 12 8m-12 0 12-8');
     case 'ashBow': case 'frostBow': return dot(34, 27, 20, c) + dot(34, 27, 12, ink) + line('M23 42l-9 10M30 17l-6 5', c, 7);

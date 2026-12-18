@@ -48,7 +48,7 @@ function validAction(a) {
         shape(a, ['op', 'slot', 'item']) &&
         integer(a.slot, 0, 7) &&
         typeof a.item === 'string' &&
-        carry(a.item)
+        carry(a.item) && !D.items[a.item].temporary
       );
     case 'craft':
       return (
@@ -68,7 +68,7 @@ function validAction(a) {
       return (
         shape(a, ['op', 'item', 'count', 'deposit']) &&
         typeof a.item === 'string' &&
-        carry(a.item) &&
+        carry(a.item) && !D.items[a.item].temporary &&
         (a.count === 'all' || integer(a.count, 1, D.C.stack)) &&
         typeof a.deposit === 'boolean'
       );

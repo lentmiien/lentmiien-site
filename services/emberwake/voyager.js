@@ -68,7 +68,7 @@ class Voyager extends Game {
     const item = this.selected();
     if (item === 'baseMarker' && this.state.realm !== 'home')
       return this.notify('Your pennant belongs in the home archipelago.');
-    if (!D.items[item]?.block) return super.place();
+    if (!D.items[item]?.block || D.items[item].inventoryOnly) return super.place();
     const hit = this.target();
     if (!hit) return super.place();
     const [x, y, z] = hit.prev;
@@ -101,6 +101,9 @@ class Voyager extends Game {
       const near = (p, r) => Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) <= r;
       if (near(this.world.spawn(), baseRadius + 20))
         return this.notify('Leave the landing beach open. Move farther from the shared arrival point.');
+      const shoal = this.world.eventIsland;
+      if (Math.hypot(x - shoal.x, z - shoal.z) <= baseRadius + realms.eventRadius + 1)
+        return this.notify('Keep Starfall Shoal open to every voyager.');
       if (this.world.gates.some(g => near(g, baseRadius + 9)))
         return this.notify('Keep the sacred crossing accessible to every voyager.');
       if (this.sea.treasures.some(p => near(p, baseRadius + treasureBuffer)))
@@ -315,10 +318,38 @@ class Voyager extends Game {
     this.notify(project.name + ' · ' + D.items[project.stations[stage]].name + ' now available to the crew.');
     return true;
   }
+  visitHost(host) {
+    const s = this.state, event = D.events.byId(s.eventId);
+    const progress = s.eventProgress || { id: event.id, active: [], completed: [], gift: false };
+    if (host === event.gift) {
+      if (progress.gift) return this.notify('You already opened your Christmas present.');
+      if (!this.give({ [host.reward]: 1 })) return false;
+      progress.gift = true;
+      this.notify('Merry Christmas! Unwrapped a ' + D.items[host.reward].name + '.');
+    } else if (progress.completed.includes(host.id)) {
+      return this.notify(host.npc + ' · Thank you for helping with ' + host.title + '!');
+    } else if (!progress.active.includes(host.id)) {
+      progress.active.push(host.id);
+      this.notify(host.npc + ' · ' + host.request + ' See J → Festival.');
+    } else {
+      const missing = host.finds.filter(f => !s.inventory[f.item]);
+      if (missing.length) return this.notify(host.npc + ' · Still needed: ' +
+        missing.map(f => D.items[f.item].name).join(', ') + '. See J → Festival.');
+      const cost = Object.fromEntries(host.finds.map(f => [f.item, -1]));
+      if (!this.give({ ...cost, [host.reward]: host.count })) return false;
+      progress.active.splice(progress.active.indexOf(host.id), 1);
+      progress.completed.push(host.id);
+      this.notify(host.title + ' complete · ' + host.count + ' × ' + D.items[host.reward].name);
+    }
+    s.eventProgress = progress;
+    return true;
+  }
   interact() {
     this.openChest = null;
     const p = this.state.player,
       hit = this.target();
+    const host = D.events.hostAt(this, hit);
+    if (host) return this.visitHost(host);
     if (p.boat === null && hit && [D.ids.reachGate, D.ids.dormantGate].includes(hit.id))
       return this.useCrossing(hit);
     if (p.boat === null && hit?.id === D.ids.dewWell) return this.gatherDew(hit);
@@ -338,6 +369,14 @@ class Voyager extends Game {
     const finalVault = surveys && cache && cache.id === surveys.at(-1).record;
     if (!cache || (settings && !finalVault)) return this.notify('Face the final survey coffer on foot to take a reading.');
     if (this.lockedGateAt(hit.x, hit.z)) return this.notify('This coffer lies behind the sealed precinct.');
+    // A seasonal compartment remains accessible even in an already looted coffer.
+    const find = !settings && D.events.findAt(this.state, cache.id);
+    if (find) {
+      if (!this.give({ [find.item]: 1 })) return false;
+      this.notify('Found ' + D.items[find.item].name + ' · J → Festival.' +
+        (this.state.quest.finds.includes(cache.id) ? '' : ' Press E again for the usual treasure.'));
+      return true;
+    }
     const { finds } = this.state.quest;
     if (finds.includes(cache.id))
       return this.notify(realms.fieldworks[cache.id] ? 'Open Expedition while facing this coffer to see the crew’s restoration.' : 'Your journal already records this cache.');

@@ -12,7 +12,7 @@ const MAX_CREW = 64;
 const MAX_ONLINE = 8;
 const LEGACY_SHARED = ['placed', 'crops', 'harvests', 'boats', 'expedition'];
 const SHARED = [...LEGACY_SHARED, 'facings'];
-const VERSION = 7;
+const VERSION = 8;
 const HIGHWATER = Object.keys(W.realms.highwater);
 const FRONTIERS = Object.keys(W.realms.frontiers);
 const SOLSTICE = Object.keys(W.realms.solstice);
@@ -39,7 +39,7 @@ const OLD_PERSONAL = [
   'realm',
   'quest'
 ];
-const PERSONAL = [...OLD_PERSONAL, 'accessories'];
+const PERSONAL = [...OLD_PERSONAL, 'accessories', 'eventProgress'];
 function fields(obj, names) {
   return Object.fromEntries(names.map(key => [key, obj[key]]));
 }
@@ -51,6 +51,7 @@ function initial(seed) {
     ...emptyRegion(),
     ...Object.fromEntries(EXPEDITIONS.map(realm => [realm, emptyRegion(realm)])),
     homeLayout: W.realms.homeLayout({}, []),
+    eventSite: W.realms.eventSite(),
     crew: []
   };
 }
@@ -96,7 +97,10 @@ function coords(key) {
   );
   return [x, y, z];
 }
-const boundRelics = new Set(W.realms.boundRelics);
+const boundRelics = new Set([
+  ...W.realms.boundRelics,
+  ...Object.keys(D.items).filter(id => D.items[id].temporary)
+]);
 const forbidden = new Set([
   ...D.legends.filter(id => !G.offerings[id]),
   'bedrock',
@@ -111,11 +115,15 @@ const forbidden = new Set([
 function carry(id) {
   return Object.hasOwn(D.items, id) && !forbidden.has(id);
 }
-function stock(obj, limit = D.C.pack) {
+// Retired slots may no longer have art or catalog rows. Only personal packs
+// with a matching manifest and active quest can hold them until cleanup.
+const eventSlots = new Set(Array.from({ length: D.eventCatalog.temporaryCount }, (_, i) => 'eventToken' + i));
+function stock(obj, limit, personalPack = false) {
   valid(plain(obj));
   let sum = 0;
   for (const [id, n] of Object.entries(obj)) {
-    valid(carry(id) && integer(n, 1, D.C.stack));
+    if (eventSlots.has(id)) valid(personalPack && n === 1);
+    else valid(carry(id) && integer(n, 1, D.C.stack));
     sum += n;
   }
   valid(sum <= limit);
@@ -239,7 +247,26 @@ function migrate(s, now) {
     valid(plain(q) && !Object.hasOwn(q, 'starBreaker'));
     return { ...r, data: { ...r.data, quest: { ...q, starBreaker: false } } };
   });
-  return { ...s, version: VERSION, ...Object.fromEntries(SOLSTICE.map(id => [id, emptyRegion(id)])), crew };
+  return { ...s, version: 7, ...Object.fromEntries(SOLSTICE.map(id => [id, emptyRegion(id)])), crew };
+}
+function addEventSite(s) {
+  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', ...EXPEDITIONS, 'crew']);
+  valid(W.realms.validHomeLayout(s.homeLayout) && Array.isArray(s.crew) && s.crew.length <= MAX_CREW);
+  validateRegion(s, 'home', s.time, [], D.ids.cometHearth);
+  const bases = [], positions = [...s.boats];
+  const crew = s.crew.map(r => {
+    exact(r.data, [...OLD_PERSONAL, 'accessories', 'skyFinds']);
+    const p = r.data;
+    position(p.player);
+    if (p.realm === 'home') positions.push(p.player);
+    if (p.base) {
+      const [x, , z] = coords(p.base);
+      bases.push({ x: x + .5, z: z + .5 });
+    }
+    return { ...r, data: { ...p, eventProgress: null } };
+  });
+  const eventSite = W.realms.eventSite(s.edits, bases, positions, s.homeLayout);
+  return { ...s, version: VERSION, eventSite, crew };
 }
 function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
   const extent = W.realms.limitsFor(realm).extent;
@@ -264,9 +291,14 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
     for (const pair of cells) {
       valid(Array.isArray(pair) && pair.length === 2);
       const [index, id] = pair;
-      valid(integer(index, 256, 20479) && integer(id, 0, maxBlock) && !forbidden.has(D.blocks[id].key));
+      valid(integer(index, 256, 20479) && integer(id, 0, maxBlock) &&
+        D.blocks[id] && !D.blocks[id].inventoryOnly && !forbidden.has(D.blocks[id].key));
       const x = cx * 16 + (index % 16),
         z = cz * 16 + ((index >> 4) & 15);
+      if (realm === 'home' && s.eventSite) {
+        const buffer = id === D.ids.baseMarker ? Soundings.baseRadius + 1 : 0;
+        valid(Math.hypot(x - s.eventSite[0], z - s.eventSite[1]) > W.realms.eventRadius + buffer);
+      }
       valid(!W.realms.highwaterProtected(realm, x, z));
       valid(!nearby.some(g => (g.x - x) ** 2 + (g.z - z) ** 2 <= radius ** 2));
       const cell = [x, Math.floor(index / 256), z].join(',');
@@ -389,11 +421,32 @@ function validatePassage(p, world) {
     if (q[flag]) valid(G.legendTasks(q, victories, id).every(([done]) => done));
   }
 }
+function validateEvent(p) {
+  const progress = p.eventProgress;
+  const tokens = Object.keys(p.inventory).filter(id => eventSlots.has(id));
+  if (progress === null) return valid(!tokens.length);
+  exact(progress, ['id', 'active', 'completed', 'gift']);
+  const event = D.events.byId(progress.id);
+  valid(event && typeof progress.gift === 'boolean' && (!progress.gift || event.gift));
+  const ids = event.quests.map(q => q.id);
+  list(progress.active, ids);
+  list(progress.completed, ids.filter(id => !progress.active.includes(id)));
+  const accessible = ['home', ...G.destinations(p.quest)];
+  const available = new Set();
+  for (const quest of event.quests) {
+    for (const { realm, item } of quest.finds) {
+      if (progress.completed.includes(quest.id)) valid(accessible.includes(realm));
+      if (progress.active.includes(quest.id) && accessible.includes(realm)) available.add(item);
+    }
+  }
+  valid(tokens.every(id => available.has(id) && p.inventory[id] === 1));
+}
 function validate(s, now = Date.now()) {
   s = migrate(s, now);
-  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', ...EXPEDITIONS, 'crew']);
+  if (s?.version === 7) s = addEventSite(s);
+  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...EXPEDITIONS, 'crew']);
   valid(s.version === VERSION && integer(s.seed, 0, 2147483647) && finite(s.time, 0, 1e10));
-  valid(W.realms.validHomeLayout(s.homeLayout));
+  valid(W.realms.validHomeLayout(s.homeLayout) && W.realms.validEventSite(s.eventSite, s.homeLayout));
   const homeGates = W.realms.gates.home.map((g, i) => ({
     x: g.x + s.homeLayout[i][0],
     z: g.z + s.homeLayout[i][1]
@@ -445,7 +498,7 @@ function validate(s, now = Date.now()) {
     }
     list(p.quest.frontierOpen, Object.keys(W.realms.wardRoutes));
     list(p.quest.wards, p.quest.frontierOpen);
-    stock(p.inventory);
+    stock(p.inventory, D.C.pack, true);
     for (const [realm, frontier] of Object.entries(W.realms.wardRoutes)) {
       if (SOLSTICE.includes(realm) && p.quest.finds.includes(frontier.keyFinds[1]))
         valid(s[frontier.origin].expedition.guardianDefeated);
@@ -459,6 +512,7 @@ function validate(s, now = Date.now()) {
       else if (p.realm === realm) valid(!W.realms.inArena(realm, p.player.x, p.player.z));
     }
     validatePassage(p, s);
+    validateEvent(p);
     position(p.player);
     if (p.realm !== 'home') {
       const extent = W.realms.limitsFor(p.realm).extent;
@@ -486,11 +540,11 @@ function validate(s, now = Date.now()) {
     }
     valid(p.base === null ? p.inventory.baseMarker === 1 : markers.delete(p.base) && !p.inventory.baseMarker);
     valid(
-      Array.isArray(p.hotbar) && p.hotbar.length === 8 && p.hotbar.every(carry) && integer(p.selected, 0, 7)
+      Array.isArray(p.hotbar) && p.hotbar.length === 8 && p.hotbar.every(id => typeof id === 'string' && carry(id) && !D.items[id].temporary) && integer(p.selected, 0, 7)
     );
     list(
       p.discoveries,
-      [...D.destinations, ...EXPEDITIONS.flatMap(realm => W.realms.regionsFor(realm))].map(i => i.id)
+      [{ id: 'starfall' }, ...D.destinations, ...EXPEDITIONS.flatMap(realm => W.realms.regionsFor(realm))].map(i => i.id)
     );
     list(p.secrets, ground);
     list(p.caveFinds, ground);
@@ -520,12 +574,23 @@ function encode(s) {
   valid(Buffer.byteLength(raw) <= MAX_BYTES);
   return raw;
 }
-function decode(raw, now) {
+function expireEvent(p, eventId) {
+  if (!p.eventProgress || p.eventProgress.id === eventId) return;
+  for (const quest of D.events.byId(p.eventProgress.id).quests) {
+    for (const { item } of quest.finds) delete p.inventory[item];
+  }
+  p.eventProgress = null;
+}
+function decode(raw, now = Date.now()) {
   valid(typeof raw === 'string' && Buffer.byteLength(raw) <= MAX_BYTES);
-  return validate(JSON.parse(raw), now);
+  const s = validate(JSON.parse(raw), now);
+  const eventId = D.events.activeAt(now)?.id;
+  for (const { data } of s.crew) expireEvent(data, eventId);
+  return s;
 }
 module.exports = {
   VERSION,
+  expireEvent,
   EXPEDITIONS,
   fields,
   SHARED,

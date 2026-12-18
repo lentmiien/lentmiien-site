@@ -119,3 +119,19 @@
   .charm-slots, .legend { grid-template-columns: 1fr; }
   .legend-plate { width: 52%; margin: 0 auto; }
 }
+
+.festival-link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem 1rem;
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: .5rem 1rem;
+  background: var(--accent-tint);
+  text-align: left;
+}
+.festival-link small { color: var(--text-secondary); }
+.festival-link b { margin-left: auto; color: var(--accent); }
+.festival-dates { color: var(--accent); }
+#panelContent[data-page="Festival"] .grid { margin-bottom: 1rem; }

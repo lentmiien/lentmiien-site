@@ -3,6 +3,7 @@ import { GuardianEffects } from './guardian-effects.js';
 import { HighwaterEffects } from './highwater-effects.js';
 import { CrewAvatars } from './crew-avatars.js';
 import { AmbientWildlife } from './ambient-wildlife.js';
+import { WinterFestival } from './winter-festival.js';
 const D = window.EWData,
   W = window.EWWorld,
   M = window.EWMesh;
@@ -209,6 +210,7 @@ export class Renderer {
     this.horizonWater.color.copy(water).lerp(sky, .28).multiplyScalar(.45 + day * .55);
     this.cloudMaterial.opacity = .12 + day * .48;
     for (const material of this.horizonMaterials) material.color.setScalar(.4 + day * .6);
+    return elevation;
   }
   invalidateColumn(x, z) {
     this.changedColumns.set(x + ',' + z, [x, z]);
@@ -269,7 +271,7 @@ export class Renderer {
     const cx = this.continent ? Math.floor(p.x / 32) * 32 : 0;
     const cz = this.continent ? Math.floor(p.z / 32) * 32 : 0;
     for (let z = cz - span; z < cz + span; z += 32) for (let x = cx - span; x < cx + span; x += 32) {
-      const coast = this.continent || D.islands.some(i => Math.abs(x + 16 - i.x) < i.rx + 28 && Math.abs(z + 16 - i.z) < i.rz + 28) || D.islets.some(i => Math.hypot(x + 16 - i.x, z + 16 - i.z) < i.r + 32);
+      const coast = this.continent || this.coasts.some(i => Math.abs(x + 16 - i.x) < i.rx + 28 && Math.abs(z + 16 - i.z) < i.rz + 28) || D.islets.some(i => Math.hypot(x + 16 - i.x, z + 16 - i.z) < i.r + 32);
       const step = coast || coarse.has(`${x / 32},${z / 32}`) ? 8 : 32;
       for (let zz = z; zz < z + 32; zz += step) for (let xx = x; xx < x + 32; xx += step) {
         if (fine.has(`${Math.floor(xx / 8)},${Math.floor(zz / 8)}`)) {
@@ -622,7 +624,8 @@ export class Renderer {
     }
   }
   makeDistant() {
-    for (const island of D.islands) {
+    this.coasts = [...D.islands, { ...this.game.world.eventIsland, rx: W.realms.eventRadius, rz: W.realms.eventRadius }];
+    for (const island of this.coasts) {
       const positions = [], indices = [];
       const stride = 8, x = island.x - island.rx - 10, z = island.z - island.rz - 10;
       const width = Math.ceil((2 * island.rx + 20) / stride) + 1;
@@ -918,7 +921,16 @@ export class Renderer {
     this.updateCrops();
     this.updateWater();
     this.updateActors();
-    this.updateDaylight(s.time, p);
+    const elevation = this.updateDaylight(s.time, p);
+    const site = this.game.world.eventIsland;
+    const winter = site && s.eventId === D.events.winter26.id;
+    if (winter && !this.festival && Math.hypot(p.x - site.x, p.z - site.z) < s.settings.view * 16 + 24) {
+      this.festival = new WinterFestival(this.scene, site, D.events.winter26);
+    }
+    if (this.festival) {
+      if (winter) this.festival.render(s, elevation, dt);
+      else this.festival.group.visible = false;
+    }
     this.camera.position.set(eye.x, eye.y, eye.z);
     this.camera.rotation.set(p.pitch, p.yaw, 0);
     this.highwater?.render(s, this.camera);
@@ -954,11 +966,16 @@ export class Renderer {
     for (const mesh of this.wildlife.batches) mesh.visible = !storm;
     if (!storm) this.wildlife.update(dt, p, this.camera, submerged);
     const hit = this.game.target(), actor = this.game.encounters.target();
-    this.target.visible = !!(hit || actor) && !storm;
+    const host = winter && D.events.hostAt(this.game, hit);
+    this.target.visible = !!(hit || actor || host) && !storm;
     this.target.material.color.set(actor ? '#ffd18a' : '#ffdc83');
     const targetScale = actor?.species.guardian ? 2.5 : actor?.species.scale || 1;
     this.target.scale.setScalar(targetScale);
-    if (actor) this.target.position.set(actor.x, actor.y + targetScale / 2, actor.z);
+    if (host) {
+      const height = host === D.events.winter26.gift ? 1 : 2;
+      this.target.scale.set(1, height, 1);
+      this.target.position.set(site.x + host.dx + .5, site.y + height / 2, site.z + host.dz + .5);
+    } else if (actor) this.target.position.set(actor.x, actor.y + targetScale / 2, actor.z);
     else if (hit) this.target.position.set(hit.x + .5, hit.y + .5, hit.z + .5);
     for (const {
       island,
@@ -1001,6 +1018,7 @@ export class Renderer {
   }
   dispose() {
     this.crew.dispose();
+    this.festival?.dispose();
     this.highwater?.motes.dispose();
     for (const mesh of this.cropGroup.children) mesh.dispose();
     for (const mesh of this.wildlife.batches) mesh.dispose();

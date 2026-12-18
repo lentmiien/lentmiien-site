@@ -8,9 +8,11 @@
     typeof module === 'object' ? require('./highwater-catalog.js') : root.EWHighwaterCatalog,
     typeof module === 'object' ? require('./solstice-catalog.js') : root.EWSolsticeCatalog,
     typeof module === 'object' ? require('./house-catalog.js') : root.EWHouseCatalog,
+    typeof module === 'object' ? require('./event-catalog.js') : root.EWEventCatalog,
+    typeof module === 'object' ? require('./events.js') : root.EWEvents,
     typeof module === 'object' ? require('./provisions.js') : root.EWProvisions);
   if (typeof module === 'object') module.exports = api;else root.EWData = api;
-})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach, expedition, frontier, highwater, solstice, house, provisions) {
+})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach, expedition, frontier, highwater, solstice, house, eventCatalog, events, provisions) {
   'use strict';
 
   const C = {
@@ -26,7 +28,7 @@
     pack: 24000,
     stack: 12000,
     maxEdits: 45000,
-    version: 7
+    version: 8
   };
   // Only generated chunks use packed cells. Checkpoints and deltas store numeric IDs.
   function createChunk() {
@@ -575,9 +577,12 @@
   }
   block('baseMarker', 'Harbor pennant', '#ed9750', { shape: 'pennant', grain: 'sail' });
   block('tideCoffer', 'Salvager’s coffer', '#64c4bb', { shape: 'coffer', grain: 'coffer', tier: 99 });
-  for (const pack of [reach, expedition, frontier, highwater, solstice, house]) {
+  for (const pack of [reach, expedition, frontier, highwater, solstice, house, eventCatalog]) {
     if (blocks.length !== pack.firstBlock) throw new Error('Expedition block IDs changed');
-    pack.blocks.forEach(args => block(...args));
+    for (const args of pack.blocks) {
+      if (args) block(...args);
+      else blocks.length++; // Reserved event slot. No block or item until defined.
+    }
     pack.items.forEach(args => item(...args));
     pack.recipes.forEach(args => recipe(...args));
   }
@@ -592,16 +597,19 @@
     'trellis', 'pennant', 'strings', 'fanlight', 'awning', 'organ', 'sailLamp', 'carillon',
     'range', 'sink', 'counter', 'hutch', 'mirror', 'rocker', 'shutters', 'nightstand', 'hooks', 'chartCase'
   ]);
-  for (const b of blocks) {
+  const ids = {};
+  blocks.forEach(b => {
     if (directional.has(b.shape)) items[b.key].rotatable = b.rotatable = true;
-  }
-  const ids = Object.fromEntries(blocks.map(b => [b.key, b.id]));
+    ids[b.key] = b.id;
+  });
   return {
     C,
     legacy,
     gardens,
     wayfinding,
     sky,
+    eventCatalog,
+    events,
     provisions,
     legends: highwater.legends,
     destinations: [...islands, ...sky.sites],

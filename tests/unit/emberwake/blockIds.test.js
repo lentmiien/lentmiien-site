@@ -23,7 +23,11 @@ test('the Highwater checkpoint retains every original block ID and all eight edi
   const { ash, frost, ...original } = JSON.parse(sea.checkpoint());
   expect(ash).toEqual(State.initial(1).ash);
   expect(frost).toEqual(State.initial(1).frost);
-  expect(original.version).toBe(7);
+  expect(original.version).toBe(8);
+  expect(original.eventSite).toEqual(State.initial(1).eventSite);
+  expect(original.crew[0].data.eventProgress).toBeNull();
+  delete original.eventSite;
+  delete original.crew[0].data.eventProgress;
   expect(original.crew[0].data.quest.starBreaker).toBe(false);
   delete original.crew[0].data.quest.starBreaker;
   expect({ ...original, version: 6 }).toEqual(highwater);
@@ -54,7 +58,7 @@ test('unregistered and out-of-range IDs cannot wrap into valid edits', () => {
 test('wide catalog IDs survive live edits, chart sampling, replication, remeshing and reload', () => {
   jest.isolateModules(() => {
     // Extend only this module graph through the first atlas width change.
-    const pack = require('../../../multiplayer/emberwake/js/house-catalog');
+    const pack = require('../../../multiplayer/emberwake/js/event-catalog');
     for (let id = pack.firstBlock + pack.blocks.length; id <= 2057; id++) {
       pack.blocks.push(['fixture' + id, 'Fixture', '#123456']);
     }

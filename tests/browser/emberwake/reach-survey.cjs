@@ -88,6 +88,52 @@ async function guardianPoses(page, out, metrics, realm) {
   await page.evaluate(() => window.survey.scene.dispose());
 }
 
+// Pose the dates and world clock explicitly, including both sides of the
+// New Year night condition and removal while a sailor is still on the shoal.
+async function winterPoses(page, out, metrics) {
+  await page.evaluate(async () => {
+    const { Renderer } = await import('/js/renderer.js');
+    const game = new EWGame.Game(), { x, y, z } = game.world.eventIsland;
+    game.state.settings.view = 3;
+    Object.assign(game.state.player, { x: x + .5, y: y + .01, z: z + 13.5, yaw: 0, pitch: .29 });
+    const scene = new Renderer(document.querySelector('canvas'), game);
+    await scene.ready;
+    window.survey = { game, scene };
+  });
+  for (const [pose, phase, time] of [
+    ['Christmas', 'gift', 150], ['New-Year-day', 'fireworks', 150],
+    ['New-Year-night', 'fireworks', 750], ['off-season', '', 750]
+  ]) {
+    const result = await page.evaluate(async ({ phase, time }) => {
+      const { game, scene } = window.survey;
+      Object.assign(game.state, { time, eventId: phase && 'winter26', eventPhase: phase });
+      for (let n = 0; n < 100; n++) {
+        scene.render(1 / 60);
+        if (scene.queue.length === 0) break;
+        await new Promise(requestAnimationFrame);
+      }
+      const { group, hosts, gift, show } = scene.festival;
+      let bounded = true;
+      group.traverse(node => {
+        if (node.isInstancedMesh && (node.count > node.instanceMatrix.count ||
+            !node.instanceMatrix.array.every(Number.isFinite))) bounded = false;
+      });
+      return { stats: scene.stats(), bounded, active: group.visible, hosts: hosts.length,
+        gift: gift.visible, sparks: show.batch.visible && show.batch.count > 0 };
+    }, { phase, time });
+    assert(result.bounded);
+    assert.equal(result.active, !!phase);
+    assert.equal(result.hosts, 3);
+    if (phase) {
+      assert.equal(result.gift, phase === 'gift');
+      assert.equal(result.sparks, pose === 'New-Year-night');
+    }
+    metrics[pose] = result.stats;
+    await page.screenshot({ path: path.join(out, pose + '.png') });
+  }
+  await page.evaluate(() => window.survey.scene.dispose());
+}
+
 async function survey() {
   const out = process.env.EW_SCREENSHOTS || '/tmp/emberwake-reach-survey';
   await fs.mkdir(out, { recursive: true });
@@ -101,7 +147,7 @@ async function survey() {
     'frontier-catalog',
     'highwater-catalog',
     'solstice-catalog',
-    'house-catalog',
+    'house-catalog', 'event-catalog', 'events',
     'provisions',
     'data',
     'sky-terrain',
@@ -199,6 +245,7 @@ async function survey() {
     }
     await page.evaluate(() => window.survey.scene.dispose());
     for (const realm of ['light', 'dark', 'bloom', 'deep', 'ash', 'frost']) await guardianPoses(page, out, metrics, realm);
+    await winterPoses(page, out, metrics);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ out, metrics }, null, 2));
   } finally {

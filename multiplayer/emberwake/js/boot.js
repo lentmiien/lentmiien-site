@@ -138,6 +138,8 @@ panel.addEventListener('cancel', event => {
 });
 $('menuButton').onclick = () => openPanel('Journal');
 function renderPanel() {
+  const festival = D.events.byId(game.state.eventId);
+  if (!festival && tab === 'Festival') tab = 'Journal';
   const changedPage = content.dataset.page !== tab;
   const scroll = changedPage ? 0 : content.scrollTop;
   content.dataset.page = tab;
@@ -145,7 +147,7 @@ function renderPanel() {
   $('emergencyHome').textContent = game.state.base ? 'Unstuck · Return to base' : 'Unstuck · Return to starter island';
   const tabs = $('tabs');
   tabs.replaceChildren();
-  for (const name of ['Journal', 'Expedition', 'Pack', 'Craft', 'Chart', 'Camp', 'Crew', 'Help']) {
+  for (const name of ['Journal', ...(festival ? ['Festival'] : []), 'Expedition', 'Pack', 'Craft', 'Chart', 'Camp', 'Crew', 'Help']) {
     const b = button(
       name,
       () => {
@@ -163,7 +165,8 @@ function renderPanel() {
   if (tab === 'Treasury of Rain') treasuryPage();
   if (tab === 'Pack') packPage();
   if (tab === 'Craft') craftPage();
-  if (tab === 'Journal') journalPage();
+  if (tab === 'Journal') journalPage(festival);
+  if (tab === 'Festival') festivalPage(festival);
   if (tab === 'Expedition') expeditionPage();
   if (tab === 'Chart' || tab === 'Portal crossings') chartPage();
   if (tab === 'Camp') campPage();
@@ -541,7 +544,50 @@ function objectives() {
     ]
   ];
 }
-function journalPage() {
+function festivalPage(event) {
+  const { eventSite, eventProgress: progress, eventPhase, inventory, homeLayout, quest } = game.state;
+  const open = ['home', ...G.destinations(quest)];
+  content.append(el('h3', event.title + ' · ' + event.dates));
+  paragraph('Sail to Starfall Shoal (' + eventSite.join(', ') + ') or take a Tideglass portal. Press E to talk to a host, search the named coffers and return to the same host. Even an opened coffer can hold a festival find.');
+  if (event === D.events.winter26) {
+    const present = progress?.gift ? '✓ Starfall snow globe unwrapped.' : eventPhase === 'gift'
+      ? 'Today only · Press E on the wrapped present beneath the tree.'
+      : '25 Dec · One Christmas present per sailor beneath the tree.';
+    paragraph(present + '   31 Dec & 1 Jan · Fireworks at night on the shoal.', content, 'festival-dates');
+  }
+  const cards = el('div', undefined, 'grid');
+  for (const job of event.quests) {
+    const active = progress?.active.includes(job.id), done = progress?.completed.includes(job.id);
+    const ready = active && job.finds.every(f => inventory[f.item]);
+    const card = el('section', undefined, 'card'), heading = el('h3');
+    const reward = D.items[job.reward];
+    heading.append(icon(job.reward), el('span', job.title));
+    card.append(heading, el('strong', done ? '✓ Complete' : ready ? 'Return to ' + job.npc :
+      active ? job.npc : 'Talk to ' + job.npc, done || ready ? 'done' : ''));
+    paragraph(job.count + ' × ' + reward.name + (reward.effect ? ' · ' + reward.effect : ''), card);
+    if (!done) {
+      if (!active) paragraph(job.request, card);
+      for (const { realm, cache, item } of job.finds) {
+        const site = W.realms.caches[realm].find(c => c.id === cache);
+        const found = inventory[item], unlocked = open.includes(realm);
+        card.append(el('strong', (found ? '✓ ' : '') + D.items[item].name, found ? 'done' : ''));
+        paragraph(W.realms.names[realm] + (unlocked ? '' : ' · Route locked'), card);
+        if (active && !found && unlocked)
+          paragraph(site.name + ' · ' + (realm === 'home' ? W.realms.homeClue(site, homeLayout) : site.hint), card);
+      }
+    }
+    cards.append(card);
+  }
+  content.append(cards);
+  paragraph('Turn in your finds before the festival ends. Unused quest items disappear. All earned rewards stay yours.');
+}
+function journalPage(festival) {
+  if (festival) {
+    const link = button('', () => openPanel('Festival'), 'festival-link');
+    link.append(icon(festival.gift?.reward || festival.quests[0].reward), el('strong', festival.title),
+      el('small', festival.dates), el('b', 'Festival quests →'));
+    content.append(link);
+  }
   content.append(button('Open the expedition log', () => openPanel('Expedition')));
   if (onExpedition()) {
     content.append(el('h3', 'Field notes · ' + realmName()));
@@ -680,7 +726,7 @@ function chestPage(s, k) {
     bin.append(el('h3', title));
     paragraph(`${G.total(source).toLocaleString()} / ${(deposit ? D.C.pack : capacity).toLocaleString()} items`, bin);
     const entries = Object.keys(source)
-      .filter(id => id !== 'baseMarker' && !W.realms.boundRelics.includes(id))
+      .filter(id => id !== 'baseMarker' && !D.items[id].temporary && !W.realms.boundRelics.includes(id))
       .sort((a, b) => D.items[a].name.localeCompare(D.items[b].name));
     if (!entries.length) paragraph(deposit ? 'Your pack has no items to store.' : 'Chest is empty.', bin);
     for (const id of entries) {
@@ -757,6 +803,10 @@ function packPage() {
     const b = button('', () => {
       act({ op: 'assign', slot: s.selected, item: id });
     });
+    if (D.items[id].temporary) {
+      b.disabled = true;
+      b.title = 'Temporary festival find · Return to Starfall Shoal.';
+    }
     b.append(icon(id), el('span', D.items[id].name), el('b', `× ${n}`));
     const crop = D.provisions.crops[D.items[id].crop];
     if (crop) b.title = `Press E at an empty garden bed to plant. Grows in ${crop.seconds} seconds.`;
@@ -937,6 +987,11 @@ function chartPage() {
     ctx.fillStyle = '#f4e8d4';
     ctx.fillText(site.name, map(site.x), map(site.z) - 17);
   }
+  const shoal = game.world.eventIsland;
+  if (shoal) {
+    ctx.fillStyle = '#82f5e2';
+    ctx.fillText(shoal.name, map(shoal.x), map(shoal.z) - 13);
+  }
   for (const cave of game.world.networks) {
     ctx.fillStyle = '#ffc247';
     ctx.strokeStyle = '#322b2a';
@@ -1020,6 +1075,8 @@ function chartPage() {
   }
   if (exits.length)
     paragraph('Turquoise rings mark the crew’s shared portals. Step onto a pad to choose an exit.', notes);
+  if (shoal)
+    paragraph(`${shoal.name} · ${shoal.x}, ${shoal.z} · Protected event island. Take any Tideglass portal or sail north between Mossbell Reach and Saffron Atoll.`, notes);
   notes.append(el('h3', realmName()));
   for (const gate of game.world.gates) {
     paragraph((gate.guarded && !game.state.expedition.guardianDefeated ? '◆ Guardian’s precinct · ' : gate.future ? '◆ Dormant arch · ' : '◇ Crossing · ') + gate.name + ' · ' + gate.x + ', ' + gate.z, notes);
@@ -1046,8 +1103,7 @@ function chartPage() {
 }
 function portalMarkers(ctx, map, origin) {
   const exits = [];
-  for (const [id, block] of Object.entries(game.state.placed)) {
-    if (block !== game.portalBlock) continue;
+  for (const id of game.portalStops()) {
     const [x, y, z] = W.decodeKey(id),
       mx = map(x + 0.5),
       mz = map(z + 0.5);
@@ -1516,6 +1572,15 @@ function hud(now) {
     }
     $('targetLabel').textContent = D.blocks[target.id].name + ' · ' + hint;
   }
+  const host = D.events.hostAt(game, target);
+  if (host) {
+    $('targetLabel').textContent = host.npc ? host.npc + ' · E to talk' :
+      s.eventProgress?.gift ? 'Christmas gift · Already opened' : 'Christmas gift · E to unwrap';
+  } else if (target?.id === D.ids.wayCoffer && s.eventProgress) {
+    const cache = game.world.wayCaches.find(c => W.key(...c.chest) === W.key(target.x, target.y, target.z));
+    const find = cache && D.events.findAt(s, cache.id);
+    if (find) $('targetLabel').textContent = D.items[find.item].name + ' · E to collect';
+  }
   $('mining').hidden = game.mineProgress <= 0;
   $('mining').value = target ? game.mineProgress / D.blocks[target.id].hardness : 0;
   if (noticeSerial !== game.messageSerial) {
@@ -1711,6 +1776,8 @@ function applyFrame(f) {
     if (movingChart) lastChart = performance.now();
     const hunt = tab === 'Expedition' && Object.values(s.expedition.creatures).find(c => c.recoveryAt);
     const signature = JSON.stringify([
+      s.eventPhase,
+      s.eventProgress,
       s.inventory,
       s.hotbar,
       s.armor,
@@ -1733,7 +1800,7 @@ function applyFrame(f) {
     ]);
     if (uiSignature !== signature || f.delta.blocks.length || rosterChanged || saved || movingChart) {
       if (tab === 'Craft' && refreshCraft) refreshCraft();
-      else if (['Pack', 'Crew', 'Expedition', 'Chart', 'Wayfinder', 'Treasury of Rain', 'Portal crossings', 'Camp', 'Help'].includes(tab)) renderPanel();
+      else if (['Journal', 'Festival', 'Pack', 'Crew', 'Expedition', 'Chart', 'Wayfinder', 'Treasury of Rain', 'Portal crossings', 'Camp', 'Help'].includes(tab)) renderPanel();
       uiSignature = signature;
     }
   }

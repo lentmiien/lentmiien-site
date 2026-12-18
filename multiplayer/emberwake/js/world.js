@@ -39,9 +39,20 @@
   function decodeKey(k) {
     return k.split(',').map(Number);
   }
-  function column(x, z, seed) {
+  function starfall([x, z]) {
+    return { id: 'starfall', name: 'Starfall Shoal', biome: 'Event island', color: blocks[B.sand].color, x, z, y: C.sea + 1 };
+  }
+  const defaultShoal = starfall(realms.eventSite());
+  function column(x, z, seed, shoal = defaultShoal) {
     let h = 3 + Math.floor(noise(x / 35, z / 35, seed) * 3),
       island = null;
+    if (Math.abs(x - shoal.x) <= realms.eventRadius && Math.abs(z - shoal.z) <= realms.eventRadius) {
+      // A level sandbar one block above the tide, with a softly scalloped
+      // shoreline and submerged apron inside its protected footprint.
+      const shore = 26 + 4 * noise(x / 10, z / 10, seed + 83);
+      const depth = Math.max(0, Math.ceil((Math.hypot(x - shoal.x, z - shoal.z) - shore) * 1.5));
+      return { h: Math.max(h, C.sea - depth), island: depth ? null : shoal };
+    }
     for (const i of islands) {
       // Shore noise extends a radius by at most six percent. Skip distant regions.
       if (Math.abs(x - i.x) > i.rx * 1.061 || Math.abs(z - i.z) > i.rz * 1.061) continue;
@@ -120,12 +131,15 @@
     return [lo, hi];
   }
   class World {
-    constructor(seed = 741092, edits = {}, skyLayout = D.sky.layoutFor(), realm = 'home', homeLayout) {
+    constructor(seed = 741092, edits = {}, skyLayout = D.sky.layoutFor(), realm = 'home', homeLayout, eventSite) {
       if (!Object.hasOwn(realms.gates, realm)) throw new Error('Unknown chart');
       this.realm = realm;
       this.regions = realms.regionsFor(realm);
       this.limits = realms.limitsFor(realm);
       this.seed = seed;
+      this.eventIsland = realm === 'home' ? starfall(eventSite || realms.eventSite({}, [], [], homeLayout)) : null;
+      const shoal = this.eventIsland;
+      this.eventPortal = shoal ? key(shoal.x, shoal.y, shoal.z + 7) : null;
       this.sky = realm === 'home' ? new SkyTerrain(seed, skyLayout, noise) : {
         sites: [], vaults: new Map(), profile: () => null, prepare() {}
       };
@@ -146,6 +160,7 @@
       const Terrain = realms.solstice[realm] ? SolsticeTerrain : realms.highwater[realm] ? HighwaterTerrain :
         realms.frontiers[realm] ? FrontierTerrain : realms.surveys[realm] ? ExpeditionTerrain : RealmTerrain;
       this.survey = new Terrain(this, noise, hash, homeLayout);
+      if (this.eventPortal) this.survey.put(...decodeKey(this.eventPortal), B.portal);
       this.gates = this.survey.gates;
       this.wayCaches = this.survey.wayCaches;
       this.wardLock = this.survey.wardLock;
@@ -185,7 +200,7 @@
       return chunk[this.index(x, y, z)];
     }
     column(x, z) {
-      return this.realm === 'home' ? column(x, z, this.seed) : this.survey.column(x, z);
+      return this.realm === 'home' ? column(x, z, this.seed, this.eventIsland) : this.survey.column(x, z);
     }
     surfaceHeight(x, z) { return this.column(x, z).h; }
     gateArrival(id = this.gates[0].id) {
@@ -193,7 +208,9 @@
       return { x: x + .5, y: y + .01, z: z + 3.5 };
     }
     isSacred(x, z) {
-      return realms.highwaterProtected(this.realm, Math.floor(x), Math.floor(z)) ||
+      const shoal = this.eventIsland;
+      return (shoal && Math.hypot(Math.floor(x) - shoal.x, Math.floor(z) - shoal.z) <= realms.eventRadius) ||
+        realms.highwaterProtected(this.realm, Math.floor(x), Math.floor(z)) ||
         this.gates.some(g => Math.hypot(Math.floor(x) - g.x, Math.floor(z) - g.z) <= realms.sacredRadius);
     }
     arenaAt(x, z) { return realms.inArena(this.realm, x, z); }
@@ -244,7 +261,7 @@
         if (sky) return { h: sky.top, island: sky.site, color: blocks[B[sky.surface]].color };
         const reef = soundings.reefColumn(x,z);
         if (reef) return {h:reef.fin?.[2] ?? reef.top, color:blocks[B[reef.fin ? reef.reef.accent : 'pinionSlate']].color};
-        const surface = column(x, z, this.seed), { island, h } = surface;
+        const surface = this.column(x, z), { island, h } = surface;
         if (island?.shades) {
           const pattern = strataPattern(island, x, z, h, this.seed);
           surface.color = blocks[strataBlock(island, pattern, h, hash(x + h * 5, z - h * 7, this.seed))].color;
@@ -289,7 +306,7 @@
           {
             h,
             island: i
-          } = column(x, z, this.seed),
+          } = this.column(x, z),
           [lo, hi] = caveColumn(x, z, this.networks);
         const surface = h <= 14 ? B.sand : i?.id === 'dunes' ? B.sandstone : i?.id === 'frost' && h > 24 ? B.snow : i?.id === 'cinder' ? B.basalt : i?.surface ? B[i.surface] : B.grass;
         // Broad contiguous veins run through the top twelve metres and exposed cliffs.
@@ -454,7 +471,8 @@
       return props;
     }
     set(x, y, z, id) {
-      if (![x, y, z, id].every(Number.isInteger) || !this.inBounds(x, y, z) || y === 0 || !blocks[id] || this.isSacred(x, z)) return false;
+      if (![x, y, z, id].every(Number.isInteger) || !this.inBounds(x, y, z) || y === 0 ||
+          !blocks[id] || blocks[id].inventoryOnly || this.isSacred(x, z)) return false;
       const ck = this.chunkKey(x, z),
         index = this.index(x, y, z),
         map = this.edits.get(ck) || new Map();

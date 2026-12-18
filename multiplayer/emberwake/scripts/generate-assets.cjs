@@ -50,6 +50,18 @@ function skyGrain(grain, x, y) {
 function reachColor(block, x, y, radius) {
   const diagonal = Math.abs(x - 7.5) + Math.abs(y - 7.5);
   switch (block.grain) {
+    case 'candle': return diagonal < 3 || (x === 7 || x === 8) && diagonal < 7 ? '#fffbea' :
+      diagonal < 5 ? '#fff4a6' : diagonal > 10 ? '#d7642b' : null;
+    case 'snowfall': {
+      const d = Math.abs(x - 7.5);
+      if (y >= 14 - (x > 10 ? 1 : 0)) return '#eafaff';
+      if (y === 13 && d < 1) return '#95503c';
+      if (y < 4 && d < (y === 2 ? 2 : 1)) return '#ffeb8b';
+      if (y >= 4 && y <= 12 && d < 1 + Math.floor((y - 4) / 3) + (y - 4) % 3) {
+        return (x + y) % 5 === 1 ? '#ff6f6e' : y % 3 === 0 ? '#14544f' : '#18886e';
+      }
+      return (5 * x + y * 7) % 23 === 4 ? '#ffffff' : y < 4 ? '#4487c2' : null;
+    }
     case 'magma': return (x + 2 * y) % 11 === 0 ? '#ffec88' : Math.abs(x - 6 + Math.round(3 * Math.cos(.8 * y))) < 2 ? '#ff6526' : null;
     case 'starlit': return diagonal < 4 ? '#fffaff' : diagonal === 4 || (x - 2 * y) % 9 === 0 ? '#6cf5ff' : null;
     case 'iceLens': return (x + y) % 13 < 2 ? '#a0e0f1' : (2 * y - x) % 17 === 0 ? '#5697c5' : null;
@@ -161,9 +173,10 @@ function reachColor(block, x, y, radius) {
 }
 for (let y = 0; y < height; y++) for (let x = 0; x < size; x++) {
   const id = Math.floor(y / 16) * D.atlas.columns + Math.floor(x / 16),
-    b = D.blocks[id] || D.blocks[1],
+    b = D.blocks[id],
     px = x % 16,
     py = y % 16;
+  if (!b) continue;
   const radius = Math.hypot(px - 7.5, py - 7.5);
   const portalColor = radius > 7 ? '#35445a' : radius > 6 ? '#e4bb80' : radius > 4.5 ? '#8effe6' : radius > 3 ? '#336489' : '#72c4ea';
   const inlay = ['#e7d99f', '#c18aa2', '#5b5377', '#e9bd69'];
@@ -233,7 +246,7 @@ function furnitureIcon(item) {
   const shapes = skyShapes[item.shape];
   if (!shapes) return null;
   // View the front (-Z) of a newly placed cabinet so its doors and fittings are legible.
-  const point = (x,y,z) => [32 + 24 * (x+z-1), 41 + 12 * (x-z) - 27 * y].map(n => Number(n.toFixed(2))).join(',');
+  const point = (x,y,z) => [32 + 24 * (x+z-1), 41 + 12 * (x-z) - 27 * y].map(n => Number(n.toFixed(2)));
   const depth = ([x,y,z,X,Y,Z]) => (x+X) - (z+Z) + (y+Y)*.8;
   // A thin back panel must paint behind its handles and shelves even when their centres
   // suggest the opposite order. Sort disjoint boxes along view axes before the depth tie-break.
@@ -254,6 +267,15 @@ function furnitureIcon(item) {
     ]) {
       const points = corners.map(c => point(...c)).join(' ');
       svg += `<polygon points="${points}" fill="${color}"/><polygon points="${points}" fill="${tint}" opacity="${opacity}"/>`;
+      // Keep the lantern light and the tiny fir legible on both glass faces.
+      if (!material && tint === '#000' && (item.grain === 'snowfall' || item.grain === 'candle')) {
+        const [left, top] = point(...corners[3]);
+        const [right, edge] = point(...corners[2]);
+        const motif = item.grain === 'snowfall'
+          ? '<path fill="#14544f" d="M8 3l3 4h-1l3 3h-2l3 4H2l3-4H3l3-3H5z"/><path fill="#fff4a6" d="M7 1h2v3H7z"/>'
+          : '<path fill="#fffbea" d="M8 1l2 5 4 2-4 2-2 5-2-5-4-2 4-2z"/>';
+        svg += `<g transform="matrix(${(right-left)/16} ${(edge-top)/16} 0 ${27*(Y-y)/16} ${left} ${top})">${motif}</g>`;
+      }
     }
   }
   return svg;

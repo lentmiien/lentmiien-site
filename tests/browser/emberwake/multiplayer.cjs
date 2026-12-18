@@ -171,8 +171,6 @@ async function run() {
     assert.equal(denied, 'SESSION_ENDED');
     assert.equal(host.room.members.size, 0);
     await join(a.page);
-    await join(b.page);
-    await a.page.waitForFunction(() => crewQA.scene.crew.people.size === 1);
     const who = k => host.room.sea.online.get(host.users[k]._id);
     const resume = async p => {
       await p.bringToFront();
@@ -203,6 +201,52 @@ async function run() {
         [dx, dy]
       );
     };
+    // Stage Christmas Day on the simulation clock, leaving the lease and sessions on real time.
+    const clock = host.room.sea.now;
+    const visitor = who('alice'), landing = { ...visitor.state.player };
+    const shoal = visitor.world.eventIsland;
+    try {
+      host.room.sea.now = () => Date.parse('2026-12-25T09:00:00+09:00');
+      await a.page.waitForFunction(() => crewQA.game.state.eventPhase === 'gift');
+      await a.page.getByRole('button', { name: 'Festival', exact: true }).click();
+      await a.page.getByText(/Today only/).waitFor();
+      assert.equal(await a.page.locator('#panelContent .card').count(), 3);
+      await a.page.waitForFunction(() => [...document.querySelectorAll('.card img')].every(img => img.naturalWidth > 0));
+      await capture(a.page, 'festival');
+      await resume(a.page);
+      // Stage the walk. Aim and interact through the normal client and socket.
+      async function visit(host, expected) {
+        const x = shoal.x + host.dx + .5, z = shoal.z + host.dz + .5;
+        Object.assign(visitor.state.player, { x, y: shoal.y + .01, z: z + 2 });
+        visitor.resetMotion();
+        await a.page.waitForFunction(([x, z]) => {
+          const p = crewQA.game.state.player;
+          return Math.hypot(p.x - x, p.z - z - 2) < .1;
+        }, [x, z]);
+        await aim(a.page, x, shoal.y + (host.npc ? 1.3 : .5), z);
+        await a.page.locator('#targetLabel').filter({ hasText: expected }).waitFor();
+        await a.page.keyboard.press('e');
+      }
+      await visit(D.events.winter26.gift, 'E to unwrap');
+      await a.page.waitForFunction(() => crewQA.game.state.inventory.snowGlobe === 1);
+      await visit(D.events.winter26.quests[0], 'Pip the baker');
+      await a.page.waitForFunction(() => crewQA.game.state.eventProgress.active.includes('sugar'));
+      await a.page.keyboard.press('j');
+      await a.page.getByRole('button', { name: 'Festival', exact: true }).click();
+      await a.page.getByText(/lower lens/).waitFor();
+      await capture(a.page, 'festival-clue');
+      host.room.sea.now = () => D.events.winter26.end;
+      await a.page.waitForFunction(() => document.querySelector('#panelTitle').textContent === 'Journal');
+      assert.equal(visitor.state.eventProgress, null);
+      assert.equal(visitor.state.inventory.snowGlobe, 1);
+      evidence.festival = 'Staged Christmas and position, claimed a gift, accepted a quest, checked clues and live expiry';
+    } finally {
+      Object.assign(visitor.state.player, landing);
+      visitor.resetMotion();
+      host.room.sea.now = clock;
+    }
+    await join(b.page);
+    await a.page.waitForFunction(() => crewQA.scene.crew.people.size === 1);
     await resume(a.page);
     const pb = who('bob').state.player;
     await aim(a.page, pb.x, pb.y + 1, pb.z);
