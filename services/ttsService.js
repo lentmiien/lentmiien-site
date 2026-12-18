@@ -200,7 +200,7 @@ class TtsService {
     throw error;
   }
 
-  async synthesize({ text, voiceId, format, privateWav = false } = {}) {
+  async synthesize({ text, voiceId, format, privateWav = false, omniVoice = false } = {}) {
     const normalizedText = typeof text === 'string' ? text.trim() : '';
     if (!normalizedText) {
       throw new Error('Text is required to synthesize TTS audio.');
@@ -211,6 +211,20 @@ class TtsService {
       text: normalizedText,
       voice_id: resolvedVoiceId,
     };
+    const wavLimits = { timeout: 60_000, maxContentLength: 16 * 1024 * 1024, maxRedirects: 0 };
+    if (privateWav && omniVoice) {
+      payload.timeout_sec = 1800;
+      payload.params = {
+        num_step: 32,
+        speed: 1.0,
+        guidance_scale: 2.0,
+        audio_chunk_duration: 15,
+        audio_chunk_threshold: 30,
+      };
+      // OmniVoice chunks the full narration internally and returns one WAV.
+      wavLimits.timeout = (payload.timeout_sec + 30) * 1000;
+      wavLimits.maxContentLength = 64 * 1024 * 1024;
+    }
 
     const requestUrl = `${this.apiBase}${TTS_GENERATE_PATH}`;
 
@@ -226,9 +240,7 @@ class TtsService {
     try {
       const response = await axios.post(requestUrl, payload, {
         responseType: 'arraybuffer',
-        ...(privateWav
-          ? { timeout: 60_000, maxContentLength: 16 * 1024 * 1024, maxRedirects: 0 }
-          : { timeout: 6 * 60 * 60 * 1000 }),
+        ...(privateWav ? wavLimits : { timeout: 6 * 60 * 60 * 1000 }),
       });
       const buffer = Buffer.from(response.data);
 

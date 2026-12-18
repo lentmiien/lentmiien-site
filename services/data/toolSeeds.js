@@ -100,7 +100,7 @@ module.exports = [
           },
           language: {
             type: 'string', enum: ['en', 'ja'],
-            description: 'Article language. A random English Piper or Japanese VOICEVOX voice reads the article.',
+            description: 'Article language. English uses a random Piper or OmniVoice voice. Japanese uses a random VOICEVOX voice.',
           },
           publishDate: {
             type: 'string', maxLength: 10,

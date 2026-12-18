@@ -1,4 +1,8 @@
 jest.mock('axios', () => ({ get: jest.fn(), post: jest.fn() }));
+jest.mock('node:crypto', () => {
+  const crypto = jest.requireActual('node:crypto');
+  return { ...crypto, randomInt: jest.fn(crypto.randomInt) };
+});
 jest.mock('node:child_process', () => {
   const child = jest.requireActual('node:child_process');
   return { ...child, execFile: jest.fn(child.execFile) };
@@ -16,6 +20,7 @@ jest.mock('../../services/gptImageStorageService', () => ({
 jest.mock('../../services/newsPublishing', () => ({ publishArticle: jest.fn() }));
 
 const fs = require('node:fs/promises');
+const { randomInt } = require('node:crypto');
 const { execFile } = require('node:child_process');
 const path = require('node:path');
 const os = require('node:os');
@@ -104,6 +109,27 @@ test('publishes a valid article, WebP cover, feed thumbnail and MP3', async () =
   expect(await sharp(cover).metadata()).toMatchObject({ format: 'webp', width: 720 });
   expect(await sharp(thumbnail).metadata()).toMatchObject({ format: 'webp', width: 640, height: 392 });
   expect((await fs.readFile(path.join(root, record.audio))).toString('ascii', 0, 3)).toBe('ID3');
+});
+
+const omniIds = ['omni_anny_en', 'omni_lennart_en', 'omni_popok_en'];
+test.each(omniIds)('includes %s alongside English Piper and sends one complete OmniVoice narration', async voiceId => {
+  const catalog = [
+    ...voices,
+    { voice_id: 'omni_other_en', language: 'en', backend: 'omnivoice' },
+    ...omniIds.map(id => ({ voice_id: id, language: 'en', backend: 'omnivoice' })),
+  ];
+  axios.get.mockResolvedValueOnce({ data: { voices: catalog } });
+  randomInt.mockReturnValueOnce(2 + omniIds.indexOf(voiceId));
+  const articleText = 'A long garden story. '.repeat(100).trim();
+  const result = await run({ ...args, articleText });
+  expect(randomInt).toHaveBeenCalledWith(5);
+  expect(result.voiceId).toBe(voiceId);
+  expect(axios.post).toHaveBeenCalledTimes(1);
+  expect(axios.post).toHaveBeenCalledWith(expect.stringMatching(/\/tts$/), {
+    voice_id: voiceId, text: args.title + '\n\n' + articleText, timeout_sec: 1800,
+    params: { num_step: 32, speed: 1, guidance_scale: 2, audio_chunk_duration: 15, audio_chunk_threshold: 30 },
+  }, expect.objectContaining({ timeout: 1_830_000, maxContentLength: 64 * 1024 * 1024, maxRedirects: 0 }));
+  expect(publishing.publishArticle.mock.calls[0][0].narrationCredit).toBe('OmniVoice: ' + voiceId);
 });
 
 test.each([{}, { publishDate: '' }, { publishDate: '  ' }])('publishes immediately for %j', async overrides => {

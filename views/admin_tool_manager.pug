@@ -37,7 +37,7 @@ block content
             each tool in tools
               option(value=tool.name, disabled=!tool.enabled)= `${tool.displayName} (${tool.name})${tool.enabled ? '' : ' - disabled'}`
           button#toolTesterSubmit.btn.btn-primary(type='submit') Run tool
-        p#toolTesterNewsNotice.tool-manager-panel__meta(hidden) This creates a real /news article. Leave publishDate blank to publish now or enter YYYY-MM-DD for midnight UTC. Future dates schedule publication. Media is public immediately. Use en for English Piper or ja for Japanese VOICEVOX. Separate paragraphs with \n\n.
+        p#toolTesterNewsNotice.tool-manager-panel__meta(hidden) This creates a real /news article. Leave publishDate blank to publish now or enter YYYY-MM-DD for midnight UTC. Future dates schedule publication. Media is public immediately. Use en for English (Piper or OmniVoice) or ja for Japanese VOICEVOX. Separate paragraphs with \n\n.
         label.form-label(for='toolTesterArguments') Arguments JSON
         textarea#toolTesterArguments.form-control.tool-manager-json-input(name='arguments', rows='8', spellcheck='false').
           {

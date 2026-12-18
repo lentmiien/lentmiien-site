@@ -15,6 +15,7 @@ const { readPrivateImage, assertNoSymlinks } = require('./gptImageStorageService
 const TtsService = require('./ttsService');
 const { mediaRoot, publishArticle } = require('./newsPublishing');
 
+const englishOmniVoices = new Set(['omni_anny_en', 'omni_lennart_en', 'omni_popok_en']);
 let publishing = false;
 
 class PublicationError extends Error {}
@@ -93,15 +94,21 @@ async function narrate({ title, text, language }, directory) {
   const tts = new TtsService({ warmCache: false });
   const { voices, lastError } = await tts.getVoices({ forceRefresh: true });
   const backends = language === 'en' ? ['wyoming_piper', 'piper'] : ['voicevox'];
-  const matches = voices.filter(v => backends.includes(v.backend?.toLowerCase())
-    && v.language?.toLowerCase().split(/[-_]/)[0] === language);
+  const matches = voices.filter(v => {
+    if (englishOmniVoices.has(v.voiceId)) return language === 'en';
+    return backends.includes(v.backend?.toLowerCase())
+      && v.language?.toLowerCase().split(/[-_]/)[0] === language;
+  });
   if (lastError) throw new PublicationError('Unable to refresh the narration voice list.');
   if (!matches.length) throw new PublicationError(`No matching narration voice is available for ${language}.`);
   const voice = matches[randomInt(matches.length)];
-  const chunks = speechChunks(`${title}\n\n${text}`);
+  const omniVoice = englishOmniVoices.has(voice.voiceId);
+  const narrator = omniVoice ? 'OmniVoice' : language === 'ja' ? 'VOICEVOX' : 'Piper';
+  const narration = `${title}\n\n${text}`;
+  const chunks = omniVoice ? [narration] : speechChunks(narration);
   const inputs = [];
   for (const [index, chunk] of chunks.entries()) {
-    const wav = await tts.synthesize({ text: chunk, voiceId: voice.voiceId, privateWav: true });
+    const wav = await tts.synthesize({ text: chunk, voiceId: voice.voiceId, privateWav: true, omniVoice });
     const file = path.join(directory, `${index}.wav`);
     await fs.writeFile(file, wav);
     inputs.push('-f', 'wav', '-i', file);
@@ -118,7 +125,7 @@ async function narrate({ title, text, language }, directory) {
   });
   return {
     audio: await fs.readFile(output),
-    credit: `${language === 'ja' ? 'VOICEVOX' : 'Piper'}: ${voice.displayName || voice.voiceId}`.slice(0, 200),
+    credit: `${narrator}: ${voice.displayName || voice.voiceId}`.slice(0, 200),
     voiceId: voice.voiceId,
   };
 }
