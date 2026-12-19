@@ -77,6 +77,21 @@ Lennart needs no role-document migration if his validated session principal has 
 
 ## Local warning readiness follow-up (postdeployment)
 
+Run `node --env-file=.env scripts/check-disaster-local.js --warnings` to check
+the two stored summary records after a completed poll. `pollReady` includes
+the poll age and readiness gates. `localCoverage` and `evidenceFreshness`
+describe the local bulletin separately. Only `available: true` exits 0. This
+measures availability, without reporting a hazard or an all-clear. A check
+during ingestion can see the temporary unknown state. The command never polls
+JMA or writes to MongoDB.
+
+When exactly one current and one long feed are configured, incident and
+recovery logs include `pairedFeed` from the same poll. Compare each feed's
+`feedUpdatedAt` and `latestEntryUpdatedAt` with `transport.retrievedAt`,
+`httpDate`, `lastModified` and `ageSeconds`. Compare with an independent
+observation of the two public feeds at the same time. A recent cache fill
+does not certify that JMA has issued a new bulletin.
+
 The reported deployed baseline `da21c926aecd6fbd0d64e3e0cde0de96d52d45d2` had fresh 19:58 UTC VPWW53 evidence for `1410011` (two advisories), but its 22:44 UTC poll deferred 7,478 entries during parser repair. The previous global `feedErrors === 0 && deferred === 0` gate hid those advisories. This follow-up was developed with synthetic data only; no production service, database, startup, or refresh was accessed. [Supplied live verification session](/codex/sessions/tool-session-346be7e0d22d34530af317d8d0ae419385b344bfcce71076908cb454c40a2324), [release handoff](/codex/sessions/tool-session-a7ff01818ddaa86deb9fe199791aa8ca8e5076e709ddcdeb19968508731d13bb).
 
 JMA describes [short feeds as every-minute updates covering at least ten minutes, and long feeds as hourly updates covering several days](https://xml.kishou.go.jp/xmlpull.html). Its [FAQ describes approximately seven days in long feeds, without a retention guarantee](https://xml.kishou.go.jp/qanda.html). Thus, with the retained 15-minute polling schedule, **both `extra.xml` and `extra_l.xml` must succeed**. A long feed is not simply irrelevant history: its recent entries can fill gaps between short-feed polls. The system still cannot guarantee immediate delivery between polls or during provider publication delays.

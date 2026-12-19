@@ -2,7 +2,7 @@ jest.mock('dotenv', () => ({ config: jest.fn() }));
 jest.mock('mongoose', () => ({ connect: jest.fn(), disconnect: jest.fn() }));
 jest.mock('../../models/role', () => ({ updateOne: jest.fn() }));
 jest.mock('../../models/useraccount', () => ({ findById: jest.fn(), find: jest.fn() }));
-jest.mock('../../models/codex_turn', () => ({ findById: jest.fn(), updateOne: jest.fn() }));
+jest.mock('../../models/codex_turn', () => ({ find: jest.fn(), findById: jest.fn(), updateOne: jest.fn() }));
 jest.mock('../../services/localAi', () => ({ service: { initialize: jest.fn(), reconcileCapacity: jest.fn(), principal: jest.fn(), gateway: { request: jest.fn() } } }));
 jest.mock('../../utils/logger', () => ({ notice: jest.fn(), error: jest.fn() }));
 const { service } = require('../../services/localAi');
@@ -79,6 +79,70 @@ describe('trusted initialize-by-name', () => {
       expect(logger.error).toHaveBeenCalledWith('Local AI administration failed', { category: 'local_ai', metadata: { code: expected } });
       expect(process.exitCode).toBe(1);
     } finally { process.exitCode = previousExitCode; }
+  });
+});
+describe('read-only Codex inspection', () => {
+  const turnId = 'aaaa1111-2222-4333-8444-555555555555';
+  const id = 'codex_bbbb1111-2222-4333-8444-555555555555';
+  const args = ['inspect-activity', 'a'.repeat(24), turnId.slice(0, 8), id.slice(0, 14)];
+  const remote = { id, coordinator_id: 'worker', generation: 1, status: 'active', body: 'PRIVATE' };
+  const row = { _id: turnId, prompt: 'PRIVATE', batchActivity: { id, coordinatorId: 'worker', generation: 1,
+    state: 'needs_review', process: { pid: 42, host: 'PRIVATE', remote: true } } };
+  let query;
+  beforeEach(() => {
+    jest.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    query = { select: jest.fn().mockReturnThis(), maxTimeMS: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(), lean: jest.fn().mockResolvedValue([row]) };
+    Turn.find.mockReturnValue(query);
+    service.gateway.request.mockResolvedValue({ activities: [remote] });
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    expect(Turn.updateOne).not.toHaveBeenCalled();
+    expect(service.initialize).not.toHaveBeenCalled();
+    expect(service.gateway.request.mock.calls.every(([method]) => method === 'GET')).toBe(true);
+  });
+  test('resolves a unique pair with matching ownership without granting termination proof', async () => {
+    await main(args);
+    expect(mongoose.connect.mock.lastCall[1]).toMatchObject({ autoCreate: false, autoIndex: false });
+    expect(service.principal).toHaveBeenCalledWith(args[1], null, 'local_ai.scheduler.manage');
+    expect(Turn.find).toHaveBeenCalledWith({ _id: /^aaaa1111-/ });
+    expect(query.limit).toHaveBeenCalledWith(2);
+    expect(query.maxTimeMS).toHaveBeenCalledWith(2000);
+    expect(service.gateway.request).toHaveBeenCalledWith('GET', '/batch/activities');
+    expect(JSON.parse(process.stdout.write.mock.lastCall[0])).toEqual({ turnId, activityId: id, generation: 1,
+      localState: 'needs_review', gatewayState: 'active', terminationProven: false, pid: 42, processGroup: null, remoteTransport: true });
+  });
+  test('can verify a fully released pair using both full IDs', async () => {
+    query.lean.mockResolvedValue([{ ...row, batchActivity: { ...row.batchActivity, state: 'released', terminationProven: true } }]);
+    service.gateway.request.mockResolvedValue({ activities: [{ ...remote, status: 'released' }] });
+    await main([...args.slice(0, 2), turnId, id]);
+    expect(Turn.find).toHaveBeenCalledWith({ _id: turnId });
+    expect(JSON.parse(process.stdout.write.mock.lastCall[0])).toMatchObject({
+      localState: 'released', gatewayState: 'released', terminationProven: true });
+  });
+  test('rejects malformed selectors and missing manage capability before looking up a turn', async () => {
+    await expect(main([...args.slice(0, 2), 'aa.*', args[3]])).rejects.toMatchObject({ code: 'invalid_activity_selector' });
+    await expect(main([...args, 'extra'])).rejects.toMatchObject({ code: 'invalid_activity_selector' });
+    service.principal.mockRejectedValueOnce(Object.assign(new Error(), { code: 'forbidden' }));
+    await expect(main(args)).rejects.toMatchObject({ code: 'forbidden' });
+    expect(Turn.find).not.toHaveBeenCalled();
+    expect(service.gateway.request).not.toHaveBeenCalled();
+  });
+  test('ambiguous prefixes or wrong paired activity never reach the Gateway', async () => {
+    query.lean.mockResolvedValueOnce([row, row]);
+    await expect(main(args)).rejects.toMatchObject({ code: 'activity_turn_ambiguous' });
+    await expect(main([...args.slice(0, 3), 'codex_cccc1111'])).rejects.toMatchObject({ code: 'activity_owner_conflict' });
+    expect(service.gateway.request).not.toHaveBeenCalled();
+  });
+  test.each([
+    [[], 'activity_missing_do_not_assume_released'], [[remote, remote], 'activity_owner_conflict'],
+    [[{ ...remote, generation: 2 }], 'activity_owner_conflict'],
+    [[{ ...remote, coordinator_id: 'other' }], 'activity_owner_conflict'],
+  ])('cannot certify missing or conflicting Gateway state %#', async (activities, code) => {
+    service.gateway.request.mockResolvedValue({ activities });
+    await expect(main(args)).rejects.toMatchObject({ code });
+    expect(process.stdout.write).not.toHaveBeenCalled();
   });
 });
 describe('operator Codex activity recovery', () => {

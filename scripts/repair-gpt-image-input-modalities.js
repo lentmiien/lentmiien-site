@@ -28,7 +28,7 @@ async function repair() {
 if (require.main === module) {
   repair().catch(() => {
     logger.error('GPT Image input modality repair failed; check database access and rerun the model-card audit', {
-      category: 'openai_model_deprecation',
+      category: 'gpt_image_model_cards',
     });
     process.exitCode = 1;
   }).finally(() => mongoose.disconnect());

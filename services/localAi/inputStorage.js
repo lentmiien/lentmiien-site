@@ -3,7 +3,7 @@ const { constants } = require('fs');
 const path = require('path');
 const { createHash } = require('crypto');
 const sharp = require('sharp');
-const { assertNoSymlinks, assertTrustedStorage, within } = require('../gptImageStorageService');
+const { ensurePrivateDirectory, probePrivateDirectory, within } = require('../gptImageStorageService');
 const { problem } = require('./policy');
 const MAX_BYTES = 33554432;
 const MAX_PIXELS = 16000000;
@@ -24,13 +24,7 @@ async function ensureStorage(root = storageRoot()) {
     const real = await fs.realpath(mount).catch(e => { if (e.code === 'ENOENT') return mount; throw e; });
     if ([mount, real].some(p => within(p, root) || within(root, p))) throw problem('input_storage_unsafe', 503);
   }
-  let ancestor = root;
-  while (!await fs.lstat(ancestor).catch(e => { if (e.code === 'ENOENT') return null; throw e; })) ancestor = path.dirname(ancestor);
-  await assertNoSymlinks(ancestor);
-  await assertTrustedStorage(ancestor, ancestor !== root);
-  await fs.mkdir(root, { recursive: true, mode: 0o700 });
-  await assertNoSymlinks(root); await assertTrustedStorage(root);
-  return root;
+  return ensurePrivateDirectory(root);
 }
 let decoding = false;
 async function validateRaster(bytes) {
@@ -96,5 +90,9 @@ async function assertSpace() {
   const root = await ensureStorage();
   const stat = await fs.statfs(root);
   if (!Number.isFinite(stat.bavail * stat.bsize) || stat.bavail * stat.bsize < 128 * 1024 * 1024) throw problem('input_storage_free_space', 507);
+  return root;
 }
-module.exports = { MAX_BYTES, MAX_PIXELS, hash, validId, storageRoot, ensureStorage, validateRaster, read, publish, assertSpace, syncDirectory };
+async function assertUploadReady() {
+  await probePrivateDirectory(await assertSpace(), 'local_ai');
+}
+module.exports = { MAX_BYTES, MAX_PIXELS, hash, validId, storageRoot, ensureStorage, validateRaster, read, publish, assertSpace, assertUploadReady, syncDirectory };

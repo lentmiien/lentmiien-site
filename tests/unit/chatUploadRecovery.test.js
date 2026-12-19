@@ -9,7 +9,7 @@ jest.mock('../../services/localAi', () => ({ service: {} }));
 jest.mock('../../utils/logger', () => ({ warning: jest.fn(), error: jest.fn() }));
 
 jest.mock('../../models/chat5', () => ({ updateOne: jest.fn(), findById: jest.fn() }));
-jest.mock('../../models/conversation5', () => ({ updateOne: jest.fn() }));
+jest.mock('../../models/conversation5', () => ({ updateOne: jest.fn(), exists: jest.fn() }));
 const Message = require('../../models/chat5');
 const Conversation = require('../../models/conversation5');
 const storage = require('../../services/localAi/inputStorage');
@@ -93,7 +93,7 @@ async function socketUpload(service, suppliedToken, conversationId = 'conversati
 test.each(['NEW', 'conversation'])('Chat5 reports storage denial and recovers in %s', async conversationId => {
   const { service, messages, links } = fixture();
   const denied = problem('GPT_IMAGE_STORAGE_PERMISSIONS', 503);
-  const probe = jest.spyOn(storage, 'ensureStorage').mockResolvedValue('fixture');
+  const probe = jest.spyOn(storage, 'assertUploadReady').mockResolvedValue();
   if (conversationId === 'NEW') probe.mockRejectedValueOnce(denied);
   else service.inputs.capture.mockRejectedValueOnce(denied);
   Conversation.updateOne.mockClear();
@@ -117,6 +117,36 @@ test.each(['NEW', 'conversation'])('Chat5 reports storage denial and recovers in
   expect(messages.size).toBe(1);
   expect(links.size).toBe(1);
 });
+test.each([
+  ['EACCES', /storage is unavailable/], ['ENOSPC', /storage is full/],
+])('an unwritable private root stops NEW before persistence and permits a clean retry (%s)', async (code, message) => {
+  const { service } = fixture();
+  const fs = require('node:fs/promises');
+  const root = await fs.mkdtemp(require('node:path').join(require('node:os').tmpdir(), 'upload-test-'));
+  const original = process.env.LOCAL_AI_INPUT_DATA_DIR;
+  process.env.LOCAL_AI_INPUT_DATA_DIR = root;
+  try {
+    const send = () => socketUpload(service, 'a'.repeat(43), 'NEW');
+    const open = jest.spyOn(fs, 'open').mockRejectedValueOnce(Object.assign(new Error(root), { code }));
+    expect(await send()).toMatchObject({ ok: false, rejectedBeforeUpload: true, message: expect.stringMatching(message) });
+    expect(Conversation.updateOne).not.toHaveBeenCalled();
+    expect(service.inputs.capture).not.toHaveBeenCalled();
+    const log = require('../../utils/logger').error.mock.lastCall[1];
+    expect(log.metadata).toMatchObject({ operation: 'chat5.upload.storage', systemCode: code, probeStage: 'create' });
+    expect(JSON.stringify(log)).not.toContain(root);
+    expect(await send()).toMatchObject({ ok: true });
+    expect(await fs.readdir(root)).toEqual([]);
+    Conversation.exists.mockResolvedValueOnce({ _id: 'existing' });
+    open.mockClear();
+    expect(await send()).toMatchObject({ ok: true });
+    expect(open).not.toHaveBeenCalled();
+  } finally {
+    if (original === undefined) delete process.env.LOCAL_AI_INPUT_DATA_DIR;
+    else process.env.LOCAL_AI_INPUT_DATA_DIR = original;
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
 test.each([
   ['image_dimensions', 413, /16 megapixels.*8,192 pixels/],
   ['invalid_image', 422, /Export a new JPEG or PNG/],

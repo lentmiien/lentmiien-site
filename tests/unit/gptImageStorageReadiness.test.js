@@ -39,6 +39,23 @@ test('missing nested storage is created and verified; omitted configuration has 
   expect(await fs.readdir(process.env.GPT_IMAGE_STORAGE_DIR)).toEqual([]);
   expect((await fs.stat(process.env.GPT_IMAGE_STORAGE_DIR)).mode & 0o777).toBe(0o700);
 });
+test('a missing volume stops at the filesystem root without retrying or attempting mkdir', async () => {
+  const volume = path.parse(root).root;
+  const missing = Object.assign(new Error('missing'), { code: 'ENOENT' });
+  const stat = jest.spyOn(fs, 'lstat').mockRejectedValueOnce(missing).mockRejectedValueOnce(missing)
+    .mockRejectedValue(new Error('retried past root'));
+  const mkdir = jest.spyOn(fs, 'mkdir');
+  await expect(storage.ensurePrivateDirectory(path.join(volume, 'missing'))).rejects.toBe(missing);
+  expect(stat).toHaveBeenCalledTimes(2);
+  expect(mkdir).not.toHaveBeenCalled();
+});
+test('a denied directory lookup fails directly without falling back to a parent', async () => {
+  const stat = jest.spyOn(fs, 'lstat').mockRejectedValueOnce(denied());
+  const mkdir = jest.spyOn(fs, 'mkdir');
+  await expect(storage.ensurePrivateDirectory(root)).rejects.toMatchObject({ code: 'EACCES' });
+  expect(stat).toHaveBeenCalledTimes(1);
+  expect(mkdir).not.toHaveBeenCalled();
+});
 test.each(['', 'relative/images', ' /absolute', '/absolute\n', '/bad\0path'])('rejects invalid configuration %j at startup without exposing its value', async value => {
   process.env.GPT_IMAGE_STORAGE_DIR = value;
   expect(await storage.initializeStorage()).toBe(false);

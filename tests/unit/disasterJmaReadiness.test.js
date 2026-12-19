@@ -261,6 +261,8 @@ test('fresh HTTP retrieval cannot certify stale content; cache diagnostics omit 
   expect(h.warnings()).toMatchObject({ label: 'Local warning status unavailable', active: [] });
   const diagnostic = h.logger.warning.mock.calls[0][1].metadata;
   expect(diagnostic).toMatchObject({ reason: 'stale_timestamp', feedUpdatedAt: new Date(+now - 2 * 3600000).toISOString(),
+    pairedFeed: { feedKind: 'long', feedUpdatedAt: now.toISOString(), latestEntryUpdatedAt: local.updatedAt.toISOString(),
+      transport: { httpStatus: 200, ageSeconds: 3600 } },
     transport: { httpStatus: 200, retrievedAt: now.toISOString(), httpDate: now.toISOString(), lastModified: new Date(+now - 2 * 3600000).toISOString(),
       ageSeconds: 3600, maxAgeSeconds: 60, sharedMaxAgeSeconds: 120, cacheStatus: 'HIT' } });
   expect(JSON.stringify(h.logger.warning.mock.calls)).not.toContain('PRIVATE');
@@ -268,8 +270,27 @@ test('fresh HTTP retrieval cannot certify stale content; cache diagnostics omit 
   expect((await h.poll()).counters.warningReady).toBe(true);
   expect(h.warnings().state).toBe('active');
   expect(h.logger.notice).toHaveBeenCalledWith('JMA disaster feed polling recovered', expect.objectContaining({
-    metadata: expect.objectContaining({ feedUpdatedAt: now.toISOString(), transport: expect.objectContaining({ ageSeconds: 3600 }) }),
+    metadata: expect.objectContaining({ feedUpdatedAt: now.toISOString(), transport: expect.objectContaining({ ageSeconds: 3600 }),
+      pairedFeed: expect.objectContaining({ feedKind: 'long', feedUpdatedAt: now.toISOString() }) }),
   }));
+});
+
+test('paired observations track both failures independently and never reuse a previous poll', async () => {
+  const h = harness();
+  const old = new Date(+now - 171 * 60000);
+  for (const name of ['extra.xml', 'extra_l.xml']) h.responses.set(base + name, atom([], old));
+  expect((await h.poll()).counters).toMatchObject({ warningFeedErrors: 2, warningReady: false });
+  const warnings = h.logger.warning.mock.calls.map(call => call[1].metadata);
+  expect(warnings).toHaveLength(2);
+  expect(warnings[0].pairedFeed).toMatchObject({ feedKind: 'long', reason: 'stale_timestamp', thresholdMs: 105 * 60000 });
+  expect(warnings[1].pairedFeed).toMatchObject({ feedKind: 'current', reason: 'stale_timestamp', thresholdMs: 45 * 60000 });
+  h.responses.set(base + 'extra.xml', atom([]));
+  h.responses.set(base + 'extra_l.xml', Object.assign(new Error('PRIVATE'), { code: 'ENOTFOUND' }));
+  expect((await h.poll()).counters.warningReady).toBe(false);
+  const paired = h.logger.notice.mock.calls[0][1].metadata.pairedFeed;
+  expect(paired).toMatchObject({ feedKind: 'long', phase: 'dns' });
+  expect(paired.feedUpdatedAt).toBeUndefined();
+  expect(JSON.stringify(h.logger.notice.mock.calls)).not.toContain('PRIVATE');
 });
 
 test('feed HTTP diagnostics reject malformed, unbounded and opaque header values', () => {

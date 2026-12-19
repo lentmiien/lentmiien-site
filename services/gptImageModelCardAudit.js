@@ -1,6 +1,17 @@
 const { MODEL_CONTRACTS } = require('./gptImageModels');
 const { toDateOnlyString, toLocalDateOnlyString } = require('../utils/dateOnly');
 
+function imageCardMismatches(card) {
+  const mismatches = [];
+  if (card.model_type !== 'image') mismatches.push('model_type:expected_image');
+  for (const [field, required] of [['in_modalities', ['text', 'image']], ['out_modalities', ['image']]]) {
+    for (const value of required) {
+      if (!Array.isArray(card[field]) || !card[field].includes(value)) mismatches.push(`${field}:missing_${value}`);
+    }
+  }
+  return mismatches;
+}
+
 // Deployment diagnostic only. Do not invent pricing/limits or overwrite cards.
 async function auditGptImageModelCards({ model = require('../models/ai_model_card'),
   log = require('../utils/logger'), now = new Date() } = {}) {
@@ -16,15 +27,7 @@ async function auditGptImageModelCards({ model = require('../models/ai_model_car
     if (!matches.length) reasons.add('missing_card');
     if (matches.length > 1) reasons.add('duplicate_cards');
     for (const card of matches) {
-      if (card.model_type !== 'image') mismatches.add('model_type:expected_image');
-      for (const input of ['text', 'image']) {
-        if (!Array.isArray(card.in_modalities) || !card.in_modalities.includes(input)) {
-          mismatches.add('in_modalities:missing_' + input);
-        }
-      }
-      if (!Array.isArray(card.out_modalities) || !card.out_modalities.includes('image')) {
-        mismatches.add('out_modalities:missing_image');
-      }
+      for (const mismatch of imageCardMismatches(card)) mismatches.add(mismatch);
       if (mismatches.size) reasons.add('incompatible_modalities');
       if (card.deprecation_date != null) {
         const date = toDateOnlyString(card.deprecation_date);
@@ -38,9 +41,9 @@ async function auditGptImageModelCards({ model = require('../models/ai_model_car
   }
   const truncated = cards.length > 100;
   if (issues.length || truncated) log.warning('GPT Image model-card configuration needs review before deployment', {
-    category: 'openai_model_deprecation', metadata: { issues, truncated },
+    category: 'gpt_image_model_cards', metadata: { issues, truncated },
   });
   return { ok: !issues.length && !truncated, issues, truncated };
 }
 
-module.exports = { auditGptImageModelCards };
+module.exports = { auditGptImageModelCards, imageCardMismatches };

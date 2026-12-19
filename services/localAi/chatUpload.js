@@ -41,14 +41,18 @@ async function startConversation({ service, actor, key, workHubId }) {
   if (!await hasCapabilities(user, ['chat.conversation.read', 'chat.conversation.write'], {
     roleModel: require('../../models/role'), roleCapabilityBundles: CHAT_BUNDLES,
   })) throw problem('forbidden', 403);
+  const id = digest(['chat5-upload-conversation', actor.ownerId, key]).slice(0, 24);
+  const scope = { _id: id, members: user.name, workHubId: workHubId || null };
+  // A replay may only need to read a frozen upload. Don't require new disk
+  // space for an existing authorized conversation.
+  if (await Conversation.exists(scope)) return id;
   // A persistent storage failure must not create an empty chat per selected file.
   // Bound the native ACL probe and keep the independent checks at publication.
   await operation('chat5.upload.storage', async () => {
     const release = require('./inputWork').acquire();
-    try { await storage.ensureStorage(); } finally { release(); }
+    try { await storage.assertUploadReady(); } finally { release(); }
   });
-  const id = digest(['chat5-upload-conversation', actor.ownerId, key]).slice(0, 24);
-  await Conversation.updateOne({ _id: id, members: user.name, workHubId: workHubId || null }, { $setOnInsert: {
+  await Conversation.updateOne(scope, { $setOnInsert: {
     title: 'NEW', category: 'Chat5', tags: ['chat5'], members: [user.name], messages: [],
     metadata: { model: 'gpt-5.6-luna' },
   } }, { upsert: true, writeConcern: { w: 'majority', j: true } });

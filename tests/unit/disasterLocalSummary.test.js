@@ -33,6 +33,32 @@ function memoryModel() {
   }), findById: id => ({ select: () => ({ maxTimeMS: () => ({ lean: async () => docs.get(id) }) }) }) };
   return { model, docs, service: createLocalSummaryService({ model, now: () => now }) };
 }
+test.each([
+  [true, 0, true, 0, true],
+  [true, 0, false, 0, false],
+  [true, 0, true, 361, false],
+  [true, 46, true, 0, false],
+  [false, 0, true, 0, false],
+  [true, 0, true, -6, false],
+])('operator check separates poll (%s, %i min) from local coverage (%s, %i min)', async (ok, pollAge, coverage, age, available) => {
+  const health = { ok, at: new Date(+now - pollAge * 60000), warningPending: 0, warningFeedErrors: ok ? 0 : 1 };
+  const evidence = { at: new Date(+now - age * 60000), coverage, eventId: 'PRIVATE' };
+  const rows = records(evidence, null, health);
+  const query = { select: jest.fn().mockReturnThis(), limit: jest.fn().mockReturnThis(), maxTimeMS: jest.fn().mockReturnThis(),
+    lean: jest.fn().mockReturnThis(), exec: async () => rows };
+  const model = { find: jest.fn(() => query) };
+  const service = createLocalSummaryService({ model, now: () => now });
+  const report = await service.checkWarnings();
+  expect(report).toMatchObject({ available, pollReady: ok && pollAge <= 45, localCoverage: coverage,
+    evidenceFreshness: age > 360 || age < -5 ? 'stale' : 'fresh', feedErrors: health.warningFeedErrors });
+  expect(buildSummary(rows, now).warnings.state === 'clear').toBe(available);
+  expect(JSON.stringify(report)).not.toContain('PRIVATE');
+  expect(model.find).toHaveBeenCalledWith({ _id: { $in: [key('health'), key('warnings')] } });
+  expect(query.limit).toHaveBeenCalledWith(2);
+  expect(query.maxTimeMS).toHaveBeenCalledWith(1500);
+  rows.length = 0;
+  await expect(service.checkWarnings()).resolves.toMatchObject({ available: false, pollReady: false, evidenceFreshness: 'unavailable' });
+});
 test('Oct 24 Kanagawa generic warning title cannot override explicit North no-hazards state', () => {
   const parsed = bulletin();
   expect(parsed.title).toBe('気象警報・注意報');

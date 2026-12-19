@@ -16,7 +16,7 @@ async function main() {
 if (require.main === module) {
   main().catch(() => {
     logger.error('GPT Image model-card deployment check failed; check database configuration and availability', {
-      category: 'openai_model_deprecation',
+      category: 'gpt_image_model_cards',
     });
     process.exitCode = 1;
   }).finally(() => mongoose.disconnect());

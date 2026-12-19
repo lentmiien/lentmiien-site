@@ -56,7 +56,7 @@ foreach ($dir in @($parent, $root)) {
     throw 'Updated permissions differ from the requested permissions.'
   }
 }
-& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'assert-gpt-image-acl.ps1') -StoragePath $root
+& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'assert-gpt-image-acl.ps1') -StoragePath $root -AsLocalSystem
 if ($LASTEXITCODE -ne 0) { throw 'Storage ACL validation failed after repair.' }
 $probe = Join-Path $root ('.gpt-image-probe-' + [guid]::NewGuid())
 $stream = [IO.File]::Open($probe, 'CreateNew', 'Write', 'None')
@@ -66,4 +66,4 @@ try {
 } finally {
   [IO.File]::Delete($probe)
 }
-Write-Output 'Storage ACL and file probes passed. The service rechecks storage on each generation.'
+Write-Output 'LocalSystem ACL policy and operator file probes passed. Verify file access as the service account.'

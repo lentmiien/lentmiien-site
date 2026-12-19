@@ -59,6 +59,30 @@ test('never publishes a snapshot with a failed manifest comparison', () => {
   expect(tool).toHaveBeenCalledTimes(2);
 });
 
+test('Windows restic lookup uses the newest versioned WinGet binary if the alias is missing', () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+  const original = process.env.LOCALAPPDATA;
+  const pkg = path.join(dir, 'Microsoft', 'WinGet', 'Packages', 'restic.restic_Microsoft.Winget.Source_8wekyb3d8bbwe');
+  fs.mkdirSync(pkg, { recursive: true });
+  for (const file of ['restic_0.9.0_windows_amd64.exe', 'restic_0.20.0_windows_amd64.exe', 'restic_0.99.0_windows_amd64.exe.bak']) {
+    fs.writeFileSync(path.join(pkg, file), '');
+  }
+  const spawn = jest.spyOn(require('node:child_process'), 'spawnSync').mockReturnValue({ status: 0, stdout: '' });
+  try {
+    Object.defineProperty(process, 'platform', { ...platform, value: 'win32' });
+    process.env.LOCALAPPDATA = dir;
+    jest.isolateModules(() => {
+      const { resticClient } = require('../../scripts/nas-backup');
+      resticClient('repository', 'synthetic')(['init']);
+    });
+    expect(spawn.mock.calls[0].slice(0, 2)).toEqual([path.join(pkg, 'restic_0.20.0_windows_amd64.exe'), ['-r', 'repository', 'init']]);
+  } finally {
+    Object.defineProperty(process, 'platform', platform);
+    if (original === undefined) delete process.env.LOCALAPPDATA;
+    else process.env.LOCALAPPDATA = original;
+  }
+});
+
 test('sends the original n8n status and file fields and refuses redirects', async () => {
   const request = jest.spyOn(global, 'fetch').mockResolvedValue({ ok: true });
   await notify('https://example.invalid/hook?', 'ok', id);

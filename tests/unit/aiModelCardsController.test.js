@@ -87,6 +87,17 @@ describe('AI model card controller editing', () => {
     jest.clearAllMocks();
   });
 
+  test.each(['add_model_card', 'update_model_card'])('%s rejects a text-only GPT Image card before any write', async method => {
+    const body = validModelBody({ provider: ' OpenAI ', api_model: 'gpt-image-2.5-flare', model_type: 'image', out_modalities: 'image' });
+    const res = responseDouble();
+    await controller[method]({ params: { id: 'model-1' }, body }, res);
+    expect(res.redirect).toHaveBeenCalledWith(expect.stringContaining('error=invalid-gpt-image-card'));
+    expect(AIModelCards.find).not.toHaveBeenCalled();
+    expect(AIModelCards.findById).not.toHaveBeenCalled();
+    expect(AIModelCards).not.toHaveBeenCalled();
+    expect(invalidateChatModelCache).not.toHaveBeenCalled();
+  });
+
   test.each(['add', 'edit', 'replace'])('saves thinking flags through the %s form', async (operation) => {
     const model = { is_thinking: true, save: jest.fn().mockResolvedValue() };
     AIModelCards.find.mockResolvedValue(operation === 'replace' ? [model] : []);

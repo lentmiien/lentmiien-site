@@ -868,7 +868,7 @@ function startDatabaseServices() {
   seedMissingToolManagerEntries();
   require('./services/gptImageModelCardAudit').auditGptImageModelCards().catch(() => {
     logger.warning('Unable to audit GPT Image model cards at startup; check database availability', {
-      category: 'openai_model_deprecation',
+      category: 'gpt_image_model_cards',
     });
   });
   validateBatchDefaultModelSetting().catch((error) => {

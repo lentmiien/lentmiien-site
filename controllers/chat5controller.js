@@ -239,6 +239,7 @@ exports.ai_model_cards = async (req, res) => {
   const errorMessages = {
     'invalid-deprecation-date': 'Enter a valid scheduled deprecation date.',
     'invalid-model-card': 'Review the model fields and enter valid values before saving.',
+    'invalid-gpt-image-card': 'For GPT Image, select the image model type, both text and image inputs, and image output.',
     'invalid-token-limits': 'Both token limits must be positive whole numbers.',
     'model-not-found': 'The AI model card could not be found.',
     'save-failed': 'The AI model card could not be saved.',
@@ -299,7 +300,7 @@ exports.add_model_card = async (req, res) => {
     if (!(error instanceof AIModelCardInputError)) {
       logger.error('Failed to save AI model card', { error: error.message });
     }
-    const errorCode = error instanceof AIModelCardInputError ? 'invalid-model-card' : 'save-failed';
+    const errorCode = error instanceof AIModelCardInputError ? error.code : 'save-failed';
     return res.redirect(buildModelCardsRedirect(req.body?.return_to, { error: errorCode, clearEdit: true }));
   }
 };
@@ -323,7 +324,7 @@ exports.update_model_card = async (req, res) => {
         metadata: { id: req.params.id },
       });
     }
-    const errorCode = error instanceof AIModelCardInputError ? 'invalid-model-card' : 'update-failed';
+    const errorCode = error instanceof AIModelCardInputError ? error.code : 'update-failed';
     return res.redirect(buildModelCardsRedirect(req.body?.return_to, { error: errorCode, clearEdit: false }));
   }
 };

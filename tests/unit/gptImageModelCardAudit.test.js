@@ -30,6 +30,7 @@ test('duplicates, expired dates and incompatible cards remain visible without se
     'duplicate_cards', 'incompatible_modalities', 'deprecated_selectable_model', 'invalid_deprecation_date',
   ]);
   expect(f.log.warning.mock.calls[0][1].metadata.issues[0].mismatches).toEqual(['in_modalities:missing_image']);
+  expect(f.log.warning.mock.calls[0][1].category).toBe('gpt_image_model_cards');
   expect(JSON.stringify(f.log.warning.mock.calls)).not.toContain('PRIVATE');
 });
 

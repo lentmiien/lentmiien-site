@@ -15,6 +15,14 @@ function freshness(at, now, age) {
   return !millis(at) ? 'unavailable' : elapsed < -300000 || elapsed > age ? 'stale' : 'fresh';
 }
 const stamp = value => date(value)?.toISOString() || null;
+function warningAvailability(health, evidence, now) {
+  const healthFreshness = freshness(health?.at, now, 45 * 60000);
+  const evidenceFreshness = freshness(evidence?.at, now, 6 * 3600000);
+  const pollReady = health?.ok === true && healthFreshness === 'fresh';
+  const localCoverage = evidence?.coverage === true;
+  return { pollReady, healthFreshness, evidenceFreshness, localCoverage,
+    available: pollReady && localCoverage && evidenceFreshness === 'fresh' };
+}
 function weatherData(observation) {
   const fields = ['temperatureC', 'feelsLikeC', 'precipitationMm', 'windSpeedMs', 'humidityPercent'];
   return { ...Object.fromEntries(fields.map(f => [f, Number.isFinite(observation[f]) ? observation[f] : null])),
@@ -36,9 +44,7 @@ function buildSummary(records, now = new Date()) {
     art: artwork('weather', wf === 'stale' ? 'stale' : weatherCondition(rawWeather?.source, rawWeather?.weatherCode, rawWeather?.isDay)) };
   const evidence = get('warnings');
   const health = get('health');
-  const warningFreshness = freshness(evidence?.at, now, 6 * 3600000);
-  const sourceFresh = health?.ok === true && freshness(health.at, now, 45 * 60000) === 'fresh';
-  const known = evidence?.coverage && warningFreshness === 'fresh' && sourceFresh;
+  const { available: known } = warningAvailability(health, evidence, now);
   const hazards = (evidence?.hazards || []).filter(h => h.active);
   const warnings = { state: known ? hazards.length ? 'active' : 'clear' : evidence ? 'stale' : 'unavailable',
     label: known ? hazards.length ? 'Local warnings & advisories' : 'No local warnings or advisories' : 'Local warning status unavailable',
@@ -130,6 +136,21 @@ function createLocalSummaryService({ model = require('../models/disaster_local_s
     const records = await model.find({ _id: { $in: ids() } }).select(projection).limit(6).maxTimeMS(1500).lean().exec();
     return buildSummary(records, now());
   }
+  async function checkWarnings() {
+    const healthId = key('health'), evidenceId = key('warnings');
+    const records = await model.find({ _id: { $in: [healthId, evidenceId] } })
+      .select('_id data.at data.ok data.coverage data.warningFeedsPresent data.warningFeedErrors data.warningPending data.warningPendingOverflow')
+      .limit(2).maxTimeMS(1500).lean().exec();
+    const health = records.find(r => r._id === healthId)?.data;
+    const evidence = records.find(r => r._id === evidenceId)?.data;
+    const checkedAt = now();
+    const flag = value => typeof value === 'boolean' ? value : null;
+    const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
+    return { checkedAt: stamp(checkedAt), pollAt: stamp(health?.at), evidenceAt: stamp(evidence?.at),
+      feedsPresent: flag(health?.warningFeedsPresent), feedErrors: count(health?.warningFeedErrors),
+      pending: count(health?.warningPending), pendingOverflow: flag(health?.warningPendingOverflow),
+      ...warningAvailability(health, evidence, checkedAt) };
+  }
   async function bootstrap(models) {
     const marker = key('bootstrap');
     if (await model.findById(marker).select('_id').maxTimeMS(1500).lean()) return;
@@ -156,6 +177,6 @@ function createLocalSummaryService({ model = require('../models/disaster_local_s
     await model.updateOne({ _id: marker }, { $set: { order: order(now()), data: { version: VERSION, capped } } }, { upsert: true, maxTimeMS: 2000 });
     if (capped) logger.warning('Local disaster bootstrap candidate cap reached; coverage may remain unavailable', { category: 'disaster_ingestion' });
   }
-  return { read, put, ingestAlert, saveWeather, health, bootstrap };
+  return { read, checkWarnings, put, ingestAlert, saveWeather, health, bootstrap };
 }
 module.exports = { createLocalSummaryService, buildSummary, ids, key, projection, weatherData, order, freshness };

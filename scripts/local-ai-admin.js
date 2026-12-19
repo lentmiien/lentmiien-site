@@ -10,6 +10,36 @@ const Turn = require('../models/codex_turn');
 const { updateOwnedActivity, releaseOwnedActivity } = require('../services/localAi/codexActivity');
 const { CAP, ID, problem } = require('../services/localAi/policy');
 
+const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+const inspectionId = value => typeof value === 'string' && (/^[a-f0-9]{8}$/.test(value) || uuid.test(value));
+
+async function inspectActivity(turnId, expectedActivity) {
+  const turns = await Turn.find({ _id: uuid.test(turnId) ? turnId : new RegExp(`^${turnId}-`) })
+    .select('_id batchActivity.id batchActivity.state batchActivity.generation batchActivity.coordinatorId ' +
+      'batchActivity.terminationProven batchActivity.process.pid batchActivity.process.remote batchActivity.process.processGroup')
+    .limit(2).maxTimeMS(2000).lean();
+  if (turns.length > 1) throw problem('activity_turn_ambiguous', 409);
+  const turn = turns[0], owner = turn?.batchActivity;
+  if (!owner) throw problem('activity_not_found', 404);
+  if (!uuid.test(turn._id) || typeof owner.id !== 'string' || !owner.id.startsWith(expectedActivity)
+    || !uuid.test(owner.id.slice('codex_'.length)) || typeof owner.coordinatorId !== 'string' || !ID.test(owner.coordinatorId)
+    || !Number.isSafeInteger(owner.generation) || owner.generation < 1) throw problem('activity_owner_conflict', 409);
+
+  const list = await service.gateway.request('GET', '/batch/activities');
+  const matches = list.activities.filter(a => a.id === owner.id);
+  if (!matches.length) throw problem('activity_missing_do_not_assume_released', 409);
+  const remote = matches[0];
+  if (matches.length !== 1 || remote.coordinator_id !== owner.coordinatorId || remote.generation !== owner.generation
+    || !['active', 'released'].includes(remote.status)) throw problem('activity_owner_conflict', 409);
+  const states = ['registering', 'not_admitted', 'active', 'release_pending', 'needs_review', 'released'];
+  const pid = value => Number.isSafeInteger(value) && value > 0 ? value : null;
+  const info = owner.process;
+  return { turnId: turn._id, activityId: owner.id, generation: owner.generation,
+    localState: states.includes(owner.state) ? owner.state : 'unknown', gatewayState: remote.status,
+    terminationProven: owner.terminationProven === true, pid: pid(info?.pid), processGroup: pid(info?.processGroup),
+    remoteTransport: typeof info?.remote === 'boolean' ? info.remote : null };
+}
+
 async function reconcileActivity(turnId) {
   const turn = await Turn.findById(turnId).lean();
   if (!turn?.batchActivity) throw problem('activity_not_found', 404);
@@ -48,10 +78,14 @@ async function reconcileActivity(turnId) {
 async function main(argv) {
   const [command, actor, subject, argument, proof] = argv;
   let actorId = actor;
-  if (!['rollback-check', 'initialize', 'initialize-by-name', 'grant-capability', 'issue-token', 'revoke-token', 'reconcile-activity', 'fence-coordinator'].includes(command)) throw problem('invalid_admin_command', 400);
+  if (!['rollback-check', 'initialize', 'initialize-by-name', 'grant-capability', 'issue-token', 'revoke-token', 'inspect-activity', 'reconcile-activity', 'fence-coordinator'].includes(command)) throw problem('invalid_admin_command', 400);
+  const inspect = command === 'inspect-activity';
+  if (inspect && (argv.length !== 4 || !inspectionId(subject) || typeof argument !== 'string'
+    || !argument.startsWith('codex_') || !inspectionId(argument.slice('codex_'.length)))) throw problem('invalid_activity_selector', 400);
   if (command === 'initialize-by-name' && (argv.length !== 2 || typeof actor !== 'string'
     || !actor.trim() || actor.length > 100 || /[\x00-\x1f\x7f]/.test(actor))) throw problem('invalid_admin_name', 400);
-  await mongoose.connect(process.env.MONGOOSE_URL, { serverSelectionTimeoutMS: 10000, bufferCommands: false });
+  await mongoose.connect(process.env.MONGOOSE_URL, { serverSelectionTimeoutMS: 10000, bufferCommands: false,
+    ...(inspect ? { autoIndex: false, autoCreate: false } : {}) });
   if (command === 'initialize-by-name') {
     // Names are not unique in the legacy schema. Fail closed on any duplicate,
     // including a non-admin duplicate; never normalize or match a display name.
@@ -60,6 +94,12 @@ async function main(argv) {
     actorId = String(users[0]._id);
   }
   const principal = await service.principal(actorId, null, CAP.manage);
+  if (inspect) {
+    // Initialization provisions indexes. Inspection must never initialize or reconcile.
+    const result = await inspectActivity(subject, argument);
+    process.stdout.write(JSON.stringify(result) + '\n');
+    return;
+  }
   if (command === 'initialize-by-name' && (principal?.type_user !== 'admin' || principal.name !== actor)) throw problem('validated_admin_required', 403);
   await service.initialize();
   if (command === 'rollback-check') {
@@ -102,7 +142,7 @@ function reportFailure(error) {
     'unauthorized', 'forbidden', 'unsupported_capability', 'user_not_found', 'invalid_token_id', 'invalid_token_request',
     'operator_must_prove_old_coordinator_terminated', 'coordinator_changed',
     'operator_must_prove_old_coordinator_and_entire_agent_tree_terminated', 'activity_not_found',
-    'activity_missing_do_not_assume_released', 'activity_owner_conflict', 'activity_release_unconfirmed',
+    'invalid_activity_selector', 'activity_turn_ambiguous', 'activity_missing_do_not_assume_released', 'activity_owner_conflict', 'activity_release_unconfirmed',
     'batch_auth_unconfigured', 'invalid_gateway_origin', 'gateway_unreachable']);
   const code = safeCodes.has(error?.code) ? error.code : 'administration_failed';
   logger.error('Local AI administration failed', { category: 'local_ai', metadata: { code } });

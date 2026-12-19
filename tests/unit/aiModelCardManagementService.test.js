@@ -25,6 +25,15 @@ function validModelBody(overrides = {}) {
 }
 
 describe('AI model card management input parsing', () => {
+  test.each(Object.keys(require('../../services/gptImageModels').MODEL_CONTRACTS))('validates the audited OpenAI contract for %s', api_model => {
+    const card = validModelBody({ provider: 'OpenAI', api_model, model_type: 'image', out_modalities: 'image' });
+    expect(parseModelCardInput(card)).toMatchObject({ api_model, in_modalities: ['text', 'image'] });
+    for (const invalid of [{ model_type: 'chat' }, { in_modalities: 'text' }, { in_modalities: 'image' }, { out_modalities: 'text' }]) {
+      expect(() => parseModelCardInput({ ...card, ...invalid })).toThrow('Incompatible GPT Image');
+    }
+    expect(parseModelCardInput({ ...card, provider: 'Local', in_modalities: 'text' }).in_modalities).toEqual(['text']);
+  });
+
   test.each([[true, true], ['true', true], [false, false], ['false', false], ['', undefined], [null, undefined]])(
     'parses explicit thinking selection %p as %p', (input, expected) => {
       const result = parseModelCardInput(validModelBody({ is_thinking: input }));

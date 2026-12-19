@@ -347,6 +347,21 @@ normalized JPEG. A storage denial can therefore affect every Chat5 account.
 Check the site log for `chat5.upload.storage` or `chat5.upload.capture` with
 `GPT_IMAGE_STORAGE_PERMISSIONS`. Older versions reported `unexpected_error`.
 
+Before creating a new chat for an attachment, the service checks available
+space and creates, syncs, reads and deletes a small private `.local-ai-probe-*`
+file. A failed check leaves the conversation uncreated. An existing chat can
+still recover a frozen upload without reserving new space. Capture validates
+the directory again. To test just the storage as the service identity, with
+the service's effective environment, run from the checkout
+
+```powershell
+node -e "require('./services/localAi/inputStorage').assertUploadReady().catch(() => { process.exitCode = 1 })"
+$LASTEXITCODE
+```
+
+This can create missing private directories. Exit 0 indicates a successful
+probe. Verify a real upload separately.
+
 For a LocalSystem service, run the following in elevated Windows PowerShell
 from the checkout. Exit code 0 means the directory passes the service's ACL
 policy. The switch excludes grants to the interactive operator from the trusted

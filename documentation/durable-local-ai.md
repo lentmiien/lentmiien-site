@@ -449,8 +449,21 @@ remote/cgroup process-tree supervisor is a follow-up for fully unattended releas
 on those targets. Site does not claim that browser disconnect, SSH closure, or a
 Codex terminal status proves all remote processes ended.
 
-The Gateway panel lists unreleased activity IDs and stale-heartbeat status. Inspect
-the corresponding `codex_turns.batchActivity` and target process tree. After actually
+The Gateway panel lists unreleased activity IDs and stale-heartbeat status. From
+the trusted deployment console, inspect one pair without changing ownership
+
+```sh
+node scripts/local-ai-admin.js inspect-activity ADMIN_USER_ID TURN_ID ACTIVITY_ID
+```
+
+This command accepts full UUIDs or their first eight lowercase hex digits.
+Include the `codex_` prefix for the activity. It requires scheduler management
+authority, a unique turn and matching coordinator and generation at the Gateway.
+Exit 0 means the comparison succeeded. Check both state fields and
+`terminationProven`. A PID can be reused and a remote transport PID identifies
+only the local transport. A missing activity or ownership conflict requires
+investigation. Check the corresponding `codex_turns.batchActivity` and target
+process tree. After actually
 terminating/fencing the old coordinator **and** proving the agent and all its tools
 and children ended, an authorized operator can run:
 

@@ -1406,11 +1406,13 @@ module.exports = async function registerChat5_5Handlers({
       } else if (error.status === 403) {
         accessMessage = 'Your account does not have permission to upload images to this conversation.';
       }
-      const storageUnavailable = ['GPT_IMAGE_STORAGE_PERMISSIONS', 'GPT_IMAGE_STORAGE_UNSAFE',
-        'input_storage_config', 'input_storage_unsafe'].includes(error.code);
-      const message = accessMessage || rejection || (storageUnavailable
+      const storageFull = error.status === 507 || error.code === 'ENOSPC';
+      const storageUnavailable = ['GPT_IMAGE_STORAGE_PERMISSIONS', 'GPT_IMAGE_STORAGE_UNSAFE', 'GPT_IMAGE_STORAGE_PROBE',
+        'input_storage_config', 'input_storage_unsafe', 'EACCES', 'EPERM', 'EROFS'].includes(error.code);
+      const message = accessMessage || rejection || (storageFull
+        ? 'Image storage is full. Contact the site operator, then retry the same file.'
+        : storageUnavailable
         ? 'Image storage is unavailable. Contact the site operator, then retry the same file.'
-        : error.status === 507 ? 'Image storage is full. Contact the site operator, then retry the same file.'
         : retryMessage);
       const rejectedBeforeUpload = error.code === 'csrf_rejected' || diagnostic.operation === 'chat5.upload.storage' || (accessMessage &&
         ['chat5.upload.authorize', 'chat5.upload.conversation'].includes(diagnostic.operation));

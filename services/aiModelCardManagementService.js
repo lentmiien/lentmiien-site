@@ -1,4 +1,6 @@
 const { parseOptionalDateOnly } = require('../utils/dateOnly');
+const { MODEL_CONTRACTS } = require('./gptImageModels');
+const { imageCardMismatches } = require('./gptImageModelCardAudit');
 
 const MODEL_TYPES = ['chat', 'embedding', 'image', 'audio', 'realtime', 'video'];
 const MODALITIES = ['text', 'image', 'audio', 'video', 'vector'];
@@ -6,9 +8,10 @@ const CONTEXT_TYPES = ['none', 'system', 'developer'];
 const MODEL_CARDS_PATH = '/chat5/ai_model_cards';
 
 class AIModelCardInputError extends Error {
-  constructor(message) {
+  constructor(message, code = 'invalid-model-card') {
     super(message);
     this.name = 'AIModelCardInputError';
+    this.code = code;
   }
 }
 
@@ -77,7 +80,7 @@ function parseModelCardInput(body = {}) {
     throw new AIModelCardInputError('Enter a valid scheduled deprecation date.');
   }
 
-  return {
+  const card = {
     model_name: parseRequiredString(body.model_name, 'Model name'),
     provider: parseRequiredString(body.provider, 'Provider'),
     api_model: parseRequiredString(body.api_model, 'API model'),
@@ -93,6 +96,10 @@ function parseModelCardInput(body = {}) {
     ...(body.is_thinking === undefined ? {} : { is_thinking: parseThinkingFlag(body.is_thinking) }),
     context_type: parseEnum(body.context_type || 'none', CONTEXT_TYPES, 'context type'),
   };
+  if (card.provider === 'OpenAI' && Object.hasOwn(MODEL_CONTRACTS, card.api_model) && imageCardMismatches(card).length) {
+    throw new AIModelCardInputError('Incompatible GPT Image model card.', 'invalid-gpt-image-card');
+  }
+  return card;
 }
 
 function buildModelCardsRedirect(returnTo, { error = '', saved = '', clearEdit = false } = {}) {

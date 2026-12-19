@@ -45,11 +45,27 @@ async function ensureStorage() {
     });
     if (within(canonical, root) || within(root, canonical)) throw storageError();
   }
-  // Check existing ancestors before mkdir, so a symlink cannot redirect creation.
+  return ensurePrivateDirectory(root);
+}
+
+// Call after checking configured paths and excluding static mounts. Walk only
+// missing components. A missing volume or permission failure must stop the probe.
+async function ensurePrivateDirectory(root) {
   let ancestor = root;
-  while (!fs.existsSync(ancestor)) ancestor = path.dirname(ancestor);
+  while (true) {
+    try {
+      await fsp.lstat(ancestor);
+      break;
+    } catch (error) {
+      const parent = path.dirname(ancestor);
+      if (error.code !== 'ENOENT' || parent === ancestor) throw error;
+      ancestor = parent;
+    }
+  }
   await assertNoSymlinks(ancestor);
   await assertTrustedStorage(ancestor, ancestor !== root);
+  // An existing root just passed the full check, including its ancestors.
+  if (ancestor === root) return root;
   await fsp.mkdir(root, { recursive: true, mode: 0o700 });
   await assertNoSymlinks(root);
   await assertTrustedStorage(root);
@@ -93,16 +109,14 @@ function diagnosticCode(error) {
   return typeof code === 'string' && /^(?:E[A-Z0-9]{1,24}|GPT_IMAGE_STORAGE_[A-Z_]{1,32})$/.test(code) ? code : 'UNKNOWN';
 }
 
-async function assertStorageReady({ startup = false } = {}) {
-  let probePath;
+async function probePrivateDirectory(root, category) {
+  const prefix = category === 'local_ai' ? '.local-ai-probe-' : '.gpt-image-probe-';
+  const probePath = path.join(root, prefix + randomUUID());
   let handle;
   let created = false;
   let failure;
-  let stage = 'path';
+  let stage = 'create';
   try {
-    const root = await ensureStorage();
-    probePath = path.join(root, `.gpt-image-probe-${randomUUID()}`);
-    stage = 'create';
     handle = await fsp.open(probePath, fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_RDWR | fs.constants.O_NOFOLLOW, 0o600);
     created = true;
     stage = 'write';
@@ -129,17 +143,23 @@ async function assertStorageReady({ startup = false } = {}) {
       } catch (error) {
         if (error.code !== 'ENOENT') {
           failure ||= error;
-          logger.error('GPT Image storage probe cleanup failed; check storage permissions and remove leftover .gpt-image-probe files', {
-            category: 'gpt_image', metadata: { code: diagnosticCode(error) },
+          logger.error(`Private storage probe cleanup failed; check storage permissions and remove leftover ${prefix} files`, {
+            category, metadata: { code: diagnosticCode(error) },
           });
         }
       }
     }
   }
-  if (failure) {
+  if (failure) throw Object.assign(failure, { probeStage: stage });
+}
+
+async function assertStorageReady({ startup = false } = {}) {
+  try {
+    await probePrivateDirectory(await ensureStorage(), 'gpt_image');
+  } catch (failure) {
     logger.error('GPT Image storage readiness failed; generation disabled until GPT_IMAGE_STORAGE_DIR path, ownership and read/write/delete access pass validation', {
       category: startup ? 'startup:gpt_image' : 'gpt_image',
-      metadata: { stage, code: diagnosticCode(failure) },
+      metadata: { stage: failure.probeStage || 'path', code: diagnosticCode(failure) },
     });
     throw Object.assign(storageError('GPT_IMAGE_STORAGE_UNAVAILABLE'), { expose: true });
   }
@@ -264,4 +284,4 @@ function guardStaticMedia(root, middleware) {
     }
   };
 }
-module.exports = { assertNoSymlinks, assertTrustedStorage, within, MEDIA_PREFIX, PRIVATE_NAME, MAX_STORED_BYTES, storageRoot, ensureStorage, assertStorageReady, initializeStorage, validateRaster, writeImage, readPrivateImage, readLibraryImage, guardStaticMedia };
+module.exports = { assertNoSymlinks, assertTrustedStorage, ensurePrivateDirectory, probePrivateDirectory, within, MEDIA_PREFIX, PRIVATE_NAME, MAX_STORED_BYTES, storageRoot, ensureStorage, assertStorageReady, initializeStorage, validateRaster, writeImage, readPrivateImage, readLibraryImage, guardStaticMedia };

@@ -408,6 +408,7 @@ class DisasterIngestionService {
     // Fetch every feed before allocating the shared detail budget. Archive feed
     // order must never consume all requests ahead of current warning candidates.
     const configuredFeeds = getConfiguredJmaFeeds();
+    const observations = [];
     for (const url of this.feedFailures.keys()) if (!configuredFeeds.includes(url)) this.feedFailures.delete(url);
     for (const [feedIndex, feedUrl] of configuredFeeds.entries()) {
       const feedState = { url: feedUrl, title: null, lastCheckedAt: now, lastUpdatedAt: null,
@@ -439,17 +440,29 @@ class DisasterIngestionService {
           if (observedAgeMs > maxAge) rejectFeed('stale_timestamp', { observedAgeMs, thresholdMs: maxAge });
           if (observedAgeMs < -300000) rejectFeed('future_timestamp', { observedAgeMs, thresholdMs: 300000 });
         }
-        this.reportFeedHealth(feedUrl, { source: 'jma', feedIndex, feedKind: kind, ...timestamps, transport }, false, now);
       } catch (error) {
         feedState.lastStatus = 'error';
         feedState.lastError = compactError(error);
         counters.feedErrors += 1;
         if (kind !== 'irrelevant') counters.warningFeedErrors += 1;
-        this.reportFeedHealth(feedUrl, { source: 'jma', feedIndex, feedKind: kind,
-          ...upstreamErrorMetadata(error), ...validation, ...timestamps,
-          transport: error.response ? feedHttpDiagnostics(error.response) : transport }, true, now);
+        validation = { ...upstreamErrorMetadata(error), ...validation };
+        if (error.response) transport = feedHttpDiagnostics(error.response);
       }
+      observations.push({ source: 'jma', feedIndex, feedKind: kind, ...validation, ...timestamps, transport });
       feeds.push(feedState);
+    }
+    // Pair only unambiguous observations from this poll, including a healthy
+    // counterpart that would otherwise leave no trace in the incident log.
+    const current = observations.filter(o => o.feedKind === 'current');
+    const long = observations.filter(o => o.feedKind === 'long');
+    for (const observation of observations) {
+      const { feedIndex, feedKind } = observation;
+      const metadata = { ...observation };
+      if (current.length === 1 && long.length === 1) {
+        if (feedKind === 'current') metadata.pairedFeed = long[0];
+        if (feedKind === 'long') metadata.pairedFeed = current[0];
+      }
+      this.reportFeedHealth(feeds[feedIndex].url, metadata, feeds[feedIndex].lastStatus === 'error', now);
     }
     // Carry unresolved candidates across polls, including entries that have
     // fallen out of the short feed before the hourly long feed catches up.

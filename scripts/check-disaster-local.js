@@ -1,13 +1,19 @@
 // Operator tool: no application startup, provider requests, ingestion or generation.
-// node --env-file=.env scripts/check-disaster-local.js [--check|--indexes|--bootstrap]
+// node --env-file=.env scripts/check-disaster-local.js [--check|--warnings|--indexes|--bootstrap]
 const mongoose = require('mongoose');
 const { createLocalSummaryService, ids } = require('../services/disasterLocalSummaryService');
 async function main() {
   const mode = process.argv[2] || '--check';
-  if (!['--check', '--indexes', '--bootstrap'].includes(mode) || process.argv.length > 3) throw new Error('Use --check, --indexes or --bootstrap.');
+  if (!['--check', '--warnings', '--indexes', '--bootstrap'].includes(mode) || process.argv.length > 3) throw new Error('Unknown disaster check mode.');
   if (!process.env.MONGOOSE_URL) throw new Error('MONGOOSE_URL is required.');
   // Model initialization otherwise calls createCollection even when autoIndex is false.
   await mongoose.connect(process.env.MONGOOSE_URL, { autoIndex: false, autoCreate: false, serverSelectionTimeoutMS: 5000 });
+  if (mode === '--warnings') {
+    const result = await createLocalSummaryService().checkWarnings();
+    process.stdout.write(JSON.stringify(result) + '\n');
+    if (!result.available) process.exitCode = 1;
+    return;
+  }
   const models = { DisasterAlert: require('../models/disaster_alert'), DisasterWeatherObservation: require('../models/disaster_weather_observation') };
   const summary = require('../models/disaster_local_summary');
   if (mode === '--indexes') {

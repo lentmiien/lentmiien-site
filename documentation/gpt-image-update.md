@@ -70,6 +70,10 @@ Edit references are supplied through the installed OpenAI SDK's multipart `image
 
 ### Correcting the GPT Image 2.5 catalog entries
 
+The model-card form and startup audit share the same checks for supported OpenAI
+image models. Select type `image`, inputs `text` and `image`, and output `image`.
+Catalog diagnostics use `gpt_image_model_cards`. Startup never rewrites stored cards.
+
 If the model-card audit reports `in_modalities:missing_image` for Sunburst or Flare, run
 `node --env-file=.env scripts/repair-gpt-image-input-modalities.js` on the deployment.
 The command adds `image` to the input modalities of each uniquely matched OpenAI 2.5
