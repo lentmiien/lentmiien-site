@@ -49,6 +49,12 @@ const check = (name, condition) => {
     await page.locator('#start:enabled').waitFor({ timeout: 60000 });
     check('WebGL island loads', await page.locator('#failure').isHidden());
     await page.screenshot({ path: path.join(output, '01-selection.png') });
+    const easy = page.locator('#easyMode');
+    const speed = page.locator('[data-car="rover"] .car-speed');
+    check('Easy mode is selected by default', await easy.isChecked());
+    check('Cards show easy speeds', (await speed.innerText()) === '67 km/h');
+    await easy.uncheck();
+    check('Cards show original speeds', (await speed.innerText()) === '79 km/h');
     await page.locator('[data-car="sport"]').click();
     check(
       'Car selection updates',
@@ -72,7 +78,7 @@ const check = (name, condition) => {
     await page.locator('#start').click();
     check(
       'Selected Prism GT starts with its driving profile',
-      await page.evaluate(() => window.__driveFixture.car.id === 'prism')
+      await page.evaluate(() => window.__driveFixture.car.id === 'prism' && !window.__driveFixture.easy)
     );
     await page.locator('#wayfinding').click();
     await page.getByRole('button', { name: /Skywatch/ }).click();
@@ -289,6 +295,15 @@ const check = (name, condition) => {
       (await page.locator('#stopCount').innerText()).startsWith('0 /') &&
         (await page.locator('#wayfinding').isVisible())
     );
+    check('Restart keeps original handling', await page.evaluate(() => !window.__driveFixture.easy));
+    await page.locator('#pause').click();
+    await page.locator('#changeCar').click();
+    await easy.check();
+    await page.locator('#start').click();
+    check('Easy mode starts with reduced speed', await page.evaluate(() => {
+      const sim = window.__driveFixture;
+      return sim.easy && sim.car.top === 48 * 0.85;
+    }));
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     check('Focus loss pauses', await page.locator('#pauseDialog').isVisible());
     await page.locator('#resume').click();

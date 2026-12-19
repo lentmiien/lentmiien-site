@@ -108,7 +108,7 @@ p {
     rgba(14, 15, 19, 0.08)
   );
   display: flex;
-  align-items: center;
+  align-items: safe center;
   justify-content: space-between;
   padding: 36px 5vw;
   gap: 50px;
@@ -193,6 +193,29 @@ p {
   color: var(--text-secondary);
   min-height: 43px;
   margin: 16px 0 5px;
+}
+.easy-mode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  margin-bottom: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.easy-mode input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.easy-mode strong {
+  white-space: nowrap;
+}
+.easy-mode span {
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 .start {
   width: 100%;
@@ -682,6 +705,7 @@ dialog .eyebrow {
   }
   .menu h1 {
     font-size: 57px;
+    margin: 12px 0;
   }
   .section-label span:last-child {
     display: none;
@@ -707,6 +731,7 @@ dialog .eyebrow {
     font-size: 10px;
   }
   .car-description {
+    margin: 10px 0 0;
     font-size: 12px;
   }
   .menu-foot {

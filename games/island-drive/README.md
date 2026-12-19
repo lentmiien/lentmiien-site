@@ -34,6 +34,10 @@ The existing site's `serveGames()` automatically mounts game folders at `/<folde
 
 ## Cars and driving
 
+**Easy mode** starts checked. It lowers road and off-road speed limits by 15%, softens acceleration by 10%, increases grip on both surfaces and halves collision damage. When you release the steering while driving forward on asphalt, the car gently steers toward the centre of the road. You still need to steer through tight bends and choose turns at junctions. The lower speed also shortens jumps.
+
+Uncheck **Easy mode** on the car screen for the original handling and speeds listed below. The cards show the speed for the selected mode. Respawning and restarting keep your choice. To switch modes, select **Change car or mode** from pause or the session summary. Starting again resets the session, and reloading the page restores Easy mode.
+
 | Car | Character | Road top speed | Off-road cap |
 | --- | --- | --- | --- |
 | Pebble | Forgiving hatchback; strongest grip and lowest pace | 79 km/h | 72 km/h |
@@ -62,7 +66,7 @@ Quality is `clamp(on-road distance percentage − 5 × collisions, 0, 100)`. The
 node --test games/island-drive/tests/world.test.cjs
 ```
 
-The **41 focused tests** cover clearance against every road, object separation, connected routes and endpoints, dry road widths and grade limits, exact terrain interpolation, reachable/random checkpoints, no checkpoint gameplay benefit, quality, contact debouncing, high-speed sweeping, road navigation, scenic visits, clean runs, braking, four-car handling, 30/60/144 Hz equivalence, all 28 ramp/car combinations, impacts, water recovery, pause, respawn, restart and invalid inputs/local-only security properties.
+The **47 focused tests** cover clearance against every road, object separation, connected routes and endpoints, dry road widths and grade limits, exact terrain interpolation, reachable/random checkpoints, no checkpoint gameplay benefit, quality, contact debouncing, high-speed sweeping, road navigation, scenic visits, clean runs, braking, four-car handling, 30/60/144 Hz equivalence, all 28 ramp/car combinations in each mode, steering assistance, impacts, water recovery, pause, respawn, restart and invalid inputs/local-only security properties.
 
 Browser checks require optional developer-only Playwright and Chromium. With the static server running:
 

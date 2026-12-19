@@ -44,7 +44,7 @@
         JavaScript is required to drive. Enable it and reload the page.
       </div></noscript
     >
-    <section id="menu" class="menu" hidden aria-label="Choose your car">
+    <section id="menu" class="menu" hidden aria-label="Choose your car and driving mode">
       <div class="menu-content">
         <p class="eyebrow"><span class="brand-dot"></span> LENTMIIEN / ISLAND DRIVE</p>
         <h1>Take the<br /><em>long way.</em></h1>
@@ -61,7 +61,7 @@
               class="car-name"
               >Pebble</span
             ><span class="car-type">Easygoing</span
-            ><span class="car-detail">79 km/h · forgiving grip</span
+            ><span class="car-detail"><b class="car-speed"></b> · forgiving grip</span
             ><span class="bars" aria-hidden="true">▰ ▱ ▱</span>
           </button>
           <button class="car-card" data-car="tourer" aria-pressed="false">
@@ -69,7 +69,7 @@
               class="car-name"
               >Meridian</span
             ><span class="car-type">Balanced</span
-            ><span class="car-detail">133 km/h · natural feel</span
+            ><span class="car-detail"><b class="car-speed"></b> · natural feel</span
             ><span class="bars" aria-hidden="true">▰ ▰ ▱</span>
           </button>
           <button class="car-card" data-car="sport" aria-pressed="false">
@@ -77,7 +77,7 @@
               class="car-name"
               >Comet</span
             ><span class="car-type">Demanding</span
-            ><span class="car-detail">205 km/h · brake early</span
+            ><span class="car-detail"><b class="car-speed"></b> · brake early</span
             ><span class="bars" aria-hidden="true">▰ ▰ ▰</span>
           </button>
           <button class="car-card" data-car="prism" aria-pressed="false">
@@ -86,13 +86,18 @@
               alt="Prism GT coupe with a rainbow finish and split-spoke wheels"
             />
             <span class="car-name">Prism GT</span><span class="car-type">Performance GT</span>
-            <span class="car-detail">173 km/h · strong grip</span>
+            <span class="car-detail"><b class="car-speed"></b> · strong grip</span>
             <span class="bars" aria-hidden="true">▰ ▰ ▰</span>
           </button>
         </div>
         <p id="carDescription" class="car-description">
           Light, calm and planted. The easiest way to get to know the island.
         </p>
+        <label class="easy-mode">
+          <input id="easyMode" type="checkbox" checked autocomplete="off" />
+          <strong>Easy mode</strong>
+          <span>Lower speeds, more grip, gentle steering assist and half damage.</span>
+        </label>
         <button id="start" class="primary start" disabled>Preparing island…</button>
         <div class="menu-actions">
           <button id="welcome" class="text-button">♪ Listen to the welcome</button
@@ -189,7 +194,7 @@
         <button id="resume" class="primary">Continue driving</button
         ><button id="help">Controls &amp; guide</button><button id="pauseMap">Island map</button
         ><button id="restart">Restart session</button
-        ><button id="changeCar">Choose another car</button>
+        ><button id="changeCar">Change car or mode</button>
       </div>
     </dialog>
     <dialog id="helpDialog">
@@ -277,7 +282,7 @@
       <div id="endStats" class="stats"></div>
       <div class="button-row">
         <button id="respawn" class="primary">Respawn</button
-        ><button id="again">Restart session</button><button id="endCars">Choose another car</button>
+        ><button id="again">Restart session</button><button id="endCars">Change car or mode</button>
       </div>
     </dialog>
     <section id="failure" class="fatal" hidden role="alert">

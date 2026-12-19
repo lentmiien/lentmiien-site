@@ -203,7 +203,7 @@ test('road distance rewards accurate driving while off-road travel reduces the p
 test('all four cars accelerate and the Prism GT sits between Meridian and Comet at speed', () => {
   const sims = CARS.map((c) => {
     const s = new Simulation(flat());
-    s.restart(c.id);
+    s.restart(c.id, false);
     drive(s, 12, { throttle: 1 });
     return s;
   });
@@ -216,6 +216,78 @@ test('all four cars accelerate and the Prism GT sits between Meridian and Comet 
   assert.ok(Math.abs(sims[1].state.heading) > Math.abs(sims[2].state.heading));
   assert.ok(sims[2].state.skid > 0);
 });
+test('easy defaults to lower speeds and stronger grip on both surfaces for every car', () => {
+  for (const car of CARS) {
+    for (const asphalt of [true, false]) {
+      const sim = new Simulation(flat(asphalt));
+      sim.restart(car.id);
+      assert.equal(sim.easy, true);
+      sim.state.vx = 5;
+      sim.update(0.1, { throttle: 1 });
+      const slip = sim.state.vx;
+      drive(sim, 9, { throttle: 1 });
+      const cap = asphalt ? car.top : car.offroad;
+      assert.equal(sim.state.speed, cap * 0.85);
+      sim.restart(car.id, false);
+      assert.equal(sim.car, car);
+      sim.state.vx = 5;
+      sim.update(0.1, { throttle: 1 });
+      assert.ok(slip < sim.state.vx);
+      drive(sim, 9, { throttle: 1 });
+      assert.equal(sim.state.speed, cap);
+    }
+  }
+});
+
+test('road assist gently corrects drift in either direction and yields to steering', () => {
+  for (const heading of [0, Math.PI]) {
+    const sim = new Simulation(world);
+    const start = { x: -455, z: 220, heading };
+    sim.moveCar(start);
+    drive(sim, 3, { throttle: 1 });
+    assert.ok(Math.abs(sim.state.x + 460) < 2);
+    assert.ok(sim.state.onRoad);
+    sim.moveCar(start);
+    drive(sim, 1, { throttle: 1, steer: heading ? 0.1 : -0.1 });
+    assert.ok(sim.state.x > start.x);
+    sim.restart('rover', false);
+    sim.moveCar(start);
+    drive(sim, 3, { throttle: 1 });
+    assert.equal(sim.state.heading, heading);
+  }
+});
+
+test('assist leaves reversing, grass and perpendicular crossings alone', () => {
+  const sim = new Simulation(world);
+  for (const [x, z, heading, throttle] of [
+    [-455, 220, 0, -1],
+    [-451, 220, 0, 1],
+    [-455, 280, 0, 1],
+  ]) {
+    sim.moveCar({ x, z, heading });
+    drive(sim, 1, { throttle });
+    assert.equal(sim.state.heading, heading);
+  }
+});
+
+test('easy halves collision damage including breakables and reports the actual loss', () => {
+  const sim = new Simulation(world);
+  for (const type of ['rock', 'tree', 'crate']) {
+    const hit = (easy) => {
+      sim.restart('tourer', easy);
+      sim.impact({ type }, 0, 1, 21, type !== 'rock');
+      assert.equal(sim.state.collisions, 1);
+      assert.equal(sim.drainEvents()[0].damage, sim.state.damage);
+      return sim.state.damage;
+    };
+    assert.equal(hit(true), hit(false) / 2);
+  }
+  sim.restart();
+  assert.equal(sim.easy, false);
+  sim.restart('rover', 'invalid');
+  assert.equal(sim.easy, true);
+});
+
 test('fixed steps produce equivalent handling at 30, 60 and 144 frames per second', () => {
   const states = [30, 60, 144].map((fps) => {
     const s = new Simulation(flat());
@@ -409,6 +481,7 @@ test('scenic stops are on dry asphalt and visits count once until restart', () =
 });
 test('clean distance records milestones once and keeps the best through grass and impacts', () => {
   const sim = new Simulation(flat());
+  sim.restart('rover', false);
   drive(sim, 26, { throttle: 1 });
   assert.deepEqual(
     sim
@@ -445,7 +518,7 @@ test('brake lamps respond to slowing with reverse or the brake and clear on rele
 test('every car carries speed onto grass and eases down to at least 90% of road speed', () => {
   for (const car of CARS) {
     const sim = new Simulation(flat(false));
-    sim.restart(car.id);
+    sim.restart(car.id, false);
     Object.assign(sim.state, { speed: car.top, vz: car.top });
     sim.update(1 / 60, { throttle: 1 });
     assert.ok(sim.state.speed >= car.top - 0.06);
@@ -477,30 +550,32 @@ test('seven ramp decks and their clear corridors stay dry and away from solid ob
   }
 });
 
-test('all 28 car and ramp pairs launch, fly and land without impact or loss of control', () => {
-  for (const car of CARS) {
-    const sim = new Simulation(world);
-    sim.restart(car.id);
-    for (const [index, ramp] of world.ramps.entries()) {
-      assert.equal(sim.lineUp(), ramp);
-      let peak = 0;
-      for (let frame = 0; frame < 140 && sim.state.jumps === index; frame++) {
-        sim.update(0.1, { throttle: 1 });
+for (const easy of [true, false]) {
+  test(`${easy ? 'Easy' : 'Normal'}: all 28 car and ramp pairs launch, fly and land without impact or loss of control`, () => {
+    for (const car of CARS) {
+      const sim = new Simulation(world);
+      sim.restart(car.id, easy);
+      for (const [index, ramp] of world.ramps.entries()) {
+        assert.equal(sim.lineUp(), ramp);
+        let peak = 0;
+        for (let frame = 0; frame < 140 && sim.state.jumps === index; frame++) {
+          sim.update(0.1, { throttle: 1 });
+          const s = sim.state;
+          if (s.airborne) peak = Math.max(peak, s.y - world.height(s.x, s.z));
+          if (s.ramp)
+            assert.ok(Math.abs(s.y - world.height(s.x, s.z) - W.rampOffset(ramp, s.x, s.z)) < 1e-8);
+        }
         const s = sim.state;
-        if (s.airborne) peak = Math.max(peak, s.y - world.height(s.x, s.z));
-        if (s.ramp)
-          assert.ok(Math.abs(s.y - world.height(s.x, s.z) - W.rampOffset(ramp, s.x, s.z)) < 1e-8);
+        assert.equal(s.jumps, index + 1);
+        assert.ok(peak > 5 && s.jumpDistance > (easy ? 25 : 30) && s.bestJump >= s.jumpDistance);
+        assert.equal(s.collisions, 0);
+        assert.equal(s.y, world.height(s.x, s.z));
+        assert.equal(sim.drainEvents().filter((e) => e.type === 'landing').length, 1);
       }
-      const s = sim.state;
-      assert.equal(s.jumps, index + 1);
-      assert.ok(peak > 5 && s.jumpDistance > 30 && s.bestJump >= s.jumpDistance);
-      assert.equal(s.collisions, 0);
-      assert.equal(s.y, world.height(s.x, s.z));
-      assert.equal(sim.drainEvents().filter((e) => e.type === 'landing').length, 1);
+      assert.equal(sim.lineUp(), world.ramps[0]);
     }
-    assert.equal(sim.lineUp(), world.ramps[0]);
-  }
-});
+  });
+}
 
 test('flight preserves launch momentum, pauses cleanly and is frame-rate independent', () => {
   const results = [];
@@ -621,6 +696,7 @@ test('water recovery places the replacement on the nearest dry road and retains 
 
 test('returning from a different contact cannot bypass the penalty cooldown', () => {
   const sim = new Simulation(world);
+  sim.restart('rover', false);
   const [a, b] = world.obstacles;
   for (let i = 0; i < 120; i++) {
     sim.impact(i % 2 ? a : b, 0, 1, 9, false);
@@ -630,13 +706,15 @@ test('returning from a different contact cannot bypass the penalty cooldown', ()
   assert.equal(sim.state.damage, 18);
 });
 
-test('accelerating straight from the harbour reaches the first jump with every car', () => {
-  for (const c of CARS) {
-    const sim = new Simulation(world);
-    sim.restart(c.id);
-    for (let i = 0; i < 180 && !sim.state.jumps; i++) sim.update(0.1, { throttle: 1 });
-    assert.equal(sim.state.jumps, 1);
-    assert.equal(sim.state.collisions, 0);
-    assert.ok(sim.state.bestJump > 30);
-  }
-});
+for (const easy of [true, false]) {
+  test(`${easy ? 'Easy' : 'Normal'}: accelerating straight from the harbour reaches the first jump with every car`, () => {
+    for (const c of CARS) {
+      const sim = new Simulation(world);
+      sim.restart(c.id, easy);
+      for (let i = 0; i < 180 && !sim.state.jumps; i++) sim.update(0.1, { throttle: 1 });
+      assert.equal(sim.state.jumps, 1);
+      assert.equal(sim.state.collisions, 0);
+      assert.ok(sim.state.bestJump > (easy ? 25 : 30));
+    }
+  });
+}

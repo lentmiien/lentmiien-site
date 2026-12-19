@@ -63,6 +63,34 @@
       wheelbase: 2.84,
     }),
   ]);
+  function carProfile(id, easy) {
+    const car = CARS.find((c) => c.id === id) || CARS[0];
+    if (!easy) return car;
+    return Object.freeze({
+      ...car,
+      top: car.top * 0.85,
+      offroad: car.offroad * 0.85,
+      acceleration: car.acceleration * 0.9,
+      grip: car.grip * 1.4,
+      corner: car.corner * 1.2,
+    });
+  }
+
+  function roadAssist(s, road) {
+    if (!road.segment || !s.onRoad || s.speed < 3 || s.ramp) return 0;
+    const { a, b } = road.segment;
+    let angle = Math.atan2(b.x - a.x, b.z - a.z);
+    const alignment = Math.cos(angle - s.heading);
+    // Follow either direction, but ignore crossing streets and deliberate exits.
+    if (Math.abs(alignment) < 0.85) return 0;
+    if (alignment < 0) angle += Math.PI;
+    const offset = (road.x - s.x) * Math.cos(angle) - (road.z - s.z) * Math.sin(angle);
+    const target = angle + Math.atan2(offset, Math.max(12, s.speed));
+    // Cap the correction in radians per second and limit lateral acceleration at speed.
+    const limit = Math.min(0.18, 4 / s.speed);
+    return W.clamp(2 * Math.sin(target - s.heading), -limit, limit);
+  }
+
   const RADIUS = 2.9;
   const breakSpeed = { tree: 16, lamp: 9, bale: 3, drum: 4, crate: 5 };
   const FIXED = 1 / 120;
@@ -85,10 +113,11 @@
     constructor(world, seed = 1) {
       this.world = world;
       this.initialSeed = seed;
-      this.restart('rover');
+      this.restart('rover', true);
     }
-    restart(id = this.car.id) {
-      this.car = CARS.find((c) => c.id === id) || CARS[0];
+    restart(id = this.car.id, easy = this.easy) {
+      this.easy = easy !== false;
+      this.car = carProfile(id, this.easy);
       this.state = {
         damage: 0,
         jumps: 0,
@@ -202,7 +231,7 @@
         }
       }
     }
-    drive(dt, input) {
+    drive(dt, input, road) {
       const s = this.state,
         c = this.car,
         world = this.world;
@@ -231,7 +260,8 @@
       const requested =
         (s.speed / c.wheelbase) * Math.tan((-s.steer * c.steer) / (1 + Math.abs(s.speed) * 0.035));
       const limit = (s.onRoad ? c.corner : c.corner * 0.85) / Math.max(3, Math.abs(s.speed));
-      const yaw = W.clamp(requested, -limit, limit);
+      const assist = this.easy && !input.steer ? roadAssist(s, road) : 0;
+      const yaw = W.clamp(requested + assist, -limit, limit);
       s.heading += yaw * dt;
       s.skid = Math.max(0, Math.abs(requested) - limit);
       const grip = (s.onRoad ? c.grip : c.grip * 0.76) / (1 + s.skid * 0.7);
@@ -246,7 +276,8 @@
       if (speed > 0.8 || previous !== undefined) this.contacts.set(object, s.elapsed);
       if (speed > 0.8 && (broken || previous === undefined || s.elapsed - previous > 0.8)) {
         const factor = broken ? (object.type === 'tree' ? 0.65 : 0.25) : 1.35;
-        const damage = Math.min(100 - s.damage, Math.round(Math.max(0, speed - 2) * factor));
+        const baseDamage = Math.round(Math.max(0, speed - 2) * factor);
+        const damage = Math.min(100 - s.damage, this.easy ? baseDamage / 2 : baseDamage);
         s.damage += damage;
         s.collisions++;
         this.events.push({ type: 'collision', object, nx, nz, speed, broken, damage });
@@ -291,8 +322,9 @@
       const s = this.state;
       const world = this.world;
       s.elapsed += dt;
-      s.onRoad = world.roadAt(s.x, s.z).edge <= 0;
-      this.drive(dt, input);
+      const road = world.roadAt(s.x, s.z);
+      s.onRoad = road.edge <= 0;
+      this.drive(dt, input, road);
       const speed = Math.hypot(s.vx, s.vz);
       const ax = s.x;
       const az = s.z;
@@ -418,5 +450,5 @@
       return this.events.splice(0);
     }
   }
-  return { CARS, RADIUS, FIXED, sweptCircle, Simulation };
+  return { CARS, carProfile, RADIUS, FIXED, sweptCircle, Simulation };
 });

@@ -190,7 +190,7 @@
     welcome.pause();
     $('audioCaption').hidden = true;
     $('welcome').textContent = '♪ Listen to the welcome';
-    sim.restart(selected);
+    sim.restart(selected, $('easyMode').checked);
     renderer.setCar(sim.car);
     clearInput();
     mode = 'drive';
@@ -209,7 +209,7 @@
     sim.pause(true);
     clearInput();
     silence();
-    sim.restart(selected);
+    sim.restart(selected, $('easyMode').checked);
     renderer.setCar(sim.car);
     $('menu').hidden = false;
     $('hud').hidden = true;
@@ -264,6 +264,13 @@
       $('resume').focus();
     } else resume();
   }
+  function updateCarSpeeds() {
+    for (const card of document.querySelectorAll('[data-car]')) {
+      const car = window.IslandSimulation.carProfile(card.dataset.car, $('easyMode').checked);
+      card.querySelector('.car-speed').textContent = Math.round(car.top * 3.6) + ' km/h';
+    }
+  }
+  $('easyMode').addEventListener('change', updateCarSpeeds);
   const descriptions = {
     prism:
       'A rainbow finish over a low, wide coupe. Strong acceleration and road grip for long coastal bends.',
@@ -281,7 +288,7 @@
       }
       $('carDescription').textContent = descriptions[selected];
       if (ready) {
-        sim.restart(selected);
+        sim.restart(selected, $('easyMode').checked);
         renderer.setCar(sim.car);
       }
     });
@@ -735,6 +742,7 @@
       mapImage = map;
       renderer = new IslandRenderer($('scene'), world, terrain);
       renderer.setCar(sim.car);
+      updateCarSpeeds();
       ready = true;
       clearTimeout(timeout);
       $('loading').hidden = true;
