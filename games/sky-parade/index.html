@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#132654">
+  <meta name="referrer" content="no-referrer">
+  <title>Sky Parade · Cloud Adventures</title>
+  <link rel="icon" href="assets/plane.svg">
+  <link rel="preload" href="assets/LilitaOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="css/color-theme.css">
+  <link rel="stylesheet" href="css/game.css">
+  <script type="module" src="js/boot.mjs"></script>
+</head>
+<body>
+  <svg id="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="star" viewBox="0 0 40 40">
+        <path d="M20 2 26 13 39 16 29 25 31 38 20 32 9 38 11 25 1 16 14 13Z" fill="#ff9827" stroke="#182044" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M20 4 25 14 36 16 28 22 29 34 20 28 11 34 12 22 4 16 15 14Z" fill="#ffdc30"/>
+        <path d="M10 17 16 16 20 9" fill="none" stroke="#fffbd2" stroke-width="2.8" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="speaker" viewBox="0 0 28 28">
+        <path d="M3 10H8L15 4V24L8 18H3Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/>
+        <path class="wave" d="M19 10Q23 14 19 18M22 6Q30 14 22 22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="gift" viewBox="0 0 36 36">
+        <rect x="4" y="13" width="28" height="20" rx="3" fill="#ff3859"/>
+        <path d="M18 12C-5 7 14 -4 18 12C24 -4 41 7 18 12Z" stroke="#ffda47" stroke-width="4" fill="none"/>
+        <rect x="2" y="11" width="32" height="8" rx="2" fill="#ff6889"/>
+        <path d="M18 11V33" stroke="#ffdc4d" stroke-width="6"/>
+      </symbol>
+      <symbol id="cup" viewBox="0 0 48 48">
+        <path d="M14 10H4Q4 26 18 25M34 10H44Q44 26 30 25" fill="none" stroke="#ffb734" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M12 5H36Q36 26 27 29V36H34V40H14V36H21V29Q12 26 12 5" fill="#ffbd1b"/>
+        <path d="M12 5H28Q28 26 21 28Q12 25 12 5" fill="#ffea58"/>
+        <path d="M11 6H37" stroke="#fffbc2" stroke-width="4" stroke-linecap="round"/>
+        <path d="M12 42H36" stroke="#ff7142" stroke-width="6" stroke-linecap="round"/>
+        <path d="M23 8L25 14L31 16L25 18L23 24L21 18L15 16L21 14Z" fill="white"/>
+      </symbol>
+      <symbol id="gem" viewBox="0 0 40 40">
+        <path d="M2 15 11 5H29L38 15 20 37Z" fill="#06e2ae" stroke="#063d55" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M2 15H38L29 5H11Z" fill="#88ffed"/>
+        <path d="M11 5 15 15 20 5 25 15 29 5ZM2 15 20 37 15 15Z" fill="#00ae9b"/>
+        <path d="M25 15 20 37 38 15Z" fill="#00baa0"/>
+        <path d="M6 14 12 8H18" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="magnet" viewBox="0 0 36 36">
+        <g transform="rotate(30 18 18)" fill="none" stroke-width="8">
+          <path d="M8 8V19A10 10 0 0 0 28 19V8" stroke="#ff4466"/>
+          <path d="M8 4V11M28 4V11" stroke="#fffcd4"/>
+        </g>
+      </symbol>
+      <symbol id="ring" viewBox="0 0 40 40">
+        <ellipse cx="20" cy="20" rx="13" ry="16" stroke="#ff951b" stroke-width="7" fill="none" transform="rotate(22 20 20)"/>
+        <ellipse cx="20" cy="19" rx="13" ry="16" stroke="#ffed64" stroke-width="4" fill="none" transform="rotate(22 20 19)"/>
+        <path d="M6 9H17M11.5 3V15" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="lock" viewBox="0 0 24 24">
+        <path d="M6 12V9A6 6 0 0 1 18 9V12" fill="none" stroke="currentColor" stroke-width="3"/>
+        <rect x="2" y="10" width="20" height="13" rx="3" fill="currentColor"/>
+        <path d="M12 14V19" stroke="#172044" stroke-width="3" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="cove" viewBox="0 0 56 48">
+        <circle cx="28" cy="24" r="23" fill="#2ec7ff"/>
+        <circle cx="34" cy="16" r="10" fill="#ffe044"/>
+        <path d="M6 27Q14 21 26 27T50 27Q49 36 41 41H15Q8 36 6 27" fill="#2775ef"/>
+        <path d="M7 33Q28 29 43 42Q20 55 7 33" fill="#ffe6a6"/>
+        <path d="M17 36Q23 29 21 17" stroke="#994628" stroke-width="4" fill="none"/>
+        <path d="M21 16Q8 10 7 22L18 18Q10 20 15 27L22 18L30 24Q33 16 23 15L29 10Q25 6 21 13Q15 5 11 10Z" fill="#34ed84"/>
+      </symbol>
+      <symbol id="frost" viewBox="0 0 56 48">
+        <circle cx="28" cy="24" r="23" fill="#8baaff"/>
+        <path d="M1 37L22 6L33 21L39 13L55 37Z" fill="#fff"/>
+        <path d="M1 37L12 21L17 25L22 19L28 26L32 20L44 37Z" fill="#3280e5"/>
+        <path d="M22 19L28 26L32 20L44 37H27Z" fill="#495ac1"/>
+        <path d="M8 36Q26 32 48 36Q29 58 8 36" fill="#b5faff"/>
+      </symbol>
+      <symbol id="flag" viewBox="0 0 48 48">
+        <g transform="skewX(-9) translate(8 0)">
+          <path d="M5 4V44" stroke="#ffcf43" stroke-width="5" stroke-linecap="round"/>
+          <path d="M7 5H39V29H7Z" fill="#fff"/>
+          <path d="M7 5H15V13H7ZM23 5H31V13H23ZM15 13H23V21H15ZM31 13H39V21H31ZM7 21H15V29H7ZM23 21H31V29H23Z" fill="#172045"/>
+        </g>
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 36 36">
+        <path d="M18 5 4 19H12V31H24V19H32Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="3"/>
+      </symbol>
+      <symbol id="candy" viewBox="0 0 48 48">
+        <circle cx="24" cy="24" r="23" fill="#995fec"/>
+        <path d="M22 23 34 41" stroke="white" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="21" cy="19" r="15" fill="#ff4675"/>
+        <path d="M21 19C22 14 13 20 20 24S32 17 25 12 5 15 12 26 35 30 34 17" stroke="#fff1cf" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="plane" viewBox="0 0 48 48">
+        <g transform="rotate(36 24 24)">
+          <path fill="currentColor" d="M20 16 4 22V29L20 26V35L14 39V43L24 41 34 43V39L28 35V26L44 29V22L28 16Q28 5 24 3Q20 5 20 16Z" stroke-linejoin="round" stroke="currentColor" stroke-width="2"/>
+        </g>
+      </symbol>
+      <symbol id="puff" viewBox="0 0 64 36">
+        <path d="M7 12H42L52 2H60L56 19 19 28 7 24Z" fill="#ff5041"/>
+        <path d="M23 16 34 32H48L36 16M8 12H14V25H8Z" fill="#ffcd37"/>
+        <path d="M17 12Q25 -2 34 12" fill="#68e7ff"/>
+        <path d="M4 5V30M45 17H60" stroke="white" stroke-width="4" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="bee" viewBox="0 0 64 36">
+        <path d="M7 12H42L52 2H60L56 19 19 28 7 24Z" fill="#ffcd37"/>
+        <path d="M4 5V30M18 4V29M38 4V29" stroke="white" stroke-width="4" stroke-linecap="round"/>
+        <path d="M12 4H43M12 29H43" stroke="#ffae24" stroke-width="6" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="comet" viewBox="0 0 64 36">
+        <path d="M1 18Q16 8 25 10L44 13 57 1H62L57 22H25Z" fill="#38edc6"/>
+        <path d="M12 12 18 6H28L36 12M26 18 44 33H56L43 18" fill="#b9f7ff"/>
+        <path d="M54 15 64 17 54 21Z" fill="#ffcd37"/>
+      </symbol>
+      <symbol id="medal" viewBox="0 0 60 64">
+        <path d="M4 1H21L36 30H20Z" fill="#ff3859"/>
+        <path d="M56 1H39L24 30H40Z" fill="#48cfff"/>
+        <circle cx="30" cy="39" r="23" fill="currentColor" stroke="#fff7cc" stroke-width="3"/>
+        <circle cx="30" cy="39" r="17" fill="none" stroke="#28124c" stroke-opacity=".18" stroke-width="2"/>
+        <path d="M30 24 35 34 46 36 38 43 40 54 30 49 20 54 22 43 14 36 25 34Z" fill="#fffde9"/>
+      </symbol>
+      <symbol id="boost" viewBox="0 0 40 40">
+        <g transform="rotate(34 20 20)">
+          <path d="M14 24 20 39 26 24" fill="#ffb427"/>
+          <path d="M14 17Q6 20 8 31L20 25 32 31Q34 21 26 17" fill="#ff3859"/>
+          <path d="M20 1Q10 11 14 27H26Q30 11 20 1" fill="#fff"/>
+          <path d="M20 1Q16 5 15 10H25Q24 5 20 1" fill="#ff3859"/>
+          <circle cx="20" cy="17" r="4" stroke="#263870" stroke-width="2" fill="#29cdff"/>
+        </g>
+      </symbol>
+      <symbol id="double" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="17" fill="#ffca21" stroke="#fff999" stroke-width="3"/>
+        <text x="20" y="27" text-anchor="middle" font-size="21" fill="#5c2f23">2×</text>
+      </symbol>
+      <symbol id="spin" viewBox="0 0 44 44">
+        <path d="M35 18A14 14 0 1 0 34 29" fill="none" stroke="currentColor" stroke-width="5.6" stroke-linecap="round"/>
+        <path d="M39 8 39 23 24 19Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="check" viewBox="0 0 32 32">
+        <path d="M6 17 13 24 26 9" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="spark" viewBox="0 0 30 40">
+        <path fill="white" d="M15 0Q17 18 30 20Q17 22 15 40Q13 22 0 20Q13 18 15 0"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <canvas id="scene" aria-label="3D flying game"></canvas>
+
+  <main id="home" hidden>
+    <div class="wallet plate">
+      <svg aria-label="Stars"><use href="#star"/></svg><span id="bank"></span>
+      <svg aria-label="Gems"><use href="#gem"/></svg><span id="gems"></span>
+    </div>
+    <section class="welcome">
+      <h1 aria-label="Sky Parade">
+        <svg viewBox="0 0 560 322" aria-hidden="true">
+          <defs>
+            <linearGradient id="lemon" x2="0" y2="1">
+              <stop stop-color="#fffa72"/><stop offset="1" stop-color="#ffae15"/>
+            </linearGradient>
+            <linearGradient id="ice" x2="0" y2="1">
+              <stop offset=".54" stop-color="white"/><stop offset="1" stop-color="#aeefff"/>
+            </linearGradient>
+            <path id="wing" d="M127 87 18 58Q15 83 43 94L119 110 39 97Q44 121 72 125L128 131 72 128Q80 148 112 146H143Z"/>
+            <text id="skyWord" x="280" y="162" font-size="170" textLength="305" lengthAdjust="spacingAndGlyphs">SKY</text>
+            <text id="paradeWord" x="280" y="268" font-size="150" textLength="494" lengthAdjust="spacingAndGlyphs">PARADE</text>
+          </defs>
+          <g text-anchor="middle" stroke-linejoin="round" transform="rotate(-6 280 168)">
+            <g fill="#fcffff" stroke="#132657" stroke-width="12" paint-order="stroke">
+              <use href="#wing"/><use href="#wing" transform="translate(560 0) scale(-1 1)"/>
+            </g>
+            <g transform="skewX(-6) translate(21 0)">
+              <g stroke="#132657" stroke-width="26" fill="#132657">
+                <use href="#skyWord" y="8"/><use href="#skyWord"/>
+                <use href="#paradeWord" y="14"/><use href="#paradeWord"/>
+              </g>
+              <use href="#skyWord" y="8" fill="#359ce0"/>
+              <use href="#skyWord" fill="url(#ice)"/>
+              <use href="#paradeWord" stroke="#132657" stroke-width="16" y="3"/>
+              <use href="#paradeWord" fill="#fe6228" y="11"/>
+              <use href="#paradeWord" fill="#ffed62" y="4"/>
+              <use href="#paradeWord" fill="url(#lemon)"/>
+            </g>
+            <use href="#star" width="58" height="58" x="252" y="-5"/>
+            <use href="#spark" width="21" height="30" x="181" y="2"/>
+            <use href="#spark" width="30" height="40" x="453" y="38"/>
+            <use href="#spark" width="26" height="36" x="39" y="253"/>
+            <use href="#spark" width="24" height="32" x="504" y="146"/>
+          </g>
+        </svg>
+      </h1>
+      <button id="islands" aria-haspopup="dialog">
+        <svg><use id="islandArt" href="#cove"/></svg><span id="destination"></span>
+        <svg viewBox="0 0 24 24" class="chevron"><path d="M5 9 12 16 19 9" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" fill="none"/></svg>
+      </button>
+      <button id="play" class="primary"><svg><use href="#plane"/></svg>FLY!</button>
+    </section>
+    <div id="portrait" aria-hidden="true"></div>
+    <div id="paints" class="plate" role="group" aria-label="Plane paint"></div>
+    <nav id="options">
+      <button id="hangar"><svg><use href="#plane"/></svg>Hangar</button>
+      <button id="upgrades"><svg><use href="#gift"/></svg>Upgrades</button>
+      <button id="records"><svg><use href="#cup"/></svg>Records</button>
+    </nav>
+  </main>
+
+  <section id="hud" hidden aria-label="Flight">
+    <div id="tally">
+      <div class="plate"><span id="score">0</span><small>pts</small></div>
+      <div class="loot plate">
+        <svg aria-label="Stars"><use href="#star"/></svg><span id="stars"></span>
+        <svg aria-label="Gems"><use href="#gem"/></svg><span id="stageGems"></span>
+      </div>
+      <div id="combo"></div>
+    </div>
+    <div id="mission" class="plate">
+      <div><svg><use href="#ring"/></svg>Ring spins <strong id="target"></strong><svg><use href="#cup"/></svg></div>
+      <div id="meter"><i></i></div>
+    </div>
+    <div id="powers"></div>
+    <div id="reward"></div>
+    <div id="stick"><span></span></div>
+    <div id="hint" class="plate"></div>
+    <button id="trick" class="primary"><svg><use href="#spin"/></svg>Spin</button>
+    <div id="route"><i></i><svg><use href="#plane"/></svg><svg><use href="#flag"/></svg></div>
+  </section>
+
+  <div id="tools" hidden>
+    <button id="help" aria-label="How to play" title="How to play">?</button>
+    <button id="sound" aria-label="Sound" title="Sound" aria-pressed="true"><svg><use href="#speaker"/></svg></button>
+    <button id="fullscreen" aria-label="Full screen" title="Full screen">
+      <svg viewBox="0 0 32 32"><path d="M5 12V5H12M20 5H27V12M5 20V27H12M20 27H27V20" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    </button>
+    <button id="pause" hidden aria-label="Pause" title="Pause">
+      <svg viewBox="0 0 30 30"><path fill="currentColor" d="M5 4H12V26H5ZM18 4H25V26H18Z"/></svg>
+    </button>
+  </div>
+
+  <dialog id="panel" aria-labelledby="heading">
+    <div class="panelHead">
+      <h2 id="heading"></h2>
+      <button id="close" aria-label="Close"><svg viewBox="0 0 28 28"><path d="M6 6 22 22M6 22 22 6" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button>
+    </div>
+    <div id="contents"></div>
+    <div id="actions"></div>
+  </dialog>
+  <div id="loading" role="status">
+    <img src="assets/plane.svg" alt="">
+    <span id="message">Getting the plane ready…</span>
+    <noscript>Enable JavaScript to play Sky Parade.</noscript>
+  </div>
+</body>
+</html>
