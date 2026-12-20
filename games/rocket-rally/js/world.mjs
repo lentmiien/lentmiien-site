@@ -1,0 +1,466 @@
+import * as THREE from '../vendor/three.module.min.js';
+
+const TAU = 2 * Math.PI;
+const cream = 0xfff6dc;
+const cherry = 0xff466c;
+const mango = 0xffb925;
+const aqua = 0x00bfc1;
+const blue = 0x3585ed;
+const purple = 0x9963f4;
+const navy = 0x293d71;
+const candy = [cherry, mango, aqua, blue, purple, 0xff81b9];
+
+function randomSource() {
+  let seed = 2718;
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+// All the paint is on a single plane so intersections, stripes and tyre marks
+// cannot flicker against one another. Drawing coordinates are world metres.
+function makeTrack(scene, random) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 3072;
+  const ctx = canvas.getContext('2d');
+  const scale = canvas.width / 296;
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = '#62d992';
+  ctx.fillRect(-148, -148, 296, 296);
+  ctx.save();
+  ctx.rotate(Math.PI / 4);
+  ctx.fillStyle = '#70df99';
+  for (let x = -16; x <= 16; x++) {
+    for (let z = -16; z <= 16; z++) {
+      if ((x + z) % 2) ctx.fillRect(x * 11, z * 11, 11, 11);
+    }
+  }
+  ctx.restore();
+
+  function circle(x, z, radius) {
+    const path = new Path2D();
+    path.arc(x, z, radius, 0, TAU);
+    return path;
+  }
+  function line(x, z, endX, endZ) {
+    const path = new Path2D();
+    path.moveTo(x, z);
+    path.lineTo(endX, endZ);
+    return path;
+  }
+  function stripe(path, width, color, dash = []) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.setLineDash(dash);
+    ctx.stroke(path);
+  }
+  for (let i = 0; i < 2100; i++) {
+    const x = random() * 296 - 148;
+    const z = random() * 296 - 148;
+    ctx.fillStyle = i % 2 ? '#49c888' : '#a1ee90';
+    for (let j = 0; j < 3; j++) {
+      ctx.fillRect(x + random() * 2, z + random() * 1.5, 0.48, 0.22);
+    }
+    if (i % 5 === 0) {
+      ctx.fillStyle = i % 3 ? '#fffcd6' : '#ffabbb';
+      for (let k = 0; k < 4; k++) {
+        ctx.fill(circle(x + Math.cos(k * TAU / 4) * 0.32, z + Math.sin(k * TAU / 4) * 0.32, 0.27));
+      }
+      ctx.fillStyle = '#ffc93b';
+      ctx.fill(circle(x, z, 0.22));
+    }
+  }
+  const loop = new Path2D();
+  for (let i = 0; i < 256; i++) {
+    const angle = i * TAU / 256;
+    const radius = 65 + 8 * Math.sin(4 * angle);
+    loop.lineTo(radius * Math.cos(angle), radius * Math.sin(angle));
+  }
+  loop.closePath();
+  const roads = [
+    [loop, 16],
+    [circle(0, 0, 110), 24],
+    [line(-150, 0, 150, 0), 24],
+    [line(0, -150, 0, 150), 24],
+  ];
+  const hub = circle(0, 0, 24);
+  const pavement = '#656fb0';
+  for (const [path, width] of [...roads, [hub, 0]]) {
+    stripe(path, width + 6, '#40b881');
+    stripe(path, width + 4.2, '#495584');
+    stripe(path, width + 3.2, '#fffce6');
+    stripe(path, width + 3.2, '#ff6372', [3, 3]);
+    stripe(path, width + 0.8, '#495584');
+  }
+  for (const [path, width] of roads) stripe(path, width, pavement);
+  for (const [path, width] of roads) {
+    stripe(path, width - 1.6, '#f8f4e3');
+    stripe(path, width - 2.3, pavement);
+  }
+  // Clear the inner lines wherever a track crosses another one.
+  for (const [path, width] of roads) stripe(path, width - 2.3, pavement);
+  for (const [path, width] of roads) {
+    stripe(path, width * 0.64, '#616aa8');
+    stripe(path, width * 0.36, pavement);
+    stripe(path, 0.42, '#ffdf80', [3.2, 4.8]);
+  }
+  ctx.fillStyle = pavement;
+  ctx.fill(hub);
+  stripe(circle(0, 0, 16), 1.1, '#a1b5f1', [4, 1]);
+  stripe(circle(0, 0, 13.9), 0.3, '#ffe4a7');
+  ctx.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const radius = k % 2 ? 5.7 : 12;
+    ctx.lineTo(radius * Math.sin(k * TAU / 10), radius * Math.cos(k * TAU / 10));
+  }
+  ctx.fillStyle = '#ffd66b';
+  ctx.fill();
+  stripe(line(-12, -49, 12, -49), 3.5, '#ffffff');
+  for (let i = 0; i < 16; i++) {
+    ctx.fillStyle = '#323663';
+    ctx.fillRect(-12 + i * 1.5, -50.5 + (i % 2) * 1.5, 1.5, 1.5);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  const track = new THREE.Mesh(
+    new THREE.CircleGeometry(148, 192),
+    new THREE.MeshBasicMaterial({ map: texture })
+  );
+  track.rotation.x = -Math.PI / 2;
+  scene.add(track);
+  return canvas;
+}
+
+function makeLeaf() {
+  const geometry = new THREE.BufferGeometry();
+  // A ridged leaf that arches up and then curls over, with a tapered tip.
+  const vertices = [];
+  const indices = [];
+  for (const [x, y, w] of [[0, 0, 0.04], [0.25, 0.2, 0.14], [0.61, 0.21, 0.15], [0.9, 0.04, 0.09], [1, -0.12, 0]]) {
+    if (vertices.length) {
+      const n = vertices.length / 3;
+      indices.push(n - 3, n - 2, n, n, n - 2, n + 1, n - 2, n - 1, n + 1, n + 1, n - 1, n + 2);
+    }
+    vertices.push(x, y - w * 0.5, -w, x, y, 0, x, y - w * 0.5, w);
+  }
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function makeStar() {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const radius = i % 2 ? 0.5 : 1;
+    const a = TAU * i / 10;
+    if (!i) shape.moveTo(0, 1);
+    else shape.lineTo(Math.sin(a) * radius, Math.cos(a) * radius);
+  }
+  shape.closePath();
+  return new THREE.ExtrudeGeometry(shape, { depth: 0.24, bevelEnabled: false });
+}
+
+// Each primitive needs one draw call per independently moving group. The
+// colours and transforms of individual toys are carried by the instances.
+function scenery() {
+  const shapes = {
+    block: new THREE.BoxGeometry(),
+    ball: new THREE.SphereGeometry(1, 10, 7),
+    rock: new THREE.IcosahedronGeometry(1, 0),
+    pipe: new THREE.CylinderGeometry(1, 1, 1, 12),
+    post: new THREE.CylinderGeometry(1, 1, 1, 6),
+    cone: new THREE.ConeGeometry(1, 1, 12),
+    island: new THREE.CylinderGeometry(0.94, 1, 1, 64),
+    leaf: makeLeaf(),
+    star: makeStar(),
+    hoop: new THREE.TorusGeometry(1, 0.035, 6, 56),
+  };
+  const paint = new THREE.MeshLambertMaterial();
+  const leaves = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+  const up = new THREE.Vector3(0, 1, 0);
+
+  return function batch(parent) {
+    const sets = new Map();
+    const item = new THREE.Object3D();
+    function add(shape, color, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
+      if (!sets.has(shape)) sets.set(shape, []);
+      item.position.set(x, y, z);
+      item.scale.set(sx, sy, sz);
+      if (rx.isQuaternion) item.quaternion.copy(rx);
+      else item.rotation.set(rx, ry, rz, 'YXZ');
+      item.updateMatrix();
+      sets.get(shape).push([color, item.matrix.clone()]);
+    }
+    function beam(color, a, b, width) {
+      const direction = new THREE.Vector3().subVectors(b, a);
+      const position = a.clone().lerp(b, 0.5);
+      const length = direction.length();
+      const rotation = new THREE.Quaternion().setFromUnitVectors(up, direction.normalize());
+      add('post', color, position.x, position.y, position.z, width, length, width, rotation);
+    }
+    function finish() {
+      const tint = new THREE.Color();
+      const output = [];
+      for (const [shape, instances] of sets) {
+        const material = shape === 'leaf' ? leaves : paint;
+        const mesh = new THREE.InstancedMesh(shapes[shape], material, instances.length);
+        instances.forEach(([color, matrix], i) => {
+          mesh.setMatrixAt(i, matrix);
+          mesh.setColorAt(i, tint.setHex(color));
+        });
+        parent.add(mesh);
+        output.push(mesh);
+      }
+      sets.clear();
+      return output;
+    }
+    return { add, beam, finish };
+  };
+}
+
+function makeWheel(scene, batch) {
+  const base = new THREE.Group();
+  base.position.set(76, 41, 148);
+  base.rotation.y = Math.atan2(76, 148);
+  scene.add(base);
+  const frame = batch(base);
+  const v = (x, y, z) => new THREE.Vector3(x, y, z);
+  for (const side of [-1, 1]) {
+    for (const foot of [-1, 1]) {
+      frame.beam(aqua, v(0, 0, side * 5), v(foot * 18, -42, side * 10), 1.9);
+      frame.add('pipe', cream, foot * 18, -38, side * 10, 3.4, 6, 3.4);
+    }
+    frame.add('pipe', cherry, 0, 0, side * 7, 8.5, 2.6, 8.5, Math.PI / 2);
+    frame.add('pipe', cream, 0, 0, side * 8.5, 7.3, 1, 7.3, Math.PI / 2);
+    frame.add('star', mango, 0, 0, side * 9, 6.7, 6.7, 5, 0, side < 0 ? Math.PI : 0);
+  }
+  frame.finish();
+  const wheel = new THREE.Group();
+  base.add(wheel);
+  const rim = batch(wheel);
+  for (const side of [-1, 1]) {
+    rim.add('hoop', cherry, 0, 0, side * 2.4, 33, 33, 33);
+    rim.add('hoop', cream, 0, 0, side * 2.4, 29, 29, 18);
+  }
+  const cars = [];
+  for (let i = 0; i < 12; i++) {
+    const angle = i * TAU / 12;
+    const x = 33 * Math.cos(angle);
+    const y = 33 * Math.sin(angle);
+    rim.beam(cream, v(0, 0, 0), v(x, y, 0), 0.9);
+    rim.beam(mango, v(x, y, -3), v(x, y, 3), 0.8);
+    rim.add('ball', mango, x * 0.94, y * 0.94, -2.4, 1.8, 1.8, 1.8);
+    cars.push(v(x, y, 0));
+  }
+  rim.finish();
+
+  const gondolas = batch(base);
+  for (let i = 0; i < cars.length; i++) {
+    const color = candy[i % candy.length];
+    gondolas.add('pipe', color, 0, -5.4, 0, 3.9, 2.4, 3.9);
+    gondolas.add('pipe', cream, 0, -4.3, 0, 4, 0.7, 4);
+    gondolas.add('pipe', navy, 0, -2.7, 0, 3.35, 2.7, 3.35);
+    gondolas.add('cone', color, 0, -0.5, 0, 4.3, 2, 4.3);
+    for (const x of [-1.9, 1.9]) gondolas.add('block', cream, x, -2.7, -2.5, 0.4, 3, 1);
+  }
+  const parts = gondolas.finish();
+  const matrix = new THREE.Matrix4();
+  const poses = parts.map((mesh) =>
+    Array.from({ length: mesh.count }, (_, i) => {
+      mesh.getMatrixAt(i, matrix);
+      return matrix.clone();
+    })
+  );
+  for (const mesh of parts) {
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 44);
+  }
+  const point = new THREE.Vector3();
+  return (time) => {
+    wheel.rotation.z = time * 0.12;
+    wheel.updateMatrix();
+    parts.forEach((mesh, index) => {
+      for (let i = 0; i < mesh.count; i++) {
+        const car = cars[Math.floor(i * cars.length / mesh.count)];
+        point.copy(car).applyMatrix4(wheel.matrix);
+        matrix.makeTranslation(point.x, point.y, 0).multiply(poses[index][i]);
+        mesh.setMatrixAt(i, matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    });
+  };
+}
+
+function makeBalloons(scene, batch) {
+  const balloons = [];
+  const locations = [
+    [-51, 43, 117, 1.1, cherry, mango],
+    [155, 60, 73, 1.4, blue, aqua],
+    [-92, 56, -108, 1.2, purple, 0xff83af],
+    [36, 49, -92, 0.8, aqua, mango],
+    [-142, 35, -12, 0.75, blue, cherry],
+  ];
+  const strands = 12;
+  for (const [x, y, z, scale, primary, secondary] of locations) {
+    const balloon = new THREE.Group();
+    balloon.position.set(x, y, z);
+    balloon.scale.setScalar(scale);
+    scene.add(balloon);
+    const pieces = batch(balloon);
+    pieces.add('pipe', 0xa85931, 0, -14.4, 0, 2.2, 2.5, 2.2);
+    pieces.add('pipe', mango, 0, -13, 0, 2.4, 0.8, 2.4);
+    pieces.add('pipe', primary, 0, -9, 0, 2.5, 1, 2.5);
+    for (const side of [-1, 1]) {
+      for (const end of [-1, 1]) {
+        pieces.beam(navy, new THREE.Vector3(side * 1.5, -13, end * 1.5),
+          new THREE.Vector3(side * 2, -8, end * 2), 0.16);
+      }
+    }
+    pieces.finish();
+    const profile = [[2, -9], [4.8, -6], [7.7, -2], [8.5, 2], [8, 5], [6.4, 7.5], [3.8, 9], [0, 9.6]];
+    const shape = new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), strands)
+      .toNonIndexed();
+    const colors = [];
+    for (let i = 0; i < strands; i++) {
+      const color = new THREE.Color([primary, cream, secondary, cream][i % 4]);
+      for (let j = 0; j < (profile.length - 1) * 6; j++) colors.push(color.r, color.g, color.b);
+    }
+    shape.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    balloon.add(new THREE.Mesh(shape, new THREE.MeshLambertMaterial({ vertexColors: true })));
+    balloons.push({ balloon, x, y });
+  }
+  return (time) => {
+    for (const { balloon, x, y } of balloons) {
+      balloon.position.y = y + 2 * Math.sin(time * 0.6 + x);
+      balloon.position.x = x + 4 * Math.sin(time * 0.2 + x);
+      balloon.rotation.z = 0.04 * Math.sin(time * 0.75 + x);
+    }
+  };
+}
+
+function makeLighthouse(add) {
+  const x = -114;
+  const z = 136;
+  add('island', 0xffd885, x, -2, z, 30, 6, 30);
+  add('island', 0x63d883, x, 1, z, 25, 3, 25);
+  for (let i = 0; i < 5; i++) {
+    const radius = 8 - 0.6 * i;
+    add('pipe', i % 2 ? cream : cherry, x, 5 + 6.5 * i, z, radius, 6.6, radius);
+    add('block', navy, x + radius * 0.66, 5 + 6.5 * i, z - radius * 0.66, 2, 3.4, 1.8, 0, -0.8);
+  }
+  add('pipe', navy, x, 35, z, 7.5, 1.4, 7.5);
+  add('pipe', mango, x, 39, z, 4.5, 7, 4.5);
+  for (let i = 0; i < 8; i++) {
+    const angle = TAU * i / 8;
+    add('post', navy, x + 4.6 * Math.cos(angle), 39, z + 4.6 * Math.sin(angle), 0.42, 7, 0.42);
+  }
+  add('cone', cherry, x, 45, z, 7.2, 6.5, 7.2);
+  add('ball', mango, x, 48.5, z, 1.2, 1.2, 1.2);
+}
+
+function makeBeach({ add, beam }, random) {
+  const v = (x, y, z) => new THREE.Vector3(x, y, z);
+  const polar = (radius, a, y) => v(radius * Math.sin(a), y, radius * Math.cos(a));
+  add('island', 0x23c8db, 0, -5, 0, 750, 3, 750);
+  add('island', 0x4ee4e3, 0, -4.2, 0, 205, 3, 205);
+  add('island', 0xc0ffef, 0, -3.8, 0, 170, 3, 170);
+  add('island', 0xffdb87, 0, -2.6, 0, 174, 5, 174);
+  add('island', 0x38b694, 0, -1.5, 0, 158, 2.8, 158);
+  for (let i = 0; i < 235; i++) {
+    const r = 168 + random() * 128;
+    const p = polar(r, random() * TAU, 0);
+    add('block', 0xe9ffff, p.x, r < 192 ? -2.6 : -3.4, p.z, 2 + random() * 8, 0.14, 0.8);
+  }
+
+  function palm(x, y, z, size) {
+    const lean = random() * TAU;
+    const offset = polar(size * 0.22, lean, 0);
+    let top = v(x, y, z);
+    for (let i = 1; i <= 5; i++) {
+      const next = v(x, y, z).addScaledVector(offset, Math.pow(i / 5, 1.6));
+      next.y += size * i / 5;
+      beam(i % 2 ? 0xc57643 : 0xa25738, top, next, size * (0.083 - 0.005 * i));
+      top = next;
+    }
+    for (let j = 0; j < 8; j++) {
+      const length = size * (0.48 + 0.11 * random());
+      const shade = [0x25bf77, 0x9ee044, 0x03a880, 0x51d449][j % 4];
+      add('leaf', shade, top.x, top.y, top.z, length, length, length,
+        0, lean + j * TAU / 8, j % 2 ? 0.21 : -0.21);
+    }
+    for (let j = 0; j < 3; j++) {
+      const fruit = polar(size * 0.09, j * TAU / 3, -size * 0.045).add(top);
+      add('rock', 0x9f5730, fruit.x, fruit.y, fruit.z, size * 0.085, size * 0.09, size * 0.085);
+    }
+  }
+
+  // Soft toy bumper with alternating colour blocks and a white cap.
+  const sections = 120;
+  const width = 148 * TAU / sections;
+  for (let i = 0; i < sections; i++) {
+    const a = i * TAU / sections;
+    const p = polar(147, a, 0);
+    const color = [aqua, aqua, cream, cherry, cherry, cream][i % 6];
+    add('block', color, p.x, 0.63, p.z, width, 1.45, 2, 0, a);
+    add('block', cream, p.x, 1.45, p.z, width, 0.25, 2.1, 0, a);
+  }
+
+  // Decorative groups outside the play surface leave gaps for ocean views.
+  for (let i = 0; i < 18; i++) {
+    const a = (i + 0.38) * TAU / 18;
+    const p = polar(158, a, 0);
+    const q = polar(155, a + 0.055, 0);
+    palm(p.x, -0.5, p.z, 13 + random() * 10);
+    palm(q.x, -0.5, q.z, 10 + random() * 6);
+    for (let j = 0; j < 6; j++) {
+      const bush = polar(151 + random() * 6, a + (random() - 0.4) * 0.14, 0);
+      const radius = 2 + random() * 3.5;
+      add('rock', j % 2 ? 0x36c080 : 0x6ddb56, bush.x, 1.6, bush.z, radius, radius, radius);
+    }
+    const pole = polar(152, a + 0.17, 0);
+    const color = candy[i % candy.length];
+    add('post', cream, pole.x, 6, pole.z, 0.3, 13, 0.3);
+    add('ball', mango, pole.x, 12.8, pole.z, 0.6, 0.6, 0.6);
+    add('block', color, pole.x + 2.8, 10.3, pole.z, 5.6, 3.5, 0.3);
+    add('star', cream, pole.x + 2.8, 10.3, pole.z - 0.22, 1.6, 1.6, 2.1);
+  }
+
+  for (let i = 0; i < 17; i++) {
+    const p = polar(250 + 74 * random(), TAU * i / 17, 0);
+    const radius = 26 + random() * 23;
+    const height = 11 + random() * 38;
+    add('island', 0xffdf92, p.x, -2.5, p.z, radius, 6, radius);
+    add('ball', 0x2ab895, p.x, 0, p.z, radius * 0.87, height, radius * 0.79);
+    add('ball', 0x8bdd61, p.x, height * 0.64, p.z, radius * 0.66, height * 0.42, radius * 0.64);
+    palm(p.x * 0.91, 0, p.z * 0.91, 15);
+    const cloud = polar(234 + 60 * random(), TAU * (i + 0.3) / 17, 48 + 66 * random());
+    for (let j = -2; j <= 2; j++) {
+      const r = 10 + random() * 13 - Math.abs(j) * 2;
+      add('ball', 0xffffff, cloud.x + 15 * j, cloud.y + r * 0.3, cloud.z + 6 * j, r * 1.3, r * 0.82, r);
+    }
+  }
+}
+
+export function createWorld(scene) {
+  const random = randomSource();
+  const batch = scenery();
+  const track = makeTrack(scene, random);
+  const still = batch(scene);
+  makeBeach(still, random);
+  makeLighthouse(still.add);
+  still.finish();
+  const wheel = makeWheel(scene, batch);
+  const balloons = makeBalloons(scene, batch);
+  return {
+    track,
+    update(time) {
+      wheel(time);
+      balloons(time);
+    },
+  };
+}
