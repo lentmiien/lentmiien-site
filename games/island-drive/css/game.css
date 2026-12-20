@@ -460,6 +460,9 @@ kbd {
   color: var(--accent);
   padding: 8px 2px 0;
 }
+#northArrow {
+  display: inline-block;
+}
 .minimap > span > span {
   color: var(--text-secondary);
   font-size: 9px;

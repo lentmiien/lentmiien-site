@@ -508,6 +508,15 @@
     const pos = (p) => [size / 2 + (p.x - centre.x) * scale, size / 2 + (p.z - centre.z) * scale];
     ctx.fillStyle = '#214c58';
     ctx.fillRect(0, 0, size, size);
+    // The car faces +Z (down on the map) at heading zero.
+    const rotation = large ? 0 : sim.state.heading - Math.PI;
+    ctx.save();
+    if (!large) {
+      ctx.translate(size / 2, size / 2);
+      ctx.rotate(rotation);
+      ctx.translate(-size / 2, -size / 2);
+      $('northArrow').style.transform = `rotate(${rotation}rad)`;
+    }
     const span = world.size * scale;
     ctx.drawImage(mapImage, ...pos({ x: -world.size / 2, z: -world.size / 2 }), span, span);
     ctx.lineJoin = 'round';
@@ -573,7 +582,7 @@
       const [x, y] = pos(p);
       ctx.save();
       ctx.translate(x, y);
-      ctx.rotate(Math.PI / 4);
+      ctx.rotate(Math.PI / 4 - rotation);
       ctx.fillStyle = '#ffc247';
       ctx.strokeStyle = '#292e32';
       ctx.lineWidth = 2;
@@ -586,10 +595,11 @@
       ctx.strokeRect(-r, -r, r * 2, r * 2);
       ctx.restore();
     }
+    ctx.restore();
     const [x, y] = pos(sim.state);
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(-sim.state.heading);
+    ctx.rotate(large ? -sim.state.heading : Math.PI);
     ctx.beginPath();
     const r = large ? 14 : 10;
     ctx.moveTo(0, r);
@@ -639,6 +649,7 @@
     requestAnimationFrame(frame);
     const dt = Math.min((now - last) / 1000 || 0, 0.1);
     last = now;
+    const previousHeading = sim.state.heading;
     if (mode === 'drive') {
       sim.update(dt, input());
       for (const event of sim.drainEvents()) {
@@ -720,6 +731,8 @@
     if (mode === 'drive' && uiClock > 0.1) {
       updateHud();
       uiClock = 0;
+    } else if (mode === 'drive' && sim.state.heading !== previousHeading) {
+      drawMap($('minimap'));
     }
     if (now > toastUntil) $('toast').hidden = true;
   }

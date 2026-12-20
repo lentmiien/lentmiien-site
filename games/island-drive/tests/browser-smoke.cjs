@@ -304,6 +304,36 @@ const check = (name, condition) => {
       const sim = window.__driveFixture;
       return sim.easy && sim.car.top === 48 * 0.85;
     }));
+    // The second ramp faces east. It should appear above the car on the minimap
+    // and to its right on the north-up island map.
+    await page.locator('#ramps').click();
+    await page.locator('#ramps').click();
+    check(
+      'Minimap shows the eastbound ramp straight ahead and north to the left',
+      await page.evaluate(() => {
+        const map = document.querySelector('#minimap');
+        const centre = map.width / 2;
+        const y = Math.round(centre - (86 * map.width) / 370);
+        const ctx = map.getContext('2d');
+        const ramp = ctx.getImageData(centre, y, 1, 1).data;
+        const tip = ctx.getImageData(centre, centre - 6, 1, 1).data;
+        const north = new DOMMatrix(getComputedStyle(document.querySelector('#northArrow')).transform);
+        return ramp[0] > 240 && ramp[1] < 140 && tip.slice(0, 3).every((v) => v > 240) && north.c > 0.99;
+      })
+    );
+    await page.locator('#minimapButton').click();
+    check(
+      'Island map keeps the car pointing east',
+      await page.evaluate(() => {
+        const map = document.querySelector('#bigMap');
+        const { state, world } = window.__driveFixture;
+        const x = Math.round(map.width * (0.5 + state.x / world.size));
+        const y = Math.round(map.height * (0.5 + state.z / world.size));
+        const tip = map.getContext('2d').getImageData(x + 8, y, 1, 1).data;
+        return tip.slice(0, 3).every((v) => v > 240);
+      })
+    );
+    await page.locator('#closeMap').click();
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     check('Focus loss pauses', await page.locator('#pauseDialog').isVisible());
     await page.locator('#resume').click();
