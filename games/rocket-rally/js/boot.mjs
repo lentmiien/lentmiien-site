@@ -2,8 +2,14 @@ import { Rally } from './game.mjs';
 import { Audio } from './audio.mjs';
 import { Hud } from './hud.mjs';
 
+import { Progress } from './progress.mjs';
+import { setupMenu, showRun } from './menu.mjs';
+
 const $ = id => document.getElementById(id);
-const game = new Rally();
+const paints = [...document.querySelectorAll('[data-paint]')].map(button => button.dataset.paint);
+const progress = new Progress(paints);
+let game;
+let nextSave;
 const sound = new Audio();
 const hud = new Hud();
 const keys = new Set();
@@ -43,23 +49,33 @@ function input() {
   };
 }
 
+const refreshMenu = setupMenu(progress, (stage, car, paint) => {
+  if (game?.stage !== stage.id) {
+    game = new Rally(stage.id, progress.data.levels);
+    view.setStage(stage, game);
+  }
+  view.setCar(car, paint);
+  view.draw(time, 0, game, true);
+}, sound);
+
 function home() {
   mode = 'home';
   $('break').close();
-  $('home').hidden = $('tools').hidden = false;
+  $('home').hidden = $('tools').hidden = $('guide').hidden = false;
   $('hud').hidden = $('pause').hidden = true;
   $('fullscreen').hidden = !document.fullscreenEnabled;
   clearInput();
   setAuto(false);
   sound.drive(0, false);
   view.reset();
-  view.draw(time, 0, game, true);
+  progress.refresh();
+  refreshMenu();
 }
 
 function resume() {
   mode = 'drive';
   $('break').close();
-  $('home').hidden = $('fullscreen').hidden = true;
+  $('home').hidden = $('fullscreen').hidden = $('guide').hidden = true;
   $('hud').hidden = $('pause').hidden = false;
   clearInput();
   last = performance.now();
@@ -68,7 +84,10 @@ function resume() {
 }
 
 function play() {
-  game.reset();
+  progress.start();
+  refreshMenu();
+  game.reset(progress.data.levels);
+  nextSave = 1;
   view.reset();
   hud.reset();
   resume();
@@ -82,9 +101,8 @@ function pause() {
   mode = 'break';
   clearInput();
   sound.drive(0, false);
-  $('total').textContent = game.score.toLocaleString('en-US');
-  $('smashed').textContent = game.smashes;
-  $('jumps').textContent = game.jumps;
+  progress.checkpoint(game);
+  showRun(game, progress);
   $('break').showModal();
   $('resume').focus();
 }
@@ -124,18 +142,6 @@ $('fullscreen').addEventListener('click', async () => {
 document.addEventListener('fullscreenchange', () => {
   $('fullscreen').setAttribute('aria-label', document.fullscreenElement ? 'Exit full screen' : 'Full screen');
 });
-const paints = document.querySelectorAll('[data-paint]');
-for (const button of paints) {
-  button.style.backgroundColor = button.dataset.paint;
-  button.addEventListener('click', () => {
-    for (const choice of paints) choice.setAttribute('aria-pressed', String(choice === button));
-    view.paint(button.dataset.paint);
-    view.draw(time, 0, game, true);
-    sound.unlock();
-    sound.play('paint');
-  });
-}
-
 function press(action) {
   if (action === 'jump') jumpTap = true;
   if (action === 'back') setAuto(false);
@@ -180,6 +186,7 @@ window.addEventListener('keydown', event => {
 });
 window.addEventListener('keyup', event => keys.delete(event.code));
 window.addEventListener('blur', pause);
+window.addEventListener('pagehide', pause);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
   last = performance.now();
@@ -205,6 +212,10 @@ function frame(now) {
   time += dt;
   if (mode === 'drive') {
     const events = game.update(dt, input());
+    if (game.elapsed >= nextSave) {
+      progress.checkpoint(game);
+      nextSave = game.elapsed + 1;
+    }
     let combo = 0;
     for (const e of events) {
       if (e.type === 'smash') combo = e.combo;
@@ -222,10 +233,11 @@ function frame(now) {
 async function boot() {
   try {
     const { View } = await import('./renderer.mjs');
-    view = new View($('scene'), game);
+    view = new View($('scene'));
     $('scene').addEventListener('webglcontextlost', fail);
     window.addEventListener('resize', () => {
       view.resize();
+      if (!game) return;
       view.draw(time, 0, game, mode === 'home');
     });
     await document.fonts.ready;

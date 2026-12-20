@@ -1,8 +1,8 @@
 import * as THREE from '../vendor/three.module.min.js';
+import { POWERS } from './powers.mjs';
 
 const gold = 0xffbf16;
 const cream = 0xfff7dc;
-const gifts = { rocket: 0xff3156, magnet: 0x9852ff, spring: 0x00d3c0 };
 
 // Bake each toy from coloured parts once, so all copies share one draw call.
 function model(draw) {
@@ -92,21 +92,23 @@ function ball(add) {
 }
 
 function gift(add, box, colour) {
+  const ribbon = colour === POWERS.gold.gift ? 0xff3156 : gold;
+  const highlight = colour === POWERS.gold.gift ? 0xff849b : 0xffe261;
   box(colour, 2.9, 2.6, 2.9, 0, 1.3, 0);
   box(0x72204e, 2.94, 0.13, 2.94, 0, 2.1, 0);
   box(colour, 3.1, 0.6, 3.1, 0, 2.45, 0);
   for (const yaw of [0, Math.PI / 2]) {
-    box(gold, 0.52, 2.2, 2.97, 0, 1.11, 0, 0, yaw);
-    box(gold, 0.52, 0.66, 3.13, 0, 2.46, 0, 0, yaw);
-    box(0xffe261, 0.1, 0.64, 3.16, 0.1 * Math.cos(yaw), 2.46, -0.1 * Math.sin(yaw), 0, yaw);
-    box(0xffe261, 0.1, 2.12, 3, 0.1 * Math.cos(yaw), 1.07, -0.1 * Math.sin(yaw), 0, yaw);
+    box(ribbon, 0.52, 2.2, 2.97, 0, 1.11, 0, 0, yaw);
+    box(ribbon, 0.52, 0.66, 3.13, 0, 2.46, 0, 0, yaw);
+    box(highlight, 0.1, 0.64, 3.16, 0.1 * Math.cos(yaw), 2.46, -0.1 * Math.sin(yaw), 0, yaw);
+    box(highlight, 0.1, 2.12, 3, 0.1 * Math.cos(yaw), 1.07, -0.1 * Math.sin(yaw), 0, yaw);
     for (const side of [-1, 1]) {
       const loop = new THREE.TorusGeometry(0.43, 0.12, 5, 12).scale(1.35, 0.64, 1.35);
       loop.rotateZ(0.48 * side).translate(side * 0.57, 3.14, 0).rotateY(yaw);
-      add(loop, 0xffdf41);
+      add(loop, highlight);
     }
   }
-  add(new THREE.SphereGeometry(0.38, 8, 6), gold, 0, 3.02);
+  add(new THREE.SphereGeometry(0.38, 8, 6), ribbon, 0, 3.02);
 }
 
 // Keep the power symbols flat and facing the driver so they're readable from any side.
@@ -116,7 +118,7 @@ function badge(add, box, power) {
   disc(1.28, 0x36245b, 0);
   disc(1.21, 0xffe35f, 0.01);
   disc(1.02, 0x352069, 0.02);
-  const colour = gifts[power];
+  const colour = POWERS[power].gift;
   if (power === 'rocket') {
     add(new THREE.ConeGeometry(0.25, 0.35, 8), colour, 0, 0.66, 0.05);
     add(new THREE.CylinderGeometry(0.25, 0.32, 0.86, 8), cream, 0, 0.07, 0.04);
@@ -129,6 +131,15 @@ function badge(add, box, power) {
       box(0xff4c78, 0.37, 0.44, 0.04, s * 0.505, 0.17, 0.05);
       box(cream, 0.37, 0.26, 0.04, s * 0.505, 0.52, 0.05);
     }
+  } else if (power === 'gold') {
+    disc(0.79, 0xfffa99, 0.04);
+    disc(0.67, 0xe58614, 0.05);
+    disc(0.57, colour, 0.06);
+    add(star(0.49), cream, 0, 0, 0.07);
+  } else if (power === 'pulse') {
+    disc(0.21, cream, 0.04);
+    add(new THREE.RingGeometry(0.34, 0.51, 24), 0x56efff, 0, 0, 0.04);
+    add(new THREE.RingGeometry(0.66, 0.85, 24), 0x48abff, 0, 0, 0.04);
   } else {
     for (const y of [-0.61, 0.61]) box(cream, 1.1, 0.16, 0.05, 0, y, 0.11);
     for (let i = 0; i < 4; i++) {
@@ -188,12 +199,12 @@ export function createProps(scene, targets, ramps) {
     const items = targets.filter((t) => t.type === name);
     if (items.length) groups.push({ items, body: batch(model(draw), paint, items.length) });
   }
-  for (const [power, colour] of Object.entries(gifts)) {
+  for (const [power, stats] of Object.entries(POWERS)) {
     const items = targets.filter((t) => t.type === 'gift' && t.power === power);
     if (!items.length) continue;
     groups.push({
       items,
-      body: batch(model((add, box) => gift(add, box, colour)), paint, items.length),
+      body: batch(model((add, box) => gift(add, box, stats.gift)), paint, items.length),
       icons: batch(model((add, box) => badge(add, box, power)), ink, items.length),
     });
   }

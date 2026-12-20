@@ -1,11 +1,12 @@
+import { RunRecords } from './records.mjs';
+import { playground, rampCoords } from './stages.mjs';
+import { POWERS, powerStats } from './powers.mjs';
+
+export { playground, POWERS, powerStats };
+
 // Coordinates are in metres. Heading zero faces +Z, so positive X is the driver's left.
 export const RADIUS = 145;
 export const STEP = 1 / 120;
-export const POWERS = {
-  rocket: { name: 'Rocket boost', duration: 8, color: '#ff7142' },
-  magnet: { name: 'Super magnet', duration: 12, color: '#bb85ff' },
-  spring: { name: 'Mega jump', duration: 14, color: '#28e5d4' },
-};
 export const GOALS = [
   { name: 'Smash toys', type: 'smash', total: 8 },
   { name: 'Make jumps', type: 'jump', total: 3 },
@@ -17,87 +18,23 @@ const clamp = (n, lo = -1, hi = 1) => Math.min(hi, Math.max(lo, n));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const axis = (n) => Number.isFinite(n) ? clamp(n) : 0;
 
-function rampCoords(r, p) {
-  const dx = p.x - r.x, dz = p.z - r.z;
-  return {
-    along: dx * Math.sin(r.heading) + dz * Math.cos(r.heading),
-    side: dx * Math.cos(r.heading) - dz * Math.sin(r.heading),
-  };
-}
-
-export function playground() {
-  const ramps = [];
-  const targets = [];
-  function ramp(x, z, heading) {
-    ramps.push({ x, z, heading, width: 13, length: 14, height: 4 });
-  }
-  ramp(0, 3, 0);
-  ramp(75, 0, -Math.PI / 2);
-  ramp(-72, 0, Math.PI / 2);
-  ramp(-46, -46, Math.PI * 0.75);
-  ramp(46, 46, -Math.PI * 0.25);
-  ramp(46, -46, Math.PI * 0.25);
-  ramp(-46, 46, -Math.PI * 0.75);
-  for (const a of [0.4, 0.4 + Math.PI]) {
-    ramp(110 * Math.sin(a), 110 * Math.cos(a), a + Math.PI / 2);
-  }
-  let count = 0;
-  function place(x, z, type, power = null) {
-    const p = { x, z, type, power, active: true, respawn: 0 };
-    if (targets.some(t => distance(t, p) < 5.6) || ramps.some(r => {
-      const { along, side } = rampCoords(r, p);
-      return along > -4 && along < r.length + 4 && Math.abs(side) < r.width / 2 + 3;
-    })) return;
-    targets.push(p);
-    count++;
-  }
-  // A straight first drive demonstrates scoring, a rocket, a jump and a soft rebound.
-  place(0, -41, 'crate');
-  place(0, -27, 'gift', 'rocket');
-  place(0, -14, 'pins');
-  place(-6, -14, 'ball');
-  place(6, -14, 'crate');
-  place(0, 73, 'ball');
-  place(0, 88, 'gift', 'magnet');
-  place(0, 108, 'pins');
-  place(0, 125, 'crate');
-  const toys = ['pins', 'crate', 'ball', 'crate', 'ball', 'pins', 'ball'];
-  function next(x, z, gift) {
-    if (gift) place(x, z, 'gift', gift);
-    else place(x, z, toys[count % toys.length]);
-  }
-  for (const sign of [-1, 1]) {
-    for (let i = 1; i <= 9; i++) {
-      next(sign * i * 14, 0, i === 3 ? 'spring' : i === 7 ? 'rocket' : null);
-    }
-    for (const z of [-126, -105, -85, -31, 31, 50, 65, 96, 118]) next(sign * 7, z);
-  }
-  for (const z of [-124, -95, -77]) next(0, z, z === -95 ? 'spring' : null);
-  // Follow both the wavy inside track and the outer circuit.
-  for (const ring of [65, 110, 132, 41, 88]) {
-    const n = Math.round(ring / 3.7);
-    for (let i = 0; i < n; i++) {
-      const a = 2 * Math.PI * (i + 0.43) / n;
-      const r = ring === 65 ? 65 + 8 * Math.sin(4 * a) : ring;
-      const x = r * Math.cos(a), z = r * Math.sin(a);
-      if (Math.abs(x) < 10 || Math.abs(z) < 9) continue;
-      next(x, z, i % 5 === 1 ? ['rocket', 'spring', 'magnet'][(i + ring) % 3] : null);
-      if (i % 3 === 1) next(x + 6 * Math.sin(a), z - 6 * Math.cos(a));
-    }
-  }
-  return { ramps, targets };
-}
-
 export class Rally {
-  constructor() {
-    Object.assign(this, playground());
-    this.reset();
+  constructor(stage = 'pier', levels = {}) {
+    this.stage = stage;
+    Object.assign(this, playground(stage));
+    this.reset(levels);
   }
 
-  reset() {
+  reset(levels) {
+    if (levels || !this.powerStats) {
+      this.powerStats = Object.fromEntries(Object.keys(POWERS).map(key => [key, powerStats(key, levels?.[key])]));
+    }
+    this.ticks = 0;
+    this.records = new RunRecords(1 / STEP);
     this.car = { x: 0, y: 0, z: -55, heading: 0, speed: 0, steer: 0, vy: 0,
       airborne: false, ramp: null, pitch: 0, airTime: 0, flight: 0 };
-    this.powers = { rocket: 0, spring: 0, magnet: 0 };
+    this.powers = Object.fromEntries(Object.keys(POWERS).map(key => [key, 0]));
+    this.nextPulseTick = 0;
     this.score = this.stars = this.progress = this.smashes = this.jumps = 0;
     this.combo = this.comboTime = this.bestCombo = this.elapsed = this.remainder = 0;
     this.events = [];
@@ -137,12 +74,20 @@ export class Rally {
     this.combo = Math.min(5, this.combo + 1);
     this.bestCombo = Math.max(this.bestCombo, this.combo);
     this.comboTime = 3.5;
-    const points = (t.power ? 200 : 100) * this.combo;
+    const bonus = this.powers.gold ? this.powerStats.gold.multiplier : 1;
+    const points = (t.power ? 200 : 100) * this.combo * bonus;
     this.events.push({ type: 'smash', x: t.x, z: t.z, kind: t.type, points, combo: this.combo });
     this.award(t.type, points);
     if (t.power) {
-      this.powers[t.power] = POWERS[t.power].duration;
+      if (t.power === 'pulse' && !this.powers.pulse) this.nextPulseTick = this.ticks;
+      this.powers[t.power] = this.powerStats[t.power].duration;
       this.events.push({ type: 'power', power: t.power });
+    }
+  }
+
+  smashNearby(radius) {
+    for (const t of this.targets) {
+      if (t.active && distance(this.car, t) <= radius) this.smash(t);
     }
   }
 
@@ -151,7 +96,7 @@ export class Rally {
     c.ramp = null;
     c.airborne = true;
     c.airTime = 0;
-    c.vy = (ramp ? 14 + Math.abs(c.speed) * 0.14 : 12) + (this.powers.spring ? 9 : 0);
+    c.vy = (ramp ? 14 + Math.abs(c.speed) * 0.14 : 12) + (this.powers.spring ? this.powerStats.spring.lift : 0);
     c.flight = (c.vy + Math.sqrt(c.vy ** 2 + 64 * c.y)) / 32;
     this.jumpBuffer = 0;
     this.events.push({ type: 'jump' });
@@ -160,7 +105,7 @@ export class Rally {
   move(dt, throttle, steer) {
     const c = this.car;
     const boost = this.powers.rocket > 0;
-    const max = throttle < 0 ? 14 : boost ? 39 : 26;
+    const max = throttle < 0 ? 14 : boost ? this.powerStats.rocket.speed : 26;
     const acceleration = !throttle ? 13 : throttle * c.speed < 0 ? 42 : boost ? 28 : 16;
     c.speed += clamp(throttle * max - c.speed, -acceleration * dt, acceleration * dt);
     c.steer += (steer - c.steer) * (1 - Math.exp(-12 * dt));
@@ -207,12 +152,10 @@ export class Rally {
       c.vy = 0;
       this.jumps++;
       const points = 50 * Math.ceil(c.airTime);
-      const radius = this.powers.spring ? 16 : 7;
+      const radius = this.powers.spring ? this.powerStats.spring.radius : 7;
       this.events.push({ type: 'land', points, x: c.x, z: c.z, radius });
       this.award('jump', points);
-      for (const t of this.targets) {
-        if (t.active && distance(c, t) < radius) this.smash(t);
-      }
+      this.smashNearby(radius);
     } else if (c.ramp && !deck && c.y > 0.45) {
       this.launch(true);
       return;
@@ -228,22 +171,37 @@ export class Rally {
   }
 
   tick(dt, throttle, steer) {
-    this.elapsed += dt;
-    for (const power in this.powers) this.powers[power] = Math.max(0, this.powers[power] - dt);
+    const { score, stars } = this;
+    this.ticks++;
+    this.elapsed = this.ticks * STEP;
+    for (const power in this.powers) {
+      const left = this.powers[power] - dt;
+      this.powers[power] = left > 1e-10 ? left : 0;
+    }
     this.comboTime = Math.max(0, this.comboTime - dt);
     if (!this.comboTime) this.combo = 0;
     this.move(dt, throttle, steer);
     this.vertical(dt);
     this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+    // A parked car must move outside the reach of active powers before a toy can return.
+    const clearance = Math.max(16, this.powers.magnet ? this.powerStats.magnet.radius : 0,
+      this.powers.pulse ? this.powerStats.pulse.radius : 0, this.powers.spring ? this.powerStats.spring.radius : 0);
     for (const t of this.targets) {
       if (!t.active) {
         t.respawn -= dt;
-        if (t.respawn <= 0 && distance(this.car, t) > 16) t.active = true;
-      } else if (distance(this.car, t) <= (this.powers.magnet ? 14 : 3.8) &&
+        if (t.respawn <= 0 && distance(this.car, t) > clearance) t.active = true;
+      } else if (distance(this.car, t) <= (this.powers.magnet ? this.powerStats.magnet.radius : 3.8) &&
           (this.car.y < 3.6 || this.powers.magnet)) {
         this.smash(t);
       }
     }
+    if (this.powers.pulse && this.ticks >= this.nextPulseTick) {
+      const radius = this.powerStats.pulse.radius;
+      this.nextPulseTick = this.ticks + 2 / STEP;
+      this.events.push({ type: 'pulse', x: this.car.x, z: this.car.z, radius });
+      this.smashNearby(radius);
+    }
+    this.records.update(this.ticks, this.score - score, this.stars - stars);
   }
 
   update(dt, input = {}) {

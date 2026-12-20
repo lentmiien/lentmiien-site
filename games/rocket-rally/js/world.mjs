@@ -1,4 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
+import { roads } from './stages.mjs';
 
 const TAU = 2 * Math.PI;
 const cream = 0xfff6dc;
@@ -10,6 +11,25 @@ const purple = 0x9963f4;
 const navy = 0x293d71;
 const candy = [cherry, mango, aqua, blue, purple, 0xff81b9];
 
+const tracks = {
+  pier: {
+    field: ['#62d992', '#70df99'], flecks: ['#49c888', '#a1ee90'], edge: '#40b881',
+    pavement: '#656fb0', tyre: '#616aa8', kerb: '#ff6372', bumper: [aqua, cherry],
+  },
+  dunes: {
+    field: ['#ffce76', '#ffd985'], flecks: ['#edaf61', '#ffe89f'], edge: '#e49652',
+    pavement: '#c16a4f', tyre: '#b95d47', kerb: '#14c7bf', bumper: [aqua, mango],
+  },
+  frost: {
+    field: ['#d7f6ff', '#e4fdff'], flecks: ['#b0deff', '#ffffff'], edge: '#aceaff',
+    pavement: '#5395d9', tyre: '#5089d5', kerb: '#ff528c', bumper: [blue, cherry],
+  },
+  cosmos: {
+    field: ['#552880', '#632c8d'], flecks: ['#8d49bf', '#b571df'], edge: '#ff56b7',
+    pavement: '#32306b', tyre: '#29295d', kerb: '#32def2', bumper: [purple, aqua],
+  },
+};
+
 function randomSource() {
   let seed = 2718;
   return () => {
@@ -20,18 +40,18 @@ function randomSource() {
 
 // All the paint is on a single plane so intersections, stripes and tyre marks
 // cannot flicker against one another. Drawing coordinates are world metres.
-function makeTrack(scene, random) {
+function makeTrack(scene, random, stage, theme) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 3072;
   const ctx = canvas.getContext('2d');
   const scale = canvas.width / 296;
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.scale(scale, scale);
-  ctx.fillStyle = '#62d992';
+  ctx.fillStyle = theme.field[0];
   ctx.fillRect(-148, -148, 296, 296);
   ctx.save();
   ctx.rotate(Math.PI / 4);
-  ctx.fillStyle = '#70df99';
+  ctx.fillStyle = theme.field[1];
   for (let x = -16; x <= 16; x++) {
     for (let z = -16; z <= 16; z++) {
       if ((x + z) % 2) ctx.fillRect(x * 11, z * 11, 11, 11);
@@ -59,50 +79,44 @@ function makeTrack(scene, random) {
   for (let i = 0; i < 2100; i++) {
     const x = random() * 296 - 148;
     const z = random() * 296 - 148;
-    ctx.fillStyle = i % 2 ? '#49c888' : '#a1ee90';
+    ctx.fillStyle = theme.flecks[i % 2];
     for (let j = 0; j < 3; j++) {
       ctx.fillRect(x + random() * 2, z + random() * 1.5, 0.48, 0.22);
     }
     if (i % 5 === 0) {
-      ctx.fillStyle = i % 3 ? '#fffcd6' : '#ffabbb';
+      ctx.fillStyle = stage === 'frost' ? '#a1d8ff' : i % 3 ? '#fffcd6' : '#ffabbb';
       for (let k = 0; k < 4; k++) {
         ctx.fill(circle(x + Math.cos(k * TAU / 4) * 0.32, z + Math.sin(k * TAU / 4) * 0.32, 0.27));
       }
-      ctx.fillStyle = '#ffc93b';
+      ctx.fillStyle = stage === 'frost' ? '#ffffff' : '#ffc93b';
       ctx.fill(circle(x, z, 0.22));
     }
   }
-  const loop = new Path2D();
-  for (let i = 0; i < 256; i++) {
-    const angle = i * TAU / 256;
-    const radius = 65 + 8 * Math.sin(4 * angle);
-    loop.lineTo(radius * Math.cos(angle), radius * Math.sin(angle));
-  }
-  loop.closePath();
-  const roads = [
-    [loop, 16],
-    [circle(0, 0, 110), 24],
-    [line(-150, 0, 150, 0), 24],
-    [line(0, -150, 0, 150), 24],
-  ];
+  const routes = roads(stage).map(({ point, width, loop }) => {
+    const path = new Path2D();
+    const steps = loop ? 256 : 1;
+    for (let i = 0; i <= steps; i++) path.lineTo(...point(i / steps));
+    if (loop) path.closePath();
+    return [path, width];
+  });
   const hub = circle(0, 0, 24);
-  const pavement = '#656fb0';
-  for (const [path, width] of [...roads, [hub, 0]]) {
-    stripe(path, width + 6, '#40b881');
+  const { pavement } = theme;
+  for (const [path, width] of [...routes, [hub, 0]]) {
+    stripe(path, width + 6, theme.edge);
     stripe(path, width + 4.2, '#495584');
     stripe(path, width + 3.2, '#fffce6');
-    stripe(path, width + 3.2, '#ff6372', [3, 3]);
+    stripe(path, width + 3.2, theme.kerb, [3, 3]);
     stripe(path, width + 0.8, '#495584');
   }
-  for (const [path, width] of roads) stripe(path, width, pavement);
-  for (const [path, width] of roads) {
+  for (const [path, width] of routes) stripe(path, width, pavement);
+  for (const [path, width] of routes) {
     stripe(path, width - 1.6, '#f8f4e3');
     stripe(path, width - 2.3, pavement);
   }
   // Clear the inner lines wherever a track crosses another one.
-  for (const [path, width] of roads) stripe(path, width - 2.3, pavement);
-  for (const [path, width] of roads) {
-    stripe(path, width * 0.64, '#616aa8');
+  for (const [path, width] of routes) stripe(path, width - 2.3, pavement);
+  for (const [path, width] of routes) {
+    stripe(path, width * 0.64, theme.tyre);
     stripe(path, width * 0.36, pavement);
     stripe(path, 0.42, '#ffdf80', [3.2, 4.8]);
   }
@@ -363,9 +377,25 @@ function makeLighthouse(add) {
   add('ball', mango, x, 48.5, z, 1.2, 1.2, 1.2);
 }
 
+function polar(radius, a, y = 0) {
+  return new THREE.Vector3(radius * Math.sin(a), y, radius * Math.cos(a));
+}
+
+function makeBumper(add, [first, second]) {
+  // Soft toy bumper with alternating colour blocks and a white cap.
+  const sections = 120;
+  const width = 148 * TAU / sections;
+  for (let i = 0; i < sections; i++) {
+    const a = i * TAU / sections;
+    const p = polar(147, a, 0);
+    const color = [first, first, cream, second, second, cream][i % 6];
+    add('block', color, p.x, 0.63, p.z, width, 1.45, 2, 0, a);
+    add('block', cream, p.x, 1.45, p.z, width, 0.25, 2.1, 0, a);
+  }
+}
+
 function makeBeach({ add, beam }, random) {
   const v = (x, y, z) => new THREE.Vector3(x, y, z);
-  const polar = (radius, a, y) => v(radius * Math.sin(a), y, radius * Math.cos(a));
   add('island', 0x23c8db, 0, -5, 0, 750, 3, 750);
   add('island', 0x4ee4e3, 0, -4.2, 0, 205, 3, 205);
   add('island', 0xc0ffef, 0, -3.8, 0, 170, 3, 170);
@@ -397,17 +427,6 @@ function makeBeach({ add, beam }, random) {
       const fruit = polar(size * 0.09, j * TAU / 3, -size * 0.045).add(top);
       add('rock', 0x9f5730, fruit.x, fruit.y, fruit.z, size * 0.085, size * 0.09, size * 0.085);
     }
-  }
-
-  // Soft toy bumper with alternating colour blocks and a white cap.
-  const sections = 120;
-  const width = 148 * TAU / sections;
-  for (let i = 0; i < sections; i++) {
-    const a = i * TAU / sections;
-    const p = polar(147, a, 0);
-    const color = [aqua, aqua, cream, cherry, cherry, cream][i % 6];
-    add('block', color, p.x, 0.63, p.z, width, 1.45, 2, 0, a);
-    add('block', cream, p.x, 1.45, p.z, width, 0.25, 2.1, 0, a);
   }
 
   // Decorative groups outside the play surface leave gaps for ocean views.
@@ -446,21 +465,164 @@ function makeBeach({ add, beam }, random) {
   }
 }
 
-export function createWorld(scene) {
+function makeDunes({ add }, random) {
+  add('island', 0xffbf67, 0, -4, 0, 760, 7, 760);
+  for (let i = 0; i < 26; i++) {
+    const a = i * TAU / 26;
+    const mesa = polar(230 + 60 * random(), a);
+    const h = 18 + 56 * random(), r = 15 + 24 * random();
+    for (let j = 0; j < 5; j++) {
+      const radius = r * (1 - 0.09 * j);
+      add('post', [0xc95140, 0xef8246, 0xfeaf62, 0xef7540, 0xffd77e][j],
+        mesa.x, h * (0.1 + j / 5) - 1, mesa.z, radius, h / 5 + 0.2, radius, 0, a);
+    }
+    const p = polar(163 + random() * 14, a + 0.04);
+    const green = i % 2 ? 0x29c698 : 0x94d434;
+    const size = 12 + random() * 13;
+    add('pipe', green, p.x, size / 2 - 1, p.z, 2.2, size, 2.2);
+    add('ball', green, p.x, size - 1, p.z, 2.2, 2.2, 2.2);
+    for (const side of [-1, 1]) {
+      const y = (0.37 + side * 0.12) * size;
+      const dx = side * Math.cos(a), dz = -side * Math.sin(a);
+      add('pipe', green, p.x + 3 * dx, y, p.z + 3 * dz, 1.6, 6, 1.6, 0, a, Math.PI / 2);
+      for (const lift of [0, 1.6, 3.2, 4.8]) {
+        add('ball', green, p.x + 6 * dx, y + lift, p.z + 6 * dz, 1.7, 1.9, 1.7);
+      }
+      add('ball', cherry, p.x + 6 * dx, y + 6.4, p.z + 6 * dz, 1.2, 1.5, 1.2);
+    }
+    const rock = polar(160, a - 0.07);
+    add('rock', i % 2 ? 0xe66c45 : 0xff984f, rock.x, 1, rock.z, 9, 3 + random() * 8, 8);
+  }
+
+  // A family of long-necked dinosaurs overlooking both bowls.
+  for (const [x, z, skin] of [[-63, 181, aqua], [83, -169, purple], [185, 40, 0x95d940]]) {
+    const sign = x < 0 ? 1 : -1;
+    for (const dx of [-10, 10]) {
+      for (const dz of [-7, 7]) add('pipe', skin, x + dx, 6, z + dz, 4.5, 14, 4.5);
+    }
+    add('ball', skin, x, 18, z, 24, 15, 14);
+    for (let j = 0; j < 10; j++) {
+      const r = 8 - j * 0.36;
+      add('ball', skin, x + sign * (16 + j * 1.2), 24 + 4 * j, z, r, r, r);
+      add('ball', skin, x - sign * (20 + 3 * j), 17 + j, z, r - 3, r - 3, r - 3);
+    }
+    for (let i = -2; i <= 2; i++) {
+      add('cone', mango, x + i * 7, 33 - i * i, z, 4, 9, 4);
+    }
+    const head = x + sign * 30;
+    add('ball', skin, head, 62, z, 10, 9, 9);
+    add('ball', skin, head + sign * 8, 59, z, 9, 5.5, 7);
+    for (const side of [-1, 1]) {
+      add('ball', cream, head + sign * 3, 65, z + side * 7.5, 3, 3.6, 2);
+      add('ball', navy, head + sign * 4, 65, z + side * 9, 1.6, 2, 1.5);
+      add('ball', navy, head + sign * 13, 63, z + side * 2, 0.9, 0.6, 0.9);
+    }
+  }
+}
+
+function makeFrost({ add }, random) {
+  add('island', 0xefffff, 0, -3, 0, 760, 5, 760);
+  for (let i = 0; i < 42; i++) {
+    const a = i * TAU / 42;
+    const peak = polar(230 + 80 * random(), a);
+    const h = 36 + random() * 76;
+    add('cone', i % 2 ? 0x719bfb : 0x8588dc, peak.x, h / 2 - 2, peak.z, 53, h, 53);
+    add('cone', 0xfaffff, peak.x, h * 0.8 - 2, peak.z, 22, h * 0.4, 22);
+    const p = polar(163 + random() * 31, a + 0.067);
+    const scale = 0.7 + random();
+    add('post', 0xa75545, p.x, 1, p.z, 1.6, 7, 1.6);
+    for (let j = 0; j < 3; j++) {
+      const radius = (8 - 1.6 * j) * scale;
+      const y = (9 + 5 * j) * scale;
+      add('cone', j % 2 ? 0x17bcb6 : 0x129294, p.x, y, p.z, radius, 13 * scale, radius);
+      add('cone', 0xe8ffff, p.x, y + 2 * scale, p.z, radius * 0.92, 11 * scale, radius * 0.92);
+    }
+    const drift = polar(157, a - 0.01);
+    add('ball', 0xdff9ff, drift.x, 0, drift.z, 12, 8 * random(), 11);
+    if (i % 6) continue;
+    const { x, z } = polar(161, a);
+    const scarf = candy[i / 6 % candy.length];
+    add('ball', 0xffffff, x, 9, z, 11, 12, 11);
+    add('pipe', scarf, x, 18, z, 8, 3, 8);
+    add('ball', 0xffffff, x, 24, z, 8, 8, 8);
+    add('pipe', navy, x, 30, z, 9, 1.5, 9);
+    add('pipe', navy, x, 34, z, 6, 8, 6);
+    add('pipe', scarf, x, 32, z, 6.2, 1.8, 6.2);
+    const nose = polar(-10, a);
+    add('cone', 0xff7326, x + nose.x, 23, z + nose.z, 1.6, 6, 1.6, -Math.PI / 2, a);
+    for (const side of [-1, 1]) {
+      const eye = polar(-7.5, a + 0.4 * side);
+      add('ball', navy, x + eye.x, 26, z + eye.z, 1, 1, 1);
+    }
+  }
+}
+
+function makeCosmos(scene, batch, { add }, random) {
+  add('island', purple, 0, -4, 0, 158, 7, 158);
+  for (let i = 0; i < 650; i++) {
+    const p = polar(245 + 55 * random(), TAU * random(), random() * 172 - 12);
+    const r = i % 9 ? 0.65 : 2.2;
+    add('star', i % 3 ? cream : mango, p.x, p.y, p.z, r, r, r, 0, Math.atan2(p.x, p.z));
+  }
+  for (let i = 0; i < 7; i++) {
+    const p = polar(218, i * TAU / 7 - 0.3);
+    const r = i % 2 ? 17 : 30, y = 31 + random() * 45;
+    add('ball', candy[i % candy.length], p.x, y, p.z, r, r, r);
+    for (const size of [1.38, 1.57]) {
+      add('hoop', size < 1.5 ? mango : cream, p.x, y, p.z, r * size, r * size, r, 1.26, 0, 0.42);
+    }
+  }
+  // Floating crystals and tiny saucers at the edge of the launch pad.
+  for (let i = 0; i < 88; i++) {
+    const p = polar(160 + random() * 22, TAU * i / 88);
+    const h = random() * 30;
+    add('rock', [purple, aqua, blue][i % 3], p.x, 0, p.z, 6, h, 6);
+  }
+  const fleet = new THREE.Group();
+  const ships = batch(fleet);
+  scene.add(fleet);
+  for (let i = 0; i < 5; i++) {
+    const p = polar(133, TAU * i / 5, 48 + i * 5);
+    ships.add('ball', aqua, p.x, p.y + 3, p.z, 7, 7, 7);
+    ships.add('ball', navy, p.x, p.y, p.z, 16, 4.5, 16);
+    ships.add('ball', 0xb7ecff, p.x, p.y + 1, p.z, 15.9, 3, 15.9);
+    for (let j = 0; j < 12; j++) {
+      const lamp = polar(15, TAU * j / 12).add(p);
+      ships.add('ball', j % 2 ? mango : cherry, lamp.x, p.y - 1, lamp.z, 1.3, 1.3, 1.3);
+    }
+  }
+  ships.finish();
+  return time => {
+    fleet.rotation.y = time * 0.13;
+    fleet.position.y = 3 * Math.sin(time);
+  };
+}
+
+export function createWorld(scene, stage = 'pier') {
   const random = randomSource();
   const batch = scenery();
-  const track = makeTrack(scene, random);
+  const theme = tracks[stage];
+  const track = makeTrack(scene, random, stage, theme);
   const still = batch(scene);
-  makeBeach(still, random);
-  makeLighthouse(still.add);
+  makeBumper(still.add, theme.bumper);
+  const animations = [];
+  if (stage === 'dunes') {
+    makeDunes(still, random);
+    animations.push(makeBalloons(scene, batch));
+  } else if (stage === 'frost') {
+    makeFrost(still, random);
+  } else if (stage === 'cosmos') {
+    animations.push(makeCosmos(scene, batch, still, random));
+  } else {
+    makeBeach(still, random);
+    makeLighthouse(still.add);
+    animations.push(makeWheel(scene, batch), makeBalloons(scene, batch));
+  }
   still.finish();
-  const wheel = makeWheel(scene, batch);
-  const balloons = makeBalloons(scene, batch);
   return {
     track,
     update(time) {
-      wheel(time);
-      balloons(time);
+      for (const animate of animations) animate(time);
     },
   };
 }

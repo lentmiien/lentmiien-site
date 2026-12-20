@@ -1,4 +1,4 @@
-// A chunky toy rally car. Local +Z is the nose, +X the driver's left.
+// Chunky toy rally cars. Local +Z is the nose, +X the driver's left.
 import * as T from '../vendor/three.module.min.js';
 
 const blue = 0x06d6da, teal = 0x008ba7, cream = 0xfff5d4;
@@ -218,6 +218,108 @@ function bodywork(material, lit) {
   return [body.mesh(material), lights.mesh(lit)];
 }
 
+function truckBody(material, lit) {
+  const body = parts(), lights = parts();
+  const { box, add } = body;
+  // Raised chassis, chunky bonnet and a tall wraparound cab.
+  box(navy, 0, 0.94, 0, 2.13, 0.58, 4.85, 0.2);
+  box(blue, 0, 1.5, 0, 2.58, 0.75, 5.09, 0.16);
+  box(blue, 0, 2.24, 0.29, 2.28, 1.23, 1.88, 0.19);
+  box(navy, 0, 2.32, 0.31, 2.31, 0.78, 1.95, 0.15);
+  box(0x185685, 0, 2.33, 0.31, 2.33, 0.64, 1.98, 0.14);
+  box(0x2693c3, 0, 2.51, 0.31, 2.34, 0.28, 2, 0.1);
+  box(blue, 0, 2.78, 0.29, 2.42, 0.26, 2.08, 0.12);
+  box(navy, 0, 2.95, 0.89, 2.06, 0.18, 0.31, 0.06);
+  for (let i = -2; i <= 2; i++) {
+    add(disc(0.182, 0.22).rotateX(halfPi), gold, i * 0.4, 3.04, 0.94);
+    lights.add(disc(0.137, 0.2).rotateX(halfPi), cream, i * 0.4, 3.04, 0.97);
+  }
+  // Ribbed load bed and chequered tailgate.
+  box(navy, 0, 1.87, -1.48, 2.27, 0.12, 1.66, 0.06);
+  for (let i = -3; i <= 3; i++) box(0x344465, i * 0.29, 1.93, -1.46, 0.1, 0.04, 1.45, 0.02);
+  box(blue, 0, 1.92, -2.39, 2.54, 0.48, 0.32, 0.08);
+  box(teal, 0, 1.73, -2.56, 1.64, 0.48, 0.06, 0.03);
+  box(alloy, 0, 1.88, -2.61, 0.41, 0.08, 0.05, 0.02);
+  for (let i = -3; i <= 3; i++) box(cream, i * 0.22, 1.62 + (i & 1) * 0.21, -2.6, 0.22, 0.21, 0.03);
+  box(navy, 0, 1.5, 2.54, 1.38, 0.64, 0.18, 0.085);
+  for (const y of [1.33, 1.5, 1.67]) box(alloy, 0, y, 2.64, 1.16, 0.063, 0.05, 0.024);
+  for (const s of [-1, 1]) {
+    box(blue, s * 1.12, 1.94, -1.45, 0.31, 0.44, 1.84, 0.075);
+    box(blue, s * 1.086, 2.32, 1.19, 0.21, 0.92, 0.24, 0.07);
+    box(blue, s * 1.086, 2.32, -0.566, 0.21, 0.92, 0.3, 0.07);
+    box(navy, s * 1.167, 2.32, 0.024, 0.07, 0.82, 0.094);
+    box(gold, s * 1.325, 2.15, 1.05, 0.45, 0.32, 0.23, 0.093);
+    box(cream, s * 0.35, 1.88, 1.8, 0.31, 0.018, 1.17);
+    box(cream, s * 0.35, 2.913, 0.29, 0.31, 0.018, 1.87);
+    for (let i = -1; i <= 1; i++) box(cream, s * 1.3, 1.36 + (i & 1) * 0.23, 0.23 * i, 0.03, 0.23, 0.23);
+    box(gold, s * 1.286, 1.03, 0, 0.45, 0.14, 1.18, 0.06);
+    box(navy, s * 0.99, 1.52, 2.53, 0.55, 0.54, 0.14, 0.065);
+    lights.box(cream, s * 0.99, 1.58, 2.61, 0.44, 0.25, 0.06, 0.03);
+    lights.box(orange, s * 0.99, 1.36, 2.61, 0.44, 0.084, 0.06, 0.03);
+    lights.box(0xff204a, s * 1.025, 1.73, -2.55, 0.28, 0.61, 0.16, 0.078);
+    lights.box(cream, s * 1.025, 1.63, -2.633, 0.25, 0.12, 0.03);
+    box(navy, 0, 1.035, s * 2.49, 2.75, 0.38, 0.4, 0.12);
+    box(gold, 0, 0.935, s * 2.63, 2.45, 0.094, 0.16, 0.04);
+    for (const z of [-1.49, 1.49]) {
+      add(new T.TorusGeometry(1.057, 0.11, 6, 22, Math.PI)
+        .rotateY(halfPi).scale(2.3, 1, 1), teal, s * 1.366, 0.982, z);
+    }
+  }
+  return [body.mesh(material), lights.mesh(lit)];
+}
+
+function buggyBody(material, lit) {
+  const body = parts(), lights = parts();
+  const { box, add, panel } = body;
+  function tube(color, radius, from, to) {
+    const a = new T.Vector3(...from), b = new T.Vector3(...to);
+    const center = a.clone().lerp(b, 0.5);
+    const rod = new T.CylinderGeometry(radius, radius, a.distanceTo(b), 10);
+    rod.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), b.sub(a).normalize()));
+    add(rod, color, center.x, center.y, center.z);
+  }
+  // Low open tub, sloped nose and exposed suspension.
+  box(navy, 0, 0.52, 0, 1.72, 0.33, 4.53, 0.15);
+  box(blue, 0, 0.84, -0.31, 1.99, 0.56, 4.29, 0.2);
+  box(blue, 0, 1.03, 1.46, 1.75, 0.47, 1.97, 0.19, 0.22);
+  box(gold, 0, 1.27, 1.46, 0.47, 0.02, 1.72, 0, 0.22);
+  box(navy, 0, 0.67, 2.39, 2.2, 0.21, 0.27, 0.1);
+  box(blue, 0, 1.17, -1.73, 2.11, 0.58, 1.68, 0.19);
+  box(navy, 0, 1.08, -2.54, 2.12, 0.39, 0.17, 0.082);
+  for (let i = -2; i <= 2; i++) box(alloy, i * 0.18, 1.48, -1.61, 0.085, 0.1, 0.81, 0.04);
+  for (const s of [-1, 1]) {
+    box(navy, 0, 0.66, s * 1.56, 3.12, 0.22, 0.23);
+    box(blue, s * 0.956, 1.026, -0.05, 0.27, 0.61, 1.96, 0.1);
+    box(gold, s * 1.08, 1.09, -0.05, 0.09, 0.14, 1.74, 0.04);
+    tube(alloy, 0.081, [s * 0.64, 1.36, 1.38], [s * 1.48, 0.65, 1.56]);
+    add(disc(0.284, 0.21).rotateX(halfPi), navy, s * 0.74, 1.12, 2.24);
+    lights.add(disc(0.218, 0.21).rotateX(halfPi), cream, s * 0.74, 1.12, 2.27);
+    lights.box(0xff2444, s * 0.77, 1.09, -2.63, 0.42, 0.2, 0.09, 0.04);
+    add(disc(0.125, 0.19).rotateX(halfPi), alloy, s * 0.21, 1.07, -2.63);
+    add(disc(0.085, 0.2).rotateX(halfPi), rubber, s * 0.21, 1.07, -2.64);
+    // Bucket seats, roll bars and a raised rear wing.
+    box(navy, s * 0.434, 1.386, -0.549, 0.75, 0.84, 0.38, 0.16, -0.19);
+    box(orange, s * 0.434, 1.475, -0.424, 0.59, 0.49, 0.19, 0.09, -0.19);
+    box(gold, s * 0.434, 1.834, -0.647, 0.48, 0.26, 0.31, 0.12);
+    const rear = [s * 0.805, 2.18, -0.76], front = [s * 0.805, 2.18, 0.24];
+    tube(navy, 0.083, [s * 0.915, 1.29, -1.73], rear);
+    tube(navy, 0.083, [s * 0.915, 1.29, -0.76], rear);
+    tube(navy, 0.083, rear, front);
+    tube(navy, 0.083, front, [s * 0.913, 1.28, 0.93]);
+    box(navy, s * 0.748, 1.76, -2.153, 0.124, 0.915, 0.181, 0.06, -0.39);
+    box(orange, s * 1.462, 2.255, -2.341, 0.115, 0.48, 0.782, 0.055, 0.21);
+    box(cream, s * 1.152, 2.29, -2.34, 0.145, 0.02, 0.512, 0, 0.21);
+  }
+  box(navy, 0, 2.18, 0.24, 1.766, 0.166, 0.166, 0.08);
+  box(navy, 0, 2.18, -0.76, 1.766, 0.166, 0.166, 0.08);
+  box(blue, 0, 2.194, -2.34, 2.895, 0.18, 0.685, 0.082, 0.21);
+  box(gold, 0, 2.277, -2.646, 2.863, 0.12, 0.133, 0.06);
+  // Whip flag behind the passenger seat.
+  tube(navy, 0.027, [0.93, 1.38, -1.21], [0.93, 3.05, -1.54]);
+  panel(orange, [0.93, 3.05, -1.54], [0.93, 2.53, -1.437], [1.53, 2.78, -2.06]);
+  return [body.mesh(material), lights.mesh(lit)];
+}
+
 // Clip-on booster pods sit below the wing. The bright cores are unlit so
 // flames stay readable even on the shaded side of the car.
 function rockets(material, lit) {
@@ -280,25 +382,38 @@ function accessories(paint) {
   return { magnet: magnet.mesh(paint), shocks: shocks.mesh(paint) };
 }
 
-export function createCar() {
+export function createCar(id = 'racer') {
   const car = new T.Group();
   const paint = new T.MeshPhongMaterial({
     vertexColors: true, side: T.DoubleSide, shininess: 35, specular: 0x262c38,
   });
   const lit = new T.MeshBasicMaterial({ vertexColors: true });
-  const [body, lamps] = bodywork(paint, lit);
+  const truck = id === 'truck', buggy = id === 'buggy';
+  const buildBody = truck ? truckBody : buggy ? buggyBody : bodywork;
+  const [body, lamps] = buildBody(paint, lit);
   const { pods, flames } = rockets(paint, lit);
   const { magnet, shocks } = accessories(paint);
+  if (truck) {
+    magnet.position.set(0, 0.66, 0.34);
+    pods.position.y = 0.31;
+    shocks.position.y = 0.29;
+  } else if (buggy) {
+    magnet.position.z = -0.39;
+  }
   magnet.visible = shocks.visible = false;
   body.add(lamps, pods, magnet);
   car.add(body, shocks);
   const wheels = [];
   const rim = buildWheel(paint);
+  const axle = truck ? 1.49 : 1.56;
+  const track = truck ? 1.61 : buggy ? 1.437 : 1.332;
+  const tyreWidth = truck ? 1.6 : buggy ? 1.29 : 1;
   for (const s of [-1, 1]) {
-    for (const z of [-1.56, 1.56]) {
+    for (const z of [-axle, axle]) {
       const wheel = rim.clone();
-      wheel.position.set(s * 1.332, 0.695, z);
-      wheel.scale.x = s;
+      const size = truck ? 1.37 : buggy && z < 0 ? 1.17 : 1;
+      wheel.position.set(s * track, 0.695 * size, z);
+      wheel.scale.set(s * tyreWidth, size, size);
       wheel.rotation.order = 'YXZ';
       wheels.push(wheel);
       car.add(wheel);
@@ -329,7 +444,7 @@ export function updateCar(car, {
   rally.last = time;
   const movement = Math.min(1, Math.abs(speed) / 12);
   for (const wheel of wheels) {
-    wheel.rotation.x += speed * dt / 0.695;
+    wheel.rotation.x += speed * dt / wheel.position.y;
     wheel.rotation.y = wheel.position.z > 0 ? -steer * 0.35 : 0;
   }
   rally.magnet.visible = magnet;

@@ -30,14 +30,18 @@ export class Effects {
     this.bits.instanceMatrix.setUsage(T.DynamicDrawUsage);
     parent.add(this.bits);
     this.shock = ring(parent, 0xffea71);
+    this.pulse = ring(parent, 0x53daff);
+    const echo = new T.Mesh(this.pulse.geometry, this.pulse.material);
+    echo.scale.setScalar(0.72);
+    this.pulse.add(echo);
     this.magnet = [ring(parent, 0xea9aff), ring(parent, 0xffcaff)];
     this.reset();
   }
 
   reset() {
     for (const p of this.pool) p.life = 0;
-    this.shock.visible = false;
-    this.shockTime = this.trailTime = 0;
+    this.shock.visible = this.pulse.visible = false;
+    this.shockTime = this.pulseTime = this.trailTime = this.goldTime = 0;
   }
 
   emit(x, y, z, vx, vy, vz, color, size, life, flat) {
@@ -70,22 +74,42 @@ export class Effects {
         this.shockTime = 0.42;
         this.range = e.radius;
       }
+      if (e.type === 'pulse') {
+        this.pulse.position.set(e.x, 0.18, e.z);
+        this.pulseTime = 0.52;
+      }
     }
     this.shockTime -= dt;
     this.shock.visible = this.shockTime > 0;
     if (this.shock.visible) {
       this.shock.material.opacity = this.shockTime / 0.42;
-      this.shock.scale.setScalar(1 + this.range * (1 - this.shock.material.opacity));
+      this.shock.scale.setScalar(1 + (this.range - 1) * (1 - this.shock.material.opacity));
+    }
+    this.pulseTime -= dt;
+    this.pulse.visible = this.pulseTime > 0;
+    if (this.pulse.visible) {
+      const remaining = this.pulseTime / 0.52;
+      this.pulse.material.opacity = remaining;
+      this.pulse.scale.setScalar(game.powerStats.pulse.radius * (1 - remaining ** 3));
     }
     this.magnet.forEach((mesh, i) => {
       mesh.visible = game.powers.magnet > 0;
       if (mesh.visible) {
         const progress = (game.elapsed * 0.83 + i / 2) % 1;
         mesh.position.set(c.x, 0.09, c.z);
-        mesh.scale.setScalar(14 - progress * 12);
+        mesh.scale.setScalar(2 + (game.powerStats.magnet.radius - 2) * (1 - progress));
         mesh.material.opacity = Math.sin(progress * Math.PI) * 0.64;
       }
     });
+    this.goldTime -= dt;
+    if (game.powers.gold && this.goldTime <= 0) {
+      this.goldTime = 0.07;
+      for (const side of [-1, 1]) {
+        this.emit(c.x - dx + dz * side * 1.5, c.y + 1, c.z - dz - dx * side * 1.5,
+          dz * side * 2, 5 + Math.random() * 4, -dx * side * 2,
+          Math.random() < 0.5 ? 0xffdd39 : 0xffffb8, 0.21, 0.55, true);
+      }
+    }
     this.trailTime -= dt;
     if (game.powers.rocket && this.trailTime <= 0) {
       this.trailTime = 0.035;

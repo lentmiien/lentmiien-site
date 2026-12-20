@@ -181,7 +181,7 @@ test('the selected paint persists when rocket engines, springs and magnet attach
   assert.deepEqual(atr.array, red);
 });
 
-test('the static game has unique element IDs, local assets and no storage or remote requests', () => {
+test('the static game has unique element IDs, local assets and isolated saves and no remote requests', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   assert.equal(new Set(ids).size, ids.length);
@@ -192,6 +192,7 @@ test('the static game has unique element IDs, local assets and no storage or rem
   const dir = new URL('../js/', import.meta.url);
   for (const f of readdirSync(dir)) {
     const code = readFileSync(new URL(f, dir), 'utf8');
-    assert.doesNotMatch(code, /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|document\.cookie|innerHTML|eval\(/);
+    if (f !== 'progress.mjs') assert.doesNotMatch(code, /localStorage/);
+    assert.doesNotMatch(code, /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|sessionStorage|document\.cookie|innerHTML|eval\(/);
   }
 });

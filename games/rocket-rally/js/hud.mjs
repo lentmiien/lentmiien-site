@@ -124,6 +124,10 @@ export class Hud {
       $('count').textContent = game.progress + ' / ' + goal.total;
       $('meter').value = game.progress;
       $('speed').textContent = Math.round(Math.abs(game.car.speed) * 3.6);
+      const seconds = Math.floor(game.elapsed);
+      $('clock').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+      $('liveBest').textContent = number.format(game.records.bestPoints);
+      $('liveStars').textContent = number.format(game.records.bestStars);
       $('score').textContent = number.format(game.score);
       $('stars').textContent = game.rainbow ? game.stars : game.stars + '/' + GOALS.length;
       $('stars').classList.toggle('unlocked', game.rainbow);
@@ -132,7 +136,7 @@ export class Hud {
         const badge = $(power);
         badge.hidden = time <= 0;
         if (time > 0) {
-          badge.style.setProperty('--power', time / POWERS[power].duration * 100 + '%');
+          badge.style.setProperty('--power', time / game.powerStats[power].duration * 100 + '%');
           badge.querySelector('b').textContent = Math.ceil(time) + 's';
         }
       }

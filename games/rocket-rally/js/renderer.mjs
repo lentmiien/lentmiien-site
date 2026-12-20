@@ -4,11 +4,24 @@ import { createWorld } from './world.mjs';
 import { createProps } from './props.mjs';
 import { Effects, Rainbow } from './effects.mjs';
 
-function skyDome() {
+// The previous arena owns its track texture, batches and materials.
+function dispose(group) {
+  group.removeFromParent();
+  const resources = new Set();
+  group.traverse(mesh => {
+    if (mesh.geometry) resources.add(mesh.geometry);
+    if (mesh.material) resources.add(mesh.material);
+    if (mesh.material?.map) resources.add(mesh.material.map);
+    if (mesh.isInstancedMesh) resources.add(mesh);
+  });
+  for (const resource of resources) resource.dispose();
+}
+
+function skyDome(stage) {
   const sphere = new T.SphereGeometry(560, 32, 64);
   const position = sphere.attributes.position;
   const colors = [];
-  const horizon = new T.Color(0xc5f9ff), blue = new T.Color(0x269bff);
+  const horizon = new T.Color(stage.horizon), blue = new T.Color(stage.sky);
   const color = new T.Color();
   for (let i = 0; i < position.count; i++) {
     const height = Math.max(0, position.getY(i) / 560);
@@ -46,25 +59,21 @@ function softShadow() {
 }
 
 export class View {
-  constructor(canvas, game) {
+  constructor(canvas) {
     this.renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.scene = new T.Scene();
     this.scene.background = new T.Color(0xb4eeff);
     this.scene.fog = new T.Fog(0xb5efff, 116, 440);
     this.camera = new T.PerspectiveCamera(56, 1, 0.2, 700);
-    this.sky = skyDome();
     const sun = new T.DirectionalLight(0xfff4df, 2.1);
     sun.position.set(-70, 95, -40);
-    this.scene.add(this.sky, new T.HemisphereLight(0xfffaff, 0xc3d6f4, 1.8), sun);
-    this.world = createWorld(this.scene);
+    this.scene.add(new T.HemisphereLight(0xfffaff, 0xc3d6f4, 1.8), sun);
     this.field = new T.Group();
     this.scene.add(this.field);
-    this.animateToys = createProps(this.field, game.targets, game.ramps);
     this.fx = new Effects(this.field);
     this.rainbow = new Rainbow(this.field);
-    this.car = createCar();
     this.shadow = softShadow();
-    this.scene.add(this.car, this.shadow);
+    this.scene.add(this.shadow);
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.resize();
     this.reset();
@@ -85,7 +94,27 @@ export class View {
     this.rainbow.reset();
   }
 
-  paint(color) {
+  setStage(stage, game) {
+    if (this.arena) dispose(this.arena);
+    this.arena = new T.Group();
+    this.scene.add(this.arena);
+    this.sky = skyDome(stage);
+    this.arena.add(this.sky);
+    this.scene.fog.color.setHex(stage.horizon);
+    this.world = createWorld(this.arena, stage.id);
+    if (this.toys) dispose(this.toys);
+    this.toys = new T.Group();
+    this.field.add(this.toys);
+    this.animateToys = createProps(this.toys, game.targets, game.ramps);
+  }
+
+  setCar(id, color) {
+    if (this.carId !== id) {
+      if (this.car) dispose(this.car);
+      this.carId = id;
+      this.car = createCar(id);
+      this.scene.add(this.car);
+    }
     setPaint(this.car, color);
   }
 
@@ -96,12 +125,12 @@ export class View {
     const drift = this.reduced.matches ? 0 : Math.sin(time * 0.55) * 0.055;
     const angle = 0.39 + drift;
     const distance = tall ? 11 : 10.8;
-    const width = tall ? Math.max(7.4, 12.4 * camera.aspect) : Math.max(12.9, 7.8 * camera.aspect);
+    const width = tall ? Math.max(7.4, 14.7 * camera.aspect) : Math.max(13.6, 8 * camera.aspect);
     const halfHeight = width / camera.aspect / 2;
     const yaw = angle + (tall ? 0 : Math.atan(0.205 * width / distance));
     const elevation = tall ? 3.8 : 2.8;
-    const pitch = Math.atan((elevation - 1.08) / distance) -
-      Math.atan(halfHeight * (tall ? 0.085 : 0.18) / distance);
+    const offset = tall ? (innerHeight <= 660 ? -0.13 : -0.04) : 0.18;
+    const pitch = Math.atan((elevation - 1.08) / distance) - Math.atan(halfHeight * offset / distance);
     camera.fov = 2 * Math.atan(halfHeight / distance) * 180 / Math.PI;
     car.position.set(0, 0, -55);
     car.rotation.set(0, 2.63, 0, 'YXZ');

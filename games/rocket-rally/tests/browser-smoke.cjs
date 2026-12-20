@@ -70,7 +70,14 @@ async function desktop(browser) {
   assert.equal(await page.getAttribute('#cruise', 'aria-pressed'), 'false');
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await page.locator('#break').waitFor();
+  const finalScore = await page.innerText('#total');
+  assert.equal(await page.innerText('#best'), finalScore);
   await page.click('#finish');
+  await page.reload();
+  await page.click('#scores');
+  assert.equal(await page.innerText('#allPoints'), finalScore);
+  assert.equal(await page.innerText('#stageRecords tr:first-child td:first-of-type'), finalScore);
+  await page.click('#records [data-close]');
   assert.equal(await paint.getAttribute('aria-pressed'), 'true');
   await page.click('#play');
   assert.equal(await page.innerText('#stars'), '0/5');
@@ -105,6 +112,47 @@ async function phone(browser) {
   console.log('Touch acceleration, simultaneous controls, pause and landscape passed.');
 }
 
+async function garage(browser) {
+  const page = await open(browser, true);
+  await page.tap('#stage');
+  assert.equal(await page.locator('#choices button:disabled').count(), 2);
+  await page.tap('#choices button:nth-child(2)');
+  await page.tap('#car');
+  assert.equal(await page.locator('#choices button:disabled').count(), 2);
+  await page.tap('#picker [data-close]');
+  await page.evaluate(() => {
+    const key = 'rocket-rally.v1';
+    const data = JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(key, JSON.stringify({ ...data, points: 500000, stars: 7 }));
+  });
+  await page.reload();
+  await page.locator('#play').waitFor();
+  assert.equal(await page.innerText('#stageName'), 'Dino Dunes');
+  await page.tap('#upgrades');
+  await page.tap('[data-power=gold]');
+  await page.tap('[data-power=gold]');
+  assert.equal(await page.innerText('#wallet'), '0 stars to spend');
+  await page.tap('#shop [data-close]');
+  for (const [stage, car] of [['Frost Peak', 'Monster Truck'], ['Cosmic Loop', 'Dune Buggy']]) {
+    await page.tap('#stage');
+    await page.getByRole('button', { name: new RegExp(stage) }).tap();
+    await page.tap('#car');
+    await page.getByRole('button', { name: new RegExp(car) }).tap();
+    await page.tap('#play');
+    await page.tap('#pause');
+    assert.ok((await page.innerText('#runTitle')).includes(stage));
+    await page.tap('#finish');
+  }
+  await page.reload();
+  await page.locator('#play').waitFor();
+  assert.equal(await page.innerText('#carName'), 'Dune Buggy');
+  assert.equal(await page.innerText('#balance'), '0 stars');
+  await page.tap('#upgrades');
+  assert.equal(await page.innerText('[data-power=gold]'), 'Max!');
+  await page.close();
+  console.log('Stage and car locks, switching, upgrades and saved preferences passed.');
+}
+
 async function run() {
   const browser = await chromium.launch({
     headless: true,
@@ -114,6 +162,7 @@ async function run() {
   try {
     await desktop(browser);
     await phone(browser);
+    await garage(browser);
     assert.deepEqual(errors, []);
     const missing = await browser.newPage();
     await missing.route('**/js/renderer.mjs', route => route.abort());
