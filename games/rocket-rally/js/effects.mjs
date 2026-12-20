@@ -1,3 +1,4 @@
+import { TRAILS } from './challenges.mjs';
 import * as T from '../vendor/three.module.min.js';
 
 const candy = [0xffcb23, 0xff4573, 0x28efe7, 0xc28aff, 0xffffed, 0xff9138];
@@ -66,6 +67,8 @@ export class Effects {
     const dx = Math.sin(c.heading), dz = Math.cos(c.heading);
     for (const e of events) {
       if (e.type === 'smash') this.burst(e.x, 1.65, e.z, chips[e.kind], 26, false);
+      if (e.type === 'gem') this.burst(e.x, 3, e.z, [0x00ffbd, 0xfaffee, 0x00cfcf], 72, true);
+      if (e.type === 'gate' || e.type === 'lap') this.burst(c.x, c.y + 1, c.z, [0xffd12c, 0xff8a25, 0xffffff], 44, true);
       if (e.type === 'star') this.burst(c.x + dx * 9, c.y + 3, c.z + dz * 9, candy, 105, true);
       if (e.type === 'bounce') this.burst(c.x, 1, c.z, candy, 28, false);
       if (e.type === 'land') {
@@ -151,7 +154,7 @@ export class Effects {
 // the old end without a texture, and one mesh draws all six stripes.
 export class Rainbow {
   constructor(parent) {
-    const colors = [0xff3766, 0xff8523, 0xffec38, 0x44f198, 0x25caff, 0xb773ff];
+    const colors = TRAILS[0].colors;
     this.path = Array.from({ length: 32 }, () => new T.Vector3());
     this.positions = new T.BufferAttribute(new Float32Array(this.path.length * 36), 3);
     this.positions.setUsage(T.DynamicDrawUsage);
@@ -176,6 +179,18 @@ export class Rainbow {
     this.mesh.frustumCulled = false;
     parent.add(this.mesh);
     this.reset();
+  }
+
+  setTrail(id) {
+    const trail = TRAILS.find(t => t.id === id) ?? TRAILS[0];
+    this.earned = trail !== TRAILS[0];
+    const tints = this.mesh.geometry.attributes.color;
+    const stride = 2 * this.path.length;
+    trail.colors.forEach((value, stripe) => {
+      const color = new T.Color(value);
+      for (let i = 0; i < stride; i++) tints.setXYZ(stripe * stride + i, color.r, color.g, color.b);
+    });
+    tints.needsUpdate = true;
   }
 
   reset() {

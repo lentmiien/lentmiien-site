@@ -3,6 +3,9 @@ export const STAGES = [
   { id: 'dunes', name: 'Dino Dunes', unlock: 0, horizon: 0xffecac, sky: 0xff805d },
   { id: 'frost', name: 'Frost Peak', unlock: 100000, horizon: 0xe5fcff, sky: 0x6566ed },
   { id: 'cosmos', name: 'Cosmic Loop', unlock: 500000, horizon: 0x8542bc, sky: 0x100748 },
+  { id: 'blossom', name: 'Blossom Bay', unlock: 5000000, horizon: 0xffe2dc, sky: 0xd870bf },
+  { id: 'lava', name: 'Lava Lagoon', unlock: 25000000, horizon: 0xff7845, sky: 0x411f64 },
+  { id: 'castle', name: 'Sky Castle', unlock: 100000000, horizon: 0xfffae3, sky: 0x3e9bff },
 ];
 
 const TAU = 2 * Math.PI;
@@ -44,6 +47,25 @@ export function roads(stage) {
         const x = 127 * Math.cos(a), z = 55 * Math.sin(a);
         return [x * Math.cos(tilt) - z * Math.sin(tilt), x * Math.sin(tilt) + z * Math.cos(tilt)];
       }))];
+    case 'blossom':
+      // Four petals meeting at the centre, with an outer promenade.
+      return [start, ring(126), ...[0, 1, 2, 3].map(i => {
+        const tilt = (i + 0.5) * TAU / 4;
+        return circuit(17, 26, a => {
+          const x = 55 * (1 + Math.cos(a)), z = 36 * Math.sin(a);
+          return [x * Math.cos(tilt) - z * Math.sin(tilt), x * Math.sin(tilt) + z * Math.cos(tilt)];
+        });
+      })];
+    case 'lava':
+      // A triangular crater rim and a slalom between the two jump lanes.
+      return [start, ring(50), circuit(21, 62, a => {
+        const r = 104 + 20 * Math.sin(3 * a);
+        return [r * Math.cos(a), r * Math.sin(a)];
+      }), circuit(16, 50, a => [102 * Math.cos(a), 45 * Math.sin(2 * a)])];
+    case 'castle':
+      // A winding ribbon inside the crown, with two diagonal shortcuts.
+      return [start, straight(0.83), straight(-0.83), ring(108, 8), ring(78),
+        circuit(17, 48, a => [37 * Math.sin(3 * a), 116 * Math.cos(a)])];
     default:
       return [ring(65, 4, 0, 16), ring(110, 0, 0, 24), straight(Math.PI / 2), start];
   }
@@ -79,6 +101,33 @@ function placeRamps(stage, ramp) {
       ramp(122 * Math.cos(a), 122 * Math.sin(a), -a);
       ramp(55 * Math.sin(a) + 19 * Math.cos(a), 55 * Math.cos(a) - 19 * Math.sin(a), a + TAU / 4);
     }
+  } else if (stage === 'blossom') {
+    ramp(0, 14, 0);
+    for (let i = 0; i < 4; i++) {
+      const a = TAU * i / 4;
+      ramp(126 * Math.sin(a), 126 * Math.cos(a), a + TAU / 4);
+      for (const side of [-1, 1]) {
+        const b = a + side * 0.25;
+        ramp(65 * Math.sin(b), 65 * Math.cos(b), a + side * 1.13);
+      }
+    }
+  } else if (stage === 'lava') {
+    ramp(0, -4, 0);
+    for (const side of [-1, 1]) {
+      ramp(side * 101, 2, Math.PI);
+      ramp(side * 47, -6, 0);
+      for (const z of [-44, 44]) ramp(side * 67, z, -side * TAU / 4);
+      ramp(side * 91, 68, -side * 0.7);
+    }
+    ramp(0, -108, Math.PI);
+  } else if (stage === 'castle') {
+    ramp(0, 4, 0);
+    for (let i = 0; i < 8; i++) {
+      const a = TAU * i / 8;
+      ramp(107 * Math.sin(a), 107 * Math.cos(a), a + TAU / 4);
+      if (i % 2) ramp(43 * Math.sin(a), 43 * Math.cos(a), a);
+    }
+    ramp(0, -89, 0);
   } else {
     ramp(0, 3, 0);
     ramp(75, 0, -Math.PI / 2);
@@ -149,7 +198,8 @@ export function playground(stage = 'pier') {
     pierToys(place, next);
   } else {
     next(0, -42);
-    next(0, -28, stage === 'dunes' ? 'gold' : stage === 'frost' ? 'spring' : 'pulse');
+    const firstGift = { dunes: 'gold', frost: 'spring', cosmos: 'pulse', blossom: 'magnet', lava: 'rocket', castle: 'spring' };
+    next(0, -28, firstGift[stage]);
     next(0, -14);
     let gift = 0;
     for (const { point, count } of roads(stage)) {

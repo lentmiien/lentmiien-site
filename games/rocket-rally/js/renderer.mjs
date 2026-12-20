@@ -2,6 +2,7 @@ import * as T from '../vendor/three.module.min.js';
 import { createCar, setPaint, updateCar } from './car.mjs';
 import { createWorld } from './world.mjs';
 import { createProps } from './props.mjs';
+import { Markers } from './markers.mjs';
 import { Effects, Rainbow } from './effects.mjs';
 
 // The previous arena owns its track texture, batches and materials.
@@ -70,6 +71,7 @@ export class View {
     this.scene.add(new T.HemisphereLight(0xfffaff, 0xc3d6f4, 1.8), sun);
     this.field = new T.Group();
     this.scene.add(this.field);
+    this.markers = new Markers(this.field);
     this.fx = new Effects(this.field);
     this.rainbow = new Rainbow(this.field);
     this.shadow = softShadow();
@@ -158,7 +160,7 @@ export class View {
       time: game.elapsed, speed: c.speed, steer: c.steer, airborne: c.airborne, boost,
       magnet: game.powers.magnet > 0, spring: game.powers.spring > 0,
     });
-    if (game.rainbow) {
+    if (game.rainbow || this.rainbow.earned) {
       if (events.some(e => e.type === 'bounce') || c.speed < 1) this.rainbow.reset();
       else this.rainbow.update(c);
     }
@@ -172,6 +174,7 @@ export class View {
     camera.fov = 56 + narrow * 19 + (reduced ? 0 : this.boost * 4);
     camera.position.set(c.x - dx * distance, height, c.z - dz * distance);
     camera.lookAt(c.x + dx * 7, 1.26 + c.y * 0.57, c.z + dz * 7);
+    this.markers.update(game, reduced ? 0 : game.elapsed);
     this.animateToys(game.elapsed, camera, c);
     this.fx.update(dt, game, events);
   }

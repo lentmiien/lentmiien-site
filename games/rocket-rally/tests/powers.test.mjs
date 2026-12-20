@@ -40,12 +40,12 @@ test('each upgrade increases duration and strength, and survives a fresh run', (
 
 test('invalid powers or levels cannot buy extra strength', () => {
   for (const key of ['__proto__', 'constructor', 'missing']) assert.throws(() => powerStats(key, 2));
-  for (const level of [-1, 1.5, '2', null, 3, Infinity]) {
+  for (const level of [-1, 1.5, '2', null, Number.MAX_SAFE_INTEGER, Infinity]) {
     assert.deepEqual(powerStats('rocket', level), powerStats('rocket'));
   }
 });
 
-test('top upgrades increase speed, collection range, jump height and landing range', () => {
+test('the original two upgrades increase speed, collection range, jump height and landing range', () => {
   const game = rally({ rocket: 2, magnet: 2, spring: 2 });
   game.smash(toy(0, 'rocket'));
   play(game, 2, { throttle: 1 });
@@ -108,4 +108,29 @@ test('every gift has a model and badge and waves can overlap a landing', () => {
   assert.ok(effects.pulse.visible && effects.shock.visible);
   effects.update(0.6, game, []);
   assert.ok(!effects.pulse.visible && !effects.shock.visible);
+});
+
+test('later upgrades improve every power with bounded handling and whole points', () => {
+  for (const [key, field, ceiling] of [
+    ['rocket', 'speed', 57], ['spring', 'lift', 28], ['magnet', 'radius', 32],
+    ['pulse', 'radius', 41], ['gold', 'multiplier', 8],
+  ]) {
+    let previous = powerStats(key, 2);
+    for (const level of [3, 4, 10, 20, 50, 500, 100000]) {
+      const next = powerStats(key, level);
+      assert.ok(next.duration > previous.duration && next.duration < 39);
+      assert.ok(next[field] > previous[field] && next[field] < ceiling);
+      previous = next;
+    }
+  }
+  const game = rally({ rocket: 10, magnet: 12, gold: 9 });
+  game.smash(toy(0, 'gold'));
+  game.smash(toy(0, 'rocket'));
+  game.smash(toy(0, 'magnet'));
+  game.targets = [toy(22)];
+  play(game, 3, { throttle: 1 });
+  assert.ok(game.car.speed > 45);
+  assert.equal(game.smashes, 4);
+  assert.ok(Number.isSafeInteger(game.score));
+  assert.ok(game.powers.rocket > 12);
 });

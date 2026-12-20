@@ -65,6 +65,9 @@ export class Audio {
       this.tone(165, 44, 0.24, 0, 'triangle', 0.54);
     } else {
       const notes = {
+        gate: [740, 988],
+        lap: [523, 659, 784, 1047, 1318, 1568],
+        gem: [1175, 1568, 1976, 2349],
         start: [523, 659, 784],
         paint: [784],
         power: [659, 988, 1318],

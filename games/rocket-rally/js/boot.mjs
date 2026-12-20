@@ -1,7 +1,6 @@
 import { Rally } from './game.mjs';
 import { Audio } from './audio.mjs';
 import { Hud } from './hud.mjs';
-
 import { Progress } from './progress.mjs';
 import { setupMenu, showRun } from './menu.mjs';
 
@@ -56,7 +55,7 @@ const refreshMenu = setupMenu(progress, (stage, car, paint) => {
   }
   view.setCar(car, paint);
   view.draw(time, 0, game, true);
-}, sound);
+}, sound, () => view.world.track);
 
 function home() {
   mode = 'home';
@@ -83,13 +82,15 @@ function resume() {
   sound.unlock();
 }
 
-function play() {
+function play(ringRun) {
   progress.start();
   refreshMenu();
-  game.reset(progress.data.levels);
+  const { levels, records, trail } = progress.data;
+  game.reset(levels, { gems: records[game.stage].gems, ringRun });
+  view.rainbow.setTrail(trail);
   nextSave = 1;
   view.reset();
-  hud.reset();
+  hud.reset(trail);
   resume();
   sound.play('start');
   hud.update(game, [], 0, view.world.track);
@@ -104,10 +105,15 @@ function pause() {
   progress.checkpoint(game);
   showRun(game, progress);
   $('break').showModal();
-  $('resume').focus();
+  $('resume').focus({ preventScroll: true });
+  $('break').scrollTop = 0;
 }
 
-$('play').addEventListener('click', play);
+$('play').addEventListener('click', () => play(false));
+$('startRace').addEventListener('click', () => {
+  $('race').close();
+  play(true);
+});
 $('pause').addEventListener('click', pause);
 $('resume').addEventListener('click', resume);
 $('finish').addEventListener('click', home);
@@ -206,13 +212,13 @@ function frame(now) {
   if (mode === 'failed') return;
   requestAnimationFrame(frame);
   if (document.hidden || mode === 'break' || $('help').open) return;
-  if (mode === 'home' && (view.reduced.matches || now - last < 1000 / 30)) return;
+  if (mode === 'home' && (document.querySelector('dialog[open]') || view.reduced.matches || now - last < 1000 / 30)) return;
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   last = now;
   time += dt;
   if (mode === 'drive') {
     const events = game.update(dt, input());
-    if (game.elapsed >= nextSave) {
+    if (game.elapsed >= nextSave || events.some(e => e.type === 'gem' || e.type === 'lap')) {
       progress.checkpoint(game);
       nextSave = game.elapsed + 1;
     }

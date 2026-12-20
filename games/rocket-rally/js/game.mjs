@@ -1,3 +1,4 @@
+import { ALL_GEMS, COURSES, GEM_REACH, RingRun } from './challenges.mjs';
 import { RunRecords } from './records.mjs';
 import { playground, rampCoords } from './stages.mjs';
 import { POWERS, powerStats } from './powers.mjs';
@@ -25,7 +26,9 @@ export class Rally {
     this.reset(levels);
   }
 
-  reset(levels) {
+  reset(levels, { gems = 0, ringRun = false } = {}) {
+    this.gems = gems;
+    this.race = ringRun ? new RingRun(this.stage) : null;
     if (levels || !this.powerStats) {
       this.powerStats = Object.fromEntries(Object.keys(POWERS).map(key => [key, powerStats(key, levels?.[key])]));
     }
@@ -75,7 +78,7 @@ export class Rally {
     this.bestCombo = Math.max(this.bestCombo, this.combo);
     this.comboTime = 3.5;
     const bonus = this.powers.gold ? this.powerStats.gold.multiplier : 1;
-    const points = (t.power ? 200 : 100) * this.combo * bonus;
+    const points = Math.round((t.power ? 200 : 100) * this.combo * bonus);
     this.events.push({ type: 'smash', x: t.x, z: t.z, kind: t.type, points, combo: this.combo });
     this.award(t.type, points);
     if (t.power) {
@@ -170,6 +173,19 @@ export class Rally {
     c.pitch = deck ? Math.atan2(deck.height, deck.length) * Math.cos(c.heading - deck.heading) : 0;
   }
 
+  collectGems() {
+    const gems = COURSES[this.stage].gems;
+    for (let i = 0; i < gems.length; i++) {
+      const bit = 1 << i;
+      if (this.gems & bit) continue;
+      const [x, z] = gems[i];
+      if (Math.hypot(this.car.x - x, this.car.z - z) <= GEM_REACH) {
+        this.gems |= bit;
+        this.events.push({ type: 'gem', x, z });
+      }
+    }
+  }
+
   tick(dt, throttle, steer) {
     const { score, stars } = this;
     this.ticks++;
@@ -201,6 +217,8 @@ export class Rally {
       this.events.push({ type: 'pulse', x: this.car.x, z: this.car.z, radius });
       this.smashNearby(radius);
     }
+    if (this.gems !== ALL_GEMS) this.collectGems();
+    this.race?.update(this.car, this.ticks, STEP, this.events);
     this.records.update(this.ticks, this.score - score, this.stars - stars);
   }
 

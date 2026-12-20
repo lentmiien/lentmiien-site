@@ -320,6 +320,120 @@ function buggyBody(material, lit) {
   return [body.mesh(material), lights.mesh(lit)];
 }
 
+function formulaBody(material, lit) {
+  const body = parts(), lights = parts();
+  const { add, box } = body;
+  // Single-seat cockpit, pointed nose and full-width front and rear wings.
+  box(navy, 0, 0.42, -0.31, 2.15, 0.24, 4.3, 0.11);
+  box(blue, 0, 0.85, -0.91, 1.42, 0.78, 3.25, 0.28);
+  box(blue, 0, 0.91, 1.34, 0.74, 0.5, 2.62, 0.22, 0.19);
+  box(cream, 0, 1.16, 1.34, 0.18, 0.02, 2.29, 0, 0.19);
+  box(navy, 0, 0.44, 2.45, 3.21, 0.16, 0.61, 0.07, 0.14);
+  box(gold, 0, 0.53, 2.52, 3.26, 0.09, 0.33, 0.04, 0.14);
+  box(blue, 0, 1.22, -1.52, 0.95, 1.04, 1.87, 0.31, -0.23);
+  box(navy, 0, 1.67, -0.79, 0.65, 0.33, 0.51, 0.16);
+  add(new T.SphereGeometry(1, 20, 12).scale(0.57, 0.27, 0.8), navy, 0, 1.19, -0.06);
+  add(new T.SphereGeometry(0.43, 20, 14), gold, 0, 1.63, -0.15);
+  add(new T.SphereGeometry(1, 20, 10).scale(0.43, 0.2, 0.34), navy, 0, 1.65, 0.01);
+  box(sky, 0, 1.7, 0.33, 0.32, 0.05, 0.05, 0.02);
+  box(blue, 0, 1.94, -2.35, 2.93, 0.22, 0.81, 0.09, 0.22);
+  box(cream, 0, 2.07, -2.44, 2.85, 0.03, 0.21, 0, 0.22);
+  box(gold, 0, 1.72, -2.55, 2.86, 0.1, 0.36, 0.05);
+  for (const s of [-1, 1]) {
+    box(navy, 0, 0.64, s * 1.56, 2.94, 0.18, 0.24);
+    box(orange, s * 1.58, 0.58, 2.45, 0.12, 0.44, 0.79, 0.05);
+    box(blue, s * 0.94, 0.81, -0.2, 0.89, 0.63, 1.8, 0.2);
+    box(navy, s * 0.98, 0.83, 0.66, 0.65, 0.36, 0.13, 0.06);
+    box(cream, s * 1.38, 0.82, -0.2, 0.03, 0.16, 1.53);
+    box(gold, s * 0.81, 1.27, 0.53, 0.43, 0.23, 0.16, 0.08);
+    box(navy, s * 0.5, 1.47, -2.2, 0.12, 0.91, 0.38, 0.05);
+    box(orange, s * 1.45, 1.87, -2.36, 0.12, 0.67, 1, 0.058);
+    lights.box(cream, s * 1.27, 0.45, 2.75, 0.53, 0.08, 0.04);
+    lights.box(0xff2945, s * 0.29, 0.95, -2.53, 0.28, 0.26, 0.12, 0.05);
+  }
+  return [body.mesh(material), lights.mesh(lit)];
+}
+
+function rescueBody(material, lit) {
+  const body = parts(), lights = parts();
+  const { add, box } = body;
+  // A short fire engine with a bell, roof ladder and coiled hoses.
+  box(navy, 0, 0.71, 0, 2.42, 0.72, 5.22, 0.18);
+  box(blue, 0, 1.5, 1.34, 2.6, 2.08, 2.53, 0.19);
+  box(blue, 0, 1.48, -1.22, 2.5, 1.64, 2.62, 0.13);
+  box(navy, 0, 2.08, 1.36, 2.65, 0.94, 2.56, 0.16);
+  box(0x195483, 0, 2.08, 1.36, 2.68, 0.8, 2.59, 0.17);
+  box(0x3385af, 0, 2.27, 1.38, 2.7, 0.33, 2.6, 0.12);
+  box(cream, 0, 2.56, 1.37, 2.79, 0.23, 2.62, 0.11);
+  box(blue, 0, 2.08, 2.67, 0.11, 0.86, 0.09, 0.04);
+  box(navy, 0, 1.13, 2.61, 1.45, 0.68, 0.17, 0.08);
+  for (let i = 0; i < 4; i++) box(alloy, 0, 0.92 + i * 0.14, 2.707, 1.26, 0.061, 0.06, 0.028);
+  add(new T.CylinderGeometry(0.15, 0.24, 0.29, 16), gold, 0, 2.83, 2.19);
+  add(new T.SphereGeometry(0.1, 10, 8), gold, 0, 3, 2.19);
+  box(teal, 0, 1.57, -2.51, 1.7, 1.19, 0.15, 0.06);
+  for (let i = 0; i < 7; i++) box(alloy, 0, 1.14 + 0.14 * i, -2.6, 1.42, 0.11, 0.07);
+  for (let i = 0; i < 11; i++) box(alloy, 0, 2.76, -2.53 + 0.35 * i, 1.01, 0.1, 0.1, 0.045);
+  for (const s of [-1, 1]) {
+    box(alloy, 0, 0.64, s * 2.61, 2.77, 0.31, 0.27, 0.12);
+    box(cream, s * 1.28, 1.51, -0.03, 0.1, 0.17, 4.9, 0.04);
+    for (const z of [0.31, 1.19, 2.41]) box(blue, s * 1.332, 2.09, z, 0.075, 0.91, 0.15, 0.03);
+    box(navy, s * 0.96, 2.74, 1.84, 0.51, 0.14, 0.53, 0.05);
+    lights.box(s > 0 ? 0xff2749 : 0x2282ff, s * 0.96, 2.92, 1.84, 0.46, 0.27, 0.45, 0.11);
+    lights.box(cream, s * 1.01, 1.18, 2.6, 0.41, 0.32, 0.08, 0.04);
+    lights.box(0xff2244, s * 1.04, 1.45, -2.51, 0.27, 0.69, 0.11, 0.04);
+    box(navy, s * 0.45, 2.49, -1.96, 0.21, 0.45, 0.32, 0.06);
+    box(gold, s * 0.48, 2.76, -0.74, 0.135, 0.18, 3.94, 0.06);
+    for (let i = 0; i < 3; i++) {
+      add(new T.TorusGeometry(0.12 + i * 0.093, 0.054, 6, 20).rotateY(halfPi),
+        i === 2 ? gold : navy, s * 1.28, 1.85, -0.72);
+    }
+    for (const z of [-1.56, 1.56]) {
+      add(new T.TorusGeometry(0.84, 0.088, 6, 24, Math.PI).rotateY(halfPi).scale(2, 1, 1),
+        teal, s * 1.336, 0.68, z);
+    }
+  }
+  return [body.mesh(material), lights.mesh(lit)];
+}
+
+function sharkBody(material, lit) {
+  const body = parts(), lights = parts();
+  const { add, box, panel } = body;
+  const oval = (color, x, y, z, w, h, d) =>
+    add(new T.SphereGeometry(1, 28, 16).scale(w, h, d), color, x, y, z);
+  box(teal, 0, 0.6, -0.08, 2.23, 0.43, 4.92, 0.21);
+  oval(cream, 0, 0.91, 0.22, 1.29, 0.62, 2.51);
+  oval(blue, 0, 1.17, 0.04, 1.4, 0.85, 2.71);
+  oval(navy, 0, 1.77, 0.49, 0.98, 0.55, 1.2);
+  oval(0x246098, 0, 1.88, 0.49, 0.93, 0.48, 1.14);
+  oval(sky, -0.42, 2.19, 1.04, 0.18, 0.055, 0.2);
+  // A dorsal fin and two swept side fins with contrasting tips.
+  for (const s of [-1, 1]) {
+    const tip = [0, 2.99, -1.93];
+    panel(blue, [s * 0.18, 1.69, -0.57], [s * 0.15, 1.6, -1.84], tip);
+    panel(teal, [s * 0.18, 1.69, -0.57], [0, 1.69, -0.57], tip);
+    panel(teal, [s * 0.15, 1.6, -1.84], [0, 1.6, -1.84], tip);
+    panel(blue, [s * 1.15, 1.32, 0.5], [s * 2.11, 1.39, -0.73], [s * 1.15, 1.32, -0.45]);
+    panel(cream, [s * 1.15, 1.32, 0.5], [s * 2.11, 1.39, -0.73], [s * 1.15, 1.11, 0.22]);
+    panel(teal, [s * 1.15, 1.11, 0.22], [s * 2.11, 1.39, -0.73], [s * 1.15, 1.32, -0.45]);
+    oval(cream, s * 0.82, 1.52, 1.82, 0.253, 0.267, 0.239);
+    oval(navy, s * 0.864, 1.54, 1.93, 0.18, 0.188, 0.18);
+    lights.add(new T.SphereGeometry(0.062, 10, 8), cream, s * 0.935, 1.61, 2.074);
+    for (let i = 0; i < 3; i++) {
+      box(navy, s * 1.339, 1.34, 0.33 + i * 0.21, 0.048, 0.34, 0.08, 0.023, -0.4);
+    }
+    // Split tail above the booster sockets.
+    panel(blue, [0, 1.34, -2.32], [s * 1.35, 2.11, -2.87], [s * 0.8, 1.61, -2.24]);
+    panel(teal, [0, 1.34, -2.32], [s * 1.35, 2.11, -2.87], [0, 1.57, -2.61]);
+    lights.box(0xff355c, s * 0.84, 0.82, -2.36, 0.51, 0.17, 0.16, 0.079);
+  }
+  oval(navy, 0, 0.97, 2.428, 0.798, 0.245, 0.39);
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 0.174;
+    add(new T.ConeGeometry(0.103, 0.195, 6).rotateZ(Math.PI), cream, x, 1.06, 2.805 - x * x * 0.38);
+  }
+  return [body.mesh(material), lights.mesh(lit)];
+}
+
 // Clip-on booster pods sit below the wing. The bright cores are unlit so
 // flames stay readable even on the shaded side of the car.
 function rockets(material, lit) {
@@ -389,7 +503,8 @@ export function createCar(id = 'racer') {
   });
   const lit = new T.MeshBasicMaterial({ vertexColors: true });
   const truck = id === 'truck', buggy = id === 'buggy';
-  const buildBody = truck ? truckBody : buggy ? buggyBody : bodywork;
+  const models = { truck: truckBody, buggy: buggyBody, formula: formulaBody, rescue: rescueBody, shark: sharkBody };
+  const buildBody = Object.hasOwn(models, id) ? models[id] : bodywork;
   const [body, lamps] = buildBody(paint, lit);
   const { pods, flames } = rockets(paint, lit);
   const { magnet, shocks } = accessories(paint);
@@ -399,6 +514,14 @@ export function createCar(id = 'racer') {
     shocks.position.y = 0.29;
   } else if (buggy) {
     magnet.position.z = -0.39;
+  } else if (id === 'formula') {
+    magnet.position.set(0, -0.4, -0.52);
+    pods.position.y = -0.14;
+  } else if (id === 'rescue') {
+    magnet.position.set(0, 0.63, 0.17);
+  } else if (id === 'shark') {
+    magnet.position.z = 0.89;
+    pods.position.z = 0.22;
   }
   magnet.visible = shocks.visible = false;
   body.add(lamps, pods, magnet);
@@ -406,8 +529,9 @@ export function createCar(id = 'racer') {
   const wheels = [];
   const rim = buildWheel(paint);
   const axle = truck ? 1.49 : 1.56;
-  const track = truck ? 1.61 : buggy ? 1.437 : 1.332;
-  const tyreWidth = truck ? 1.6 : buggy ? 1.29 : 1;
+  const openWheel = buggy || id === 'formula';
+  const track = truck ? 1.61 : openWheel ? 1.437 : 1.332;
+  const tyreWidth = truck ? 1.6 : openWheel ? 1.29 : 1;
   for (const s of [-1, 1]) {
     for (const z of [-axle, axle]) {
       const wheel = rim.clone();

@@ -28,6 +28,18 @@ const tracks = {
     field: ['#552880', '#632c8d'], flecks: ['#8d49bf', '#b571df'], edge: '#ff56b7',
     pavement: '#32306b', tyre: '#29295d', kerb: '#32def2', bumper: [purple, aqua],
   },
+  blossom: {
+    field: ['#95dfa3', '#86d5a8'], flecks: ['#f7b1c2', '#ffeff3'], edge: '#53b69c',
+    pavement: '#b2557b', tyre: '#a64d78', kerb: '#ffa5c1', bumper: [cherry, 0xff8bad],
+  },
+  lava: {
+    field: ['#5e314f', '#522c52'], flecks: ['#e65831', '#f78d37'], edge: '#ff6325',
+    pavement: '#343654', tyre: '#2b2a47', kerb: '#ff9924', bumper: [0xff631b, navy],
+  },
+  castle: {
+    field: ['#b3eaff', '#c0f5ff'], flecks: ['#ffffff', '#a2d9ff'], edge: '#51acdd',
+    pavement: '#7461c8', tyre: '#6e54c0', kerb: '#ffbe22', bumper: [blue, mango],
+  },
 };
 
 function randomSource() {
@@ -188,6 +200,8 @@ function scenery() {
     rock: new THREE.IcosahedronGeometry(1, 0),
     pipe: new THREE.CylinderGeometry(1, 1, 1, 12),
     post: new THREE.CylinderGeometry(1, 1, 1, 6),
+    roof: new THREE.ConeGeometry(1, 1, 4),
+    volcano: new THREE.CylinderGeometry(0.24, 1, 1, 16),
     cone: new THREE.ConeGeometry(1, 1, 12),
     island: new THREE.CylinderGeometry(0.94, 1, 1, 64),
     leaf: makeLeaf(),
@@ -598,6 +612,135 @@ function makeCosmos(scene, batch, { add }, random) {
   };
 }
 
+function makeBlossom({ add, beam }, random) {
+  add('island', 0x36cfcd, 0, -4, 0, 750, 6, 750);
+  add('island', 0xffd698, 0, -2.6, 0, 176, 5, 176);
+  for (let i = 0; i < 30; i++) {
+    const a = i * TAU / 30;
+    const hill = polar(250 + random() * 54, a);
+    add('ball', i % 2 ? 0x7b61b6 : 0x4eae9d, hill.x, -10, hill.z, 62, 32 + random() * 68, 53);
+    const p = polar(158 + random() * 9, a);
+    const h = 10 + random() * 8;
+    add('post', 0x77345c, p.x, h / 2, p.z, 1.7, h, 1.7);
+    for (let j = 0; j < 6; j++) {
+      const blossom = polar(j ? 7 : 0, TAU * j / 5, h + (j ? 0 : 5) + 3 * random()).add(p);
+      beam(0x77345c, p.clone().setY(h / 2), blossom, 0.92);
+      add('ball', [0xffbfd6, 0xff668b, 0xff8fad][j % 3], blossom.x, blossom.y, blossom.z, 8, 6, 8);
+    }
+    const lamp = polar(152, a + 0.1);
+    add('post', navy, lamp.x, 5, lamp.z, 0.46, 10, 0.46);
+    add('ball', cherry, lamp.x, 10, lamp.z, 2.1, 2.5, 2.1);
+    for (const y of [7.9, 10, 12.1]) add('pipe', mango, lamp.x, y, lamp.z, 2.16, 0.47, 2.16);
+  }
+
+  for (let i = 0; i < 5; i++) {
+    const a = i * TAU / 5 + 0.28;
+    const p = polar(204, a);
+    add('island', 0x50bc98, p.x, -2, p.z, 31, 9, 31);
+    for (let j = 0; j < 5; j++) {
+      const r = 16 - j * 1.8, y = 10 + 13 * j;
+      add('block', cream, p.x, y, p.z, 2 * r, 13, 2 * r, 0, a);
+      for (let side = 0; side < 4; side++) {
+        const angle = a + side * TAU / 4;
+        const wall = polar(r, angle, y).add(p);
+        add('block', navy, wall.x, y, wall.z, r * 1.68, 6, 1, 0, angle);
+        for (let k = -2; k <= 2; k++) {
+          const post = polar(k * r * 0.46, angle + TAU / 4).add(wall);
+          add('pipe', 0xe4384d, post.x, y, post.z, 0.87, 13, 0.87);
+        }
+      }
+      add('block', cherry, p.x, y + 4, p.z, 2 * r + 8, 1.8, 2 * r + 8, 0, a);
+      add('roof', 0x164875, p.x, y + 9, p.z, (r + 6) * 1.42, 10, (r + 6) * 1.42, 0, a + TAU / 8);
+    }
+    add('post', mango, p.x, 79, p.z, 0.9, 17, 0.9);
+    add('ball', mango, p.x, 87, p.z, 2, 2, 2);
+  }
+}
+
+function makeLava(scene, batch, { add }, random) {
+  add('island', 0xff621a, 0, -4, 0, 750, 5, 750);
+  const sparks = new THREE.Group();
+  scene.add(sparks);
+  const embers = batch(sparks);
+  for (let i = 0; i < 110; i++) {
+    const a = TAU * i / 110;
+    const p = polar(160 + random() * 18, a);
+    const h = 3 + 30 * random() ** 3;
+    const r = 6 + random() * 6;
+    add('post', 0x452850, p.x, h / 2 - 2, p.z, r, h, r, 0, a);
+    add('post', 0xff9131, p.x, h - 2, p.z, r * 1.01, 1.2, r * 1.01, 0, a);
+    add('post', 0x7e375e, p.x, h - 1, p.z, r, 1.2, r, 0, a);
+    const pool = polar(185 + random() * 80, a);
+    add('ball', 0xffd338, pool.x, -1.5, pool.z, r, 0.36, r * 1.7);
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = (i + 0.4) * TAU / 9;
+    const { x, z } = polar(251 + 40 * random(), a);
+    const h = i % 2 ? 46 : 79;
+    add('volcano', 0x532341, x, h / 2 - 2, z, 81, h, 81);
+    add('volcano', 0xff5315, x, h * 0.91 - 2, z, 31, h * 0.2, 31);
+    add('pipe', 0xffd339, x, h - 1, z, 17, 3, 17);
+    for (let j = 0; j < 9; j++) {
+      const angle = j * TAU / 9;
+      const flow = polar(51, angle);
+      add('block', j % 2 ? mango : 0xff5417, x + flow.x, h * 0.49, z + flow.z, 3.7, 2.6,
+        Math.hypot(h, 62), Math.atan2(h, 62), angle);
+    }
+    for (let j = 0; j < 20; j++) {
+      const p = polar(26 * random(), random() * TAU);
+      const size = 0.8 + random() * 2.5;
+      embers.add('rock', j % 2 ? 0xff6a28 : 0xffdf3b, x + p.x, h + 2 + random() * 38, z + p.z,
+        size, size * 1.5, size);
+    }
+  }
+  embers.finish();
+  return time => {
+    sparks.position.y = 6 * Math.sin(time * 2);
+    sparks.position.x = 4 * Math.sin(time * 1.3);
+  };
+}
+
+function makeCastle({ add }, random) {
+  const walls = 0xfff0cf;
+  for (let i = 0; i < 84; i++) {
+    const a = i * TAU / 84;
+    const p = polar(175 + random() * 44, a);
+    const h = 7 + random() * 20;
+    add('ball', i % 3 ? 0xfcfcff : 0xc5f2ff, p.x, -6, p.z, 27, h, 27);
+    const cloud = polar(260, a, 35 + random() * 60);
+    add('ball', cream, cloud.x, cloud.y, cloud.z, 30, 12, 18);
+    add('ball', 0xffffff, cloud.x + 14, cloud.y + 5, cloud.z, 16, 14, 17);
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = TAU * i / 6 + 0.3;
+    const p = polar(224, a);
+    const roof = i % 2 ? purple : blue;
+    add('island', 0x93dd80, p.x, 6, p.z, 63, 10, 63);
+    add('cone', 0x7197ce, p.x, -14, p.z, 62, 36, 62, Math.PI);
+    add('block', walls, p.x, 24, p.z, 78, 28, 22, 0, a);
+    for (let j = -5; j <= 5; j++) {
+      const b = polar(7 * j, a + TAU / 4).add(p);
+      add('block', walls, b.x, 40, b.z, 4.6, 6, 22, 0, a);
+    }
+    for (const j of [-1, 0, 1]) {
+      const b = polar(37 * j, a + TAU / 4).add(p);
+      const h = j ? 38 : 62, r = j ? 10 : 15;
+      add('pipe', walls, b.x, 10 + h / 2, b.z, r, h, r);
+      add('pipe', mango, b.x, 9 + h, b.z, r + 2, 4, r + 2);
+      add('cone', roof, b.x, 11 + h + r, b.z, r + 4, r * 2, r + 4);
+      for (const offset of [-0.7, 0, 0.7]) {
+        const window = polar(-r, a + offset).add(b);
+        add('block', navy, window.x, h, window.z, 3.5, 9, 1.2, 0, a + offset);
+        add('ball', navy, window.x, h + 4.5, window.z, 1.74, 1.74, 1.74);
+      }
+      const top = 10 + h + 2 * r;
+      add('post', mango, b.x, top + 6, b.z, 0.8, 14, 0.8);
+      add('block', cherry, b.x + 6, top + 10, b.z, 12, 7, 0.6);
+      add('star', mango, b.x + 6, top + 10, b.z, 2.8, 2.8, 4);
+    }
+  }
+}
+
 export function createWorld(scene, stage = 'pier') {
   const random = randomSource();
   const batch = scenery();
@@ -613,6 +756,13 @@ export function createWorld(scene, stage = 'pier') {
     makeFrost(still, random);
   } else if (stage === 'cosmos') {
     animations.push(makeCosmos(scene, batch, still, random));
+  } else if (stage === 'blossom') {
+    makeBlossom(still, random);
+  } else if (stage === 'lava') {
+    animations.push(makeLava(scene, batch, still, random));
+  } else if (stage === 'castle') {
+    makeCastle(still, random);
+    animations.push(makeBalloons(scene, batch));
   } else {
     makeBeach(still, random);
     makeLighthouse(still.add);

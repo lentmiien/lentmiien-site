@@ -76,6 +76,7 @@ async function desktop(browser) {
   await page.reload();
   await page.click('#scores');
   assert.equal(await page.innerText('#allPoints'), finalScore);
+  assert.equal(await page.innerText('#challenges tr:first-child td:first-of-type'), '1/7');
   assert.equal(await page.innerText('#stageRecords tr:first-child td:first-of-type'), finalScore);
   await page.click('#records [data-close]');
   assert.equal(await paint.getAttribute('aria-pressed'), 'true');
@@ -115,10 +116,10 @@ async function phone(browser) {
 async function garage(browser) {
   const page = await open(browser, true);
   await page.tap('#stage');
-  assert.equal(await page.locator('#choices button:disabled').count(), 2);
+  assert.equal(await page.locator('#choices button:disabled').count(), 5);
   await page.tap('#choices button:nth-child(2)');
   await page.tap('#car');
-  assert.equal(await page.locator('#choices button:disabled').count(), 2);
+  assert.equal(await page.locator('#choices button:disabled').count(), 5);
   await page.tap('#picker [data-close]');
   await page.evaluate(() => {
     const key = 'rocket-rally.v1';
@@ -148,7 +149,54 @@ async function garage(browser) {
   assert.equal(await page.innerText('#carName'), 'Dune Buggy');
   assert.equal(await page.innerText('#balance'), '0 stars');
   await page.tap('#upgrades');
-  assert.equal(await page.innerText('[data-power=gold]'), 'Max!');
+  assert.equal(await page.getAttribute('[data-power=gold]', 'aria-label'), 'Gold rush upgrade for 11 stars');
+  assert.ok(await page.isDisabled('[data-power=gold]'));
+  await page.tap('#shop [data-close]');
+  await page.tap('#prizes');
+  assert.equal(await page.locator('#swatches button:disabled').count(), 6);
+  await page.tap('#trails [data-close]');
+
+  // A returning player with all point unlocks and two of the three gems
+  // needed for Berry Pop. The opening drive through Sunny Pier finds the third.
+  await page.evaluate(() => {
+    const key = 'rocket-rally.v1';
+    const data = JSON.parse(localStorage.getItem(key));
+    data.records.pier.gems = 6;
+    localStorage.setItem(key, JSON.stringify({ ...data, stage: 'pier', points: 100000000, stars: 18 }));
+  });
+  await page.reload();
+  await page.tap('#upgrades');
+  await page.tap('[data-power=gold]');
+  assert.equal(await page.getAttribute('[data-power=gold]', 'aria-label'), 'Gold rush upgrade for 20 stars');
+  await page.tap('#shop [data-close]');
+  await page.tap('#rings');
+  await photo(page, 'course');
+  await page.tap('#startRace');
+  assert.equal(await page.innerText('#lapTimer'), '0:00.00');
+  await page.tap('#cruise');
+  await page.waitForFunction(() => document.getElementById('gemCount').textContent === '3/7');
+  assert.notEqual(await page.innerText('#lapTimer'), '0:00.00');
+  await page.tap('#pause');
+  assert.match(await page.innerText('#unlocks'), /Berry Pop unlocked/);
+  await page.tap('#finish');
+  await page.tap('#prizes');
+  await page.getByRole('button', { name: /Berry Pop/ }).tap();
+  await page.reload();
+  await page.tap('#prizes');
+  assert.equal(await page.getByRole('button', { name: /Berry Pop/ }).getAttribute('aria-pressed'), 'true');
+  await page.tap('#trails [data-close]');
+  for (const [stage, car] of [['Blossom Bay', 'Grand Prix'], ['Lava Lagoon', 'Fire Engine'], ['Sky Castle', 'Reef Shark']]) {
+    await page.tap('#stage');
+    await page.getByRole('button', { name: new RegExp(stage) }).tap();
+    await page.tap('#car');
+    await page.getByRole('button', { name: new RegExp(car) }).tap();
+    await page.tap('#play');
+    assert.ok(await page.isHidden('#ringGuide'));
+    assert.equal(await page.innerText('#gemCount'), '0/7');
+    await page.tap('#pause');
+    assert.ok((await page.innerText('#runTitle')).includes(stage));
+    await page.tap('#finish');
+  }
   await page.close();
   console.log('Stage and car locks, switching, upgrades and saved preferences passed.');
 }
