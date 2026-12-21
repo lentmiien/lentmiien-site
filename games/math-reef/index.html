@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#083778">
+  <title>Math Reef</title>
+  <link rel="icon" href="assets/0.webp">
+  <link rel="stylesheet" href="color-theme.css">
+  <link rel="stylesheet" href="game.css">
+  <script defer src="reef.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <div id="water" aria-hidden="true"></div>
+  <main>
+    <header>
+      <button id="profile" class="glass" aria-label="Level and progress">
+        <svg viewBox="0 0 50 50" aria-hidden="true">
+          <path d="M25 4L32 17 47 20 36 31 38 46 25 39 12 46 14 31 3 20 18 17Z" stroke="#ed740e" stroke-width="6" stroke-linejoin="round" fill="#ffe433"/>
+          <path d="M25 4L32 17 47 20 36 31 38 44 25 37 12 44 14 31 3 20 18 17Z" stroke="#fff49d" stroke-width="3" stroke-linejoin="round" fill="#ffcf25"/>
+          <path d="M6 21 20 18 25 6 29 17 14 28Z" fill="#fff695"/>
+        </svg>
+        <span id="level"></span><small id="xp"></small><span class="track"><i></i></span>
+      </button>
+      <h1 aria-label="Math Reef"><span>Math</span> <span>Reef</span></h1>
+      <section>
+        <button id="combo" class="glass" aria-label="Streak and records">
+          <svg viewBox="0 0 32 40" aria-hidden="true">
+            <path fill="#ff5418" stroke="#ffb126" stroke-width="2" d="M14 1Q25 8 23 19Q27 16 27 12C39 35 20 42 10 37Q-3 31 5 15L8 21Q16 14 14 1"/>
+            <path fill="#ffdf37" d="M16 14Q31 35 16 37Q5 35 10 24L13 28Z"/>
+          </svg>
+          <span id="streak"></span>
+        </button>
+        <button class="glass circle" id="sound" aria-label="Sound">
+          <svg viewBox="0 0 28 28" aria-hidden="true">
+            <path d="M3 10H8L15 4V24L8 18H3Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/>
+            <path id="waves" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </section>
+    </header>
+    <button class="glass" id="mode" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" class="line" aria-hidden="true">
+        <path d="M2 6H5C11 6 13 18 18 18H22M19 15L22 18 19 21M2 18H5Q7 18 9 15M15 8Q16 6 19 6H22L19 3M22 6L19 9"/>
+      </svg>
+      <span></span>
+      <svg viewBox="0 0 20 20" class="line" aria-hidden="true"><path d="M4 7L10 13 16 7"/></svg>
+    </button>
+    <button id="buddy" aria-label="Choose a reef buddy"><img alt="" src="assets/0.webp"></button>
+    <div id="equation" aria-live="polite">
+      <span></span><span></span><span></span><span>=</span><span id="unknown">?</span>
+    </div>
+    <button id="hint" aria-label="Hint">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M17 32C17 27 11 26 11 17A13 13 0 1 1 37 17C37 26 31 27 31 32Z" fill="#ffde28" stroke="#fff6af" stroke-width="3"/>
+        <path d="M22 30L19 19 24 22 29 19 26 30M16 15Q17 10 22 9" stroke="white" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M18 36H30M21 41H27" stroke="#a0eeff" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      Hint
+    </button>
+    <div id="feedback" role="status"></div>
+    <div id="answers" aria-label="Choose an answer">
+      <button><span></span><kbd>1</kbd></button>
+      <button><span></span><kbd>2</kbd></button>
+      <button><span></span><kbd>3</kbd></button>
+      <button><span></span><kbd>4</kbd></button>
+    </div>
+    <footer>
+      <button id="daily" class="glass">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="3" y="6" width="34" height="32" rx="6" fill="#a1c4ff"/>
+          <rect x="3" y="5" width="34" height="30" rx="6" fill="#fff"/>
+          <path d="M3 15V10Q3 5 9 5H31Q37 5 37 10V15" fill="#ff6475"/>
+          <path d="M12 3V9M28 3V9" stroke="#ffe76d" stroke-linecap="round" stroke-width="5"/>
+          <path d="M13 24L18 29 27 20" stroke="#0db887" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+        Daily quest
+      </button>
+      <button id="treasure" class="glass">
+        <span>Treasure hunt</span><span id="total"></span>
+        <span id="pearls"></span><img alt="" src="assets/chest.webp">
+      </button>
+      <button id="stats" class="glass">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="3" y="22" width="9" height="15" rx="3" fill="#2ce5fe"/>
+          <rect x="15" y="13" width="9" height="24" rx="3" fill="#57f59b"/>
+          <rect x="27" y="4" width="9" height="33" rx="3" fill="#ffcd35"/>
+        </svg>
+        Progress
+      </button>
+    </footer>
+    <small id="storage" hidden>Progress is temporary in this browser</small>
+  </main>
+  <dialog aria-labelledby="title">
+    <button id="close" aria-label="Close">×</button>
+    <h2 id="title"></h2>
+    <div id="content"></div>
+  </dialog>
+</body>
+</html>
