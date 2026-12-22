@@ -1,3 +1,4 @@
+const H = require('../../../multiplayer/emberwake/js/homestead');
 const { beforeHighwater } = require('./legacy');
 const { newPassage } = require('../../../multiplayer/emberwake/js/game');
 const D = require('../../../multiplayer/emberwake/js/data');
@@ -200,7 +201,7 @@ test('migration preserves ongoing wounds, awards a full wall-clock window, and r
   expect(migrated.light.expedition.creatures[id]).toEqual({ health: 210, recoveryAt: now + DAY });
   expect(migrated.dark.expedition.creatures[bellId]).toEqual({ health: 0, recoveryAt: now + DAY });
   expect(migrated.crew).toEqual(old.crew.map(sailor => ({
-    ...sailor, data: { ...sailor.data, eventProgress: null, accessories: [null, null], quest: { ...sailor.data.quest, frontierOpen: [], wards: [], ...newPassage() } }
+    ...sailor, data: { ...sailor.data, eventProgress: null, homestead: H.fresh(), accessories: [null, null], quest: { ...sailor.data.quest, frontierOpen: [], wards: [], ...newPassage() } }
   })));
   expect(migrated.light.placed).toEqual(old.light.placed);
   expect(migrated.light.edits).toEqual(old.light.edits);

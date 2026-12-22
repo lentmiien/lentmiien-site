@@ -5,6 +5,8 @@ const G = require('../../multiplayer/emberwake/js/game');
 const { Encounters, recoverCreature, recoveryWindow } = require('../../multiplayer/emberwake/js/actors');
 const { baseRadius } = require('../../multiplayer/emberwake/js/soundings');
 const { Voyager } = require('./voyager');
+const { Camps, playMelody } = require('./homestead');
+const { Derby } = require('./angling');
 const State = require('./state');
 const { problem } = require('./repository');
 const { controls } = require('./protocol');
@@ -46,11 +48,11 @@ class Simulation {
           delete shared.facings[k];
           region.facingChanges.add(k);
         }
+        if (name === 'home' && Math.hypot(x - this.camps.landing.x, z - this.camps.landing.z) <= 11)
+          this.camps.maris = null;
         for (const g of this.online.values()) {
           if (g.world === world && g.mineKey === k) g.mineProgress = 0;
-          const camp = g.state.camp;
-          if (name === 'home' && g.state.base && Math.abs(y - camp.y) <= 14 && Math.hypot(x - camp.x, z - camp.z) <= 24)
-            g.campRating = null;
+          if (name === 'home') this.camps.invalidate(g, x, z);
         }
       };
     }
@@ -70,6 +72,8 @@ class Simulation {
     this.crew = new Map(
       data.crew.map(r => [r.user, { ...r, data: { ...r.data, player: { ...r.data.player, boat: null } } }])
     );
+    this.camps = new Camps(this);
+    this.derby = new Derby(this, data.derby);
     this.habitats = new Map();
     this.order = 0;
     this.refreshRecoveries();
@@ -149,6 +153,7 @@ class Simulation {
     state.sky.finds = crew.data.skyFinds;
     const g = new Voyager(state, this, crew);
     this.online.set(user, g);
+    if (state.base) this.camps.read(crew);
     if (state.status !== 'alive' || state.player.health <= 0) g.respawn();
     this.resetControls(g);
     return g;
@@ -163,6 +168,7 @@ class Simulation {
     g.messageSent = -1;
     g.privateSent = '';
     g.jumpOnce = false;
+    g.melody = null;
   }
   disconnect(user) {
     const g = this.online.get(user);
@@ -191,13 +197,21 @@ class Simulation {
     switch (a.op) {
       case 'use': {
         const hit = g.target();
-        ok = g.interact();
+        panel = {};
+        ok = g.interact(hit, panel);
+        if (panel.resident || panel.melody) break;
         if (ok && hit?.id === D.ids.reliquary) panel = { legend: g.exhibitAt(hit) };
         if (ok && hit?.id === D.ids.reachGate && region === this.realms.home && g.world === this.world)
           panel = { compass: true };
         if (hit?.id === D.ids.farmland) region.cropChanges.add(W.key(hit.x, hit.y, hit.z));
         break;
       }
+      case 'deliverOrder':
+        ok = this.camps.deliver(g, a.role, a.day);
+        break;
+      case 'playMelody':
+        ok = playMelody(g, a.notes);
+        break;
       case 'place':
         ok = g.place(a.facing);
         break;
@@ -358,6 +372,7 @@ class Simulation {
     return State.encode({
       eventSite: this.eventSite,
       version: State.VERSION,
+      derby: this.derby.current(),
       homeLayout: this.homeLayout,
       ...Object.fromEntries(State.EXPEDITIONS.map(name => {
         const { world, shared } = this.realms[name];
@@ -374,17 +389,24 @@ class Simulation {
       }))
     });
   }
+  utcDay() {
+    return Math.floor(this.now() / 86400000);
+  }
   passageStatus() {
     return {
-      utcDay: Math.floor(this.now() / 86400000),
+      utcDay: this.utcDay(),
       victories: [...Object.keys(W.realms.highwater), ...Object.keys(W.realms.solstice)].filter(id => this.realms[id].shared.expedition.guardianDefeated)
     };
+  }
+  homeStatus(g) {
+    return { homeComfort: g.luxury(), campLife: this.camps.status(g), angling: this.derby.standings(g, flag) };
   }
   joined(g) {
     return {
       ...flag(g.crew.number),
       bases: g.state.realm === 'home' ? this.bases() : [],
-      state: { ...g.state, ...this.passageStatus(), homeComfort: g.luxury(), edits: g.world.serialize(), harvests: {} }
+      residents: this.camps.visible(g),
+      state: { ...g.state, ...this.passageStatus(), ...this.homeStatus(g), edits: g.world.serialize(), harvests: {} }
     };
   }
   takeDelta() {
@@ -407,6 +429,7 @@ class Simulation {
     g.openChest = chest;
     const self = {
       ...State.fields(s, [
+        'homestead',
         'eventProgress',
         'eventId',
         'eventPhase',
@@ -427,7 +450,7 @@ class Simulation {
         'quest'
       ]),
       ...this.passageStatus(),
-      homeComfort: g.luxury(),
+      ...this.homeStatus(g),
       skyFinds: s.sky.finds,
       chest,
       stock: chest ? s.harvests['chest:' + chest] || {} : {},
@@ -452,6 +475,7 @@ class Simulation {
       resonance: g.resonance,
       pollenUntil: g.pollenUntil || 0,
       peers,
+      residents: this.camps.visible(g),
       realm: s.realm,
       quest: s.quest,
       bases: s.realm === 'home' ? this.bases() : [],
@@ -462,6 +486,10 @@ class Simulation {
       delta: s.realm === 'home' ? State.fields(delta, ['blocks', 'crops', 'facings']) : delta[s.realm],
       savedAt
     };
+    if (g.recordFlash) {
+      frame.recordFlash = g.recordFlash;
+      g.recordFlash = null;
+    }
     if (g.pendingArrival) {
       frame.arrival = this.joined(g);
       g.pendingArrival = false;

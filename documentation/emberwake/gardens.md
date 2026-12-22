@@ -14,6 +14,8 @@ Hand craft two garden beds from two dirt and two plant fiber. Pick a sunberry bu
 
 Water once with **E** while holding the watering can to save up to 40 seconds. The timer advances while anyone is aboard. A sprout grows taller, then develops colorful produce when ready. Harvest with **E** for three portions and two seeds. If your pack is full the crop stays ready. Plant inside your home pennant’s claim to reserve the harvest, or grow a shared patch outside it.
 
+At camp level 2 a Garden bed also attracts [Tansy the gardener](homestead.md). Her basket fills on a separate real-time clock without touching your crops.
+
 ## Choosing a meal
 
 Open **Craft → Kitchen** and search for an ingredient. Each dish lists its food value, health recovery and any protection against cold. A stone hearth handles simple roasts and tea. The island galley adds salads, salsa and griddlecakes. The enamel range cooker handles every kitchen recipe, including the stuffed squash and three-serving hotpot. Stand within seven blocks of the station.

@@ -6,6 +6,7 @@ Start a new expansion with the [expansion development manual](../../documentatio
 
 | Change | Start here |
 | --- | --- |
+| Camp residents, daily orders, music and angling | [Activity guide](../../documentation/emberwake/homestead.md), `js/homestead.js`, `activities.js`, `residents.js`, `provisions.js`, then `services/emberwake/homestead.js` and `angling.js` |
 | Seasonal events, host positions, clocks, quests and rewards | [Festival guide](../../documentation/emberwake/expansion-development.md#run-the-next-festival), `js/events.js`, `event-catalog.js`, `winter-festival.js` |
 | New islands, reefs, treasure sites | `js/data.js`, `expansions.js`, `spectrum.js`, `sky-isles.js`, `soundings.js`, then `world.js` and `cartography.js` |
 | Realm geometry, fixed crossings, sanctuary footprints, hazards and exploration sites | `js/realm-content.js`, `realm-terrain.js`, `expedition-terrain.js`, `frontier-terrain.js`, `highwater-terrain.js`, `solstice-terrain.js`, `world.js`, `actors.js` |
@@ -16,7 +17,7 @@ Start a new expansion with the [expansion development manual](../../documentatio
 | Controls, menus, chart and crew avatars | `js/boot.js`, `player-motion.mjs`, `renderer.js`, `crew-avatars.js`, `css/` and `views/emberwake/` |
 | Authenticated requests and realtime messages | `routes/emberwake.js`, `socket_io/emberwake.js`, `services/emberwake/policy.js` and `protocol.js` |
 
-Allocate voxel buffers with `D.createChunk()` in both the browser and server. Each `Uint16Array` holds 16 × 16 × 80 cells. Block IDs run from 0 through 65,535 including air. IDs 301–304 are Starfall rewards and 305–504 are seasonal slots. The next permanent ID is 505. Use `D.atlas.columns` for tile lookups. The v8 checkpoint and socket messages already carry numeric IDs. [Block IDs and textures](../../documentation/emberwake/expansion-development.md#block-ids-and-textures)
+Allocate voxel buffers with `D.createChunk()` in both the browser and server. Each `Uint16Array` holds 16 × 16 × 80 cells. Block IDs run from 0 through 65,535 including air. IDs 301–304 are Starfall rewards and 305–504 are seasonal slots. The next permanent ID is 505. Use `D.atlas.columns` for tile lookups. The v9 checkpoint and socket messages already carry numeric IDs. [Block IDs and textures](../../documentation/emberwake/expansion-development.md#block-ids-and-textures)
 
 Keep existing numerical block IDs, item keys, personal treasure IDs and seeded geometry stable once a multiplayer world has been created. Add a migration in the checkpoint decoder when changing a persisted layout. A new object type needs an explicit owner or sharing rule, an authoritative action and a round-trip test. Natural treasure belongs in the base-exclusion list. Gate interactive storage at transfer time as well as on opening. The local camera replays timestamped server positions with a 125 ms buffer. The renderer eases eye height over automatic block steps and short drops without changing the replayed position used for targeting or portal contact. Mouse look updates immediately. Portal travel, respawn and boarding reset the position buffer.
 

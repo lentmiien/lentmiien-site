@@ -61,6 +61,7 @@ test('old builds, moorings, claims and relocated survey sites move the entire is
 test('v7 migration pins a clear site and rejects later forged island edits or locations', () => {
   const old = State.initial(123);
   old.version = 7;
+  delete old.derby;
   delete old.eventSite;
   old.edits = { '-7,-41': [[20 * 256 + 8, D.ids.chair]] };
   old.placed = { '-104,20,-656': D.ids.chair };

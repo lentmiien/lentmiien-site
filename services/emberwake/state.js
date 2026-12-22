@@ -1,6 +1,7 @@
 'use strict';
 
 const D = require('../../multiplayer/emberwake/js/data');
+const H = require('../../multiplayer/emberwake/js/homestead');
 const Soundings = require('../../multiplayer/emberwake/js/soundings');
 const W = require('../../multiplayer/emberwake/js/world');
 const G = require('../../multiplayer/emberwake/js/game');
@@ -12,7 +13,7 @@ const MAX_CREW = 64;
 const MAX_ONLINE = 8;
 const LEGACY_SHARED = ['placed', 'crops', 'harvests', 'boats', 'expedition'];
 const SHARED = [...LEGACY_SHARED, 'facings'];
-const VERSION = 8;
+const VERSION = 9;
 const HIGHWATER = Object.keys(W.realms.highwater);
 const FRONTIERS = Object.keys(W.realms.frontiers);
 const SOLSTICE = Object.keys(W.realms.solstice);
@@ -39,13 +40,15 @@ const OLD_PERSONAL = [
   'realm',
   'quest'
 ];
-const PERSONAL = [...OLD_PERSONAL, 'accessories', 'eventProgress'];
+const V8_PERSONAL = [...OLD_PERSONAL, 'accessories', 'eventProgress'];
+const PERSONAL = [...V8_PERSONAL, 'homestead'];
 function fields(obj, names) {
   return Object.fromEntries(names.map(key => [key, obj[key]]));
 }
 function initial(seed) {
   return {
     version: VERSION,
+    derby: null,
     seed,
     time: 0,
     ...emptyRegion(),
@@ -266,7 +269,46 @@ function addEventSite(s) {
     return { ...r, data: { ...p, eventProgress: null } };
   });
   const eventSite = W.realms.eventSite(s.edits, bases, positions, s.homeLayout);
-  return { ...s, version: VERSION, eventSite, crew };
+  return { ...s, version: 8, eventSite, crew };
+}
+function addHomesteads(s) {
+  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...EXPEDITIONS, 'crew']);
+  valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW);
+  const crew = s.crew.map(r => {
+    exact(r.data, [...V8_PERSONAL, 'skyFinds']);
+    return { ...r, data: { ...r.data, homestead: H.fresh() } };
+  });
+  return { ...s, version: VERSION, derby: null, crew };
+}
+function validateHomestead(p) {
+  const h = p.homestead;
+  exact(h, ['since', 'credit', 'orders', 'catches', 'concert']);
+  valid(h.since === null || (p.base && integer(h.since, 0, 8640000000000000)));
+  exact(h.credit, H.workers);
+  for (const value of Object.values(h.credit)) valid(integer(value, 0, H.capacity * H.hour));
+  valid(plain(h.orders) && integer(h.concert, -1, 100000000));
+  for (const [id, day] of Object.entries(h.orders)) valid(H.traders.includes(id) && integer(day, 0, 100000000));
+  valid(plain(h.catches) && Object.keys(h.catches).length <= p.stats.fish);
+  for (const [id, mm] of Object.entries(h.catches))
+    valid(D.provisions.species.includes(id) && integer(mm, ...D.provisions.lengths[id]));
+  const charts = G.destinations(p.quest);
+  for (const [realm, id] of Object.entries(D.provisions.specialties))
+    valid(!h.catches[id] || charts.includes(realm));
+}
+function validateDerby(board, crew) {
+  if (board === null) return;
+  exact(board, ['day', 'today', 'yesterday', 'paid']);
+  valid(integer(board.day, 0, 100000000));
+  for (const entries of [board.today, board.yesterday]) {
+    valid(plain(entries));
+    for (const [id, record] of Object.entries(entries)) {
+      exact(record, ['number', 'mm']);
+      const owner = crew.find(r => r.number === record.number);
+      valid(owner && D.provisions.species.includes(id) && integer(record.mm, ...D.provisions.lengths[id]) &&
+        owner.data.homestead.catches[id] >= record.mm);
+    }
+  }
+  list(board.paid, Object.values(board.yesterday).map(r => r.number));
 }
 function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
   const extent = W.realms.limitsFor(realm).extent;
@@ -444,7 +486,8 @@ function validateEvent(p) {
 function validate(s, now = Date.now()) {
   s = migrate(s, now);
   if (s?.version === 7) s = addEventSite(s);
-  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...EXPEDITIONS, 'crew']);
+  if (s?.version === 8) s = addHomesteads(s);
+  exact(s, ['version', 'derby', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...EXPEDITIONS, 'crew']);
   valid(s.version === VERSION && integer(s.seed, 0, 2147483647) && finite(s.time, 0, 1e10));
   valid(W.realms.validHomeLayout(s.homeLayout) && W.realms.validEventSite(s.eventSite, s.homeLayout));
   const homeGates = W.realms.gates.home.map((g, i) => ({
@@ -558,6 +601,7 @@ function validate(s, now = Date.now()) {
       D.recipes.map(r => r.id)
     );
     exact(p.stats, ['mined', 'placed', 'fish', 'harvest', 'sailed']);
+    validateHomestead(p);
     valid(
       Object.values(p.stats).every(n => finite(n, 0, 1e10)) &&
         plain(p.settings) &&
@@ -566,6 +610,7 @@ function validate(s, now = Date.now()) {
         integer(p.settings.view, 3, 5)
     );
   }
+  validateDerby(s.derby, s.crew);
   valid(markers.size === 0 && [...numbers].every(n => n <= numbers.size));
   return s;
 }

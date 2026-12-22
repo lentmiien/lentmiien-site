@@ -160,7 +160,7 @@ async function survey() {
     'solstice-terrain',
     'world',
     'mesher',
-    'actors',
+    'actors', 'homestead',
     'game'
   ];
   app.get('/', (_req, res) =>

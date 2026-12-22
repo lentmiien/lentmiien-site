@@ -1,3 +1,4 @@
+const H = require('../../../multiplayer/emberwake/js/homestead');
 const { createHash } = require('node:crypto');
 const D = require('../../../multiplayer/emberwake/js/data');
 const State = require('../../../services/emberwake/state');
@@ -23,9 +24,13 @@ test('the Highwater checkpoint retains every original block ID and all eight edi
   const { ash, frost, ...original } = JSON.parse(sea.checkpoint());
   expect(ash).toEqual(State.initial(1).ash);
   expect(frost).toEqual(State.initial(1).frost);
-  expect(original.version).toBe(8);
+  expect(original.version).toBe(9);
+  expect(original.crew[0].data.homestead).toEqual(H.fresh());
+  delete original.crew[0].data.homestead;
   expect(original.eventSite).toEqual(State.initial(1).eventSite);
   expect(original.crew[0].data.eventProgress).toBeNull();
+  expect(original.derby).toBeNull();
+  delete original.derby;
   delete original.eventSite;
   delete original.crew[0].data.eventProgress;
   expect(original.crew[0].data.quest.starBreaker).toBe(false);

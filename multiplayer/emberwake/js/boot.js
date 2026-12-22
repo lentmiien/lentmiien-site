@@ -1,3 +1,4 @@
+import { activityPages } from './activities.js';
 import { Renderer } from './renderer.js';
 import { PlayerMotion } from './player-motion.mjs';
 import { Audio } from './audio.js';
@@ -11,6 +12,8 @@ const $ = id => document.getElementById(id),
   content = $('panelContent');
 let game,
   viewingLegend,
+  residentRole,
+  tune,
   renderer,
   socket,
   resetMotion = false,
@@ -67,6 +70,12 @@ function paragraph(text, parent = content, className) {
   parent.append(p);
   return p;
 }
+const activities = activityPages({ content, el, button, icon, paragraph, act, audio, closePanel, recipe(id) {
+  query = D.items[id].name;
+  category = 'All';
+  batch = 1;
+  openPanel('Craft');
+} });
 function clearInputs() {
   keys = {};
   mining = false;
@@ -147,7 +156,7 @@ function renderPanel() {
   $('emergencyHome').textContent = game.state.base ? 'Unstuck · Return to base' : 'Unstuck · Return to starter island';
   const tabs = $('tabs');
   tabs.replaceChildren();
-  for (const name of ['Journal', ...(festival ? ['Festival'] : []), 'Expedition', 'Pack', 'Craft', 'Chart', 'Camp', 'Crew', 'Help']) {
+  for (const name of ['Journal', ...(festival ? ['Festival'] : []), 'Expedition', 'Pack', 'Craft', 'Chart', 'Angling', 'Camp', 'Crew', 'Help']) {
     const b = button(
       name,
       () => {
@@ -169,7 +178,10 @@ function renderPanel() {
   if (tab === 'Festival') festivalPage(festival);
   if (tab === 'Expedition') expeditionPage();
   if (tab === 'Chart' || tab === 'Portal crossings') chartPage();
+  if (tab === 'Angling') activities.angling(game.state, myNumber);
   if (tab === 'Camp') campPage();
+  if (tab === 'Camp visit') activities.talk(game.state, residentRole);
+  if (tab === 'Echo the tide') activities.concert(game.state, tune);
   if (tab === 'Crew') crewPage();
   if (tab === 'Help') helpPage();
   $('panelFoot').textContent =
@@ -525,7 +537,7 @@ function objectives() {
     [
       s.stats.harvest > 0 && s.stats.fish > 0,
       'Set a generous table',
-      'Place a garden bed and press E with a seed in your pack. Cast a fishing rod toward low open water with E; stay still for six seconds.'
+      'Place a garden bed and press E with a seed in your pack. Cast a fishing rod toward low open water with E; stay close until the catch. See Angling for the contest.'
     ],
     [
       s.crafted.includes('artisans'),
@@ -613,6 +625,7 @@ function journalPage(festival) {
     'Your last hotbar slot holds a pennant. Place it beyond the landing beach and at least 76 m from every treasure. Its 64 m radius protects your whole camp from seabed to sky. Mine it to move home. You return here after a storm.',
     right
   );
+  paragraph('Meet Kit near the pennant for comfort advice. Open Camp to see who can move in and what they need.', right);
   right.append(el('h3', 'Salvage log · ' + s.salvaged.length + '/5'));
   paragraph(
     'Three flooded passages and two sealed land chambers hold salvage for every sailor. There is no oxygen timer. Swim down with C and up with Space. Press E on a coffer.',
@@ -1188,6 +1201,7 @@ function campPage() {
       'Each Solstice crossing you open adds three more levels, up to 22. Each step takes another 20 comfort.');
   if (!game.state.base) paragraph('Plant your harbor pennant to start earning comfort from your furnishings.');
   if (onExpedition()) paragraph('Your home camp in the archipelago grants these bonuses on every chart.');
+  activities.camp(game.state);
   paragraph('Moving your pennant or removing furnishings immediately changes your level. Health above the new maximum is lost. Rebuild and rest to regain it.');
   paragraph(
     `${l.varieties} distinct furnishings · ${l.categories} comfort categories · ${l.architecture} architecture points · ${l.house} house bonus`
@@ -1423,6 +1437,14 @@ addEventListener('keydown', event => {
   if (event.code === 'KeyE') {
     const instrument = D.blocks[game.target()?.id]?.key;
     act({ op: 'use' }, result => {
+      if (result.resident) {
+        residentRole = result.resident;
+        openPanel('Camp visit');
+      }
+      if (result.melody) {
+        tune = result.melody;
+        openPanel('Echo the tide');
+      }
       audio.effect(
         instrument === 'nightjarChimes'
           ? 'nightjar'
@@ -1573,7 +1595,13 @@ function hud(now) {
     $('targetLabel').textContent = D.blocks[target.id].name + ' · ' + hint;
   }
   const host = D.events.hostAt(game, target);
-  if (host) {
+  const person = D.events.figureAt(game, target, game.residents);
+  if (person) {
+    const role = window.EWHomestead.residents[person.role];
+    $('targetLabel').textContent = person.role === 'weighmaster' ? window.EWHomestead.weighmaster + ' · E for yesterday’s prizes' :
+      role.name + (person.number !== myNumber ? ' · Visiting only' : role.pool ?
+        ' · E to collect · ' + s.campLife.stock[person.role].count + ' ready' : ' · E to talk');
+  } else if (host) {
     $('targetLabel').textContent = host.npc ? host.npc + ' · E to talk' :
       s.eventProgress?.gift ? 'Christmas gift · Already opened' : 'Christmas gift · E to unwrap';
   } else if (target?.id === D.ids.wayCoffer && s.eventProgress) {
@@ -1673,6 +1701,7 @@ function installArrival(snapshot) {
   bases = snapshot.bases;
   peers = [];
   next.callsign = snapshot.name;
+  next.residents = snapshot.residents;
   next.canBuild = (x, z) => !next.world.isSacred(x, z) && !bases.some(b =>
     b.number !== myNumber && Math.hypot(Math.floor(x) + .5 - b.x, Math.floor(z) + .5 - b.z) <= window.EWSoundings.baseRadius
   );
@@ -1696,7 +1725,7 @@ function installArrival(snapshot) {
   resetMotion = false;
   document.body.classList.toggle('in-reach', onExpedition());
   if (panel.open) {
-    if (['Portal crossings', 'Wayfinder', 'Treasury of Rain'].includes(tab)) tab = 'Chart';
+    if (['Portal crossings', 'Wayfinder', 'Treasury of Rain', 'Camp visit', 'Echo the tide'].includes(tab)) tab = 'Chart';
     renderPanel();
   }
   return renderer.ready;
@@ -1726,6 +1755,7 @@ function applyFrame(f) {
     JSON.stringify(bases) !== JSON.stringify(f.bases);
   peers = f.peers;
   game.peers = peers;
+  game.residents = f.residents;
   bases = f.bases;
   game.encounters.actors = f.actors.map(([id, island, x, y, z, winding, cast, exposed]) => ({
     id,
@@ -1785,6 +1815,9 @@ function applyFrame(f) {
       s.victories,
       s.utcDay,
       s.homeComfort?.points,
+      tab === 'Camp' && s.campLife,
+      tab === 'Angling' && s.angling,
+      s.homestead,
       s.selected,
       s.harvests,
       s.settings,
@@ -1800,11 +1833,12 @@ function applyFrame(f) {
     ]);
     if (uiSignature !== signature || f.delta.blocks.length || rosterChanged || saved || movingChart) {
       if (tab === 'Craft' && refreshCraft) refreshCraft();
-      else if (['Journal', 'Festival', 'Pack', 'Crew', 'Expedition', 'Chart', 'Wayfinder', 'Treasury of Rain', 'Portal crossings', 'Camp', 'Help'].includes(tab)) renderPanel();
+      else if (['Journal', 'Festival', 'Pack', 'Crew', 'Expedition', 'Chart', 'Wayfinder', 'Treasury of Rain', 'Portal crossings', 'Camp', 'Camp visit', 'Angling', 'Help'].includes(tab)) renderPanel();
       uiSignature = signature;
     }
   }
   if (f.notice) notice(f.notice);
+  if (f.recordFlash) activities.celebrate(f.recordFlash);
   if (s.status === 'disaster' && $('storm').hidden) {
     if (panel.open) panel.close();
     clearInputs();

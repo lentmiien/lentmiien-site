@@ -1,3 +1,4 @@
+const H = require('../../../multiplayer/emberwake/js/homestead');
 const { beforeHighwater } = require('./legacy');
 const { newPassage } = require('../../../multiplayer/emberwake/js/game');
 const D = require('../../../multiplayer/emberwake/js/data');
@@ -429,7 +430,7 @@ test('a Reach-era checkpoint keeps receipts, structures and position as both exp
   delete old.quest.frontierOpen;
   delete old.quest.wards;
   const restored = State.decode(JSON.stringify(v2));
-  expect(restored.crew[0].data).toEqual({ ...old, armor: null, eventProgress: null, accessories: [null, null], quest: { ...old.quest, expeditionOpen: false, frontierOpen: [], wards: [], ...newPassage() } });
+  expect(restored.crew[0].data).toEqual({ ...old, armor: null, eventProgress: null, homestead: H.fresh(), accessories: [null, null], quest: { ...old.quest, expeditionOpen: false, frontierOpen: [], wards: [], ...newPassage() } });
   expect(restored.reach).toEqual(v2.reach);
   expect(restored.homeLayout).toEqual(v2.homeLayout);
   expect(restored.light.expedition.guardianDefeated).toBe(false);

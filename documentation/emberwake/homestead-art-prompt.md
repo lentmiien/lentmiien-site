@@ -1,0 +1,7 @@
+# Life at the Pennant cover art prompt
+
+Create a wide 16:9 editorial cover illustration for **Emberwake Together — Life at the Pennant**, an original cooperative voxel sailing adventure. From just above the waterline, catch the instant a record bluewater bonito bursts out of a turquoise wave beside a wooden pier. Freeze the cobalt-and-silver fish in a graceful arc just right of center, its tail still brushing the spray. A shower of tiny golden cubes mingles with the sunlit droplets. Follow the taut line back to a sailor in a weathered teal coat leaning back on the pier, boots braced, fishing rod bowed overhead.
+
+Make the little harbor feel like home. Tansy, in green and a broad straw hat, has paused beside four raised vegetable beds to cheer. Kit, in an orange coat and yellow hard hat, waves from the steps of a limewashed cottage with a pitched slate roof. Shell wind chimes catch the light under the eaves. An ember-orange pennant flies above the rooftops, pointing out to a small cutter sailing home on the evening tide.
+
+Build the scene from stepped cubic shapes with hand-painted pixel textures. Set warm amber windows and copper sunset reflections against deep teal water and cool violet shadows. Keep the fish and the sailor readable in silhouette at thumbnail size, soften the distant shore and leave the upper left sky open for a headline. No lettering, logos, interface, borders or watermark.

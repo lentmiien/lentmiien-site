@@ -4,6 +4,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (D, W) {
   'use strict';
 
+  const homestead = typeof module === 'object' ? require('./homestead.js') : window.EWHomestead;
   const { boxesFor } = typeof module === 'object' ? require('./mesher.js') : window.EWMesh;
   const {
       C,
@@ -47,7 +48,7 @@
     }
     return total(next) <= limit ? next : null;
   }
-  const houseBonus = 60;
+  const houseBonus = homestead.houseBonus;
   function hasHouse(placed, facings, doors, inCamp) {
     // Flood the squares between four block centres. Their edges coincide with
     // thin walls, so an open corner or a turned wall really does let the flood out.
@@ -139,11 +140,15 @@
         if (y > c.y + 2) roof++;
       }
     }
-    const architecture = Math.min(12, Math.floor(builds / 8)) + Math.min(6, Math.floor(roof / 4));
+    const walls = Math.min(12, Math.floor(builds / 8)), overhead = Math.min(6, Math.floor(roof / 4));
+    const architecture = walls + overhead;
     const house = doors.length && hasHouse(placed, facings, doors, inCamp) ? houseBonus : 0;
     points += house + architecture + Math.min(12, Math.max(0, categories.size - 2) * 2) + Math.min(8, zones.size * 2);
     return {
       points,
+      designs: [...seen],
+      nextBuild: walls < 12 ? 8 - builds % 8 : 0,
+      nextHigh: overhead < 6 && c.y + 3 < C.height - 1 ? 4 - roof % 4 : 0,
       varieties: seen.size,
       categories: categories.size,
       architecture,
@@ -198,6 +203,7 @@
     return {
       version: C.version,
       eventProgress: null,
+      homestead: homestead.fresh(),
       realm: 'home',
       quest: { restored: false, expeditionOpen: false, finds: [], frontierOpen: [], wards: [], ...newPassage() },
       facings: {},
@@ -791,14 +797,14 @@
           z = p.z + d.z * 4;
         if (!this.world.waterAt(x, C.sea - .5, z) || this.world.solid(x, C.sea, z) || p.y > C.sea + 5) return this.notify('Cast from a low shore toward open water.');
         if (!this.fishing) {
-          this.fishing = 6;
+          this.fishing = D.provisions.castSeconds(Object.keys(this.state.homestead.catches).length);
           this.fishAt = {
             x: p.x,
             y: p.y,
             z: p.z,
             depth: C.sea - this.world.surfaceHeight(Math.floor(x), Math.floor(z))
           };
-          this.notify('Line cast. Stay close for six seconds…');
+          this.notify('Line cast. Stay close for ' + this.fishing + ' seconds…');
         }
         return true;
       }
@@ -1065,10 +1071,18 @@
             this.fishing = 0;
             const species = D.provisions.catchFish(this.world.realm, this.fishAt.depth, Math.random());
             const reward = { [species]: 1 };
-            if (s.stats.fish % 4 === 3) reward.pearl = 1;
+            const log = s.homestead.catches, first = !log[species];
+            const interval = Object.keys(log).length === D.provisions.species.length ? 2 : 4;
+            if (s.stats.fish % interval === interval - 1) reward.pearl = 1;
             if (!this.give(reward)) return;
             s.stats.fish++;
-            this.notify(`Caught ${items[species].name}${reward.pearl ? ' and a lustre pearl' : ''}.`);
+            const mm = D.provisions.measure(species, Math.random());
+            const best = mm > (log[species] || 0);
+            if (best) log[species] = mm;
+            const leader = this.recordCatch?.(species, mm);
+            this.notify(`Caught ${items[species].name} · ${D.provisions.size(mm)}${reward.pearl ? ' + pearl' : ''}` +
+              (leader ? ' · Daily record!' : best ? ' · Personal best!' : '') +
+              (first ? ' · Angling ' + Object.keys(log).length + '/' + D.provisions.species.length : ''));
           }
         }
       }

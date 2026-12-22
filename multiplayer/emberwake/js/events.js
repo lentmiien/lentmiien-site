@@ -53,14 +53,21 @@
     return event?.phases.find(p => now >= p.start && now < p.end)?.id || event?.id || '';
   }
 
-  // Intersect the visible figures' upright boxes, stopping at the first solid voxel.
   function hostAt(game, hit) {
     const s = game.state, island = game.world.eventIsland, event = byId(s.eventId);
-    if (!event || !island || s.player.boat !== null || s.status !== 'alive') return null;
+    if (!event || !island) return null;
+    const figures = s.eventPhase === 'gift' && event.gift ? [...event.quests, event.gift] : event.quests;
+    return figureAt(game, hit, figures, island);
+  }
+
+  // Both camp and festival figures stop at the first voxel on the Use ray.
+  function figureAt(game, hit, figures, island) {
+    if (!figures?.length || game.state.player.boat !== null || game.state.status !== 'alive') return null;
     const eye = game.eye(), dir = game.direction();
     let nearest = hit?.distance ?? game.world.limits.reach, target = null;
-    function check(host, height) {
-      const foot = { x: island.x + host.dx, y: island.y, z: island.z + host.dz };
+    function check(host) {
+      const foot = island ? { x: island.x + host.dx, y: island.y, z: island.z + host.dz } : host;
+      const height = island && !host.npc ? 1 : 2;
       let near = 0, far = nearest;
       for (const axis of ['x', 'y', 'z']) {
         const offset = foot[axis] - eye[axis], size = axis === 'y' ? height : 1;
@@ -73,11 +80,12 @@
           if (near > far) return;
         }
       }
+      // Residents yield the Use ray when the player walks into their cell.
+      if (!island && near === 0) return;
       target = host;
       nearest = near;
     }
-    for (const npc of event.quests) check(npc, 2);
-    if (s.eventPhase === 'gift' && event.gift) check(event.gift, 1);
+    for (const npc of figures) check(npc);
     return target;
   }
 
@@ -91,5 +99,5 @@
     }
   }
 
-  return { winter26, byId, activeAt, phaseAt, hostAt, findAt };
+  return { winter26, byId, activeAt, phaseAt, hostAt, figureAt, findAt };
 });

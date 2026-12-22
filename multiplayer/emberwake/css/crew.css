@@ -135,3 +135,69 @@
 .festival-link b { margin-left: auto; color: var(--accent); }
 .festival-dates { color: var(--accent); }
 #panelContent[data-page="Festival"] .grid { margin-bottom: 1rem; }
+
+.residents { margin-bottom: 1.4rem; }
+.residents .settled { border-top: 2px solid var(--accent); }
+.residents strong, .angling .leading strong { color: var(--accent); }
+.angling { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.angling th, .angling td { text-align: left; padding: .55rem; border-bottom: 1px solid var(--divider); }
+.angling th { background: var(--surface-2); color: var(--text-secondary); }
+.angling small { display: block; }
+.angling .icon, .prize .icon { float: left; margin-right: .75rem; }
+.angling .leading { background: var(--accent-tint); }
+.prize { margin-bottom: 1rem; border-left: 3px solid var(--accent); }
+.prize p { margin: .2rem 0 0; }
+.melody-keys { display: flex; gap: .75rem; margin: 1rem 0; }
+.melody-keys button { flex: 1; height: 7rem; font: 2rem Georgia, serif; }
+.melody-keys .ringing, .melody-keys button:active {
+  background: var(--accent);
+  color: var(--text-inverse);
+  opacity: 1;
+  transform: translateY(4px);
+}
+#recordFlash {
+  display: grid;
+  width: max-content;
+  grid-template-columns: auto auto;
+  align-items: center;
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  top: 25%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface-1);
+  color: var(--text);
+  border: 2px solid var(--accent);
+  border-radius: .75rem;
+  box-shadow: 0 0 28px var(--accent-tint);
+  padding: .8rem 1.5rem;
+  text-align: center;
+  white-space: nowrap;
+  animation: record-banner 4s both;
+}
+#recordFlash .icon { grid-row: span 3; width: 4rem; height: 4rem; margin-right: 1rem; }
+#recordFlash strong { display: block; font: bold 1.25rem Georgia, serif; }
+#recordFlash i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 10px;
+  background: var(--accent);
+  animation: record-sparks 1.25s ease-out both;
+}
+#recordFlash i:nth-child(even) { background: var(--brand); animation-delay: .15s; }
+@keyframes record-banner {
+  0%, 100% { opacity: 0; }
+  8%, 85% { opacity: 1; }
+}
+@keyframes record-sparks {
+  0% { transform: rotate(var(--angle)) translateY(35px); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: rotate(var(--angle)) translateY(220px) rotate(160deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #recordFlash i { display: none; }
+  .melody-keys .ringing { transform: none; }
+}

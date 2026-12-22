@@ -2,7 +2,8 @@
 const D = require('../../multiplayer/emberwake/js/data');
 const { boundRelics } = require('./state');
 const { boxesFor } = require('../../multiplayer/emberwake/js/mesher');
-const { Game, campComfort, chestCapacity, destinations, legendTasks, offerings } = require('../../multiplayer/emberwake/js/game');
+const { instrument, startMelody } = require('./homestead');
+const { Game, chestCapacity, destinations, legendTasks, offerings } = require('../../multiplayer/emberwake/js/game');
 const { baseRadius, treasureBuffer } = require('../../multiplayer/emberwake/js/soundings');
 const { key, decodeKey, realms } = require('../../multiplayer/emberwake/js/world');
 
@@ -22,11 +23,10 @@ class Voyager extends Game {
       );
   }
   luxury() {
-    if (!this.campRating || this.ratedBase !== this.state.base) {
-      this.campRating = campComfort(this.sea.shared.placed, this.state.base, this.sea.shared.facings);
-      this.ratedBase = this.state.base;
-    }
-    return this.campRating;
+    return this.sea.camps.read(this.crew).rating;
+  }
+  recordCatch(species, mm) {
+    return this.sea.derby.record(this, species, mm);
   }
   denied(x, z) {
     if (this.sealedArenaAt(x, z)) return this.notify('The arena ward is sealed. Bring your writ to the ward lock.');
@@ -57,6 +57,7 @@ class Voyager extends Game {
       !this.world.get(hit.x, hit.y, hit.z)
     ) {
       this.state.base = null;
+      this.state.homestead.since = null;
       this.state.camp = this.world.spawn();
       this.notify('Pennant recovered. The land is shared again.');
     }
@@ -113,13 +114,13 @@ class Voyager extends Game {
     }
     if (!super.place()) return false;
     if (D.items[item].rotatable && facing) this.setFacing(key(x, y, z), facing);
-    if (this.state.realm === 'home' && this.state.player.health > 100 && !this.campRating)
-      this.state.player.health = Math.min(this.state.player.health, this.campStats().maxHealth);
     if (item === 'baseMarker') {
       this.state.base = key(x, y, z);
       this.state.camp = { x: x + 0.5, y: y + 1, z: z + 0.5 };
-      this.notify('Base founded. Your pennant protects a 64 m radius at every elevation.');
+      this.notify('Base founded · 64 m protected. Find Kit nearby or open Camp to meet your residents.');
     }
+    if (this.state.realm === 'home' && this.state.base)
+      this.state.player.health = Math.min(this.state.player.health, this.campStats().maxHealth);
     return true;
   }
   setFacing(k, turns) {
@@ -160,7 +161,7 @@ class Voyager extends Game {
     // Only the owner can turn blocks inside a camp. A broken wall may
     // immediately lower the health cap, including on a same-tick checkpoint.
     if (this.state.realm === 'home' && D.blocks[id].arms) {
-      this.campRating = null;
+      this.sea.camps.invalidate(this, x, z);
       this.state.player.health = Math.min(this.state.player.health, this.campStats().maxHealth);
     }
     this.notify('Turned ' + D.blocks[id].name + ' a quarter turn.');
@@ -344,10 +345,18 @@ class Voyager extends Game {
     s.eventProgress = progress;
     return true;
   }
-  interact() {
+  interact(hit = this.target(), panel = {}) {
     this.openChest = null;
-    const p = this.state.player,
-      hit = this.target();
+    this.melody = null;
+    const p = this.state.player;
+    const person = this.sea.camps.target(this, hit);
+    if (person) return this.sea.camps.talk(this, person, panel);
+    const music = instrument(this, hit);
+    if (music) {
+      panel.melody = startMelody(this, music);
+      this.notify('Play back the tune to earn a daily prize.');
+      return true;
+    }
     const host = D.events.hostAt(this, hit);
     if (host) return this.visitHost(host);
     if (p.boat === null && hit && [D.ids.reachGate, D.ids.dormantGate].includes(hit.id))
@@ -444,6 +453,7 @@ class Voyager extends Game {
     this.mineProgress = 0;
     this.fishing = 0;
     this.resonance = null;
+    this.melody = null;
     this.pollenUntil = 0;
     this.openChest = null;
     this.travelEntrance = null;

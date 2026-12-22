@@ -28,7 +28,7 @@
     pack: 24000,
     stack: 12000,
     maxEdits: 45000,
-    version: 8
+    version: 9
   };
   // Only generated chunks use packed cells. Checkpoints and deltas store numeric IDs.
   function createChunk() {

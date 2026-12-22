@@ -4,6 +4,7 @@
 const assert = require('node:assert/strict');
 const D = require('../../../multiplayer/emberwake/js/data');
 const W = require('../../../multiplayer/emberwake/js/world');
+const H = require('../../../multiplayer/emberwake/js/homestead');
 module.exports = async function staged({ a, b, host, aim, until, wait, capture }) {
   const sea = host.room.sea,
     ga = sea.online.get(host.users.alice._id),
@@ -116,6 +117,94 @@ module.exports = async function staged({ a, b, host, aim, until, wait, capture }
   await until(() => Math.hypot(gb.state.player.x - spawn.x, gb.state.player.z - spawn.z) < 1,
     'visitor could not return to the starter island from a protected base');
   await b.waitForFunction(() => !document.querySelector('#panel').open);
+  // On this seed Kit stands on the east edge of the platform. Stage the
+  // furnishings, then use the real conversation and instrument controls.
+  const furnishings = ['cometHearth', 'farmland', 'windchime', 'snowGlobe', 'owlGlobe'];
+  furnishings.forEach((id, i) => block(97, 2 - i, id));
+  await a.bringToFront();
+  await shift(a, ga, 102.5, 61, 1.5);
+  if (await a.locator('#panel').evaluate(el => el.open)) await a.locator('#resume').click();
+  await a.waitForFunction(() => document.pointerLockElement === document.querySelector('#world') &&
+    crewQA.game.residents.length === 6);
+  const people = sea.camps.read(ga.crew).people;
+  const kit = people.find(p => p.role === 'builder');
+  await aim(a, kit.x + .5, kit.y + 1.2, kit.z + .5);
+  await a.locator('#targetLabel').filter({ hasText: 'Kit the builder' }).waitFor();
+  await capture(a, 'camp-visit');
+  await a.keyboard.press('e');
+  await a.getByText(/new designs/).waitFor();
+  assert.equal(await a.locator('.route-choice').filter({ hasText: 'Garden bed' }).count(), 0);
+  await capture(a, 'camp-advice');
+  await a.getByRole('button', { name: 'Camp', exact: true }).click();
+  await a.locator('.residents .settled').nth(5).waitFor();
+  await capture(a, 'camp-roster');
+  // Stage three hours of earned stock and the ingredients for today's order.
+  ga.state.homestead.since -= 3 * H.hour;
+  for (const role of ['gardener', 'cook']) {
+    const person = people.find(p => p.role === role);
+    await shift(a, ga, person.x + .5, person.y, person.z + 2.5);
+    if (role === 'cook') ga.give(H.order(role, sea.utcDay()).cost);
+    if (await a.locator('#panel').evaluate(el => el.open)) await a.locator('#resume').click();
+    await a.waitForFunction(() => document.pointerLockElement === document.querySelector('#world'));
+    await aim(a, person.x + .5, person.y + 1.2, person.z + .5);
+    await a.locator('#targetLabel').filter({ hasText: H.residents[role].name }).waitFor();
+    await a.keyboard.press('e');
+    if (role === 'gardener') await until(() => !sea.camps.status(ga).stock.gardener.count, 'basket was not emptied');
+    else {
+      await a.getByRole('button', { name: 'Deliver supplies' }).click();
+      await a.getByText(/Come back tomorrow/).waitFor();
+    }
+  }
+  await shift(a, ga, 99.5, 61, .5);
+  await steer(a, ga, 97, 61, 0);
+  await a.keyboard.press('e');
+  await a.getByRole('button', { name: 'Play tune' }).click();
+  await a.getByText(/Your turn/).waitFor();
+  for (const n of ga.melody.notes) await a.locator('.melody-keys button').nth(n).click();
+  await a.getByRole('heading', { name: /Perfect echo/ }).waitFor();
+  await capture(a, 'camp-music');
+  furnishings.forEach((id, i) => {
+    sea.world.set(97, 61, 2 - i, 0);
+    delete sea.shared.placed[W.key(97, 61, 2 - i)];
+  });
+
+  // Stage a deep-water cast on the preceding UTC day and return to the beach.
+  const clock = sea.now, oldSlot = ga.state.hotbar[0];
+  try {
+    sea.now = () => clock() - 86400000;
+    sea.world.set(650, 12, 100, D.ids.sand);
+    ga.state.inventory.rod = 1;
+    ga.state.hotbar[0] = 'rod';
+    ga.state.selected = 0;
+    await shift(a, ga, 650.5, 13, 100.5);
+    await a.locator('#resume').click();
+    await a.waitForFunction(() => document.pointerLockElement === document.querySelector('#world'));
+    await aim(a, 650.5, 13, 94);
+    await a.keyboard.press('e');
+    await a.waitForFunction(() => {
+      const flash = document.getElementById('recordFlash');
+      return flash && getComputedStyle(flash).opacity === '1';
+    });
+    assert(await a.locator('#recordFlash').evaluate(el => el.scrollWidth <= el.clientWidth));
+    await capture(a, 'daily-record');
+    await a.keyboard.press('j');
+    await a.getByRole('button', { name: 'Angling', exact: true }).click();
+    await a.locator('.angling .leading').waitFor();
+    await capture(a, 'angling');
+  } finally {
+    sea.now = clock;
+    ga.state.hotbar[0] = oldSlot;
+    ga.state.selected = 7;
+  }
+  await a.getByText(/Collect 1 prize/).waitFor();
+  const judge = sea.camps.judge();
+  await shift(a, ga, judge.x + .5, judge.y, judge.z + 2.5);
+  await a.locator('#resume').click();
+  await a.waitForFunction(() => document.pointerLockElement === document.querySelector('#world'));
+  await aim(a, judge.x + .5, judge.y + 1.1, judge.z + .5);
+  await a.locator('#targetLabel').filter({ hasText: 'Maris' }).waitFor();
+  await a.keyboard.press('e');
+  await until(() => sea.derby.current()?.paid.includes(ga.crew.number), 'missing record payout');
   block(102, 0, 'portal');
   block(-98, -90, 'portal');
   await shift(b, gb, -97.5, 61.175, -89.5);
@@ -143,6 +232,7 @@ module.exports = async function staged({ a, b, host, aim, until, wait, capture }
   assert.equal(ga.state.salvaged.length, 1);
   return {
     setup: 'Staged locations, platforms, storage stock and portal pads',
+    activities: 'Staged furnishings, stock, ingredients, melody answer, rod, clock and approaches. Met Kit, collected crops, filled an order, played a concert, caught a daily record and claimed yesterday’s prize.',
     personalClaims: 2,
     sharedWithdrawals: receipts.filter(r => r.ok).length,
     protectedBase: ga.state.base,

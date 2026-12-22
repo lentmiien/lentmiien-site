@@ -2,6 +2,8 @@
 const { integer, finite, plain, carry, EXPEDITIONS } = require('./state');
 const D = require('../../multiplayer/emberwake/js/data');
 
+const H = require('../../multiplayer/emberwake/js/homestead');
+
 function shape(value, keys) {
   return (
     plain(value) && Object.keys(value).length === keys.length && keys.every(k => Object.hasOwn(value, k))
@@ -23,6 +25,11 @@ function controls(mask) {
 function validAction(a) {
   if (!plain(a) || typeof a.op !== 'string') return false;
   switch (a.op) {
+    case 'deliverOrder':
+      return shape(a, ['op', 'role', 'day']) && H.traders.includes(a.role) && integer(a.day, 0, 100000000);
+    case 'playMelody':
+      return shape(a, ['op', 'notes']) && Array.isArray(a.notes) && a.notes.length === H.melodyLength &&
+        Array.from(a.notes).every(n => integer(n, 0, H.notes.length - 1));
     case 'place':
       return shape(a, ['op']) || (shape(a, ['op', 'facing']) && integer(a.facing, 0, 3));
     case 'accessory':

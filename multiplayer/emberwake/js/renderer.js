@@ -3,6 +3,7 @@ import { GuardianEffects } from './guardian-effects.js';
 import { HighwaterEffects } from './highwater-effects.js';
 import { CrewAvatars } from './crew-avatars.js';
 import { AmbientWildlife } from './ambient-wildlife.js';
+import { Residents } from './residents.js';
 import { WinterFestival } from './winter-festival.js';
 const D = window.EWData,
   W = window.EWWorld,
@@ -901,6 +902,7 @@ export class Renderer {
   }
   render(dt = 0, eyeOffset = 0) {
     this.crew.update(this.game.peers || [],dt);
+    if (this.game.residents?.length && !this.residents) this.residents = new Residents(this.scene);
     const started = performance.now();
     if (this.lastRender && dt) {
       this.intervals.push(started - this.lastRender);
@@ -939,6 +941,7 @@ export class Renderer {
     const submerged = this.game.world.waterAt(eye.x,eye.y,eye.z);
     this.headlight.color.set(submerged ? '#9bdacf' : '#ffe4b2');
     const storm = s.status === 'disaster' || s.status === 'dead';
+    this.residents?.update(this.game.residents, p, storm);
     if (!storm) {
       this.scene.fog.far = s.settings.view * 16 - 2;
       this.scene.fog.near = this.scene.fog.far * .58;
@@ -967,11 +970,15 @@ export class Renderer {
     if (!storm) this.wildlife.update(dt, p, this.camera, submerged);
     const hit = this.game.target(), actor = this.game.encounters.target();
     const host = winter && D.events.hostAt(this.game, hit);
-    this.target.visible = !!(hit || actor || host) && !storm;
+    const resident = D.events.figureAt(this.game, hit, this.game.residents);
+    this.target.visible = !!(hit || actor || host || resident) && !storm;
     this.target.material.color.set(actor ? '#ffd18a' : '#ffdc83');
     const targetScale = actor?.species.guardian ? 2.5 : actor?.species.scale || 1;
     this.target.scale.setScalar(targetScale);
-    if (host) {
+    if (resident) {
+      this.target.scale.set(1, 2, 1);
+      this.target.position.set(resident.x + .5, resident.y + 1, resident.z + .5);
+    } else if (host) {
       const height = host === D.events.winter26.gift ? 1 : 2;
       this.target.scale.set(1, height, 1);
       this.target.position.set(site.x + host.dx + .5, site.y + height / 2, site.z + host.dz + .5);
@@ -1018,6 +1025,7 @@ export class Renderer {
   }
   dispose() {
     this.crew.dispose();
+    this.residents?.dispose();
     this.festival?.dispose();
     this.highwater?.motes.dispose();
     for (const mesh of this.cropGroup.children) mesh.dispose();

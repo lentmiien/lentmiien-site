@@ -81,16 +81,31 @@
     }
     return parts;
   }
+  const specialties = { reach: 'saltglassPerch', light: 'dawnKoi', dark: 'veilEel', glass: 'brineChar', loom: 'ribbonRay',
+      bloom: 'petalFin', deep: 'reefSkate', ash: 'coalBream', frost: 'glassSmelt' };
+  const species = ['fish', 'lagoonDarter', 'bluewaterBonito', ...Object.values(specialties)];
+  // Whole millimetres keep ties exact on both sides of the wire.
+  const lengths = {
+    fish: [120, 480], lagoonDarter: [70, 240], bluewaterBonito: [420, 1250],
+    saltglassPerch: [180, 570], dawnKoi: [230, 950], veilEel: [460, 1850],
+    brineChar: [240, 760], ribbonRay: [520, 2300], petalFin: [90, 350],
+    reefSkate: [360, 1550], coalBream: [210, 640], glassSmelt: [80, 310]
+  };
+  function measure(id, roll) {
+    const [min, max] = lengths[id];
+    return min + Math.floor((max - min + 1) * roll);
+  }
+  const size = mm => (mm / 10).toFixed(1) + ' cm';
+  const castSeconds = count => 6 - Math.min(3, Math.floor(count / 3));
   // The cast position decides which local fish is common. Silverfin remains available everywhere.
   function catchFish(realm, depth, roll) {
     if (roll < .35) return 'fish';
     const coastalFish = depth >= 6 ? 'bluewaterBonito' : 'lagoonDarter';
     if (roll < .65 || realm === 'home') return coastalFish;
-    return { reach: 'saltglassPerch', light: 'dawnKoi', dark: 'veilEel', glass: 'brineChar', loom: 'ribbonRay',
-      bloom: 'petalFin', deep: 'reefSkate', ash: 'coalBream', frost: 'glassSmelt' }[realm] || coastalFish;
+    return specialties[realm] || coastalFish;
   }
   return {
-    crops, wildSeeds, items, catchFish, plantParts,
+    crops, wildSeeds, items, specialties, species, lengths, measure, size, castSeconds, catchFish, plantParts,
     recipes: [
       ['reefSkewer', 2, { lagoonDarter: 1, lanternBean: 2 }, 'campfire'],
       ['peaSoup', 2, { frostPea: 3, carrot: 1 }, 'galley'],
