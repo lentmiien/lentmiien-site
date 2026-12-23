@@ -128,7 +128,7 @@ test('both personal crossings, the level cap, ordered trials and a single mirror
   }
 });
 
-test('each of ten wells is personal, protected, atomic on overflow and refreshed by the host’s UTC day', () => {
+test('each of twelve wells is personal, protected, atomic on overflow and refreshed by the host’s UTC day', () => {
   let now = day - 1;
   const sea = new Simulation(State.initial(386), () => now);
   const a = sea.connect(alice), b = sea.connect(bob);
@@ -152,8 +152,8 @@ test('each of ten wells is personal, protected, atomic on overflow and refreshed
   }
   now++;
   expect(use(a, a.world.dewWell).ok).toBe(true);
-  expect(a.state.inventory.frostDew).toBe(2);
-  expect(b.state.inventory.frostDew).toBe(1);
+  expect(a.state.inventory.inkDew).toBe(2);
+  expect(b.state.inventory.inkDew).toBe(1);
 });
 
 test('Causeway installation and shortcuts check the real keystone, ownership and route access again', () => {
@@ -244,8 +244,8 @@ test('Skylark adds 1.5 blocks of clearance and opens a two-block ledge at the se
 test('new action shapes reject foreign slots, locked equipment, destinations and supplied rewards', () => {
   for (const action of [
     { op: 'shortcut', realm: 'constructor' }, { op: 'shortcut', realm: 'home' },
-    { op: 'accessory', slot: 2, item: null }, { op: 'accessory', slot: 0, item: 'eclipseRing' },
-    { op: 'accessory', slot: 0, item: 'stone' }, { op: 'equip', item: 'sunMantle' },
+    { op: 'accessory', slot: 2, item: null }, { op: 'accessory', slot: 0, item: 'starCrown' },
+    { op: 'accessory', slot: 0, item: 'stone' }, { op: 'equip', item: 'nightwatch' },
     { op: 'claimLegend', item: 'firstLight' }, { op: 'installCompass', user: bob }, { op: 'use', day: 10 }
   ]) expect(validAction(action)).toBe(false);
   expect(validAction({ op: 'accessory', slot: 1, item: 'thornBand' })).toBe(true);

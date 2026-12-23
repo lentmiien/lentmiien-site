@@ -63,9 +63,13 @@ export class GuardianEffects {
   constructor(scene, realm) {
     this.group = new THREE.Group();
     scene.add(this.group);
-    const bell = ['dark', 'loom', 'deep', 'frost'].includes(realm);
+    const bell = ['dark', 'loom', 'deep', 'frost', 'ink'].includes(realm);
     const ink = new THREE.Color(realm === 'frost' ? '#132368' : realm === 'ash' ? '#812819' : realm === 'deep' ? '#81205b' : realm === 'bloom' ? '#b72149' : bell ? '#321843' : '#744216');
     const flare = new THREE.Color(realm === 'frost' ? '#70ffff' : realm === 'ash' ? '#ffdb59' : realm === 'deep' ? '#ffbcec' : realm === 'bloom' ? '#ffed96' : bell ? '#ebbfff' : '#fff6b2');
+    if (realm === 'spire' || realm === 'ink') {
+      ink.set('#007f83');
+      flare.set('#63fff2');
+    }
     const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const shaft = new THREE.CylinderGeometry(.42, .55, 1, realm === 'deep' ? 48 : bell ? 4 : 12, 1, true);
     this.fields = Array.from({ length: 4 }, () => {
@@ -118,6 +122,7 @@ export class GuardianEffects {
       floor.rotation.y = angle;
       floor.scale.set(w, 1, l);
       const u = floor.material.uniforms;
+      if (s.safe) u.flare.value.set(cast.primed ? '#ffd86c' : '#63fff2');
       u.disc.value = disc ? 1 : 0;
       u.hole.value = s.inner ? s.inner / s.radius : 0;
       u.low.value = s.clearance ? 1 : 0;
@@ -127,7 +132,8 @@ export class GuardianEffects {
 
       // A thin column descends into a sunfall. Ruptures rise from the fault.
       // On impact the whole field erupts, then its light dissipates.
-      const height = s.clearance || (cast.landed ? (cast.bell ? 7 : 18) * (1 - impact) + .1 : .8 + 3.2 * charge);
+      const height = s.clearance || (cast.landed ? (cast.bell ? 7 : 18) * (1 - impact) + .1 :
+        s.safe && !s.inner ? 9 - 6 * charge : .8 + 3.2 * charge);
       const spread = s.inner || s.clearance ? .9 : cast.landed ? .5 + .48 * impact : .14 + .07 * charge;
       beam.position.set(s.x, s.y + height / 2, s.z);
       beam.rotation.y = angle;

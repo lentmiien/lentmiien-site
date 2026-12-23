@@ -7,6 +7,8 @@ export class HighwaterEffects {
     this.game = game;
     this.world = game.world;
     this.reef = this.world.realm === 'deep';
+    const aerie = this.world.realm === 'spire', ink = this.world.realm === 'ink';
+    this.afterglowColors = aerie ? [0xffc766, 0xfff8d4] : ink ? [0xc092ff, 0x72ffda] : null;
     this.danger = new THREE.Color('#e7458c');
     this.particle = new THREE.Object3D();
     this.tint = new THREE.Color();
@@ -21,8 +23,9 @@ export class HighwaterEffects {
     const disk = new THREE.CircleGeometry(.77, 32);
     const halo = new THREE.RingGeometry(.74, .79, 12);
     const face = new THREE.PlaneGeometry(1.45, 1.45);
+    const legends = this.afterglowColors ? window.EWData.afterglowLegends : window.EWData.legends;
     this.gallery = this.world.exhibits.map((site, i) => {
-      const id = window.EWData.legends[i];
+      const id = legends[i];
       const map = loader.load('assets/icons/' + id + '.svg');
       map.colorSpace = THREE.SRGBColorSpace;
       const group = new THREE.Group();
@@ -73,11 +76,13 @@ export class HighwaterEffects {
     const wrap = (n, center, span) => n - span * Math.round((n - center) / span);
     for (let i = 0; i < 300; i++) {
       const a = t + i * 7.7;
-      const x = wrap(i * 17.591 + 1.6 * Math.sin(a * .7), p.x, 46);
-      const y = wrap(i * 3.137 + t * (this.reef ? .52 : -1.1), p.y, 24);
+      const wind = this.world.realm === 'spire' ? t * 3.2 : 0;
+      const x = wrap(wind + i * 17.591 + 1.6 * Math.sin(a * .7), p.x, 46);
+      const y = wrap(i * 3.137 + t * (this.reef || this.afterglowColors ? .52 : -1.1), p.y, 24);
       const z = wrap(i * 26.23 + Math.cos(a), p.z, 46);
       const size = .014 + .032 * (.5 + .5 * Math.cos(a));
-      const tint = this.reef ? (this.warning ? 0xff72ba : 0x61ffde) : (i % 2 ? 0xff9fa7 : 0xffefd1);
+      const tint = this.afterglowColors ? this.afterglowColors[i % 2] :
+        this.reef ? (this.warning ? 0xff72ba : 0x61ffde) : (i % 2 ? 0xff9fa7 : 0xffefd1);
       this.mote(tint, x, y, z, size, a, this.reef ? 1 : 2.2);
     }
     for (const site of this.world.springs) {

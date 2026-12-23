@@ -30,6 +30,8 @@ function crossingKey(c, seal) {
 }
 // Each day's glass phial has a different etched seal for identification without colour.
 const dewMarks = {
+  spireDew: 'M22 36h12a3 3 0 1 0-3-3m-9 8h16a3 3 0 1 1-3 3',
+  inkDew: 'M24 39a8 8 0 1 0 8-8 6 6 0 1 0 6 6 3 3 0 1 0-3 3',
   ashDew: 'M22 46l7-10 4 4 4-4 5 10zM32 35v-5',
   frostDew: 'M32 30v18m-8-14 16 10m-16 0 16-10',
   homeDew: 'M23 39q4-6 9 0t9 0m-18 6q4-6 9 0t9 0',
@@ -59,6 +61,58 @@ function itemArt(item) {
   if (dewMarks[item.key]) return dewIcon(item);
   if (sealMark[item.key]) return path('M31 6l21 11 5 23-16 16-25-3L6 32l9-20z', '#6d665d') + path('M31 11l16 8 5 19-13 13-20-2-8-17 8-16z', c) + line(sealMark[item.key], ink, 3);
   switch (item.key) {
+    case 'spirePortal': case 'inkPortal': {
+      const sky = item.key === 'spirePortal';
+      return path('M3 32l29-17 29 17v8L32 56 3 40z', sky ? '#906335' : '#4d337a') +
+        path('M3 32l29-17 29 17-29 17z', c) + '<g transform="translate(32 32) scale(1 .55)">' +
+        dot(0, 0, 21, sky ? '#2d6d72' : '#513a82') +
+        (sky ? path('M0-19L4-5 19 0 4 5 0 19-4 5-19 0-4-5Z', c) + dot(0, 0, 3, cream) :
+          line('M-15 0A15 15 0 1 0 0-15 11 11 0 1 0 11-4 7 7 0 1 0 4 3', c, 4)) + '</g>';
+    }
+    case 'solsticePick': return line('M10 54l30-36', '#784a42', 7) +
+      line('M16 47l5 4m0-10 5 4m-1-10 5 4', brass, 3) +
+      path('M7 18Q24 1 41 14L35 25Q27 15 7 18Z', '#f16844') +
+      path('M35 25l6-11q17 8 15 33Q46 29 35 25Z', '#7dccfc') +
+      line('M12 16q14-8 22-3m9 5q9 7 11 20', cream, 2) + dot(37, 19, 7, brass) + dot(37, 19, 3, ink);
+    case 'spireKey': return crossingKey(c, 'M34 22h9q7 0 4-5t-6 1m-2 9h5');
+    case 'inkKey': return crossingKey(c, 'M35 21a6 6 0 1 0 6-6 4 4 0 1 0 4 4');
+    case 'spireReed': return line('M13 51l35-39', c, 10) + line('M20 49l-6-6m34-24-6-6', brass, 5) +
+      dot(27, 35, 2, ink) + dot(33, 28, 2, ink) + dot(39, 22, 2, ink) + line('M10 54l4-4', cream, 5);
+    case 'spireVane': return line('M32 12v43m-9 0h18', wood, 5) + dot(32, 10, 5, c) +
+      path('M5 27l19-11-3 8h23l10-8v22l-10-8H21l3 8z', c) + dot(32, 27, 4, cream);
+    case 'spireBell': return dot(32, 50, 8, brass) + line('M26 14q6-16 12 0', brass, 4) +
+      path('M9 47Q16 41 17 26a15 15 0 0 1 30 0q1 15 8 21z', c) +
+      line('M12 44h40m-31-8h22', '#d6814b', 3) + line('M22 29q0-8 5-10', '#fff', 3);
+    case 'inkPen': return path('M11 55l6-23 15-15 15 15-15 15z', c) +
+      path('M32 17L45 4l15 15-13 13z', '#6d599d') +
+      line('M11 55l16-16', ink, 2) + dot(28, 38, 4, ink) + line('M28 20l16 16', brass, 4);
+    case 'inkScroll': return path('M13 14h38l-5 33H8z', c) + line('M16 14h34M9 47h36', '#c0916b', 11) +
+      dot(15, 14, 5, cream) + dot(9, 47, 5, cream) + line('M33 15l-6 36', '#893d62', 4);
+    case 'inkStamp': return path('M21 29Q12 12 32 5q20 7 11 24l5 9H16z', c) +
+      path('M16 35h32l7 16H9z', wood) + line('M11 53h42', '#af6dda', 4) + dot(27, 21, 3, ink) + dot(37, 21, 3, ink);
+    case 'stormBrass': return ingot(c) + path('M34 12L20 33h10l-4 14 17-24H32z', '#fff5cf');
+    case 'irisOpal': return gem(c) + path('M30 14l11 16-11 16-8-16z', '#74fce2') + dot(31, 28, 4, cream);
+    case 'irisGlass': return path('M19 11h37L45 49H8z', c) + line('M21 16h29L41 44H13zm6 15 9-10m-7 17 14-17', '#adfff1', 2);
+    case 'spireRifle': return path('M5 47l19-15 7 6-7 6-7 15z', wood) +
+      line('M25 36l27-27', ink, 9) + line('M25 32l24-24m-10 8 8 8m-2-14 8 8', c, 4) +
+      line('M18 27l10-10M15 26l5 5m6-16 5 5', brass, 5) + dot(29, 34, 6, c) + dot(29, 34, 3, cream);
+    case 'inkBowgun': return line('M11 53l32-33', '#604f99', 9) +
+      line('M14 14l10 26 26 10M20 17l10 17 17 10', cream, 2) +
+      path('M6 17Q14 2 34 15l9 5 6 10q13 20-2 28 6-15-12-29Q21 11 6 17Z', c) +
+      line('M27 37l24-24', brass, 3) + path('M55 9l-4 14-10-10z', c) + dot(28, 36, 5, '#c583fc');
+    case 'spireMail': return coat(c) + path('M8 27l6-12 13 2-6 9zm48 0-6-12-13 2 6 9z', '#759599') +
+      line('M18 25l14 7 14-7m-27 8 13 6 13-6m-23 9 10 5 10-5', cream, 3);
+    case 'inkCoat': return coat(c) + path('M23 15L38 40l-6 14-15-21z', '#4b3c69') +
+      line('M20 24q5 8 9 2 4 6 8 0 4 6 8 0M22 33q5 7 9 1 4 6 8 0m-12 8 6 3 6-5', '#91efd7', 3);
+    case 'spireHeart': return gem(c) + line('M19 26l12 8 12-8M21 33l10 7 10-7', cream);
+    case 'inkHeart': return gem(c) + line('M20 29a11 11 0 1 0 11-11 8 8 0 1 0 8 8 4 4 0 1 0-4 4', cream);
+    case 'giltSailfin': return fish(c) + path('M16 27Q22 9 46 7l-6 18z', '#e88342') +
+      line('M21 23l11-10m-4 10 10-11m-3 12 6-9M19 37l16-4', cream, 2);
+    case 'inkPuffer': return path('M43 31l14-12v26l-14-6zM14 22l-3-10 13 4 7-9 6 10 10-5-2 13-8 21 1 11-12-6-9 6-1-12z', '#69c9be') +
+      dot(28, 33, 20, c) + path('M10 39q16-8 34-1-18 25-34 1Z', cream) +
+      dot(17, 29, 3, ink) + dot(28, 22, 3, '#524380') + dot(35, 29, 3, '#524380');
+    case 'sailfinPie': return loaf(c) + line('M14 36l18-19m-8 25 22-23M17 26l16 15m-6-22 15 17', cream, 3);
+    case 'inkChowder': return bowl(c) + dot(36, 34, 4, '#8ce5d4') + dot(25, 36, 3, cream);
     case 'starcake': return path('M6 44q26-14 52 0-1 12-26 12T6 44', '#93c5dc') +
       path('M11 27q21-14 42 0v16q-20 15-42 0z', '#a45334') +
       path('M11 36q21 11 42 0v5q-21 11-42 0z', c) +
@@ -91,7 +145,9 @@ function itemArt(item) {
     }
     case 'ashKey': return crossingKey(c, 'M34 26l5-10 3 5 3-4 3 9z');
     case 'frostKey': return crossingKey(c, 'M41 14v14m-6-11 12 8m-12 0 12-8');
+    case 'spireBow': case 'inkBow':
     case 'ashBow': case 'frostBow': return dot(34, 27, 20, c) + dot(34, 27, 12, ink) + line('M23 42l-9 10M30 17l-6 5', c, 7);
+    case 'spireBit': case 'inkBit':
     case 'ashBit': case 'frostBit': return line('M46 15L12 49m7-7 9 9m0-18 9 9', c, 8) + line('M45 13L16 42', cream, 2);
     case 'ashHorn': return path('M9 12q1 39 47 23L44 55Q3 54 9 12z', c) + line('M41 55l15-20M24 47l5-10', brass, 4);
     case 'ashBellows': return path('M12 52l6-27 18-16 19 19-17 18z', c) + line('M9 55l16-19 19-17M19 28l17 17', cream, 5);
@@ -99,9 +155,10 @@ function itemArt(item) {
     case 'frostQuill': return path('M16 44Q10 20 55 7Q51 49 16 44z', c) + line('M9 55L46 17m-20 22 13-4', brass, 3);
     case 'frostMap': return scroll(c) + line('M34 32l10 10m0-10L34 42', '#b35435', 3);
     case 'frostSeal': return dot(32, 22, 14, c) + path('M24 28h16l8 18H16z', c) + line('M12 48h40', brass, 8);
+    case 'spireWrit': case 'inkWrit':
     case 'ashWrit': case 'frostWrit': return scroll(c) + dot(39, 39, 9, ink) + line('M34 39l4 4 6-10', cream);
     case 'fireRuby': case 'starQuartz': return gem(c) + line('M31 19l-6 12 7 11 6-11z', cream, 2);
-    case 'polarSilver': case 'rubySteel': return ingot(c);
+    case 'galeBronze': case 'polarSilver': case 'rubySteel': return ingot(c);
     case 'ramHeart': case 'owlHeart': return gem(c) + path('M21 26q2-10 11-3 9-7 11 3l-11 14z', cream);
     case 'sunMaul': return line('M10 55l33-34', wood, 7) + path('M18 16L32 4l27 27-13 14z', c) + line('M24 11l27 27', cream, 5);
     case 'winterStaff': return line('M10 55l36-36', brass, 6) + dot(44, 19, 15, c) + line('M44 8v22m-9-16 18 10m-18 0 18-10', ink, 2);

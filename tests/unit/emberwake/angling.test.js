@@ -1,3 +1,4 @@
+const { beforeAfterglow } = require('./legacy');
 const D = require('../../../multiplayer/emberwake/js/data');
 const H = require('../../../multiplayer/emberwake/js/homestead');
 const State = require('../../../services/emberwake/state');
@@ -33,10 +34,10 @@ function claim(g, distance = 2) {
   return g.sea.action(g, { op: 'use' });
 }
 
-test('all twelve sizes are bounded, real catches stack normally and collection perks affect casting', () => {
+test('all fourteen sizes are bounded, real catches stack normally and collection perks affect casting', () => {
   const { sea, a } = contest();
   const { species, measure, lengths, size } = D.provisions;
-  expect(species).toHaveLength(12);
+  expect(species).toHaveLength(14);
   for (const id of species) {
     expect(measure(id, 0)).toBe(lengths[id][0]);
     expect(measure(id, .999999)).toBe(lengths[id][1]);
@@ -51,11 +52,27 @@ test('all twelve sizes are bounded, real catches stack normally and collection p
   const g = new Simulation(State.decode(sea.checkpoint()), sea.now).connect(alice);
   expect(g.state.homestead.catches.fish).toBe(measure('fish', .5));
   for (const [realm, id] of Object.entries(D.provisions.specialties)) {
+    if (realm === 'spire' || realm === 'ink') continue;
     g.state.homestead.catches[id] = measure(id, .5);
     expect(D.provisions.catchFish(realm, 8, .99)).toBe(id);
   }
+  expect(Object.keys(g.state.homestead.catches)).toHaveLength(12);
   expect(cast(g, .1, .2)).toBe(3);
   expect(g.state.inventory.pearl).toBe(2);
+});
+
+test('v9 fishing lengths, previous prizes and collected receipts survive the upgrade', () => {
+  const { sea, a, clock } = contest();
+  cast(a, .1, .4);
+  clock.now++;
+  cast(a, .9, .9);
+  expect(claim(a).ok).toBe(true);
+  const current = JSON.parse(sea.checkpoint());
+  const old = beforeAfterglow(structuredClone(current));
+  const after = State.decode(JSON.stringify(old));
+  expect(after).toEqual(current);
+  const next = new Simulation(after, sea.now);
+  expect(claim(next.connect(alice)).ok).toBe(false);
 });
 
 test('only a successful, strictly longer catch leads, with a single private flash and public callsign', () => {
@@ -121,6 +138,7 @@ test('v8 migration preserves inventory, rejects forged actions, invalid clocks, 
   const old = JSON.parse(sea.checkpoint());
   delete old.derby;
   for (const r of old.crew) delete r.data.homestead;
+  beforeAfterglow(old);
   old.version = 8;
   expect(State.decode(JSON.stringify(old))).toEqual(JSON.parse(sea.checkpoint()));
   expect(validAction({ op: 'use', mm: 480 })).toBe(false);

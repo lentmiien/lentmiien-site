@@ -21,7 +21,10 @@
       this.lamp = this.ash ? B.rubyLamp : B.snowLamp;
       this.wood = this.ash ? B.smokeBoards : B.firBoards;
       for (const gate of R.gates[realm]) this.gate(gate, true, [this.masonry, this.trim]);
-      for (const [i, site] of R.caches[realm].entries()) this.monument(site, i);
+      for (const [i, site] of R.caches[realm].entries()) {
+        if (site.gate) this.surveyVault(site);
+        else this.monument(site, i);
+      }
       this.wardCircle();
       this.bridges = [];
       if (this.ash) {

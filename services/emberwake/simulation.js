@@ -395,7 +395,7 @@ class Simulation {
   passageStatus() {
     return {
       utcDay: this.utcDay(),
-      victories: [...Object.keys(W.realms.highwater), ...Object.keys(W.realms.solstice)].filter(id => this.realms[id].shared.expedition.guardianDefeated)
+      victories: [...Object.keys(W.realms.highwater), ...Object.keys(W.realms.solstice), ...Object.keys(W.realms.afterglow)].filter(id => this.realms[id].shared.expedition.guardianDefeated)
     };
   }
   homeStatus(g) {

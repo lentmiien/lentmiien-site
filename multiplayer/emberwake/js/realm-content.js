@@ -107,9 +107,9 @@
 
   const names = { home: 'Emberwake Isles', reach: 'Wayfarer’s Reach', light: 'The Auroral Strand', dark: 'The Gloam Hollows',
     glass: 'The Hourglass Sea', loom: 'The Thunderloom', bloom: 'The Hanging Orchard', deep: 'The Pulse Reef',
-    ash: 'The Apricot Caldera', frost: 'The Winter Archive' };
+    ash: 'The Apricot Caldera', frost: 'The Winter Archive', spire: 'The Brass Aerie', ink: 'The Inksea Labyrinth' };
   const portalKeys = { home: 'portal', reach: 'echoPortal', light: 'lightPortal', dark: 'darkPortal', glass: 'glassPortal', loom: 'loomPortal',
-    bloom: 'bloomPortal', deep: 'deepPortal', ash: 'ashPortal', frost: 'frostPortal' };
+    bloom: 'bloomPortal', deep: 'deepPortal', ash: 'ashPortal', frost: 'frostPortal', spire: 'spirePortal', ink: 'inkPortal' };
   const expeditionLimits = { extent: 352, warning: 279, danger: 308, border: 334 };
   const frontiers = {
     glass: { origin: 'light', key: 'glassKey', keyFinds: ['dawnSpindle', 'dawnWeight'], writ: 'glassWrit',
@@ -123,7 +123,14 @@
     frost: { origin: 'deep', key: 'frostKey', keyFinds: ['frostBow', 'frostBit'], writ: 'frostWrit',
       wardFinds: ['frostQuill', 'frostMap', 'frostSeal'], arena: { x: 0, z: -145, radius: 36 } }
   };
-  const wardRoutes = { ...frontiers, ...solstice };
+  const gallery = { x: 0, z: 0, name: 'The Gallery of Echoes' };
+  const afterglow = {
+    spire: { origin: 'ash', key: 'spireKey', keyFinds: ['spireBow', 'spireBit'], writ: 'spireWrit', vault: gallery,
+      wardFinds: ['spireReed', 'spireVane', 'spireBell'], arena: { x: 0, z: -145, radius: 42 } },
+    ink: { origin: 'frost', key: 'inkKey', keyFinds: ['inkBow', 'inkBit'], writ: 'inkWrit', vault: gallery,
+      wardFinds: ['inkPen', 'inkScroll', 'inkStamp'], arena: { x: 0, z: -145, radius: 42 } }
+  };
+  const wardRoutes = { ...frontiers, ...solstice, ...afterglow };
   const vault = { x: 0, z: 0, name: 'The Treasury of Rain' };
   const highwater = {
     bloom: { origin: 'glass', key: 'bloomKey', vault, trial: [
@@ -137,10 +144,15 @@
       { x: -51, z: -60, name: 'The Undertow' }
     ] }
   };
-  function highwaterProtected(realm, x, z) {
-    const course = highwater[realm];
-    return !!course && (Math.hypot(x - vault.x, z - vault.z) <= 17 ||
-      course.trial.some(site => Math.hypot(x - site.x, z - site.z) <= 5));
+  function isProtectedSite(realm, x, z, includeCourt = true) {
+    const course = highwater[realm] || afterglow[realm];
+    if (!course) return false;
+    // Keep the guardian floor and the approach to its lock intact, even
+    // after the first victory. The court itself offers no sanctuary.
+    const arena = course.arena;
+    if (includeCourt && arena && Math.hypot(x - arena.x, z - arena.z) <= arena.radius + 6) return true;
+    return Math.hypot(x - course.vault.x, z - course.vault.z) <= 17 ||
+      !!course.trial?.some(site => Math.hypot(x - site.x, z - site.z) <= 5);
   }
   function inArena(realm, x, z) {
     const arena = wardRoutes[realm]?.arena;
@@ -239,6 +251,28 @@
       district('frostCourt', 'The Reading Room', 'Ice shelf', 'The Midnight Desk', 0, -145, 'blueIce',
         { name: 'The Midnight Owl', form: 'owl', colors: ['#484774', '#87faff'], speed: 4.4,
           health: 3400, damage: 108, loot: { owlHeart: 1, starQuartz: 12 }, guardian: true })
+    ],
+    spire: [
+      district('spireReeds', 'The Wind Organ', 'Amber pines', 'The Reed Tower', -96, 105, 'ochreTurf',
+        { name: 'Pine marten', form: 'ears', colors: ['#af5624', '#ffe894'], speed: 5.4, health: 205, damage: 89, loot: { amberPine: 4 } }),
+      district('spireVanes', 'Sunward Bluff', 'Cloud forest', 'The Weathercock', 110, 66, 'dawnChalk',
+        { name: 'Whistling kite', form: 'wings', colors: ['#195162', '#ffae42'], speed: 5.5, health: 180, damage: 96, loot: { stormBrass: 2 } }),
+      district('spireBells', 'The Belfry', 'Windstone cliffs', 'The Hour Bell', -96, -64, 'windstone',
+        { name: 'Clapper crab', form: 'claws', colors: ['#634d43', '#efaa37'], speed: 4.9, health: 228, damage: 100, loot: { ochreTurf: 4, stormBrass: 1 } }),
+      district('spireCourt', 'The Weather Eye', 'Mountain crown', 'The Eight Winds', 0, -145, 'ochreTurf',
+        { name: 'The Tempest Roc', form: 'roc', colors: ['#265667', '#ffd55b'], speed: 4.2,
+          health: 8400, damage: 510, loot: { spireHeart: 1, stormBrass: 12 }, guardian: true })
+    ],
+    ink: [
+      district('inkBrush', 'The Brush Garden', 'Reed terraces', 'The Lake Pavilion', 120, 72, 'reedLoam',
+        { name: 'Inkwell spider', form: 'claws', colors: ['#382555', '#f49acf'], speed: 5.1, health: 192, damage: 93, loot: { indigoWood: 4 } }),
+      district('inkReels', 'The Ribbon Channel', 'Inkstone levees', 'The House of Scrolls', -96, 24, 'inkSand',
+        { name: 'Paper wasp', form: 'wings', colors: ['#eee8e8', '#7852a1'], speed: 5.8, health: 184, damage: 98, loot: { irisOpal: 2 } }),
+      district('inkMint', 'The Counting House', 'Island arcades', 'The Seal Press', 80, -60, 'inkSlate',
+        { name: 'Stencil hare', form: 'ears', colors: ['#585873', '#54dedd'], speed: 5.5, health: 212, damage: 104, loot: { reedLoam: 4, irisOpal: 1 } }),
+      district('inkCourt', 'The Last Ripple', 'Slate terrace', 'The Black Pool', 0, -145, 'inkSlate',
+        { name: 'The Inkheart Kraken', form: 'kraken', colors: ['#562859', '#46fce2'], speed: 4.2,
+          health: 9000, damage: 530, loot: { inkHeart: 1, irisOpal: 12 }, guardian: true })
     ]
   };
   function regionsFor(realm) { return districts[realm]; }
@@ -326,14 +360,26 @@
     ash: [
       { id: 'landing', name: 'Candle Quay', x: 0, z: 170, future: false,
         destination: { realm: 'bloom', gate: 'horizon' }, hint: 'Ride the updraft back to the Summer Door.' },
-      { id: 'horizon', name: 'The Smoke Door', x: 0, z: -163, future: true, guarded: true,
-        hint: 'Smoke traces the outlines of a distant city. The crossing remains dormant.' }
+      { id: 'horizon', name: 'The Smoke Door', x: 0, z: -163, future: false, guarded: true,
+        destination: { realm: 'spire', gate: 'landing' }, hint: 'The Smoke key opens the way to the Brass Aerie.' }
     ],
     frost: [
       { id: 'landing', name: 'The Flyleaf', x: 0, z: 170, future: false,
         destination: { realm: 'deep', gate: 'horizon' }, hint: 'Return to the Soundless Door on Pulse Reef.' },
-      { id: 'horizon', name: 'The Unwritten Door', x: 0, z: -163, future: true, guarded: true,
-        hint: 'A blank page waits behind the sealed door.' }
+      { id: 'horizon', name: 'The Unwritten Door', x: 0, z: -163, future: false, guarded: true,
+        destination: { realm: 'ink', gate: 'landing' }, hint: 'The Unwritten key reveals the Inksea Labyrinth.' }
+    ],
+    spire: [
+      { id: 'landing', name: 'The Windlass', x: 0, z: 170, future: false,
+        destination: { realm: 'ash', gate: 'horizon' }, hint: 'Follow the smoke back to the Apricot Caldera.' },
+      { id: 'horizon', name: 'The Feather Door', x: 0, z: -172, future: true, guarded: true,
+        hint: 'A single feather hangs in the silent arch. The crossing remains dormant.' }
+    ],
+    ink: [
+      { id: 'landing', name: 'The First Stroke', x: 0, z: 170, future: false,
+        destination: { realm: 'frost', gate: 'horizon' }, hint: 'Follow the ink trail to the Winter Archive.' },
+      { id: 'horizon', name: 'The Lacquer Door', x: 0, z: -172, future: true, guarded: true,
+        hint: 'A red seal covers the keyhole. The crossing remains dormant.' }
     ]
   };
   const expeditionVaults = [
@@ -348,7 +394,7 @@
     return { ...vault, x: gate.x + vault.dx * 3, z: gate.z + vault.dz * 3, loot: { [vault.id]: 1 } };
   });
   const expeditionFinds = expeditionVaults.map(v => v.id);
-  const boundRelics = ['wayfinder', 'bloomKey', 'deepKey', ...D.legends, 'tideSeal', 'starSeal', 'rootSeal', 'reachKey', ...expeditionFinds, 'expeditionKey',
+  const boundRelics = ['wayfinder', 'bloomKey', 'deepKey', ...D.legends, ...D.afterglowLegends, 'tideSeal', 'starSeal', 'rootSeal', 'reachKey', ...expeditionFinds, 'expeditionKey',
     ...Object.values(wardRoutes).flatMap(f => [...f.keyFinds, f.key, ...f.wardFinds, f.writ])];
   const caches = {
     home: [
@@ -497,10 +543,34 @@
         hint: 'Beneath the central ice arch a line of stars descends beneath the glacier.' },
       { id: 'frostAlmanac', name: 'The Winter Almanac', x: -143, z: -96, loot: { firBoards: 24, starTile: 16 },
         hint: 'North of the ark, an open book marks a buried reading room. Enter from the south.' }
+    ],
+    spire: [
+      { id: 'spireReed', name: 'The First Note', x: -96, z: 105, loot: { spireReed: 1 },
+        hint: 'Take the west bridge from the Windlass. Climb the spiral stair to the tall organ pipes.' },
+      { id: 'spireVane', name: 'Turning Point', x: 110, z: 66, loot: { spireVane: 1 },
+        hint: 'Cross to the eastern bluff. Circle the tower to reach the golden weathercock.' },
+      { id: 'spireBell', name: 'The Thirteenth Hour', x: -96, z: -64, loot: { spireBell: 1 },
+        hint: 'Follow the western bridge north. Wind up the tallest stair to the lip of the bell.' },
+      { id: 'spireLoft', name: 'Last Watch', x: 0, z: 85, loot: { stormBrass: 10, spireLamp: 3 },
+        hint: 'On the centre span south of the Gallery, climb the little watchtower.' },
+      { id: 'spireNest', name: 'The Empty Nest', x: 167, z: 25, loot: { pineBoards: 24, compassTile: 16 },
+        hint: 'Glide northeast from the weathercock or climb the south slope of the lonely eastern crag.' }
+    ],
+    ink: [
+      { id: 'inkPen', name: 'The Missing Nib', x: 120, z: 72, loot: { inkPen: 1 },
+        hint: 'On the third canal southeast of the Gallery, swim to the west face of the Lake Pavilion. Follow the lamps.' },
+      { id: 'inkScroll', name: 'The Blank Scroll', x: -96, z: 24, loot: { inkScroll: 1 },
+        hint: 'Follow the third canal west. A pair of lamps below the House of Scrolls marks a passage east.' },
+      { id: 'inkStamp', name: 'Counterfeit', x: 80, z: -60, loot: { inkStamp: 1 },
+        hint: 'On the second canal northeast of the Gallery, look for twin lamps west of the Seal Press.' },
+      { id: 'inkMirror', name: 'The Drowned Mirror', x: 55, z: 22, loot: { irisOpal: 10, inkLamp: 3 },
+        hint: 'On the first canal southeast of the Gallery, swim east through the lit arch.' },
+      { id: 'inkWhale', name: 'The Whale’s Signature', x: -150, z: -96, loot: { inkBoards: 24, nautilusTile: 16 },
+        hint: 'On the fourth canal northwest of the Gallery, enter the westbound passage below the last pavilion.' }
     ]
   };
   // New key parts lie inside the old protected plinths, clear of existing edits.
-  for (const { origin, keyFinds } of Object.values(solstice)) {
+  for (const { origin, keyFinds } of [...Object.values(solstice), ...Object.values(afterglow)]) {
     for (const [i, id] of keyFinds.entries()) {
       const gate = gates[origin][i], dx = i ? 1 : -1;
       const treasure = caches[origin][i];
@@ -608,6 +678,15 @@
     const districts = regionsFor(realm);
     if (realm === 'ash' || realm === 'frost') {
       return [...districts, { id: realm + 'Comet', x: 0, z: 12, species: cometFox, enemies: true, count: 1 }];
+    }
+    if (afterglow[realm]) {
+      const spire = realm === 'spire';
+      const species = {
+        name: spire ? 'Brass skimmer' : 'Quill skimmer', form: 'skimmer', roamer: true, scale: 1.95,
+        colors: spire ? ['#5a3430', '#ffcc6d'] : ['#292848', '#ad7aff'],
+        speed: 28, health: 6000, damage: 245, loot: { skimmerMobile: 1 }
+      };
+      return [...districts, { id: realm + 'Skimmer', x: 0, z: 12, species, enemies: true, count: 1 }];
     }
     if (realm !== 'light' && realm !== 'dark') return districts;
     const creatures = districts.filter(r => !r.species.guardian);
@@ -755,5 +834,5 @@
       '.'
     );
   }
-  return { names, highwater, highwaterProtected, frontiers, solstice, wardRoutes, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue, eventRadius, eventSite, validEventSite };
+  return { names, highwater, isProtectedSite, frontiers, solstice, afterglow, wardRoutes, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue, eventRadius, eventSite, validEventSite };
 });

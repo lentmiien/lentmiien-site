@@ -4,49 +4,8 @@ const W = require('../../../multiplayer/emberwake/js/world');
 const { insideCast } = require('../../../multiplayer/emberwake/js/actors');
 const State = require('../../../services/emberwake/state');
 const { Simulation } = require('../../../services/emberwake/simulation');
-const alice = 'a'.repeat(24);
+const { face, use, craft, highwater, alice } = require('./lateVoyage');
 
-function face(g, site, along = 0) {
-  const [x, y, z] = Array.isArray(site) ? site : [site.x, site.y, site.z];
-  Object.assign(g.state.player, {
-    x: x + .5 + along * 2, y: y + .01, z: z + (along ? .5 : 2.5),
-    yaw: along * Math.PI / 2, pitch: Math.atan2(-1.13, 2)
-  });
-  expect(g.target()).toMatchObject({ x, y, z });
-}
-function use(g, site, along) {
-  face(g, site, along);
-  return g.sea.action(g, { op: 'use' }).ok;
-}
-function craft(g, id) {
-  const recipe = D.recipes.find(r => r.out === id);
-  // Supply ordinary ingredients only. Quest items must come from the real caches.
-  g.give(Object.fromEntries(Object.entries(recipe.cost).filter(([key]) => !W.realms.boundRelics.includes(key))));
-  g.world.set(42, 70, 42, D.ids[recipe.station]);
-  g.state.placed['42,70,42'] = D.ids[recipe.station];
-  Object.assign(g.state.player, { x: 42.5, y: 71, z: 42.5 });
-  g.nearbyStations = null;
-  expect(g.craft(id, 2)).toBe(false);
-  expect(g.craft(id)).toBe(true);
-}
-function highwater() {
-  const sea = new Simulation(State.initial(123)), g = sea.connect(alice);
-  g.world.set(100, 61, 0, D.ids.baseMarker);
-  g.state.base = '100,61,0';
-  g.state.placed[g.state.base] = D.ids.baseMarker;
-  delete g.state.inventory.baseMarker;
-  const finds = ['home', 'reach', 'light', 'dark', 'glass', 'loom'].flatMap(id => W.realms.caches[id].map(c => c.id));
-  Object.assign(g.state.quest, { restored: true, expeditionOpen: true, finds,
-    frontierOpen: ['glass', 'loom'], wards: ['glass', 'loom'], echoes: ['glass', 'loom'],
-    highwaterOpen: ['bloom', 'deep'], tuning: { bloom: 3, deep: 3 }, legendary: true });
-  g.give({ firstLight: 1 });
-  for (const realm of ['light', 'dark', 'glass', 'loom', 'bloom', 'deep']) {
-    const { world, shared } = sea.realms[realm], guardian = world.regions.at(-1);
-    shared.expedition.creatures[guardian.id + ':0'] = { health: 0, recoveryAt: sea.now() + 86400000 };
-    shared.expedition.guardianDefeated = true;
-  }
-  return g;
-}
 test('personal treasure keys, arena wards, crew victories, returns and the second legend survive checkpoints', () => {
   let g = highwater();
   const offer = () => g.sea.action(g, { op: 'claimLegend' }).ok;
@@ -74,7 +33,7 @@ test('personal treasure keys, arena wards, crew victories, returns and the secon
     expect(use(g, g.world.gates[1])).toBe(true);
     expect(g.lockedGateAt(0, -145)).toBe(true);
     expect(use(g, g.world.wardLock)).toBe(false);
-    for (const c of g.world.wayCaches) {
+    for (const c of g.world.wayCaches.filter(c => !c.gate)) {
       expect(use(g, c.chest)).toBe(true);
       expect(use(g, c.chest)).toBe(false);
     }
@@ -129,9 +88,9 @@ test.each(['ash', 'frost'])('%s stairways, landing and ore survive chunk seams a
     const arrival = world.gateArrival();
     expect(world.solid(arrival.x, arrival.y, arrival.z)).toBe(false);
     expect(world.solid(arrival.x, arrival.y + 1, arrival.z)).toBe(false);
-    expect(world.wayCaches).toHaveLength(5);
+    expect(world.wayCaches).toHaveLength(7);
     expect(world.get(...world.wardLock)).toBe(D.ids.wardLock);
-    for (const { chest, x, z } of world.wayCaches) {
+    for (const { chest, x, z } of world.wayCaches.filter(c => !c.gate)) {
       expect(world.get(...chest)).toBe(D.ids.wayCoffer);
       const ground = world.surfaceHeight(x, z);
       expect(world.get(x + 4, ground, z + 4)).toBe(realm === 'ash' ? D.ids.magmaOre : D.ids.starOre);
@@ -177,7 +136,7 @@ test.each(['ash', 'frost'])('%s cache claims are atomic and a locked ward blocks
   expect(b.state.player.z).toBe(-139.5);
 });
 
-test('Solstice recipes resolve, the last three plinths stay sealed and Winter cold responds to food', () => {
+test('Solstice recipes resolve, the second gallery stays sealed and Winter cold responds to food', () => {
   const pack = require('../../../multiplayer/emberwake/js/solstice-catalog');
   for (const [id, count, cost, station] of pack.recipes) {
     const g = new G.Game();
@@ -190,7 +149,7 @@ test('Solstice recipes resolve, the last three plinths stay sealed and Winter co
     expect(g.craft(id)).toBe(true);
     expect(g.state.inventory).toEqual({ [id]: count });
   }
-  for (const id of D.legends.slice(2)) expect(State.carry(id)).toBe(false);
+  for (const id of D.afterglowLegends) expect(State.carry(id)).toBe(false);
   const sea = new Simulation(State.initial(17)), g = sea.connect(alice);
   sea.enterRealm(g, 'frost');
   const p = g.state.player;

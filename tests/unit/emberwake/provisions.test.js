@@ -9,7 +9,8 @@ test('water depth and realm weight the catch while silverfin stays available on 
   const { catchFish } = D.provisions;
   for (const [realm, specialty] of Object.entries({
     reach: 'saltglassPerch', light: 'dawnKoi', dark: 'veilEel', glass: 'brineChar', loom: 'ribbonRay',
-    bloom: 'petalFin', deep: 'reefSkate', ash: 'coalBream', frost: 'glassSmelt'
+    bloom: 'petalFin', deep: 'reefSkate', ash: 'coalBream', frost: 'glassSmelt',
+    spire: 'giltSailfin', ink: 'inkPuffer'
   })) {
     expect(catchFish(realm, 3, .1)).toBe('fish');
     expect(catchFish(realm, 3, .5)).toBe('lagoonDarter');

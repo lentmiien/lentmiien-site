@@ -689,3 +689,54 @@ dialog footer {
 .portal-chart { cursor: pointer; }
 .portal-exits { display: grid; gap: .4rem; }
 .portal-exits button { text-align: left; }
+
+.pack-hotbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(105px,1fr));
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.pack-hotbar button { font-size: 12px; padding: 5px; }
+.pack-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(235px, 29%);
+  gap: 20px;
+}
+.pack-layout .charm-slots { grid-template-columns: 1fr; gap: 6px; }
+.pack-layout aside .toolbar button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  font-size: 13px;
+  gap: 10px;
+  padding: 5px 10px;
+}
+.pack-layout .pack span { margin: 0; }
+@media (max-width: 840px) {
+  .pack-layout { grid-template-columns: 1fr; }
+}
+.pack-filters {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  padding: 8px 0;
+  font-size: 13px;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+.card .track-recipe { margin-top: 6px; color: var(--accent); }
+.waypoint-chart { cursor: crosshair; }
+.waypoint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  color: var(--accent);
+}
+#bearing:not([hidden]), #checklist:not([hidden]) {
+  display: block;
+  margin-top: 6px;
+  color: var(--accent);
+  line-height: 1.4;
+}

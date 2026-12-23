@@ -13,12 +13,15 @@ const MAX_CREW = 64;
 const MAX_ONLINE = 8;
 const LEGACY_SHARED = ['placed', 'crops', 'harvests', 'boats', 'expedition'];
 const SHARED = [...LEGACY_SHARED, 'facings'];
-const VERSION = 9;
+const VERSION = 10;
 const HIGHWATER = Object.keys(W.realms.highwater);
 const FRONTIERS = Object.keys(W.realms.frontiers);
 const SOLSTICE = Object.keys(W.realms.solstice);
 const V6_REGIONS = ['reach', 'light', 'dark', ...FRONTIERS, ...HIGHWATER];
-const EXPEDITIONS = [...V6_REGIONS, ...SOLSTICE];
+const AFTERGLOW = Object.keys(W.realms.afterglow);
+const V9_REGIONS = [...V6_REGIONS, ...SOLSTICE];
+const EXPEDITIONS = [...V9_REGIONS, ...AFTERGLOW];
+const AFTERGLOW_FLAGS = ['godTide', 'sunMantle', 'eclipseRing'];
 const OLD_PERSONAL = [
   'player',
   'inventory',
@@ -106,6 +109,7 @@ const boundRelics = new Set([
 ]);
 const forbidden = new Set([
   ...D.legends.filter(id => !G.offerings[id]),
+  ...D.afterglowLegends,
   'bedrock',
   'relic',
   'skyCoffer',
@@ -236,6 +240,7 @@ function migrateHighwater(s, now) {
     exact(r.data.quest, ['finds', 'restored', 'expeditionOpen', 'frontierOpen', 'wards']);
     const defaults = G.newPassage();
     delete defaults.starBreaker;
+    for (const flag of AFTERGLOW_FLAGS) delete defaults[flag];
     return { ...r, data: { ...r.data, accessories: [null, null], quest: { ...r.data.quest, ...defaults } } };
   });
   return { ...s, version: 6, ...Object.fromEntries(HIGHWATER.map(id => [id, emptyRegion(id)])), crew };
@@ -253,7 +258,7 @@ function migrate(s, now) {
   return { ...s, version: 7, ...Object.fromEntries(SOLSTICE.map(id => [id, emptyRegion(id)])), crew };
 }
 function addEventSite(s) {
-  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', ...EXPEDITIONS, 'crew']);
+  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', ...V9_REGIONS, 'crew']);
   valid(W.realms.validHomeLayout(s.homeLayout) && Array.isArray(s.crew) && s.crew.length <= MAX_CREW);
   validateRegion(s, 'home', s.time, [], D.ids.cometHearth);
   const bases = [], positions = [...s.boats];
@@ -272,13 +277,24 @@ function addEventSite(s) {
   return { ...s, version: 8, eventSite, crew };
 }
 function addHomesteads(s) {
-  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...EXPEDITIONS, 'crew']);
+  exact(s, ['version', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...V9_REGIONS, 'crew']);
   valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW);
   const crew = s.crew.map(r => {
     exact(r.data, [...V8_PERSONAL, 'skyFinds']);
     return { ...r, data: { ...r.data, homestead: H.fresh() } };
   });
-  return { ...s, version: VERSION, derby: null, crew };
+  return { ...s, version: 9, derby: null, crew };
+}
+function addAfterglow(s) {
+  exact(s, ['version', 'derby', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...V9_REGIONS, 'crew']);
+  valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW);
+  const crew = s.crew.map(r => {
+    const quest = r.data.quest;
+    valid(plain(quest) && AFTERGLOW_FLAGS.every(flag => !Object.hasOwn(quest, flag)));
+    const flags = Object.fromEntries(AFTERGLOW_FLAGS.map(flag => [flag, false]));
+    return { ...r, data: { ...r.data, quest: { ...quest, ...flags } } };
+  });
+  return { ...s, version: VERSION, ...Object.fromEntries(AFTERGLOW.map(id => [id, emptyRegion(id)])), crew };
 }
 function validateHomestead(p) {
   const h = p.homestead;
@@ -341,7 +357,7 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
         const buffer = id === D.ids.baseMarker ? Soundings.baseRadius + 1 : 0;
         valid(Math.hypot(x - s.eventSite[0], z - s.eventSite[1]) > W.realms.eventRadius + buffer);
       }
-      valid(!W.realms.highwaterProtected(realm, x, z));
+      valid(!W.realms.isProtectedSite(realm, x, z));
       valid(!nearby.some(g => (g.x - x) ** 2 + (g.z - z) ** 2 <= radius ** 2));
       const cell = [x, Math.floor(index / 256), z].join(',');
       valid(!edits.has(cell) && edits.size < D.C.maxEdits);
@@ -457,7 +473,7 @@ function validatePassage(p, world) {
   valid(plain(q.daily));
   const accessible = ['home', ...G.destinations(q)];
   for (const [realm, day] of Object.entries(q.daily)) valid(accessible.includes(realm) && integer(day, 0, 100000000));
-  const victories = [...HIGHWATER, ...SOLSTICE].filter(realm => world[realm].expedition.guardianDefeated);
+  const victories = [...HIGHWATER, ...SOLSTICE, ...AFTERGLOW].filter(realm => world[realm].expedition.guardianDefeated);
   for (const [id, { flag }] of Object.entries(G.offerings)) {
     valid(typeof q[flag] === 'boolean' && (inventory[id] || 0) === Number(q[flag]));
     if (q[flag]) valid(G.legendTasks(q, victories, id).every(([done]) => done));
@@ -487,6 +503,7 @@ function validate(s, now = Date.now()) {
   s = migrate(s, now);
   if (s?.version === 7) s = addEventSite(s);
   if (s?.version === 8) s = addHomesteads(s);
+  if (s?.version === 9) s = addAfterglow(s);
   exact(s, ['version', 'derby', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...EXPEDITIONS, 'crew']);
   valid(s.version === VERSION && integer(s.seed, 0, 2147483647) && finite(s.time, 0, 1e10));
   valid(W.realms.validHomeLayout(s.homeLayout) && W.realms.validEventSite(s.eventSite, s.homeLayout));
@@ -543,8 +560,12 @@ function validate(s, now = Date.now()) {
     list(p.quest.wards, p.quest.frontierOpen);
     stock(p.inventory, D.C.pack, true);
     for (const [realm, frontier] of Object.entries(W.realms.wardRoutes)) {
-      if (SOLSTICE.includes(realm) && p.quest.finds.includes(frontier.keyFinds[1]))
+      if ((SOLSTICE.includes(realm) || AFTERGLOW.includes(realm)) && p.quest.finds.includes(frontier.keyFinds[1])) {
         valid(s[frontier.origin].expedition.guardianDefeated);
+        // A crew victory opens the exit precinct, but each sailor still
+        // needs their own Caldera or Archive writ to reach its key bit.
+        if (AFTERGLOW.includes(realm)) valid(p.quest.wards.includes(frontier.origin));
+      }
       validateBoundCraft(p, frontier.keyFinds, frontier.key, p.quest.frontierOpen.includes(realm));
       validateBoundCraft(p, frontier.wardFinds, frontier.writ, p.quest.wards.includes(realm));
       if (p.quest.frontierOpen.includes(realm)) {

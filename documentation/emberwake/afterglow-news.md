@@ -1,0 +1,23 @@
+# A Roc Rides the Storm and a Kraken Guards the Inksea in Emberwake Together’s Afterglow Update
+
+From beneath the great bell at the top of the Brass Aerie, you can look down and trace the bridges that brought you there. Try the same trick in the Inksea Labyrinth and you could spend all day searching the rooftops. The way into the treasure rooms is down at the waterline, between two little lamps.
+
+**Afterglow** brings Emberwake Together to twelve charts. Beyond the Apricot Caldera’s **Smoke Door**, spiral stairs wind around five towers above a forked river. Take the western bridge to the organ pipes, climb the belfry for *The Thirteenth Hour*, or spread an Aviator’s sail mantle and glide from the golden weathercock toward a lonely nest in the east. Through the Winter Archive’s **Unwritten Door**, canals circle a city of indigo willows and tiered pavilions. Swim between the lamps and follow the nautilus tiles around the bend. A glass nib, a blank scroll and a squid stamp have all gone missing.
+
+The journey begins back in the Caldera and the Archive. Look beneath each arrival arch for the first half of a key. The other half lies under the far arch, beyond the Crucible Ram or the Midnight Owl. Earlier finds and crew victories still count, and every sailor forges their own keys. While the forge is hot, combine crucible steel, polar silver and timber from both shores. The new **Solstice pick** breaks six kinds of tier-five rock and ore, including storm brass seams and iris opal clusters.
+
+Five coffers lie hidden on each chart. Three hold the pieces of your arena writ. Bring a Galesong rifle to the Weather Eye, where the **Tempest Roc** waits with 8,400 health. When it spreads its brass-tipped wings, run *toward* the lightning. Plant your boots inside the turquoise beacon as the bolt lands and the bird’s shield will break.
+
+At the Last Ripple, the **Inkheart Kraken** has 9,000 health and a trick that calls for a steady hand. A turquoise ring shifts between ten and seventeen metres from its eye. Hit the Kraken with a shot from inside the ring, then hold your ground until the wave breaks. One sailor with a Squidbolt repeater can do both jobs, or a crewmate can hold the ring after you take the shot. Anyone caught outside it takes the full force of the wave. A successful counter gives you **2.2 seconds** to deal double damage. Outside that window, even First Light can’t get through. At half health both guardians cast faster and leave you less room to stand.
+
+Back at the **Treasury of Rain**, the final three legends have awakened. After Starbreaker, open both new wards for the **Mantle of Seven Suns** and its 82% protection against creatures. Next, a crew victory over either guardian earns you the right to wield **Godtide**, a coral trident that strikes for 128 damage at up to 32 metres. Win both battles and find all ten coffers to complete the set with **The Last Eclipse**, a ring that adds 25% attack damage and doubles natural healing. Each offering costs one drop of Cloud dew and one of Inkwell dew. The wells refill at midnight UTC.
+
+Two enormous dragonflies have also been sighted. A lone **Brass skimmer** patrols the Aerie and a **Quill skimmer** haunts the canals. Sidestep the high dives, jump the low sweeps and strike while the creature hovers. You get four passes before it breaks away and seven days from the first wound to finish the hunt. The last blow earns a **Dragonfly mobile** worth 70 Comfort.
+
+Opening both worlds raises the level cap from 22 to **28**. At 540 Comfort, your camp grants 181 maximum health, 81% extra attack strength and 54% damage resistance. Afterglow adds **25 block types and 25 crafting recipes**, including compass rose tiles, two local portals and a pair of astrolabes made from the guardians’ hearts. Gilt sailfin and Inkwell puffer join the daily fishing contest and bring golden sailfin pie and violet chowder to the table.
+
+Across all twelve charts, mark a waypoint to follow its bearing, track missing ingredients while you gather and search your Pack by name and category. The older guardians now stop farther back, giving you a clearer view of their attacks.
+
+Try placing your first marker at **0, 0** on either new chart. The **Gallery of Echoes** holds seven sealed treasures. Among them are Last Horizon, the blazing wheel made from the bow First Light, and the Drowned Needle, a compass that has pointed down ever since the Kraken swallowed it. You can study the artwork and stats for one weapon, one suit of armor and five accessories. All seven await the next voyage.
+
+Beyond the Roc, a single feather hangs in the Feather Door. Beyond the Kraken, a red seal still covers the keyhole of the Lacquer Door.

@@ -22,6 +22,8 @@ Open **Craft → Kitchen** and search for an ingredient. Each dish lists its foo
 
 The two Solstice fish dishes each give 320 seconds of warmth. Cast a fishing rod in the Apricot Caldera for coal bream, then gather spark peppers and dusk tomatoes. In the Winter Archive, pair glass smelt with sun maize and tide mint. Natural candle leaves sometimes drop spark pepper seeds when mined. Hoarfrost needles can yield tide mint seeds.
 
+The [Afterglow](afterglow.md) charts bring two more fish to the range cooker. Try the rivers below the Brass Aerie for gilt sailfin. Add two grain and two sun maize to make two golden sailfin pies. Each restores 24 health and gives 320 seconds of warmth. In the Inksea Labyrinth, cast into a canal for an Inkwell puffer. Combine it with two dusk tomatoes and two tide mint for two servings of violet chowder. Each restores 30 health and gives 260 seconds of warmth. Windswept needles can yield maize seeds and watercolour leaves can yield tomato seeds.
+
 ## Access and saves
 
 Gardens, cooking and the Skylark anklet use the logged-in game and the existing `emberwake.world.play` grant for user, family and admin accounts. There are no machine principals or admin overrides. The crew shares beds and timers. A home claim limits tending to its owner. Each sailor owns their private inventory, accessory slots, food and warmth. Existing voyage commands require an authenticated session, matching origin and session CSRF check. The server decides the targeted bed, seed, harvest time, ingredients, rewards and movement. Existing rate and payload limits apply, with 512 planted beds per map, 20 batches per craft and an 8 MiB checkpoint.

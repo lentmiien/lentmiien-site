@@ -30,6 +30,8 @@ let last = 0,
   noticeTime = 0,
   noticeSerial = -1,
   hotSignature = '';
+const waypoints = new Map();
+let trackedRecipe, packSearch = '', packGroup = 'All';
 let category = 'All',
   query = '',
   batch = 1,
@@ -150,6 +152,8 @@ function renderPanel() {
   const festival = D.events.byId(game.state.eventId);
   if (!festival && tab === 'Festival') tab = 'Journal';
   const changedPage = content.dataset.page !== tab;
+  const focus = !changedPage && document.activeElement.id === 'packSearch'
+    ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
   const scroll = changedPage ? 0 : content.scrollTop;
   content.dataset.page = tab;
   $('panelTitle').textContent = tab;
@@ -171,7 +175,7 @@ function renderPanel() {
   content.replaceChildren();
   content.className = '';
   if (tab === 'Wayfinder') compassPage();
-  if (tab === 'Treasury of Rain') treasuryPage();
+  if (tab === 'Treasury of Rain' || tab === 'Gallery of Echoes') treasuryPage();
   if (tab === 'Pack') packPage();
   if (tab === 'Craft') craftPage();
   if (tab === 'Journal') journalPage(festival);
@@ -187,6 +191,10 @@ function renderPanel() {
   $('panelFoot').textContent =
     'The world continues while anyone is aboard. Your progress is saved to your account.';
   content.scrollTop = scroll;
+  if (focus && $('packSearch')) {
+    $('packSearch').focus({ preventScroll: true });
+    $('packSearch').setSelectionRange(...focus);
+  }
 }
 function onExpedition() {
   return game.world.realm !== 'home';
@@ -226,8 +234,9 @@ function treasuryPage() {
   figure.alt = item.name;
   plate.append(figure);
   const copy = el('div');
-  const number = D.legends.indexOf(viewingLegend) + 1;
-  copy.append(el('span', 'LEGEND 0' + number + '  /  05', 'eyebrow'), el('h2', item.name));
+  const gallery = W.realms.afterglow[s.realm] ? D.afterglowLegends : D.legends;
+  const number = gallery.indexOf(viewingLegend) + 1;
+  copy.append(el('span', 'LEGEND 0' + number + '  /  0' + gallery.length, 'eyebrow'), el('h2', item.name));
   paragraph(item.lore, copy);
   const stats = item.weapon ? [item.weapon + ' damage', item.range + ' m range', item.swing + ' s per strike', 'Pierces all shells']
     : [item.effect || item.armor + '% protection from creatures'];
@@ -238,12 +247,12 @@ function treasuryPage() {
   if (!offer) {
     paragraph('Sealed · Its story continues in a later expedition.', copy, 'caption');
   } else if (s.quest[offer.flag]) {
-    paragraph('✓ Yours to carry. Assign ' + item.name + ' to your hotbar in Pack.', copy, 'done');
+    paragraph('✓ Yours to carry. ' + (item.weapon ? 'Assign it to a hotbar slot in Pack.' : 'Equip it in Pack.'), copy, 'done');
   } else {
     const tasks = G.legendTasks(s.quest, s.victories, viewingLegend);
     for (const [id, n] of Object.entries(offer.cost))
       tasks.push([(s.inventory[id] || 0) >= n, D.items[id].name + ' · ' + (s.inventory[id] || 0) + ' / ' + n]);
-    copy.append(el('h3', viewingLegend === 'firstLight' ? 'Dawn offering' : 'Solstice offering'));
+    copy.append(el('h3', viewingLegend === 'firstLight' ? 'Dawn offering' : viewingLegend === 'starBreaker' ? 'Solstice offering' : 'Afterglow offering'));
     const list = el('ul', undefined, 'legend-tasks');
     for (const [done, label] of tasks) list.append(el('li', (done ? '✓ ' : '○ ') + label, done ? 'done' : ''));
     const claim = button('Offer dew and claim ' + item.name, () => act({ op: 'claimLegend' }, () => audio.effect('craft')), 'primary');
@@ -270,14 +279,17 @@ function highwaterNotes() {
   paragraph('Both charts lead to the same treasure at 0, 0. Face any of the five plinths and press E to study its legend. Save two drops of Cherry dew and two of Abyssal dew for First Light.');
   guardianNotes(realm, expedition);
   for (const id of bloom ? ['sunSilk', 'nectarBow', 'petalCoat'] : ['lunarPearl', 'opalLance', 'abyssPlate']) paragraph(recipeClue(id));
+  nextCrossingNotes(quest);
+  content.append(el('h3', 'Hidden treasures'));
+  for (const c of game.world.wayCaches) if (!c.gate) cacheClue(c.id);
+}
+function nextCrossingNotes(quest) {
   const gate = game.world.gates[1], next = gate.destination.realm;
-  const route = W.realms.solstice[next];
+  const route = W.realms.wardRoutes[next];
   content.append(el('h3', gate.name + ' · ' + W.realms.names[next]));
   for (const id of route.keyFinds) cacheClue(id);
   paragraph(quest.frontierOpen.includes(next) ? '✓ Your key has opened this crossing.' :
     recipeClue(route.key) + ' Use it at the northern keystone.');
-  content.append(el('h3', 'Hidden treasures'));
-  for (const c of game.world.wayCaches) if (!c.gate) cacheClue(c.id);
 }
 function solsticeNotes(route) {
   const { realm, expedition, quest } = game.state;
@@ -298,6 +310,30 @@ function solsticeNotes(route) {
   content.append(el('h3', 'Starbreaker'));
   paragraph(quest.starBreaker ? '✓ Starbreaker is yours.' :
     'Claim First Light, open both Solstice wards and defeat both guardians with the crew. Offer two Smouldering and two Winter dew at the second plinth in either Treasury of Rain.');
+  nextCrossingNotes(quest);
+  paragraph('The new lands hold tier 5 rock. Gather supplies from both Solstice charts. ' + recipeClue('solsticePick'));
+  content.append(el('h3', 'Other hidden treasures'));
+  for (const c of game.world.wayCaches) if (!c.gate && !route.wardFinds.includes(c.id)) cacheClue(c.id);
+}
+function afterglowNotes(route) {
+  const { realm, expedition } = game.state, spire = realm === 'spire';
+  content.append(el('h3', spire ? 'A ring in the clouds' : 'Under the paper walls'));
+  paragraph(spire
+    ? 'Take the high bridges and climb the spiral stairs on the south side of each tower. Glide to the eastern nest with a sail mantle or climb the south slope.'
+    : 'Swim the concentric canals. Look for paired lamps at water level below each pagoda, then follow the shell tiles around the bends.');
+  paragraph('Follow the central bridge north to the gallery and ward. For tier 5 rock, bring a Solstice pick. ' + recipeClue('solsticePick'));
+  for (const id of spire ? ['galeBronze', 'spireRifle', 'spireMail', 'spirePortal'] :
+    ['irisGlass', 'inkBowgun', 'inkCoat', 'inkPortal']) paragraph(recipeClue(id));
+  wardNotes(route);
+  guardianNotes(realm, expedition);
+  const rare = game.world.habitats.find(h => h.species?.roamer);
+  content.append(el('h3', rare.species.name));
+  paragraph('Watch for a three-lobed patrol. Sidestep high dives and jump low sweeps. Strike while it hovers. After four passes it escapes. The first wound starts a seven-day hunt for a Dragonfly mobile.');
+  const record = expedition.creatures[rare.id + ':0'];
+  if (record?.recoveryAt) paragraph(record.health + ' HP · Full recovery ' + new Date(record.recoveryAt).toLocaleString());
+  content.append(el('h3', 'Two galleries'));
+  paragraph('At 0, 0, press E at each plinth in the Gallery of Echoes to preview seven sealed legends.');
+  paragraph('Return to the Treasury of Rain in either Highwater chart. After Starbreaker, open both new wards for the Mantle, win one new guardian fight with your crew for Godtide, then win both and find every Afterglow treasure for The Last Eclipse. Each costs one dew from each new land.');
   content.append(el('h3', 'Other hidden treasures'));
   for (const c of game.world.wayCaches) if (!route.wardFinds.includes(c.id)) cacheClue(c.id);
 }
@@ -306,12 +342,14 @@ function dewNotes() {
   const [x, , z] = game.world.dewWell;
   const taken = quest.daily[realm] >= utcDay;
   paragraph((taken ? '✓ Collected ' : '○ Gather ') + D.items[realm + 'Dew'].name + ' · well at ' + x + ', ' + z +
-    '. Press E at the arrival plinth. Each sailor gets one drop per chart at midnight UTC. See Craft → Accessories.');
+    '. Press E at the arrival plinth. Each sailor gets one drop per chart per day, resetting at midnight UTC. ' +
+    (W.realms.afterglow[realm] ? 'Save these drops for the Treasury of Rain.' : 'See Craft → Accessories.'));
 }
 function expeditionPage() {
   content.className = 'notes';
   const { quest, inventory, realm, expedition } = game.state;
   dewNotes();
+  if (W.realms.afterglow[realm]) return afterglowNotes(W.realms.afterglow[realm]);
   if (W.realms.highwater[realm]) return highwaterNotes();
   if (W.realms.solstice[realm]) return solsticeNotes(W.realms.solstice[realm]);
   const frontier = W.realms.frontiers[realm];
@@ -493,6 +531,13 @@ function guardianNotes(realm, expedition) {
     paragraph((record.health ? 'The guardian recovers all its health on ' : 'The guardian returns on ') + date + ' (your local time).');
   } else {
     paragraph('The first wound starts a 24-hour hunt for the whole crew. At the deadline, the guardian returns to full health, even if the harbor has been empty.');
+  }
+  if (W.realms.afterglow[realm]) {
+    paragraph(realm === 'spire'
+      ? 'When the Roc calls lightning, run into the turquoise beacon before impact to ground it. The beacon switches sides. Stand on the arena floor.'
+      : 'Move into the turquoise ring around the Kraken. Shoot it from the ring before impact and keep someone inside when the waves break. Alternate between 10 and 17 metres from the centre.');
+    paragraph('Bring a ranged weapon. Only the orange glow after a successful counter lets you hurt the guardian. Fire immediately for 2.2 seconds of double damage. At half health the safe area shrinks and attacks speed up.');
+    return;
   }
   if (realm === 'light') paragraph('The Stag leads a moving target. When the crown stops tracking, change course. Cross a row of three suns from front to back and keep clear of its hooves at impact.');
   else if (realm === 'dark') paragraph('The Bell aims down your path. Break sideways out of a single fault, or diagonally between crossing faults. Its toll also hits anyone standing at its feet.');
@@ -757,6 +802,16 @@ function chestPage(s, k) {
   }
   content.append(split);
 }
+const equipmentKeys = new Set(D.recipes.filter(r => r.category === 'Equipment').map(r => r.out));
+function packCategory(id) {
+  const item = D.items[id];
+  if (item.accessory) return 'Accessories';
+  if (item.weapon || item.armor || item.tool || id === 'sailMantle' || equipmentKeys.has(id)) return 'Gear & tools';
+  if (item.temporary || W.realms.boundRelics.includes(id)) return 'Quest items';
+  if (item.food || item.crop || id === 'seed') return 'Food & seeds';
+  if (item.block) return item.category ? 'Furnishings' : 'Blocks';
+  return 'Materials';
+}
 function packPage() {
   const s = game.state;
   if (game.openChest && G.chestCapacity(s.placed[game.openChest])) {
@@ -777,8 +832,11 @@ function packPage() {
         s.selected === n ? 'primary' : ''
       )
     );
-  content.append(toolbar);
-  content.append(el('h3', 'Accessories'));
+  toolbar.classList.add('pack-hotbar');
+  const layout = el('div', undefined, 'pack-layout'), bag = el('section'), gear = el('aside');
+  layout.append(bag, gear);
+  content.append(toolbar, layout);
+  gear.append(el('h3', 'Accessories'));
   const slots = el('div', undefined, 'charm-slots');
   const owned = Object.keys(s.inventory).filter(id => D.items[id].accessory);
   for (const [slot, current] of s.accessories.entries()) {
@@ -794,11 +852,11 @@ function packPage() {
       el('small', current ? D.items[current].effect : 'Choose a crafted accessory'));
     slots.append(box);
   }
-  content.append(slots);
-  if (!owned.length) paragraph('Gather dew at each chart’s arrival arch. Open Craft → Accessories to see the designs.');
+  gear.append(slots);
+  if (!owned.length) paragraph('Gather dew at each chart’s arrival arch. Open Craft → Accessories to see the designs.', gear);
   const armor = Object.keys(s.inventory).filter(id => D.items[id].armor);
   if (armor.length) {
-    content.append(el('h3', 'Armor'));
+    gear.append(el('h3', 'Armor'));
     const equipment = el('div', undefined, 'toolbar');
     for (const id of armor) {
       const worn = s.armor === id, item = D.items[id];
@@ -807,12 +865,31 @@ function packPage() {
       b.setAttribute('aria-pressed', String(worn));
       equipment.append(b);
     }
-    content.append(equipment);
+    gear.append(equipment);
   }
-  const grid = el('div', undefined, 'pack');
-  for (const [id, n] of Object.entries(s.inventory).sort((a, b) =>
-    D.items[a[0]].name.localeCompare(D.items[b[0]].name)
-  )) {
+  const grid = el('div', undefined, 'pack'), filters = el('div', undefined, 'toolbar pack-filters');
+  const search = el('input'), group = el('select'), matches = el('small');
+  search.type = 'search';
+  search.id = 'packSearch';
+  search.maxLength = 60;
+  search.placeholder = 'Search your pack…';
+  search.setAttribute('aria-label', 'Search pack');
+  search.value = packSearch;
+  group.setAttribute('aria-label', 'Pack category');
+  for (const name of ['All', 'Blocks', 'Furnishings', 'Gear & tools', 'Accessories', 'Food & seeds', 'Materials', 'Quest items'])
+    group.append(new Option(name, name));
+  group.value = packGroup;
+  const reset = button('Clear filters', () => {
+    search.value = '';
+    group.value = 'All';
+    filter();
+    search.focus();
+  });
+  matches.setAttribute('role', 'status');
+  filters.append(search, group, reset, matches);
+  bag.append(filters);
+  const entries = Object.entries(s.inventory).sort(([a], [b]) => D.items[a].name.localeCompare(D.items[b].name));
+  for (const [id, n] of entries) {
     const b = button('', () => {
       act({ op: 'assign', slot: s.selected, item: id });
     });
@@ -825,9 +902,29 @@ function packPage() {
     if (crop) b.title = `Press E at an empty garden bed to plant. Grows in ${crop.seconds} seconds.`;
     grid.append(b);
   }
-  content.append(grid);
-  if (!Object.keys(s.inventory).length)
-    paragraph('An empty pack, an open shore. Gather the driftwood ahead; press E at a sunberry bush.');
+  bag.append(grid);
+  const empty = paragraph(entries.length ? 'No matching items. Try another name or clear the filters.' :
+    'An empty pack, an open shore. Gather the driftwood ahead; press E at a sunberry bush.', bag);
+  function filter() {
+    packSearch = search.value;
+    packGroup = group.value;
+    const term = packSearch.trim().toLowerCase();
+    let count = 0;
+    entries.forEach(([id], i) => {
+      const show = (packGroup === 'All' || packCategory(id) === packGroup) && D.items[id].name.toLowerCase().includes(term);
+      grid.children[i].hidden = !show;
+      if (show) count++;
+    });
+    matches.textContent = count + ' / ' + entries.length + ' items';
+    empty.hidden = count !== 0;
+    reset.disabled = !packSearch && packGroup === 'All';
+  }
+  search.oninput = group.onchange = () => {
+    filter();
+    const offset = bag.getBoundingClientRect().top - content.getBoundingClientRect().top;
+    if (offset < 0) content.scrollTop += offset;
+  };
+  filter();
 }
 function craftPage() {
   const toolbar = el('div', undefined, 'toolbar'),
@@ -865,11 +962,26 @@ function craftPage() {
     }`,
     'caption'
   );
-  content.append(summary);
+  const tracking = el('div', undefined, 'toolbar');
+  content.append(summary, tracking);
   const grid = el('div', undefined, 'grid');
   content.append(grid);
   const fill = () => {
     grid.replaceChildren();
+    tracking.replaceChildren();
+    if (trackedRecipe) {
+      const { recipe, batches } = trackedRecipe;
+      tracking.append(button('Tracking ' + D.items[recipe.out].name + ' × ' + recipe.count * batches, () => {
+        search.value = query = D.items[recipe.out].name;
+        select.value = category = 'All';
+        quantity.value = batch = batches;
+        fill();
+      }), button('Stop tracking', () => {
+        trackedRecipe = null;
+        fill();
+      }));
+    }
+    tracking.hidden = !trackedRecipe;
     for (const r of D.recipes) {
       if (category !== 'All' && r.category !== category) continue;
       if (
@@ -887,12 +999,13 @@ function craftPage() {
       card.append(title);
       const item = D.items[r.out];
       if (item.accessory) paragraph(item.effect + '. Equip in Pack.', card);
-      if (item.food) paragraph(`+${item.food} food · +15 health` + (item.buff ? ` · ${item.buff} s of warmth` : ''), card);
+      if (item.food) paragraph(`+${item.food} food · +${item.healing ?? 15} health` + (item.buff ? ` · ${item.buff} s of warmth` : ''), card);
       if (r.out === 'wayfinder') paragraph('Install at the home Causeway for direct crossings.', card);
       if (item.armor) paragraph(`${item.armor}% less creature damage when worn. Equip in Pack.`, card);
       if (item.storage) paragraph(`Holds up to ${item.storage.toLocaleString()} items.`, card);
       if (item.breach) paragraph(`Pierces the guardian’s shell in ${W.realms.names[item.breach]}.`, card);
       if (r.out === 'soundingMallet') paragraph('Face an Hourglass geode or a Fulgurite spool with the mallet selected. Press E to sound it and E again during the returning note.', card);
+      if (item.tool) paragraph('Mines up to tier ' + item.tool + ' rock.', card);
       if (item.weapon) paragraph(`${item.weapon} damage · ${item.range || 3.2} m reach · ${item.swing || .55} s per strike`, card);
       paragraph(
         `${r.category} · makes ${r.count * batch}${r.station ? ' · ' + D.items[r.station].name : ' · hand craft'}`,
@@ -917,7 +1030,13 @@ function craftPage() {
         });
       b.disabled = !started || !status.ok;
       b.dataset.recipe = r.id;
-      card.append(b);
+      const active = trackedRecipe?.recipe === r && trackedRecipe.batches === batch;
+      const track = button(active ? 'Stop tracking' : 'Track materials', () => {
+        trackedRecipe = active ? null : { recipe: r, batches: batch };
+        fill();
+      }, 'track-recipe');
+      track.setAttribute('aria-pressed', String(active));
+      card.append(b, track);
       grid.append(card);
     }
   };
@@ -983,9 +1102,9 @@ function chartPage() {
       : ['dunes', 'frost'].includes(i.id)
         ? 'left'
         : 'center';
-    const besideWard = i.species?.guardian && W.realms.solstice[game.state.realm];
+    const besideWard = i.species?.guardian && W.realms.wardRoutes[game.state.realm];
     const baseline = map(i.z) + (besideWard ? 8 : i.id === 'iris' ? -24 : 33);
-    if (W.realms.solstice[game.state.realm]) {
+    if (W.realms.wardRoutes[game.state.realm]) {
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#182536';
       ctx.strokeText(i.name, map(i.x), baseline);
@@ -1017,7 +1136,7 @@ function chartPage() {
     ctx.fillStyle = gate.future ? '#dec3a3' : '#b1ffff';
     ctx.font = 'bold 19px system-ui';
     const symbol = gate.future ? '◆' : '◇';
-    if (W.realms.solstice[game.state.realm]) {
+    if (W.realms.wardRoutes[game.state.realm]) {
       ctx.strokeStyle = '#182536';
       ctx.lineWidth = 3;
       ctx.strokeText(symbol, map(gate.x), map(gate.z));
@@ -1027,7 +1146,7 @@ function chartPage() {
   }
   const p = game.state.player;
   ctx.save();
-  const ward = W.realms.solstice[game.state.realm]?.arena;
+  const ward = W.realms.wardRoutes[game.state.realm]?.arena;
   if (ward) {
     const [x, , z] = game.world.wardLock;
     ctx.strokeStyle = game.wardOpen() ? '#115548' : '#892b32';
@@ -1053,6 +1172,12 @@ function chartPage() {
     ctx.fillText('✦', map(0), map(0));
     paragraph('✦ Treasury of Rain · 0, 0. Gold numbers mark the tuning order.', notes);
     for (const [i, site] of game.world.trials.entries()) paragraph((i + 1) + ' · ' + site.name + ' · ' + site.x + ', ' + site.z, notes);
+  }
+  if (W.realms.afterglow[game.state.realm]) {
+    ctx.fillStyle = '#ffcf65';
+    ctx.font = 'bold 19px system-ui';
+    ctx.fillText('✦', map(0), map(0));
+    paragraph('✦ Gallery of Echoes · 0, 0. Inspect seven sealed legends here.', notes);
   }
   ctx.translate(map(p.x), map(p.z));
   ctx.rotate(-p.yaw);
@@ -1086,6 +1211,28 @@ function chartPage() {
     portalChart(canvas, notes, exits);
     return;
   }
+  const realm = game.state.realm, point = waypoints.get(realm);
+  canvas.classList.add('waypoint-chart');
+  canvas.onclick = event => {
+    const rect = canvas.getBoundingClientRect();
+    const coord = v => Math.round((2 * v - 1) * limits.extent);
+    const x = coord((event.clientX - rect.left) / rect.width);
+    const z = coord((event.clientY - rect.top) / rect.height);
+    if (Math.hypot(x, z) >= limits.border) return notice('Choose a point inside the storm line.');
+    waypoints.set(realm, { x, z });
+    miniSignature = '';
+    renderPanel();
+  };
+  const controls = el('div', undefined, 'waypoint');
+  if (point) {
+    drawWaypoint(ctx, map(point.x), map(point.z));
+    controls.append(el('strong', 'Waypoint · ' + point.x + ', ' + point.z), button('Clear waypoint', () => {
+      waypoints.delete(realm);
+      miniSignature = '';
+      renderPanel();
+    }));
+  } else controls.append(el('small', 'Click the chart to set a waypoint for this voyage.'));
+  wrap.append(controls);
   if (exits.length)
     paragraph('Turquoise rings mark the crew’s shared portals. Step onto a pad to choose an exit.', notes);
   if (shoal)
@@ -1113,6 +1260,17 @@ function chartPage() {
     onExpedition() ? 'Use the arrival keystone to retrace your crossing. ' + D.blocks[game.portalBlock].name + ' pads connect stops within this chart. Beyond the outer ring the expedition ends.' : 'Allow 10–25 seconds for a short crossing. The Spectrum quarries are farther out. Measure a route on the chart and allow about seven seconds per 100 m by raft. Caves descend along walkable ramps into three branches. Follow the amber entrance mark.',
     notes
   );
+}
+function drawWaypoint(ctx, x, z) {
+  ctx.save();
+  ctx.translate(x, z);
+  ctx.rotate(Math.PI / 4);
+  ctx.fillStyle = '#ffbd50';
+  ctx.strokeStyle = '#171a20';
+  ctx.lineWidth = 2;
+  ctx.fillRect(-5, -5, 10, 10);
+  ctx.strokeRect(-5, -5, 10, 10);
+  ctx.restore();
 }
 function portalMarkers(ctx, map, origin) {
   const exits = [];
@@ -1198,6 +1356,7 @@ function campPage() {
     ? `Next level at ${stats.level * G.comfortStep} camp comfort. Each level adds 3 maximum health, 3% strength and 2% resistance.`
     : stats.level === G.maxCampLevel ? 'Your camp grants the highest comfort level.' :
       stats.level < 16 ? 'Open both the Hanging Orchard and the Pulse Reef to unlock levels 12–16.' :
+      stats.level === 22 ? 'Open both the Brass Aerie and the Inksea Labyrinth to unlock levels 23–28.' :
       'Each Solstice crossing you open adds three more levels, up to 22. Each step takes another 20 comfort.');
   if (!game.state.base) paragraph('Plant your harbor pennant to start earning comfort from your furnishings.');
   if (onExpedition()) paragraph('Your home camp in the archipelago grants these bonuses on every chart.');
@@ -1280,6 +1439,9 @@ function helpPage() {
     ['E', 'Use a keystone, coffer, bush, garden, fishing rod, bed, furniture, chest, tablet or vessel.'],
     ['1–8 / mouse wheel', 'Select hotbar slot. Assign any owned item through Pack.'],
     ['Tab / I / B / M / J', 'Field notes / pack / recipes / chart / journal.'],
+    ['I', 'Search the Pack by name and category. Clear filters to see everything.'],
+    ['B', 'Choose a batch and select Track materials to see missing ingredients while exploring.'],
+    ['M', 'Click the chart to mark a waypoint. Follow its compass direction and distance as you travel.'],
     ['Esc', 'Release mouse and open field notes. Return to play captures the mouse.'],
     ['F', 'Eat selected food, or a sunberry if you have one.']
   ];
@@ -1456,7 +1618,7 @@ addEventListener('keydown', event => {
       if (result.compass) openPanel('Wayfinder');
       if (result.legend) {
         viewingLegend = result.legend;
-        openPanel('Treasury of Rain');
+        openPanel(W.realms.afterglow[game.state.realm] ? 'Gallery of Echoes' : 'Treasury of Rain');
       }
     });
   }
@@ -1505,6 +1667,26 @@ function hud(now) {
   $('health').textContent = `♥ ${Math.ceil(p.health)}/${stats.maxHealth} HP · Lv ${stats.level}`;
   $('food').textContent = `◒ Food ${Math.ceil(p.food)}`;
   $('warmth').textContent = `☀ Warmth ${Math.ceil(p.warmth)}`;
+  const point = waypoints.get(s.realm), bearing = $('bearing');
+  bearing.hidden = !point;
+  if (point) {
+    const dx = point.x - p.x, dz = point.z - p.z, distance = Math.round(Math.hypot(dx, dz));
+    const heading = Math.round(Math.atan2(dx, -dz) * 4 / Math.PI);
+    bearing.textContent = distance <= 3 ? '◆ Waypoint reached' :
+      '◆ ' + ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][(heading + 8) % 8] + ' · ' + distance + ' m';
+  }
+  const checklist = $('checklist');
+  checklist.hidden = !trackedRecipe;
+  if (trackedRecipe) {
+    const { recipe, batches } = trackedRecipe;
+    const missing = [];
+    for (const [id, n] of Object.entries(recipe.cost)) {
+      const need = n * batches - (s.inventory[id] || 0);
+      if (need > 0) missing.push(need + ' × ' + D.items[id].name);
+    }
+    checklist.textContent = D.items[recipe.out].name + ' × ' + recipe.count * batches + ' · ' +
+      (missing.length ? 'Need ' + missing.join(', ') : '✓ Materials ready' + (recipe.station ? ' · ' + D.items[recipe.station].name : ''));
+  }
   const guardian = game.encounters.actors.find(a => a.species.guardian);
   const sanctuary = game.isSanctuary(p.x, p.z);
   const encounter = $('encounter');
@@ -1512,11 +1694,13 @@ function hud(now) {
   encounter.hidden = !guardian && !sanctuary && !fox;
   if (!encounter.hidden) {
     const details = [];
-    if (fox) details.push('Comet fox · ' + s.expedition.creatures[fox.id].health + ' HP' + (fox.winding ? ' · Sidestep!' : ''));
+    if (fox) details.push(fox.species.name + ' · ' + s.expedition.creatures[fox.id].health + ' HP' + (fox.winding ? ' · Dodge!' : ''));
     if (sanctuary) details.push('Sanctuary · concealed from creatures');
     if (guardian) {
       details.push(`${guardian.species.name} · ${s.expedition.creatures[guardian.id]?.health ?? guardian.species.health}/${guardian.species.health} HP`);
+      const tactic = !sanctuary && window.EWActors.tacticalHint(guardian, p);
       if (!game.canFightGuardian(guardian)) details.push(W.realms.highwater[s.realm] ? 'Tune all three buds to fight' : 'Enter the ward to fight');
+      else if (tactic) details.push(tactic);
       else if (guardian.mark && window.EWActors.insideCast(guardian, p) && !sanctuary)
         details.push(s.time < guardian.cast.lockAt ? 'Tracking your path…' : window.EWActors.castWarning(guardian.cast));
       else if (guardian.exposed) details.push('Exposed · double damage');
@@ -1563,13 +1747,13 @@ function hud(now) {
           ? ' · E to use'
           : '') +
         (D.blocks[target.id].rotatable && s.placed[W.key(target.x, target.y, target.z)] ? ' · R to rotate' : '') +
-        (target && D.blocks[target.id].tier > 0 && D.blocks[target.id].tier < 99 ? ' · pick required' : '')
+        (target && D.blocks[target.id].tier > 0 && D.blocks[target.id].tier < 99 ? ' · ' + G.pickNames[D.blocks[target.id].tier] + ' or better' : '')
       : game.fishing
         ? `Fishing · ${Math.ceil(game.fishing)}s`
         : '';
   if (target?.id === D.ids.dewWell)
     $('targetLabel').textContent = D.items[s.realm + 'Dew'].name + (s.quest.daily[s.realm] >= s.utcDay ? ' · refills at midnight UTC' : ' · E to gather');
-  if (target?.id === D.ids.reliquary) $('targetLabel').textContent = 'Treasury of Rain · E to inspect legend';
+  if (target?.id === D.ids.reliquary) $('targetLabel').textContent = (W.realms.afterglow[s.realm] ? 'Gallery of Echoes' : 'Treasury of Rain') + ' · E to inspect legend';
   if (target?.id === D.ids.springPetal) $('targetLabel').textContent = 'Spring petal · Space to launch';
   if (target?.id === D.ids.tuningBud) {
     const i = game.world.trials.findIndex(t => t.x === target.x && t.z === target.z);
@@ -1645,6 +1829,11 @@ function hud(now) {
         ctx.fillRect(62 + Math.floor(o.x) - Math.floor(p.x), 62 + Math.floor(o.z) - Math.floor(p.z), 4, 4);
       }
       ctx.save();
+      if (point) {
+        const dx = point.x - p.x, dz = point.z - p.z;
+        const scale = Math.max(1, Math.abs(dx) / 56, Math.abs(dz) / 56);
+        drawWaypoint(ctx, 64 + dx / scale, 64 + dz / scale);
+      }
       ctx.translate(64, 64);
       ctx.rotate(-p.yaw);
       ctx.fillStyle = '#fff';
@@ -1702,7 +1891,7 @@ function installArrival(snapshot) {
   peers = [];
   next.callsign = snapshot.name;
   next.residents = snapshot.residents;
-  next.canBuild = (x, z) => !next.world.isSacred(x, z) && !bases.some(b =>
+  next.canBuild = (x, z) => !next.world.isProtected(x, z) && !bases.some(b =>
     b.number !== myNumber && Math.hypot(Math.floor(x) + .5 - b.x, Math.floor(z) + .5 - b.z) <= window.EWSoundings.baseRadius
   );
   next.paused = panel.open || document.pointerLockElement !== canvas;
@@ -1725,7 +1914,7 @@ function installArrival(snapshot) {
   resetMotion = false;
   document.body.classList.toggle('in-reach', onExpedition());
   if (panel.open) {
-    if (['Portal crossings', 'Wayfinder', 'Treasury of Rain', 'Camp visit', 'Echo the tide'].includes(tab)) tab = 'Chart';
+    if (['Portal crossings', 'Wayfinder', 'Treasury of Rain', 'Gallery of Echoes', 'Camp visit', 'Echo the tide'].includes(tab)) tab = 'Chart';
     renderPanel();
   }
   return renderer.ready;
@@ -1833,7 +2022,7 @@ function applyFrame(f) {
     ]);
     if (uiSignature !== signature || f.delta.blocks.length || rosterChanged || saved || movingChart) {
       if (tab === 'Craft' && refreshCraft) refreshCraft();
-      else if (['Journal', 'Festival', 'Pack', 'Crew', 'Expedition', 'Chart', 'Wayfinder', 'Treasury of Rain', 'Portal crossings', 'Camp', 'Camp visit', 'Angling', 'Help'].includes(tab)) renderPanel();
+      else if (['Journal', 'Festival', 'Pack', 'Crew', 'Expedition', 'Chart', 'Wayfinder', 'Treasury of Rain', 'Gallery of Echoes', 'Portal crossings', 'Camp', 'Camp visit', 'Angling', 'Help'].includes(tab)) renderPanel();
       uiSignature = signature;
     }
   }

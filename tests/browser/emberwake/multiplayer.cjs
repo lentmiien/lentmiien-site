@@ -286,7 +286,10 @@ async function run() {
     }
     await b.page.waitForFunction(([x, y, z]) => crewQA.game.world.get(x, y, z) === 0, [hit.x, hit.y, hit.z]);
     await a.page.keyboard.press('b');
-    await a.page.locator('button[data-recipe="plank"]').click();
+    const plank = a.page.locator('button[data-recipe="plank"]');
+    await plank.locator('..').getByText('Track materials').click();
+    await a.page.locator('#checklist').getByText(/Materials ready/).waitFor();
+    await plank.click();
     await until(() => g.state.inventory.plank > 0, 'recipe did not award planks');
     evidence.fromSpawn = {
       walkedMetres: Math.round(Math.hypot(p.x - start.x, p.z - start.z) * 10) / 10,
@@ -295,6 +298,13 @@ async function run() {
       peerReceivedEdit: true
     };
     await a.page.getByRole('button', { name: 'Pack', exact: true }).click();
+    await a.page.locator('#checklist').getByText(/Need 1 ×/).waitFor();
+    await a.page.getByLabel('Search pack').fill('pLaNk');
+    await a.page.getByLabel('Pack category').selectOption('Food & seeds');
+    await a.page.getByText(/No matching items/).waitFor();
+    await a.page.getByLabel('Pack category').selectOption('Blocks');
+    assert.equal(await a.page.locator('.pack button:visible').count(), 1);
+    await capture(a.page, 'pack-filter');
     await a.page.locator('.pack button').filter({ hasText: 'plank' }).first().click();
     await until(() => g.selected() === 'plank', 'hotbar assignment did not arrive');
     await resume(a.page);
@@ -309,7 +319,12 @@ async function run() {
     await b.page.waitForFunction(() => Object.values(crewQA.game.state.placed).includes(EWData.ids.plank));
     evidence.fromSpawn.placedPlank = true;
     await a.page.keyboard.press('m');
+    await a.page.locator('.waypoint-chart').click({ position: { x: 130, y: 110 } });
+    await a.page.locator('#bearing').getByText(/◆/).waitFor();
     await capture(a.page, 'shared-chart');
+    await a.page.getByText('Clear waypoint').click();
+    await a.page.locator('#bearing').waitFor({ state: 'hidden' });
+    evidence.fieldNotes = { trackedMaterials: true, filteredPack: true, waypoint: true };
     evidence.stagedCooperation = await require('./staged-cooperation.cjs')({
       a: a.page,
       b: b.page,

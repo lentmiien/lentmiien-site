@@ -87,15 +87,15 @@ test('all Highwater recipes resolve at their stations and use every chart’s li
     }
   }
   expect(effects).toEqual(new Set(['warmth', 'jump', 'recovery', 'attack', 'defense', 'feather']));
-  expect(used).toEqual(new Set(Object.keys(R.names).filter(id => !R.solstice[id]).map(realm => realm + 'Dew')));
+  expect(used).toEqual(new Set(Object.keys(R.names).filter(id => !R.solstice[id] && !R.afterglow[id]).map(realm => realm + 'Dew')));
 });
 
-test('only the first two plinths offer carryable legends and all five have distinct shipped art', () => {
+test('all five Treasury legends are carryable and have distinct shipped art', () => {
   expect(D.legends).toHaveLength(5);
   expect(D.legends[0]).toBe('firstLight');
   const drawings = new Set();
   for (const id of D.legends) {
-    expect(carry(id)).toBe(['firstLight', 'starBreaker'].includes(id));
+    expect(carry(id)).toBe(true);
     expect(D.recipes.some(recipe => recipe.out === id)).toBe(false);
     expect(R.boundRelics).toContain(id);
     const item = D.items[id];

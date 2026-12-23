@@ -29,7 +29,7 @@ Place a music furnishing such as Shell wind chimes anywhere in your claim. Face 
 
 Select a fishing rod and press **E** toward open water from a low shore. Stay close until the line comes in. Each landed fish gets a random length for its species. The fish itself stacks normally in your pack. Only your own successful rod catches count. Trading, storage and Cove’s deliveries never enter the contest.
 
-**J → Angling** lists all twelve species, where to find them, your best lengths and the crew’s leaders today and yesterday. Every three species in your log shortens the wait by a second, from six seconds down to three. Complete the log to earn a pearl every second catch instead of every fourth. The log begins with your first cast after the update.
+**J → Angling** lists all fourteen species, where to find them, your best lengths and the crew’s leaders today and yesterday. Every three species in your log shortens the wait by a second, from six seconds down to three. Catch any twelve species to earn a pearl every second catch instead of every fourth. If you completed the collection before [Afterglow](afterglow.md), you keep that bonus. Look for gilt sailfin in the Brass Aerie and Inkwell puffers in the Inksea Labyrinth. Both have [recipes for the range cooker](gardens.md).
 
 The longest fish of **each species** wins at midnight UTC (09:00 in Japan). An exact tie goes to the first angler. A gold burst, a banner and an optional chime celebrate taking the lead. Someone else can beat that mark until the day ends.
 

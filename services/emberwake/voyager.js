@@ -15,7 +15,7 @@ class Voyager extends Game {
     this.paused = false;
     this.sharedEncounters = true;
     this.canBuild = (x, z) =>
-      !this.world.isSacred(x, z) && !this.sealedArenaAt(x, z) &&
+      !this.world.isProtected(x, z) && !this.sealedArenaAt(x, z) &&
       (this.state.realm !== 'home' || sea.canBuild(crew.number, x, z));
     this.boatOccupied = id =>
       [...sea.online.values()].some(
@@ -32,6 +32,7 @@ class Voyager extends Game {
     if (this.sealedArenaAt(x, z)) return this.notify('The arena ward is sealed. Bring your writ to the ward lock.');
     if (this.world.isSacred(x, z))
       return this.notify('Sacred crossing ground. Its stones and surroundings are protected.');
+    if (this.world.isProtected(x, z)) return this.notify('The guardian court must stay clear.');
     return this.notify('A crew base protects this spot. Visitors can explore and take portals.');
   }
   mine(dt) {
@@ -40,11 +41,15 @@ class Voyager extends Game {
     // The ray-selected creature is hit before anything behind it. A protected
     // arch behind a valid target must not block an outgoing shot.
     const target = actor || hit;
-    if (target && !this.canBuild(target.x, target.z)) {
+    // Afterglow courts cannot be excavated, even after the ward is open.
+    // An aimed attack there still uses the normal ward and sanctuary checks.
+    const courtFight = actor && realms.afterglow[this.state.realm] && this.world.arenaAt(actor.x, actor.z) &&
+      this.wardOpen() && !this.world.isSacred(actor.x, actor.z);
+    if (target && !courtFight && !this.canBuild(target.x, target.z)) {
       this.mineProgress = 0;
       const message = this.world.isSacred(target.x, target.z)
         ? 'Sacred crossing ground · viewing only.'
-        : 'Protected base · viewing only.';
+        : this.world.isProtected(target.x, target.z) ? 'Guardian court · no mining.' : 'Protected base · viewing only.';
       if (this.message !== message) this.notify(message);
       return false;
     }
@@ -272,7 +277,8 @@ class Voyager extends Game {
   exhibitAt(hit) {
     if (this.state.player.boat !== null || hit?.id !== D.ids.reliquary) return null;
     const i = this.world.exhibits?.findIndex(e => e.x === hit.x && e.y === hit.y && e.z === hit.z);
-    return D.legends[i] || null;
+    const gallery = realms.afterglow[this.state.realm] ? D.afterglowLegends : D.legends;
+    return gallery[i] || null;
   }
   claimLegend() {
     const q = this.state.quest, id = this.exhibitAt(this.target()), offer = offerings[id];
@@ -286,7 +292,7 @@ class Voyager extends Game {
     }
     if (!this.give(delta)) return false;
     q[offer.flag] = true;
-    this.notify(D.items[id].name + ' answers your call. Assign it to a hotbar slot in Pack.');
+    this.notify(D.items[id].name + ' answers your call. ' + (D.items[id].weapon ? 'Assign it to a hotbar slot in Pack.' : 'Equip it in Pack.'));
     return true;
   }
   unlockWard(hit) {

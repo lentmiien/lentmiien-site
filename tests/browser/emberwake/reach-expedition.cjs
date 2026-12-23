@@ -130,6 +130,38 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
     await approach(...g.world.wardLock);
     assert.equal((await act({ op: 'use' })).ok, false);
     await capture(page, destination + '-ward');
+
+    // Stage the Solstice writ, previous finds and crew victory. Use both
+    // fragments, a crafted key, the gallery and the return gate on each branch.
+    const after = g.world.gates[1].destination.realm, chart = W.realms.afterglow[after];
+    g.state.quest.finds.push(...route.wardFinds);
+    g.state.quest.wards.push(destination);
+    g.state.expedition.guardianDefeated = true;
+    g.state.expedition.creatures[g.world.regions.at(-1).id + ':0'] = { health: 0, recoveryAt: Date.now() + guardianWindowMs };
+    for (const id of chart.keyFinds) {
+      const { chest, dx } = g.world.wayCaches.find(c => c.id === id);
+      await shift(chest[0] + .5 + dx * 2, chest[1], chest[2] + .5);
+      await target(...chest);
+      assert((await act({ op: 'use' })).ok, id);
+    }
+    await craftAtStation(chart.key, chart.keyFinds);
+    await gate(g.world.gates[1], after);
+    await page.keyboard.press('m');
+    await page.getByText(/Inspect seven sealed legends/).waitFor();
+    await capture(page, after + '-chart');
+    await page.getByRole('button', { name: 'Expedition', exact: true }).click();
+    await page.getByText('Two galleries').waitFor();
+    await capture(page, after + '-journal');
+    await play();
+    const plinth = g.world.exhibits[after === 'spire' ? 0 : 6];
+    await shift(plinth.x + .5, plinth.y - 1, plinth.z + 4.5);
+    await target(plinth.x, plinth.y, plinth.z);
+    await page.keyboard.press('e');
+    await page.locator('.legend').getByText(/Sealed/).waitFor();
+    assert.equal(await page.locator('.legend button').count(), 0);
+    await capture(page, after + '-legend');
+    await play();
+    await gate(g.world.gates[0], destination);
     await gate(g.world.gates[0], next);
     await gate(g.world.gates[0], realm);
     await gate(g.world.gates[0], f.origin);

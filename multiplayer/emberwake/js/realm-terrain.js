@@ -155,7 +155,7 @@
       if (!this.structures.has(ck)) this.structures.set(ck, []);
       this.structures.get(ck).push([y * 256 + (z & 15) * 16 + (x & 15), id]);
     }
-    gate(site, onLand, palette) {
+    gate(site, onLand, palette, level = false) {
       const { x, z, future } = site,
         floor = onLand ? this.column(x, z).h : 13;
       const [material, accent] = palette || (future ? [B.hearthShale, B.cobaltSeam] : [B.wardBrick, B.waystone]);
@@ -165,7 +165,7 @@
         for (let dz = -8; dz <= 8; dz++) {
           const radius = Math.hypot(dx, dz);
           if (radius > 8) continue;
-          const top = floor - Math.max(0, Math.ceil(radius) - 5);
+          const top = level ? floor : floor - Math.max(0, Math.ceil(radius) - 5);
           for (let y = onLand ? Math.min(this.column(x + dx, z + dz).h, top) : 3; y <= top; y++)
             this.put(x + dx, y, z + dz, material);
           for (let y = top + 1; y <= Math.min(H - 1, floor + 12); y++) this.put(x + dx, y, z + dz, 0);

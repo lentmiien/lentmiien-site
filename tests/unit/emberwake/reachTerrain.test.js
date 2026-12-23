@@ -56,7 +56,7 @@ test('the five climate districts share a large seeded continent, river and rim',
   expect(w.limits.warning).toBeLessThan(w.limits.danger);
   expect(w.limits.danger).toBeLessThan(w.limits.border);
 });
-test('all ten charts have protected keystones and reciprocal crossings up to the two sealed frontier arches', () => {
+test('all twelve charts have protected keystones and reciprocal crossings up to the two sealed frontier arches', () => {
   const charts = Object.keys(W.realms.names).map(name => new W.World(seed, {}, undefined, name));
   for (const w of charts) {
     const p = w.gateArrival(),
@@ -70,11 +70,12 @@ test('all ten charts have protected keystones and reciprocal crossings up to the
         expect(w.set(x + 8, layer, z, D.ids.brick)).toBe(false);
         expect(w.set(x, layer, z, 0)).toBe(false);
       }
-      expect(w.set(x + 9, D.C.height - 1, z, D.ids.brick)).toBe(true);
+      const inCourt = future && !!W.realms.afterglow[w.realm];
+      expect(w.set(x + 9, D.C.height - 1, z, D.ids.brick)).toBe(!inCourt);
     }
   }
   const dormant = charts.flatMap(w => w.gates.filter(g => g.future).map(g => [w.realm, g.id, g.guarded]));
-  expect(dormant).toEqual([['ash', 'horizon', true], ['frost', 'horizon', true]]);
+  expect(dormant).toEqual([['spire', 'horizon', true], ['ink', 'horizon', true]]);
   for (const w of charts) {
     for (const gate of w.gates.filter(g => g.destination)) {
       const next = charts.find(nextWorld => nextWorld.realm === gate.destination.realm);

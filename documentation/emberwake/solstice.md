@@ -11,7 +11,7 @@ Open Expedition with J. Press E at each treasure and then at the matching key co
 
 ## The two wards
 
-Bring an iron pick, workbench and forge. Look for ore beside the monuments. Gather three personal treasures and craft a writ at the workbench. Present it at the gold lock at **0, −107**. Your writ opens the arena for you alone. Winning opens the portal precinct for the crew. Each guardian recovers 24 real hours after the first hit, even after defeat. The Smoke and Unwritten doors are dormant.
+Bring an iron pick, workbench and forge. Look for ore beside the monuments. Gather three personal treasures and craft a writ at the workbench. Present it at the gold lock at **0, −107**. Your writ opens the arena for you alone. Winning opens the portal precinct for the crew. Each guardian recovers 24 real hours after the first hit, even after defeat. The Smoke and Unwritten doors now lead to [Afterglow](afterglow.md).
 
 - **Apricot Caldera.** Search the Bottle Kiln, Eight Chimneys and Hammerfall. Combine the clay horn, glass bellows and brass brand with two crucible steel for the Foundry writ. Mine magma geodes for fire rubies. Bring a Dayforge maul and Ruby scale coat to the Crucible Ram. Jump between its rails on Hammerfall, then move along the gap to avoid Crossbar.
 - **Winter Archive.** Wear a Hearthfire brooch, carry a coat or eat a warming meal. Search the Scriptorium, Icebound Ark and Leaning Library. Combine the quill, map and seal with two polar silver for the Archive writ. Mine polar geodes for star quartz. Bring a Solstice staff and Silversnow mantle to the Midnight Owl. Run straight toward or away from it on Falling Stars. Stay in the eye on Midnight.
@@ -26,7 +26,7 @@ Claim First Light, open both Solstice wards and secure both crew victories. Brin
 
 One Comet fox patrols each chart in a figure eight. Watch the centre and both flanks. Move away from the marked spot as the fox circles. Strike back during the 1.5-second pause after each lunge. It breaks off after three lunges, including misses. The first wound starts a seven-day real-time clock. At the deadline the fox heals fully or respawns. The last hit awards one Comet hearth if there is room in the pack. A full pack leaves the fox alive.
 
-Place the hearth near your home pennant for 60 Comfort. A [roofed house](houses.md) grants 60 more. Once both Highwater routes are open, each Solstice route adds three levels to the cap, reaching 22 at 420 Comfort. See [Gardens](gardens.md) for new seeds, meals and catches. The Skylark anklet adds about 1.5 blocks to a normal land jump.
+Place the hearth near your home pennant for 60 Comfort. A [roofed house](houses.md) grants 60 more. Once both Highwater routes are open, each Solstice route adds three levels to the cap, reaching 22 at 420 Comfort. Opening both Afterglow routes raises the cap to 28. See [Gardens](gardens.md) for new seeds, meals and catches. The Skylark anklet adds about 1.5 blocks to a normal land jump.
 
 ## Security contract
 

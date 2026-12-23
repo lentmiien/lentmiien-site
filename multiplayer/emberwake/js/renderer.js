@@ -18,6 +18,8 @@ const skies = {
   bloom: { day: '#abe2ce', dusk: '#ff9678', night: '#56405c', water: '#4ab396', storm: '#a45164' },
   ash: { day: '#ffc794', dusk: '#dd5944', night: '#4a2e40', water: '#547b81', storm: '#ad4328' },
   frost: { day: '#c9e8ff', dusk: '#afa6ef', night: '#182948', water: '#447da3', storm: '#7365a8' },
+  spire: { day: '#a4e0eb', dusk: '#e59861', night: '#14334b', water: '#398f9d', storm: '#c05a35' },
+  ink: { day: '#9b99dd', dusk: '#b666a4', night: '#201a40', water: '#343678', storm: '#873f7b' },
   deep: { day: '#266675', dusk: '#744072', night: '#1e1c3d', water: '#246184', storm: '#9f426e' }
 };
 export class Renderer {
@@ -65,7 +67,7 @@ export class Renderer {
     this.scene.add(this.sun);
     this.headlight = new THREE.PointLight('#ffe4b2', 16, 16, 1.1);
     this.scene.add(this.headlight);
-    if (W.realms.highwater[game.world.realm]) this.highwater = new HighwaterEffects(this.scene, game);
+    if (game.world.exhibits.length) this.highwater = new HighwaterEffects(this.scene, game);
     this.waterRevision = -1;
     this.refinedWater = new Set();
     this.changedColumns = new Map();
@@ -339,6 +341,7 @@ export class Renderer {
           return mesh;
         };
         if (actor.species.guardian) this.shapeGuardian(actor.species.form, box, group);
+        else if (actor.species.form === 'skimmer') this.shapeSkimmer(box, group);
         else if (actor.species.roamer) this.shapeComet(box, group);
         else {
           box(0, .43, 0, .9, .6, .8, 0);
@@ -377,7 +380,20 @@ export class Renderer {
       group.visible = actor.alive;
       if (actor.species.guardian) {
         group.scale.setScalar(2.5);
-        const trim = this.actorMaterials.get(actor.island)[1];
+        const materials = this.actorMaterials.get(actor.island), trim = materials[1];
+        // The server stops the chase well short of the camera. A sailor can
+        // still choose to run through a model while dodging a locked cast.
+        const p = this.game.state.player;
+        const distance = Math.hypot(p.x - actor.x, p.z - actor.z);
+        const opacity = Math.abs(p.y - actor.y) < 2.6 ? W.clamp((distance - 1.65) / 1.25, 0, 1) : 1;
+        if (!opacity) group.visible = false;
+        for (const mat of materials) {
+          if (mat.transparent !== (opacity < 1)) {
+            mat.transparent = opacity < 1;
+            mat.needsUpdate = true;
+          }
+          mat.opacity = opacity;
+        }
         const charged = actor.cast && !actor.cast.landed;
         trim.emissive.set(actor.exposed ? '#ee9360' : this.highwater || W.realms.solstice[this.game.world.realm] ? actor.species.colors[1] : actor.species.form === 'bell' ? '#b387ed' : '#ffc863');
         trim.emissiveIntensity = charged ? .7 + .3 * Math.sin(this.game.state.time * 16) : actor.exposed ? .7 : .13;
@@ -387,7 +403,7 @@ export class Renderer {
       if (actor.species.roamer) {
         group.scale.setScalar(actor.species.scale);
         const flare = this.actorMaterials.get(actor.island)[1];
-        flare.emissive.set(actor.winding ? '#ff482d' : '#ffa321');
+        flare.emissive.set(actor.winding ? '#ff482d' : actor.species.form === 'skimmer' ? actor.species.colors[1] : '#ffa321');
         flare.emissiveIntensity = actor.winding ? 1 + .5 * Math.sin(this.game.state.time * 24) : .4;
         group.userData.animate(this.game.state.time, actor.winding);
         const { x, z } = group.position;
@@ -401,6 +417,36 @@ export class Renderer {
       group.position.set(actor.x, actor.y + Math.sin(this.game.state.time * 5 + actor.home.x) * .035, actor.z);
     }
     this.guardianEffects?.render(cast, this.game.state.time);
+  }
+  shapeSkimmer(box, group) {
+    const wings = [], tail = new THREE.Group();
+    box(0, .56, -.06, .32, .34, .52, 0);
+    box(0, .63, -.39, .37, .26, .26, 2);
+    for (const side of [-1, 1]) {
+      box(.17 * side, .67, -.44, .15, .18, .18, 1).rotation.z = side * .3;
+      for (const pair of [-1, 1]) {
+        const wing = new THREE.Group();
+        wing.position.set(.1 * side, .66, pair * .15);
+        wing.rotation.y = -pair * side * .26;
+        wing.add(box(side * .38, 0, 0, .74, .036, .14, 1),
+          box(side * .7, .01, 0, .23, .043, .18, 0),
+          box(side * .84, .02, 0, .06, .048, .1, 1));
+        group.add(wing);
+        wings.push({ wing, side, pair });
+        box(.17 * side, .36, pair * .18, .035, .21, .04, 2).rotation.z = side * .52;
+      }
+    }
+    tail.position.set(0, .56, .15);
+    for (let i = 0; i < 6; i++) {
+      const width = .14 - i * .012;
+      tail.add(box(0, 0, .145 * i, width, width, .15, i % 2));
+    }
+    group.add(tail);
+    group.userData.animate = (t, winding) => {
+      tail.rotation.x = (winding ? -.75 : .16) + .12 * Math.sin(t * 6);
+      for (const { wing, side, pair } of wings)
+        wing.rotation.z = side * (.23 + .61 * Math.sin(t * (winding ? 42 : 25) + .65 * pair));
+    };
   }
   shapeComet(box, group) {
     box(0, .43, .04, .45, .38, .65, 0);
@@ -439,7 +485,62 @@ export class Renderer {
     };
   }
   shapeGuardian(form, box, group) {
-    if (form === 'ram') {
+    if (form === 'roc') {
+      box(0, .54, .02, .51, .55, .64, 0);
+      box(0, .72, -.09, .61, .21, .56, 1);
+      box(0, .89, -.22, .45, .36, .4, 0);
+      box(0, .84, -.49, .18, .15, .23, 1).rotation.x = -.25;
+      box(0, .75, -.57, .12, .15, .09, 1);
+      const wings = [];
+      for (const side of [-1, 1]) {
+        box(.137 * side, .92, -.424, .1, .061, .04, 1).rotation.z = side * .35;
+        box(.18 * side, 1.08, -.19, .075, .31, .095, 1).rotation.set(.56, 0, -side * .3);
+        box(side * .13, .24, -.13, .09, .25, .09, 2);
+        box(side * .13, .12, -.19, .13, .11, .24, 1).rotation.x = -.25;
+        box(side * .15, .47, .4, .21, .1, .66, 1).rotation.y = side * .22;
+        // Hinged brass vanes spread into a conducting fan during the cast.
+        const wing = new THREE.Group();
+        wing.position.set(.23 * side, .65, .02);
+        wing.add(box(.38 * side, 0, 0, .8, .14, .21, 1));
+        for (let i = 0; i < 5; i++) {
+          const length = .37 + i * .065, x = (.11 + i * .15) * side;
+          wing.add(box(x, -.05, length * .42, .14, .115, length, 0),
+            box(x, -.05, length * .94, .12, .12, .12, 1));
+        }
+        wings.push({ wing, side });
+        group.add(wing);
+      }
+      group.userData.animate = (t, raised) => {
+        for (const { wing, side } of wings) {
+          wing.rotation.z = side * ((raised ? .73 : -.05) + .26 * Math.sin(t * 7));
+          wing.rotation.x = raised ? .6 : .25;
+        }
+      };
+    } else if (form === 'kraken') {
+      const arms = [];
+      box(0, .64, .03, .75, .57, .65, 0);
+      box(0, .98, .07, .53, .19, .47, 0);
+      box(0, .78, -.325, .3, .3, .12, 1).rotation.z = Math.PI / 4;
+      box(0, .78, -.395, .085, .27, .04, 2);
+      for (let i = 0; i < 8; i++) {
+        const pivot = new THREE.Group(), arm = new THREE.Group(), tip = new THREE.Group();
+        pivot.rotation.y = (i + .5) * Math.PI / 4;
+        arm.position.set(0, .38, .23);
+        tip.position.set(0, 0, .4);
+        arm.add(box(0, 0, .2, .17, .17, .43, 0), box(0, -.09, .29, .09, .04, .1, 1), tip);
+        tip.add(box(0, 0, .16, .11, .12, .36, 0),
+          box(0, 0, .38, .09, .09, .13, 1));
+        pivot.add(arm);
+        group.add(pivot);
+        arms.push({ arm, tip });
+      }
+      group.userData.animate = (t, raised) => arms.forEach(({ arm, tip }, i) => {
+        const wave = Math.sin(t * 4 + i * Math.PI / 2);
+        arm.rotation.x = (raised ? -.52 : .49) + .22 * wave;
+        tip.rotation.x = -.75 + .35 * Math.cos(t * 4 + i * Math.PI / 2);
+        tip.rotation.y = .4 * wave;
+      });
+    } else if (form === 'ram') {
       box(0, .49, .06, .72, .55, .87, 0);
       box(0, .66, -.36, .52, .5, .4, 2);
       box(0, .52, -.57, .36, .22, .22, 0);
@@ -971,7 +1072,9 @@ export class Renderer {
     const hit = this.game.target(), actor = this.game.encounters.target();
     const host = winter && D.events.hostAt(this.game, hit);
     const resident = D.events.figureAt(this.game, hit, this.game.residents);
-    this.target.visible = !!(hit || actor || host || resident) && !storm;
+    // Do not leave the targeting box around the camera as a guardian fades.
+    const fading = actor?.species.guardian && this.actorMaterials.get(actor.island)[0].transparent;
+    this.target.visible = !!(hit || actor || host || resident) && !storm && !fading;
     this.target.material.color.set(actor ? '#ffd18a' : '#ffdc83');
     const targetScale = actor?.species.guardian ? 2.5 : actor?.species.scale || 1;
     this.target.scale.setScalar(targetScale);

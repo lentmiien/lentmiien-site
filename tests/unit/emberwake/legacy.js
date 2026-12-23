@@ -1,5 +1,17 @@
+function beforeAfterglow(save) {
+  delete save.spire;
+  delete save.ink;
+  for (const { data } of save.crew) {
+    delete data.quest.godTide;
+    delete data.quest.sunMantle;
+    delete data.quest.eclipseRing;
+  }
+  save.version = 9;
+  return save;
+}
 // Recreate the v5 shape before applying older historical fixture changes.
 function beforeHighwater(save) {
+  beforeAfterglow(save);
   delete save.derby;
   delete save.eventSite;
   delete save.ash;
@@ -15,4 +27,4 @@ function beforeHighwater(save) {
   save.version = 5;
   return save;
 }
-module.exports = { beforeHighwater };
+module.exports = { beforeHighwater, beforeAfterglow };

@@ -91,7 +91,7 @@ export function activityPages({ content, el, button, icon, paragraph, recipe, ac
     const wins = Object.values(yesterday).filter(r => r.number === myNumber).length;
     const shoal = Math.hypot(judge.x - s.eventSite[0], judge.z - s.eventSite[1]) < window.EWWorld.realms.eventRadius;
     content.append(el('div', count + '/' + species.length + ' species · ' + castSeconds(count) + ' s per cast', 'metric'));
-    paragraph('Select a rod, face open water from a low shore and press E. Stay close. Each set of three species shortens your cast by a second, down to three. Find all twelve for a pearl every second catch.');
+    paragraph('Select a rod, face open water from a low shore and press E. Stay close. Each set of three species shortens your cast by a second, down to three. Find any ' + D.provisions.pearlThreshold + ' species for a pearl every second catch.');
     const prize = el('article', undefined, 'card prize');
     prize.append(icon('pearl'), el('strong', paid ? '✓ Yesterday’s prizes collected' : wins ?
       'Collect ' + wins + (wins === 1 ? ' prize' : ' prizes') + ' before midnight UTC' : 'Daily fishing contest'));

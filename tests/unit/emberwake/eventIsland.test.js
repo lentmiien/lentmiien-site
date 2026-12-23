@@ -1,3 +1,4 @@
+const { beforeAfterglow } = require('./legacy');
 const D = require('../../../multiplayer/emberwake/js/data');
 const W = require('../../../multiplayer/emberwake/js/world');
 const G = require('../../../multiplayer/emberwake/js/game');
@@ -60,6 +61,7 @@ test('old builds, moorings, claims and relocated survey sites move the entire is
 
 test('v7 migration pins a clear site and rejects later forged island edits or locations', () => {
   const old = State.initial(123);
+  beforeAfterglow(old);
   old.version = 7;
   delete old.derby;
   delete old.eventSite;

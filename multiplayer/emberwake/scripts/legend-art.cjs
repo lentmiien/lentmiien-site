@@ -92,7 +92,89 @@ function eclipseRing() {
     star(10,9,1.15) + star(18,5,.64) + star(52,51,1);
 }
 
-const plates = { firstLight, starBreaker, godTide, sunMantle, eclipseRing };
+// Afterglow gallery. The wheel and the needle quote the same compass rose.
+function spokes(n, art) {
+  return Array.from({ length: n }, (_, i) => '<g transform="rotate(' + 360 * i / n + ' 32 32)">' + art + '</g>').join('');
+}
+const disc = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+function lastHorizon() {
+  return spokes(6,
+    path(fire, 'M12 21Q18 2 38 2L32 8Q38 5 50 10L39 11 38 15 29 16 25 13Z') +
+    path(gold, 'M15 23Q16 12 36 3L27 10 41 9 34 16 26 14Z') +
+    path(ivory, 'M21 11Q29 3 38 2L30 5Z')) +
+    '<circle cx="32" cy="32" r="17" fill="none" stroke="url(#gold)" stroke-width="5"/>' +
+    '<circle cx="32" cy="32" r="16" fill="none" stroke="#9e4548" stroke-width="2"/>' +
+    spokes(6, path(gold, 'M25 16L32 8 39 16 32 22Z') +
+      path(dawn, 'M28 16L32 11 36 16 32 20Z') + star(32,15,.9)) +
+    line(ivory, 1, 'M18 32H46M32 18V46') + disc(32,32,8,fire) +
+    path(gold, 'M32 20L35 29 44 32 35 35 32 44 29 35 20 32 29 29Z') +
+    star(32,32,1.65) + star(11,9,.8) + star(53,55,1.1);
+}
+function nightwatch() {
+  return path(midnight, 'M16 20L21 9 32 16 43 9 48 20 44 37 53 58 40 53 32 61 24 53 11 58 20 37Z') +
+    mirror(path(ice, 'M30 18L20 5 18 13 10 6 13 15 4 13 10 21 2 24 12 31 18 27 16 37 22 32 13 51 23 46 20 55 32 47 32 27Z') +
+      path('#324678', 'M9 19L18 17 25 23 20 12 32 24 32 51 25 47 30 41 22 43 27 37 19 38 23 29 15 26 11 28 5 24 14 24Z') +
+      path(gold, 'M11 15L21 21 25 29 15 24 8 25 18 22ZM32 39L23 35 21 31 32 36ZM32 46L23 43 26 40 32 42Z') +
+      line('#aef8ff', 1, 'M16 11L21 17M22 23L32 29M16 51L21 45M24 51L32 56')) +
+    path(gold, 'M32 15L37 24 48 24 38 30 32 43 26 30 16 24 27 24Z') +
+    path(ice, 'M32 19L39 27 32 37 25 27Z') +
+    disc(32,27,5,midnight) + star(32,27,1.6) + star(32,7,.8) + star(13,36,1) + star(51,36,1);
+}
+function starCrown() {
+  return path(dawn, 'M7 22Q32 34 57 22L49 47Q32 39 15 47Z') +
+    mirror(path(gold, 'M14 50L3 14 16 27 17 9 28 27 32 24 32 52 23 48Z') +
+      path(fire, 'M5 18L19 34 18 15 27 31 22 44 15 42Z') +
+      path(midnight, 'M8 32L19 39 23 35 32 44 32 49 23 45 15 46Z') +
+      line(ivory, 1.25, 'M6 20L15 38M18 15L24 28M13 40L20 43') +
+      disc(17,12,3,dawn) + star(17,12,.85) + star(16,36,1)) +
+    path(gold, 'M32 2L39 23 49 30 40 34 32 56 24 34 15 30 25 23Z') +
+    path(fire, 'M32 6L37 24 43 29 36 34 32 49 27 33 20 29 27 24Z') +
+    path(dawn, 'M32 6L37 24 43 29 36 34 32 49Z') + star(32,28,2.6) +
+    star(6,8,.9) + star(57,7,.6) + star(23,54,.8) + star(45,54,1.2);
+}
+function tideKnot() {
+  return spokes(3,
+    path(ice, 'M32 3Q49 10 45 27L50 22Q53 26 48 33Q45 40 31 44L24 39Q37 35 37 27Q37 18 32 13Q25 19 27 24L19 31Q13 13 32 3Z') +
+    path(gold, 'M32 2L40 11 32 21 24 11Z') +
+    path(ice, 'M32 6L37 11 32 17 27 11Z') + star(32,11,1.1) +
+    line(ivory, 1, 'M22 23Q21 18 25 14M41 17Q46 33 32 39')) +
+    disc(32,32,8,gold) + disc(32,32,6,midnight) + disc(32,32,4,ice) + star(31,31,.8) +
+    star(7,16,.87) + star(56,15,1.3) + star(32,55,.9);
+}
+function moonMoth() {
+  return mirror(line(gold, 1.6, 'M32 25Q26 10 20 10M28 40Q16 56 12 44Q7 37 15 37') +
+    path(dawn, 'M32 31Q20 10 2 9Q3 27 14 31L7 30Q12 40 23 36Q10 42 20 49L12 61Q22 62 27 46L32 37Z') +
+    path(gold, 'M31 31Q18 16 3 11Q5 21 16 28L13 26Q16 34 29 32ZM30 35Q14 43 23 47L17 58Q25 52 30 35Z') +
+    path(dawn, 'M29 30L8 16Q17 33 29 30ZM29 36Q20 40 23 44Z') +
+    line('#ffe5fd', 1, 'M6 21Q17 37 25 32M19 51Q23 50 22 48') +
+    disc(18,25,4.8,midnight) + star(18,25,1) + star(19,9,.75)) +
+    path(gold, 'M32 15L37 26 34 39 32 51 30 39 27 26Z') +
+    path(fire, 'M32 22L35 29 32 40 29 29Z') + star(32,28,1.1) +
+    star(11,51,.6) + star(53,49,.9) + star(32,57,.9);
+}
+function windGreaves() {
+  return '<g transform="rotate(-12 32 32)">' +
+    path(midnight, 'M19 9H41L37 40 42 53H4Q4 45 17 43L24 36Z') +
+    path(gold, 'M16 8L26 13 44 7 39 33 43 50 36 54H6L4 49 21 44 28 34 29 20 18 17Z') +
+    path('#984435', 'M22 16L38 12 32 28 35 46 8 51 22 43 27 35Z') +
+    path(gold, 'M28 39L27 18 37 25Q52 24 59 9Q59 25 47 30L58 29Q53 39 43 39L49 43 36 44Z') +
+    path(ivory, 'M35 30Q47 29 56 18Q53 29 35 33ZM37 35L52 32Q47 36 37 38Z') +
+    line(ivory, 1.3, 'M19 12L30 16M13 49L24 47M27 45L36 51') +
+    disc(30,36,8,gold) + disc(30,36,6,fire) + star(30,36,1.5) + '</g>' +
+    star(9,26,1.1) + star(44,4,.7) + star(46,53,.83);
+}
+function deepCompass() {
+  return disc(32,32,25,gold) + disc(32,32,22,dawn) + disc(32,32,19,midnight) +
+    spokes(8, path(gold, 'M32 2L36 9 32 12 28 9Z') + line('#b2c4ff', 1.1, 'M32 14V17') +
+      path('#7562ab', 'M30 29L32 18 34 29Z') + star(32,8,.8)) +
+    '<g transform="rotate(26 32 32)">' +
+    path(ice, 'M32 10L37 30 32 35 27 30Z') +
+    path(gold, 'M24 27L32 34 40 27 32 55Z') + path(fire, 'M32 34L40 27 32 55Z') +
+    disc(32,32,6,gold) + disc(32,32,4,dawn) + star(32,32,1.2) + '</g>' +
+    star(10,11,1.1) + star(5,45,.6) + star(54,54,1);
+}
+const plates = { firstLight, starBreaker, godTide, sunMantle, eclipseRing,
+  lastHorizon, nightwatch, starCrown, tideKnot, moonMoth, windGreaves, deepCompass };
 function legendArt(key) {
   return bezels + plates[key]();
 }

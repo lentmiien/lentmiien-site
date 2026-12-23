@@ -82,14 +82,18 @@
     return parts;
   }
   const specialties = { reach: 'saltglassPerch', light: 'dawnKoi', dark: 'veilEel', glass: 'brineChar', loom: 'ribbonRay',
-      bloom: 'petalFin', deep: 'reefSkate', ash: 'coalBream', frost: 'glassSmelt' };
+      bloom: 'petalFin', deep: 'reefSkate', ash: 'coalBream', frost: 'glassSmelt',
+      spire: 'giltSailfin', ink: 'inkPuffer' };
   const species = ['fish', 'lagoonDarter', 'bluewaterBonito', ...Object.values(specialties)];
+  // Keep existing collectors' pearl bonus as the species list grows.
+  const pearlThreshold = 12;
   // Whole millimetres keep ties exact on both sides of the wire.
   const lengths = {
     fish: [120, 480], lagoonDarter: [70, 240], bluewaterBonito: [420, 1250],
     saltglassPerch: [180, 570], dawnKoi: [230, 950], veilEel: [460, 1850],
     brineChar: [240, 760], ribbonRay: [520, 2300], petalFin: [90, 350],
-    reefSkate: [360, 1550], coalBream: [210, 640], glassSmelt: [80, 310]
+    reefSkate: [360, 1550], coalBream: [210, 640], glassSmelt: [80, 310],
+    giltSailfin: [160, 860], inkPuffer: [100, 420]
   };
   function measure(id, roll) {
     const [min, max] = lengths[id];
@@ -105,7 +109,7 @@
     return specialties[realm] || coastalFish;
   }
   return {
-    crops, wildSeeds, items, specialties, species, lengths, measure, size, castSeconds, catchFish, plantParts,
+    crops, wildSeeds, items, specialties, species, pearlThreshold, lengths, measure, size, castSeconds, catchFish, plantParts,
     recipes: [
       ['reefSkewer', 2, { lagoonDarter: 1, lanternBean: 2 }, 'campfire'],
       ['peaSoup', 2, { frostPea: 3, carrot: 1 }, 'galley'],

@@ -50,6 +50,39 @@ function skyGrain(grain, x, y) {
 function reachColor(block, x, y, radius) {
   const diagonal = Math.abs(x - 7.5) + Math.abs(y - 7.5);
   switch (block.grain) {
+    case 'jetstream': {
+      const wave = (y + 8 + Math.round(1.5 * Math.sin(Math.PI * x / 8))) % 8;
+      return wave === 2 ? '#a5b8b5' : wave === 3 ? '#4c657a' : null;
+    }
+    case 'tidepool': {
+      const facet = (x + 2 * y + (y >> 2) * 4) % 16;
+      return facet === 2 ? '#686398' : facet === 3 || facet === 7 ? '#2e3052' : null;
+    }
+    case 'stormBrass': {
+      const bolt = Math.abs(x - (y < 8 ? 10 : 13) + Math.floor(y / 2));
+      return bolt === 0 || y === 8 && x > 5 && x < 9 ? '#fff4b2' :
+        bolt < 3 || (2 * x + 3 * y) % 17 === 1 ? '#ffb428' : null;
+    }
+    case 'irisOpal': {
+      const facet = Math.min(Math.abs(x - 5) + Math.abs(y - 5) * .7, Math.abs(x - 11) + Math.abs(y - 10) * .75);
+      return facet < 1.6 ? '#fff9e4' : facet < 2.7 ? '#74fce2' : facet < 4 ? '#f799f6' : null;
+    }
+    case 'flare': return (2 * x + y) % 13 < 2 ? '#ffdb67' : (x + y * 5) % 17 < 3 ? '#ad3c28' : null;
+    case 'frond': return (x + Math.floor(y / 2)) % 6 === 0 ? '#96fbd4' : (x + y * 7) % 19 < 3 ? '#146f7c' : null;
+    case 'compassRose':
+    case 'windPad': {
+      const u = Math.abs(x - 7.5), v = Math.abs(y - 7.5);
+      if (radius > 7 && block.grain === 'windPad') return '#7b4932';
+      return radius < 1 ? '#fffbea' : Math.min(u, v) + .33 * Math.max(u, v) < 3 ? '#ffca55' :
+        diagonal === 7 ? '#ffea9f' : '#2d6d72';
+    }
+    case 'nautilus':
+    case 'inkPad': {
+      const angle = Math.atan2(y - 7.5, x - 7.5);
+      const d = (radius + 6 - angle * 2 / Math.PI) % 4;
+      if (radius > 7 && block.grain === 'inkPad') return '#312745';
+      return d < 1.25 || radius < 1 ? '#aafde5' : d < 2 ? '#ac81cf' : '#513a82';
+    }
     case 'candle': return diagonal < 3 || (x === 7 || x === 8) && diagonal < 7 ? '#fffbea' :
       diagonal < 5 ? '#fff4a6' : diagonal > 10 ? '#d7642b' : null;
     case 'snowfall': {
@@ -305,7 +338,7 @@ function equipmentIcon(item) {
   return null;
 }
 for (const item of Object.values(D.items)) {
-  const legendary = D.legends.includes(item.key);
+  const legendary = D.legends.includes(item.key) || D.afterglowLegends.includes(item.key);
   const shape = legendary ? legendArt(item.key) : itemArt(item) || quarryIcon(item) || equipmentIcon(item) ||
     (item.block && (furnitureIcon(item) || tileIcon(item)));
   if (!shape) throw new Error('Missing inventory art for ' + item.key);

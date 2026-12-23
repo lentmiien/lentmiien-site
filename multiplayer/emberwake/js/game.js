@@ -22,6 +22,7 @@
       decodeKey
     } = W;
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  const pickNames = Object.fromEntries(Object.values(items).filter(i => i.tool).map(i => [i.tool, i.name]));
   function total(inv) {
     return Object.values(inv).reduce((a, b) => a + b, 0);
   }
@@ -157,7 +158,8 @@
     };
   }
   function newPassage() {
-    return { echoes: [], highwaterOpen: [], tuning: { bloom: 0, deep: 0 }, daily: {}, wayfinder: false, legendary: false, starBreaker: false };
+    return { echoes: [], highwaterOpen: [], tuning: { bloom: 0, deep: 0 }, daily: {}, wayfinder: false, legendary: false, starBreaker: false,
+      godTide: false, sunMantle: false, eclipseRing: false };
   }
   function destinations(quest) {
     return [
@@ -167,11 +169,31 @@
     ];
   }
   const legendCost = { bloomDew: 2, deepDew: 2 };
+  const afterglowCost = { spireDew: 1, inkDew: 1 };
   const offerings = {
     firstLight: { flag: 'legendary', cost: legendCost },
-    starBreaker: { flag: 'starBreaker', cost: { ashDew: 2, frostDew: 2 } }
+    starBreaker: { flag: 'starBreaker', cost: { ashDew: 2, frostDew: 2 } },
+    sunMantle: { flag: 'sunMantle', cost: afterglowCost },
+    godTide: { flag: 'godTide', cost: afterglowCost },
+    eclipseRing: { flag: 'eclipseRing', cost: afterglowCost }
   };
   function legendTasks(quest, victories, id = 'firstLight') {
+    const charts = Object.keys(W.realms.afterglow);
+    if (id === 'sunMantle') return [
+      [quest.starBreaker, 'Claim Starbreaker'],
+      ...charts.map(realm => [quest.wards.includes(realm), 'Open the arena ward in ' + W.realms.names[realm]])
+    ];
+    if (id === 'godTide') return [
+      [quest.sunMantle, 'Claim the Mantle of Seven Suns'],
+      [charts.some(realm => victories.includes(realm)), 'Crew victory over either Afterglow guardian']
+    ];
+    if (id === 'eclipseRing') return [
+      [quest.godTide, 'Claim Godtide'],
+      ...charts.flatMap(realm => [
+        [victories.includes(realm), 'Crew victory in ' + W.realms.names[realm]],
+        [W.realms.caches[realm].every(c => quest.finds.includes(c.id)), 'Find every treasure in ' + W.realms.names[realm]]
+      ])
+    ];
     if (id === 'starBreaker') return [
       [quest.legendary, 'Claim First Light'],
       ...Object.keys(W.realms.solstice).flatMap(realm => [
@@ -184,9 +206,10 @@
       [victories.includes(realm), 'Crew victory over ' + W.realms.regionsFor(realm).find(r => r.species.guardian).species.name]
     ]);
   }
-  const comfortStep = 20, maxCampLevel = 22;
+  const comfortStep = 20, maxCampLevel = 28;
   function levelCap(quest) {
     if (quest?.highwaterOpen?.length !== 2) return 11;
+    if (Object.keys(W.realms.afterglow).every(id => quest.frontierOpen?.includes(id))) return maxCampLevel;
     return 16 + 3 * Object.keys(W.realms.solstice).filter(id => quest.frontierOpen?.includes(id)).length;
   }
   function campBonuses(points, quest) {
@@ -531,7 +554,7 @@
         tool = this.state.inventory[this.selected()] ? held : null;
       if (b.tier > (tool?.tool || 0)) {
         this.mineProgress = 0;
-        return this.notify(b.key === 'skyCoffer' ? 'Press E to open this courier’s coffer.' : b.tier === 99 ? 'This landmark cannot be mined. Press E to read it.' : `Needs ${b.tier === 1 ? 'a driftwood' : b.tier === 2 ? 'a stone' : 'a copper'} pick or better.`);
+        return this.notify(b.key === 'skyCoffer' ? 'Press E to open this courier’s coffer.' : b.tier === 99 ? 'This landmark cannot be mined. Press E to read it.' : `Needs ${pickNames[b.tier]} or better.`);
       }
       const k = key(hit.x, hit.y, hit.z);
       if (this.mineKey !== k) {
@@ -1047,7 +1070,11 @@
       p.food = Math.max(0, p.food - dt * .013 * (wintertide ? .5 : 1));
       const cold = (bi?.id === 'frost' || s.realm === 'frost') && !s.inventory.coat && !this.hasAccessory('warmth') && s.buff === 0;
       p.warmth = clamp(p.warmth + dt * (cold ? -.5 : .9), 0, 100);
-      if (p.food < 10 || p.warmth < 10) p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - dt * .1 * exposure);else p.health = Math.min(maxHealth, p.health + dt * (this.hasAccessory('recovery') ? .3 : .2));
+      if (p.food < 10 || p.warmth < 10) p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - dt * .1 * exposure);
+      else {
+        const recovery = (this.hasAccessory('recovery') ? .3 : .2) * (this.hasAccessory('eclipse') ? 2 : 1);
+        p.health = Math.min(maxHealth, p.health + dt * recovery);
+      }
       if (s.realm !== 'home') {
         // A single shock on the downbeat. Airborne travellers can clear it with a normal jump.
         if (s.realm === 'deep' && Math.floor(s.time / 12) > Math.floor(previousTime / 12) &&
@@ -1072,7 +1099,7 @@
             const species = D.provisions.catchFish(this.world.realm, this.fishAt.depth, Math.random());
             const reward = { [species]: 1 };
             const log = s.homestead.catches, first = !log[species];
-            const interval = Object.keys(log).length === D.provisions.species.length ? 2 : 4;
+            const interval = Object.keys(log).length >= D.provisions.pearlThreshold ? 2 : 4;
             if (s.stats.fish % interval === interval - 1) reward.pearl = 1;
             if (!this.give(reward)) return;
             s.stats.fish++;
@@ -1104,6 +1131,7 @@
     destinations,
     legendTasks,
     legendCost,
+    pickNames,
     offerings,
     resonanceSites,
     total,
