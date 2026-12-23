@@ -19,15 +19,22 @@ All art, the Lilita One font (see assets/LilitaOne-OFL.txt) and theme are local.
 ## Playing
 
 Choose an answer by tapping, clicking, or pressing 1–4 in reading order.
-Use Hint or H for a worked step. The game also demonstrates a strategy
+Questions rotate between equations, stacked numbers, short reef stories and
+missing numbers. A missing number uses the inverse sign so the operation you
+practice stays the same. For example, solving ? × 3 = 12 practices division.
+
+Hint or H opens a notebook for the current problem. Follow the highlighted
+columns through carrying, trading, partial products or long division.
+Pause, step back and forth, replay, or close it early to finish independently.
+Reduced motion starts the notebook paused. Short mental math clues appear
 after a miss and every seventh solved problem, beginning on question five.
 Select Mixed math to switch between a shuffled set and a single operation.
 Select Progress for the skill chart, or the chest or companion to change buddies.
 Sound can be switched off, and system reduced-motion settings are respected.
 
 A first-try solution gives 10 XP and a pearl. Every fifth consecutive success
-gives 10 extra XP. Ten pearls open a chest for 25 XP and the first six chests
-each add a new companion. The daily quest rotates through the four operations
+gives 10 extra XP. Ten pearls open a chest for 25 XP and the first 18 chests
+each add a new companion. The original seven buddies keep their save IDs. The daily quest rotates through the four operations
 at local midnight and awards 50 XP once for five first-try solutions.
 100 XP increases the player level, independent of the math skills.
 

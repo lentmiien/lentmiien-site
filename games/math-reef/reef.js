@@ -3,7 +3,9 @@
 const Reef = (() => {
   const names = ['Addition', 'Subtraction', 'Multiplication', 'Division'];
   const signs = ['+', '−', '×', '÷'];
-  const friends = ['Pip', 'Clover', 'Rosie', 'Splash', 'Luna', 'Sunny', 'Finn'];
+  const friends = ['Pip', 'Clover', 'Rosie', 'Splash', 'Luna', 'Sunny', 'Finn',
+    'Snap', 'Nova', 'Jelly', 'Dash', 'Ziggy', 'Sprout',
+    'Star', 'Snow', 'Petal', 'Shelly', 'Pebble', 'Jade'];
   // Maximum addend/minuend, then two factor limits (also quotient and divisor).
   const limits = [
     [5, 5, 2], [10, 5, 5], [15, 10, 5], [20, 10, 10],

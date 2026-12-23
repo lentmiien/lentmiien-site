@@ -75,3 +75,52 @@ describe('Math Reef', () => {
     }))).toEqual(empty);
   });
 });
+
+const buildLesson = require('../../games/math-reef/lesson');
+
+describe('Math Reef notebook', () => {
+  test.each([0, 1, 2, 3])('writes the right digits for operation %i at all skills', op => {
+    for (let skill = 1; skill <= Reef.max; skill++) {
+      for (let i = 0; i < 12; i++) {
+        const q = Reef.question(op, skill);
+        const { frames, width, height } = buildLesson(q);
+        const final = frames.at(-1).rows.find(row => row.result);
+        expect([...final.cells].reverse().join('')).toBe(String(q.answer));
+        expect(frames.every(f => f.rows.length <= height &&
+          f.rows.every(row => row.cells.length === width))).toBe(true);
+        expect(frames[0].rows.some(row => row.result)).toBe(false);
+      }
+    }
+  });
+
+  test('carries, trades across zeros and retains each earlier step', () => {
+    const addition = buildLesson({ op: 0, a: 95, b: 7, answer: 102 });
+    expect(addition.frames[1].rows[0].cells[1]).toBe(1);
+    expect(addition.frames[1].rows.at(-1).cells[1]).toBe('');
+    const subtraction = buildLesson({ op: 1, a: 1000, b: 896, answer: 104 });
+    const trades = subtraction.frames.filter(f => f.text.startsWith('Trade'));
+    expect(trades).toHaveLength(3);
+    expect(trades.at(-1).rows[0].cells.slice(0, 4)).toEqual([10, 9, 9, 0]);
+  });
+
+  test('aligns partial products and writes zero quotient digits', () => {
+    const product = buildLesson({ op: 2, a: 237, b: 40, answer: 9480 });
+    const rows = product.frames.at(-1).rows;
+    expect(rows[3].cells[0]).toBe(0);
+    expect(rows[4].cells.slice(0, 4)).toEqual([0, 8, 4, 9]);
+    const division = buildLesson({ op: 3, a: 3636, b: 36, answer: 101 });
+    const last = division.frames.at(-1).rows;
+    expect(last[0].cells.slice(0, 3)).toEqual([1, 0, 1]);
+    expect(last.at(-1).cells[0]).toBe(0);
+  });
+
+  test('resumes old companions and unlocks each new buddy every ten pearls', () => {
+    expect(Reef.load(JSON.stringify({ solved: 60, friend: 6 })).friend).toBe(6);
+    expect(Reef.friends).toHaveLength(19);
+    for (let i = 7; i < Reef.friends.length; i++) {
+      expect(Reef.unlocked(i * 10 - 1)).toBe(i - 1);
+      expect(Reef.load(JSON.stringify({ solved: i * 10, friend: i })).friend).toBe(i);
+    }
+    expect(Reef.unlocked(500)).toBe(18);
+  });
+});

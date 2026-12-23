@@ -110,6 +110,7 @@ function render() {
   $('#combo').ariaLabel = state.streak + ' in a row. View records';
   $('#mode span').textContent = Reef.names[state.mode - 1] || 'Mixed math';
   $('#buddy img').src = 'assets/' + state.friend + '.webp';
+  $('#buddy').ariaLabel = Reef.friends[state.friend] + '. Choose a reef buddy';
   $('#total').textContent = state.solved % 10 + ' / 10';
   [...$('#pearls').children].forEach((p, i) => p.classList.toggle('found', i < state.solved % 10));
   $('#sound').setAttribute('aria-pressed', String(!state.muted));
@@ -138,6 +139,7 @@ dialog.addEventListener('close', trackPause);
 function fitEquation() {
   const equation = $('#equation');
   equation.style.fontSize = '';
+  if (equation.classList.contains('story')) return;
   const stacked = $('#buddy').getBoundingClientRect().bottom < equation.getBoundingClientRect().top;
   const available = $('main').clientWidth * (stacked ? .92 : .46);
   if (equation.scrollWidth > available) {
@@ -146,6 +148,38 @@ function fitEquation() {
 }
 window.addEventListener('resize', fitEquation);
 document.fonts.ready.then(fitEquation);
+
+let turn = 0;
+function present(q) {
+  const equation = $('#equation');
+  const { a, op, b } = q;
+  const friend = Reef.friends[state.friend];
+  const styles = ['classic', 'stack', 'story', 'classic', 'missing', 'story', 'stack', 'classic', 'missing'];
+  const style = styles[turn++ % styles.length];
+  equation.className = style;
+  equation.replaceChildren();
+  let parts = [a, Reef.signs[op], b, '=', '?'];
+  if (style === 'missing') {
+    // Solve the original operation by undoing its inverse.
+    parts = ['?', Reef.signs[op ^ 1], b, '=', a];
+  }
+  if (style === 'story') {
+    const stories = [
+      [`${friend} has ${a} shells and finds ${b} more.`, 'How many shells now?'],
+      [`${friend} has ${a} ${a === 1 ? 'pearl' : 'pearls'} and gives away ${b}.`, 'How many are left?'],
+      [`${friend} finds ${b} bags with ${a} gems each.`, 'How many gems in all?'],
+      [`${friend} shares ${a} pearls equally among ${b} crabs.`, 'How many does each get?']
+    ];
+    const story = element('div', '', equation);
+    for (const line of stories[op]) element('div', line, story);
+    parts = ['?'];
+  }
+  for (const part of parts) {
+    const span = element('span', part, equation);
+    if (part === '?') span.id = 'unknown';
+  }
+  fitEquation();
+}
 
 function next() {
   if (!bag.length) bag = Reef.shuffle([0, 1, 2, 3]);
@@ -160,11 +194,7 @@ function next() {
   retry = assisted = locked = false;
   feedback.replaceChildren();
   feedback.className = '';
-  $('#unknown').className = '';
-  [q.a, Reef.signs[op], q.b, '=', '?'].forEach((v, i) => {
-    $('#equation').children[i].textContent = v;
-  });
-  fitEquation();
+  present(q);
   animate($('#equation'), [{ opacity: .25, scale: .9 }, { opacity: 1, scale: 1 }], 240);
   answers.forEach((button, i) => {
     button.disabled = false;
@@ -177,11 +207,15 @@ function next() {
   start = performance.now();
   paused = null;
   trackPause();
-  if (state.solved % 7 === 4) showTip();
+  if (state.solved % 7 === 4) giveClue();
 }
 
 // Demonstrate an equivalent, simpler calculation without revealing the result.
 function strategy({ op, a, b, answer }) {
+  if (op === 0 && Math.abs(a - b) === 1 && a < 100) {
+    const n = Math.min(a, b);
+    return ['Near doubles', `Double ${n} to get ${2 * n}, then add 1`];
+  }
   if ((op === 0 && Math.min(a, b) <= 5) || (op === 1 && b <= 5)) {
     const hops = op === 0 ? Math.min(a, b) : b;
     const first = op === 0 ? Math.max(a, b) : a;
@@ -192,9 +226,13 @@ function strategy({ op, a, b, answer }) {
   if (op === 0) {
     const gap = 10 - a % 10;
     if (gap < b) return ['Make a ten', `${a} + ${gap} = ${a + gap}, then add ${b - gap}`];
-    return ['Start with the bigger number', `Count up ${Math.min(a, b)} from ${Math.max(a, b)}`];
+    return ['Make a ten', `Move ${10 - b} from ${a} to ${b}. Try ${a - (10 - b)} + 10`];
   }
   if (op === 1) {
+    if (b % 10 >= 8 && a >= b + 10 - b % 10) {
+      const extra = 10 - b % 10;
+      return ['Round up', `Subtract ${b + extra}, then add ${extra} back`];
+    }
     if (a % 10 && b > a % 10) {
       return ['Stop at a ten', `${a} − ${a % 10} = ${a - a % 10}, then take away ${b - a % 10}`];
     }
@@ -202,18 +240,26 @@ function strategy({ op, a, b, answer }) {
     return ['Think of addition', `${b} + ? = ${a}`];
   }
   if (op === 2) {
+    if (b === 9) return ['Nine groups', `Make 10 groups (${10 * a}), then take away ${a}`];
+    if (b === 5) return ['Five is half of ten', `Multiply by 10, then halve ${a * 10}`];
+    if (b === 4) return ['Double twice', `Double ${a} to get ${2 * a}, then double again`];
     if (b === 2) return ['Double it', `${a} × 2 means ${a} + ${a}`];
     const part = b > 10 ? Math.floor((b - 1) / 10) * 10 : b > 5 ? 5 : 2;
     return ['Split the groups', `${a} × ${part} = ${a * part}, then add ${a} × ${b - part}`];
   }
+  if (b === 4) return ['Halve twice', `Half of ${a} is ${a / 2}. Halve that too!`];
+  if (b === 5) return ['Divide by five', `Double ${a} to get ${2 * a}, then divide by 10`];
+  if (a % 10 === 0 && b % 10 === 0) {
+    return ['Cancel a zero', `Divide both numbers by 10. Try ${a / 10} ÷ ${b / 10}`];
+  }
   if (answer > 10) {
-    const groups = Math.floor((answer - 1) / 10) * 10;
-    return ['Take out whole groups', `${groups} × ${b} = ${groups * b}, then divide ${a - groups * b} by ${b}`];
+    const groups = answer > 100 ? 100 : 10;
+    return ['Split the groups', `${groups} + (${a - groups * b} ÷ ${b}) gives the same answer`];
   }
   return ['Think of multiplication', `${b} × ? = ${a}`];
 }
 
-function showTip() {
+function giveClue() {
   if (locked) return;
   assisted = true;
   feedback.className = 'tip';
@@ -226,6 +272,98 @@ function showTip() {
     hop.style.animationDelay = (.45 + i * .45) + 's';
   });
   animate($('#hint'), [{ rotate: '-20deg' }, { rotate: '20deg' }, { rotate: '0deg' }], 560);
+}
+
+function showTip() {
+  if (locked || dialog.open) return;
+  assisted = true;
+  const { frames, width, height } = buildLesson(problem);
+  const { a, b, op } = problem;
+  const expression = `${a} ${Reef.signs[op]} ${b}`;
+  if ($('#equation').classList.contains('story')) {
+    const reasons = [
+      'Finding more means adding to the shells you have.',
+      'Giving pearls away means subtracting from the starting amount.',
+      'Each bag has the same number of gems. Multiply to count all the bags.',
+      'Each crab gets the same share. Divide the pearls by the number of crabs.'
+    ];
+    frames.unshift({ ...frames[0], text: reasons[op] });
+  }
+  if ($('#equation').classList.contains('missing')) {
+    frames.unshift({ ...frames[0], text: `Undo the ${Reef.names[op ^ 1].toLowerCase()} to find the missing number. Work out ${expression}.` });
+  }
+  const [method, ...steps] = strategy(problem);
+  const shortcut = steps.join(' → ');
+  frames.splice(1, 0, { ...frames[0], text: method + '. ' + shortcut, shortcut: true });
+  panel(expression);
+  dialog.classList.add('lesson');
+  const paper = element('div', '', content, 'paper');
+  const grid = element('div', '', paper, 'work');
+  grid.setAttribute('aria-hidden', 'true');
+  grid.style.setProperty('--columns', width);
+  grid.style.setProperty('--rows', height);
+  const caption = element('div', '', content, 'caption');
+  caption.setAttribute('aria-live', 'polite');
+  const counter = element('small', '', caption);
+  const explanation = element('div', '', caption);
+  const controls = element('div', '', content, 'controls');
+  const back = element('button', 'Back', controls);
+  const playButton = element('button', '', controls);
+  const forward = element('button', 'Next', controls);
+  action('Try it myself', () => dialog.close(), true);
+  let index = 0;
+  let playing = !reduced.matches;
+  let timer;
+
+  function draw() {
+    clearTimeout(timer);
+    const frame = frames[index];
+    grid.replaceChildren();
+    frame.rows.forEach((row, r) => {
+      row.cells.forEach((digit, c) => {
+        const cell = element('span', digit, grid);
+        cell.style.gridArea = (r + 1) + ' / ' + (width - c);
+        if (row.notes) cell.classList.add('note');
+        if (op === 1 && r === 1 && frame.rows[0].cells[c] !== '') cell.classList.add('traded');
+        if (row.line && (!row.count || (c >= row.offset && c < row.offset + row.count))) cell.classList.add('underline');
+        if (c < row.bracket) cell.classList.add('overline');
+        if (c === row.bracket - 1) cell.classList.add('bracket');
+        if (frame.active.includes(c)) cell.classList.add('active');
+        if (row.result) cell.classList.add('result');
+        if (digit !== '' && frames[index - 1]?.rows[r]?.cells[c] !== digit) {
+          animate(cell, [{ opacity: 0, translate: '0 -.45em' }, { opacity: 1, translate: '0' }], 420);
+        }
+      });
+    });
+    counter.textContent = 'Step ' + (index + 1) + ' of ' + frames.length + (frame.shortcut ? ' · Mental math' : '');
+    explanation.textContent = frame.text;
+    back.disabled = index === 0;
+    forward.disabled = index === frames.length - 1;
+    if (forward.disabled) playing = false;
+    playButton.textContent = forward.disabled ? 'Replay' : playing ? 'Pause' : 'Play';
+    if (playing) timer = setTimeout(() => {
+      index++;
+      draw();
+    }, Math.max(2900, frame.text.length * 65));
+  }
+
+  function step(delta) {
+    playing = false;
+    index += delta;
+    draw();
+  }
+  back.onclick = () => step(-1);
+  forward.onclick = () => step(1);
+  playButton.onclick = () => {
+    if (forward.disabled) index = 0;
+    playing = !playing;
+    draw();
+  };
+  dialog.addEventListener('close', () => {
+    clearTimeout(timer);
+    dialog.classList.remove('lesson');
+  }, { once: true });
+  draw();
 }
 
 function answer(index) {
@@ -241,7 +379,7 @@ function answer(index) {
     button.disabled = true;
     button.className = 'dim';
     animate(button, [{ translate: '0' }, { translate: '-7px' }, { translate: '7px' }, { translate: '0' }], 300);
-    showTip();
+    giveClue();
     return;
   }
   locked = true;
@@ -330,6 +468,7 @@ function collection() {
   panel('Reef buddies');
   element('p', 'First try earns a pearl. Every 10 pearls open a chest worth 25 extra XP!', content);
   const chests = Math.floor(state.solved / 10);
+  element('p', (Reef.unlocked(state.solved) + 1) + ' of ' + Reef.friends.length + ' buddies', content);
   element('small', `${chests} ${chests === 1 ? 'chest' : 'chests'} opened  ·  ${state.solved % 10} / 10 pearls`, content);
   const grid = element('div', '', content, 'collection');
   Reef.friends.forEach((name, i) => {

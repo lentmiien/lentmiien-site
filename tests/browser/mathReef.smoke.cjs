@@ -8,7 +8,18 @@ const express = require('express');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 async function solution(page) {
-  const [a, sign, b] = await page.locator('#equation span').allTextContents();
+  const equation = page.locator('#equation');
+  const style = await equation.getAttribute('class');
+  let [a, sign, b, , target] = await equation.locator('span').allTextContents();
+  if (style === 'missing') {
+    a = target;
+    sign = { '+': '−', '−': '+', '×': '÷', '÷': '×' }[sign];
+  }
+  if (style === 'story') {
+    const story = await equation.innerText();
+    [a, b] = story.match(/\d+/g);
+    sign = story.includes('shells') ? '+' : story.includes('gives') ? '−' : story.includes('bags') ? '×' : '÷';
+  }
   const value = { '+': Number(a) + Number(b), '−': a - b, '×': a * b, '÷': a / b }[sign];
   const choices = await page.locator('#answers span').allTextContents();
   const index = choices.indexOf(String(value));
@@ -50,7 +61,13 @@ async function run() {
     await page.click('#mode');
     await page.getByText('Division').click();
     await page.keyboard.press('h');
-    assert.match(await page.innerText('#feedback'), /multiplication/);
+    assert.ok(await page.isVisible('dialog.lesson'));
+    await page.getByText('Pause', { exact: true }).click();
+    await page.getByText('Next', { exact: true }).click();
+    assert.match(await page.innerText('.caption'), /multiplication/);
+    await page.getByText('Back', { exact: true }).click();
+    assert.match(await page.innerText('.caption'), /Step 1 /);
+    await page.getByText('Try it myself').click();
     for (const size of [[1366, 768], [768, 1024], [667, 375], [320, 568], [390, 844]]) {
       await checkLayout(page, ...size);
     }
@@ -62,7 +79,9 @@ async function run() {
     assert.equal((await read()).solved, 0);
     await page.tap('#daily');
     await page.tap('#content button');
+    const styles = new Set();
     for (let i = 0; i < 10; i++) {
+      styles.add(await page.locator('#equation').getAttribute('class'));
       if (i === 4) assert.ok(await page.isVisible('#feedback.tip'));
       const index = await solution(page);
       if (i % 2) await page.keyboard.press(String(index + 1));
@@ -70,6 +89,7 @@ async function run() {
       await ready();
       if (i === 4) await page.tap('#close');
     }
+    assert.deepEqual(styles, new Set(['classic', 'stack', 'story', 'missing']));
     assert.equal((await read()).xp, 195);
     await page.tap('#content .primary');
     await page.reload();
@@ -80,6 +100,24 @@ async function run() {
     await page.tap('#close');
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => localStorage.setItem('math-reef.v1', JSON.stringify({
+      solved: 180, mode: 3, skills: [{}, {}, { level: 12 }]
+    })));
+    await page.reload();
+    await page.tap('#treasure');
+    assert.equal(await page.locator('.collection button:enabled').count(), 19);
+    await page.getByText('Jade', { exact: true }).tap();
+    assert.equal(await page.getAttribute('#buddy img', 'src'), 'assets/18.webp');
+    const value = (await page.locator('#answers span').allTextContents())[await solution(page)];
+    await page.tap('#hint');
+    assert.equal(await page.innerText('.controls button:nth-child(2)'), 'Play');
+    const next = page.getByText('Next', { exact: true });
+    for (let i = 0; i < 20 && await next.isEnabled(); i++) await next.tap();
+    assert.ok((await page.innerText('.caption')).includes('= ' + value + '.'));
+    await page.getByText('Replay', { exact: true }).tap();
+    assert.match(await page.innerText('.caption'), /Step 1 /);
+    await page.tap('#close');
+
     await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
       get() { throw new Error('Storage blocked'); }
     }));
