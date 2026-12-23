@@ -1,0 +1,147 @@
+// Exercise the actual preview router with eight independent session cookies.
+// No browser renderer, synthetic clock or access to simulation internals.
+const assert = require('node:assert/strict');
+const { once } = require('node:events');
+const { setTimeout: wait } = require('node:timers/promises');
+const app = require('./preview.cjs');
+const { visitor } = require('./principal.cjs');
+
+async function play(url) {
+  const clients = await Promise.all(Array.from({ length: 8 }, () => visitor(url)));
+  let states = [];
+  const start = Date.now();
+  const log = (message) => process.stdout.write(Math.round((Date.now() - start) / 1000) + 's · ' + message + '\n');
+  async function step(command = () => ({}), ms = 130) {
+    await wait(ms);
+    states = await Promise.all(clients.map((client, i) => client(command(i, states[i]?.me))));
+  }
+  async function until(ready, command, timeout = 12000, interval = 130) {
+    const deadline = Date.now() + timeout;
+    while (!ready()) {
+      if (Date.now() > deadline)
+        throw Error(
+          'Timeout waiting for ' +
+            ready +
+            ' at ' +
+            JSON.stringify(states.map(({ me }) => [me.zone, me.x, me.z, me.message]))
+        );
+      await step(command, interval);
+    }
+  }
+  async function align(axis, destination) {
+    const offset = (i, p) => destination(i) - p[axis];
+    await until(
+      () => states.every(({ me }, i) => Math.abs(offset(i, me)) < 0.55),
+      (i, p) => ({ [axis]: Math.abs(offset(i, p)) < 0.55 ? 0 : Math.sign(offset(i, p)) })
+    );
+  }
+  async function hunt(i) {
+    const { me, enemies } = states[i];
+    const target = enemies.find((e) => e.name === 'Tuft hare' && Math.hypot(e.x - me.x, e.z - me.z) <= 2.9);
+    assert.ok(target, 'No hare at the planned nest');
+    await step((j) => (j === i ? { action: 'skill', target: target.key } : {}));
+    await until(() => !states[i].enemies.some((e) => e.key === target.key));
+    await step();
+  }
+  const ids = () => states.map((s) => s.me.id);
+  const lots = () => states.map((s) => s.loot.open.map((e) => e.lot));
+  const participants = (entry) => entry.choices.map((c) => c.id).sort();
+  await step();
+  await step();
+  assert.equal(new Set(ids()).size, 8);
+  assert.ok(states.every((s) => s.party.length === 8));
+  const spare = await visitor(url);
+  await spare({}, 409);
+  await align('x', () => 0);
+  await until(
+    () => states.every((s) => s.me.zone === 'downs'),
+    (i, p) => (p.zone === 'city' ? { z: -1 } : {})
+  );
+  // Four friends in the south, three to the east and a lone courier to the west.
+  await align('z', (i) => (i < 4 ? 59.8 : i === 7 ? 47 : 44));
+  await align('x', (i) => (i < 4 ? 1.15 : i === 7 ? -9 : 11));
+  await hunt(0);
+  assert.deepEqual(lots(), [[1], [1], [1], [1], [], [], [], []]);
+  const first = states[0].loot.open[0];
+  assert.deepEqual(participants(first), ids().slice(0, 4).sort());
+  assert.ok(states.every((s) => !s.me.bag.hide));
+  log('First four share lot 1. Four other clients have no claim.');
+  // One of the original four now joins the eastern group.
+  await align('x', (i) => (i < 3 ? 1.15 : i === 3 ? 0 : i === 7 ? -9 : 11));
+  await align('z', (i) => (i < 3 ? 59.8 : i === 7 ? 47 : 44));
+  await align('x', (i) => (i < 3 ? 1.15 : i === 7 ? -9 : 11));
+  await hunt(4);
+  await hunt(7);
+  assert.deepEqual(lots(), [[1], [1], [1], [1, 2], [2], [2], [2], []]);
+  const [old, second] = states[3].loot.open;
+  assert.equal(old.id, first.id);
+  assert.deepEqual(participants(second), ids().slice(3, 7).sort());
+  assert.ok(old.seconds < second.seconds && old.seconds > 0 && second.seconds <= 60);
+  assert.deepEqual(
+    states.map((s) => s.me.xp.Bulwark),
+    [4, 4, 4, 8, 4, 4, 4, 12]
+  );
+  assert.deepEqual(
+    states.map((s) => s.me.bag.hide || 0),
+    [0, 0, 0, 0, 0, 0, 0, 1]
+  );
+  log(
+    'Lot 1 has ' +
+      old.seconds +
+      's left, lot 2 has ' +
+      second.seconds +
+      's. The third hide is already in the solo pack.'
+  );
+  // The solo hunter cannot vote in either hunt, even given the true IDs.
+  for (const entry of [old, second]) {
+    await wait(135);
+    await clients[7]({ action: 'roll', drop: entry.id }, 404);
+  }
+  await step((i) =>
+    i < 3 ? { drop: old.id, action: i === 1 ? 'pass' : 'roll' } : i < 6 ? { action: 'pass', drop: second.id } : {}
+  );
+  await step();
+  const rolls = states[3].loot.open[0].choices.filter((c) => c.roll > 0);
+  assert.equal(rolls.length, 2);
+  assert.equal(
+    rolls.every((c) => Number.isInteger(c.roll) && c.roll >= 1 && c.roll <= 100),
+    true
+  );
+  const high = Math.max(...rolls.map((c) => c.roll));
+  const leaders = rolls.filter((c) => c.roll === high).map((c) => c.id);
+  await until(() => states[3].loot.results.length === 1, undefined, 65000, 550);
+  assert.deepEqual(
+    states[3].loot.open.map((e) => e.id),
+    [second.id]
+  );
+  log('Lot 1 settled while lot 2 is still open.');
+  await until(() => states.every((s) => !s.loot.open.length), undefined, 18000, 480);
+  await step();
+  const [fallback, highest] = states[3].loot.results;
+  assert.ok(leaders.includes(highest.winner));
+  assert.equal(highest.score, high);
+  assert.equal(fallback.score, null);
+  assert.equal(fallback.winner, states[6].me.id);
+  for (const [i, s] of states.entries()) {
+    const results = i < 3 ? [highest] : i === 3 ? [fallback, highest] : i === 7 ? [] : [fallback];
+    assert.deepEqual(s.loot.results, results);
+    assert.equal(s.me.bag.hide || 0, Number(i === 7 || results.some((r) => r.winner === s.me.id)));
+  }
+  log('Eligible winners and private receipts confirmed. Three hunts, three hides, eight sessions.');
+}
+
+async function check() {
+  const server = app.listen(0, '127.0.0.1');
+  try {
+    await once(server, 'listening');
+    await play('http://127.0.0.1:' + server.address().port + '/bellward/');
+  } finally {
+    await new Promise((resolve) => {
+      server.close(resolve);
+    });
+  }
+}
+check().catch((error) => {
+  process.stderr.write(error.stack + '\n');
+  process.exitCode = 1;
+});

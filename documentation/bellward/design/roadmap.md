@@ -1,0 +1,97 @@
+# Release sequence and playtest protocol
+
+[Design book](README.md) · [Starter measurements](calibration.md) · [Maintenance contract](../security.md) · [Developer guide](../expansion-development.md)
+
+## Order of work
+
+**Current milestone · signed-in playtest.** The Games listing opens a single temporary company. The Journey, loot rules, skill trees, action sets, gear and room are available before persistence. [Run the checks](../verification.md) while iterating with friends. The durable release below adds stable saves, explicit membership and recovery.
+
+| Milestone | Deliverable | Evidence to keep |
+| --- | --- | --- |
+| 0. Direction demo | A human-scale courier, rotating camera, three distinct starter places, an uninterrupted road through each boundary, moving residents and a readable passive and aggressive encounter | Browser captures, controls, test of a deliberate pull and a retreat, motion checklist, asset credits and current limitations |
+| 1. Feel and network | Resolve clipping, pathfinding, target choice and animation timing. Measure polling with eight simultaneous users. Choose a transport based on measured corrections and delay. | Camera tour, device profiles, network trace without private data and a passing two-browser combat recording |
+| 2. Safe persistence | Roster membership, permanent keys, versioned saves, atomic receipts, load validation, backup and recovery drill. Keep recovery separate from the temporary world. | Fresh and migrated saves, restart and power-loss tests, revoked membership tests and an actual restore |
+| 3. Complete the March | Foundry neighbourhoods and inn, shore path, second forest loop, useful map, expanded residents, a complete investigation and optional requests. Revisit the starter skill paths after the first group tests. | Blind first outing, solo clears for six jobs, paired and eight-person surveys and a route map with return times |
+| 4. Durable friends’ release | Hold a staged play evening. Review safety, balance, frame pacing, accessibility, reconnects and support procedure. Enable only the reviewed cohort. | Signed-off checklist below, documented rollback and explicit opening decision |
+| 5. First frontier | Salt Stair and the first earned return lift. Validate that an early player can scout, turn back and come back stronger. | One new field brief with all budgets, proof of a shortcut and a reason to come back to the March |
+| 6. Branching travel | Glassmere, Ossa and the long approach to Rookfast. Introduce the support lesson system and regional crafts. | Two different ways to reach the same place. A late player can still see the causeway story. |
+| 7. Deep country | Low Choir, Nine Kilns and the Rime Library. Add specialized jobs in response to real encounter needs. | Evidence of learned avoidance, meaningful equipment choices and mixed groups solving the same route differently |
+| 8. Company trials | Hinge of Noon, optional challenging hunts and closure of the bell story | Sequential story completion, four-person and eight-person trials, an explicit recovery path and durable access to all previous places |
+
+A later row never justifies opening an unfinished crossing today. Schedule extra terrain and art only when there is a playable route brief, a safe return, an encounter, a reward source and a person with a stake in the place.
+
+## Blind playtest cards
+
+Do not narrate the solution. Give a plain task, ask the player to think aloud if comfortable and record the first misunderstanding. Use synthetic accounts and a clean browser profile. Never record actual private chat or account details.
+
+### A. The first walk
+
+**Prompt.** Find out why the bell did not ring. Bring something useful home.
+
+Observe the time to identify Sela, recognize the exit, choose the first animal, understand attack and collect one ingredient. Check whether the player later recognizes the tower from the field. At least four of five new players should get to a hare without an external guide. If everyone opens the map before moving, check the first framing and route cue before adding more text.
+
+### B. Something is watching
+
+**Prompt.** Get close enough to describe one creature that could hurt you. Get the ore and get home without fighting it.
+
+Observe whether the player can name its likely sense, the moment attention changes and the route out. Repeat while muted. The player should have a plausible explanation of what happened even on a failed attempt. If the only effective strategy is sprinting through combat while healing, the patrol or warning needs work.
+
+### C. The invitation
+
+**Prompt.** One person stays to train, two go hunting and one joins them after the first fight. Arrange the next outing together.
+
+Ensure the member in town gets no remote EXP. Have a healer stand at the edge of the fight and check personal credit. Change jobs, approach from another side, reconnect during recovery and repeat. Verify no forced regrouping or duplicate drops. Test [two consecutive kills](loot.md#a-worked-trip) with changing membership. Have one friend roll, one pass, and one decline to act. Observe settlement after the original participants split up.
+
+### D. The place we came back for
+
+**Prompt.** Find a sight you want to reach. Try the shortest way. Remember what stopped you. Try again with preparation or help.
+
+Run this on the first frontier. Record the difference between an unreleased route, a route that needs a tool and a genuinely dangerous route. The player should be able to explain which one they encountered. A sign saying “level too low” fails this test on an open road. A clear development notice is correct for a field that does not exist yet.
+
+### E. One ordinary evening
+
+**Prompt.** Make a useful plan and play for half an hour. Stop when you want to.
+
+Time finding friends, waiting, repeating a known route, learning a new one, choosing equipment and recovering after defeat separately. Ask which action they want to do next. Protect quiet exploration time. If a substantial part of the session is compulsory waiting or inventory sorting, remove the friction that caused it.
+
+### F. The courier’s errand
+
+**Prompt.** The tower keeper has heard a strange report. Investigate it and bring him an answer. See how much you can find without drawing your weapon.
+
+Begin at level one with no previous story progress. Have the second player start late. See whether they discover the vane locations, find the journal and understand why one person's reading does not complete the other’s page. Check whether a player can recognize the mill terrace and the flooded trail from the map. After the return, ask which place they most want to visit next.
+
+### G. Two hides
+
+**Prompt.** Two of you are hunting together. Try to take home one hide each. A third person will come out of town to meet you halfway through.
+
+Let two hares fall before the first result. Ask the third person which item they expect to see. Have one hunter return to the forge during the minute. Check which result they act on first and whether they know what happens when nobody rolls. Repeat with a clearly unwanted item. Compare the action history and recorded bags with [the example](loot.md#a-worked-trip) after the players explain their choices.
+
+## Measurement sheet
+
+| Run detail | Record |
+| --- | --- |
+| Build | Content revision, graphics setting, device, renderer, viewport, controller and network conditions |
+| Character | Job, level, weapon, protection, food, experience with route. No account names. |
+| Company | Present, within range, local roles and voluntary trial size |
+| Journey | Seconds to first interaction, first useful upgrade, first danger, first retreat and safe return |
+| Battle | Cause of engagement, warning seen, time to contact, damage taken, skill timing, effective heal, kill time, outcome |
+| Frame | Median and p95 frame time, draw calls, rendered triangles, cold asset transfer, first playable frame and crossing stall |
+| Perception | What the player thought would happen, what actually happened and the first thing they would change |
+| Decision | Keep, adjust or remove one variable. Repeat the same route and record the effect. |
+
+## Opening checklist
+
+- [ ] Service gate closed by default. Production cohort, authentication, capabilities, membership, cache, CSRF and revocation reviewed.
+- [ ] An isolated test cannot start a public playable route. No query parameter, asset URL or role bypass. No external asset loads in a logged-in game.
+- [ ] Saves, retry receipts, owner isolation, offline progress limits, restart, backup, restoration, catalog change, degraded storage and rollback rehearsed.
+- [ ] Both sides of every open crossing reachable, safe and reversible. Every future route clearly unavailable. No reached perimeter looks like the end of the world.
+- [ ] Full opening can be completed alone. All jobs have a useful action. An unprepared character can fail safely. A prepared group still has something to coordinate.
+- [ ] Real simultaneous eight-person play, split areas, ninth admission, late join, connection loss, slow client and sleeping tabs tested.
+- [ ] Chosen GPU and low setting meet agreed frame, loading and memory goals. All camera angles, reduced motion, mouse-free input and high-contrast daylight checked.
+- [ ] Review rights for all imported media and licenses for redistributed code. Verify original names, world, maps, models or permitted placeholders and music.
+- [ ] Focused suites, complete Jest run and separate browser tests attached to the release report. Explain skipped checks and resolve any that matter for release.
+- [ ] Refresh the player guide, maintenance page, known issues and release notes. Keep an explicit rollback path for the last good content version.
+
+## End of a milestone
+
+Write a short status entry with the build, test population, new capabilities, known counterexamples, fixes tried and a recommendation for the next milestone. Do not mark a planned feature complete just because its design or a screenshot exists.

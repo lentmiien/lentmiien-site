@@ -1,0 +1,80 @@
+# Wildlife, perception and danger
+
+[Design book](README.md) · [Field design](fields.md) · [Battle](battle.md)
+
+The player should eventually recognize what an animal will do from its shape, movement and habitat. An indifferent hare can be a food source, a sentry a puzzle and a pack a reason to give a valley a wide berth. Preserve uneventful country as a contrast.
+
+## What each sense means
+
+| Behaviour | Cue before commitment | Trigger | Answer available without a special job |
+| --- | --- | --- | --- |
+| Indifferent | Grazing, eating or resting, no change on approach | Direct attack or a harmful area effect | Leave it alone |
+| Sight | Head tracks a moving shape, forefeet plant | Within a forward cone and range, clear of sight-blocking cover | Wait for a turn, circle behind or break the sight line |
+| Sound | Wings or ears turn before the body | Fast footsteps within a radius. Direction does not matter | Walk quietly or keep your distance |
+| Territorial | A scrape, rubbed trunk or shed antler defines a small centre | Enter and linger in the defended patch | Observe from the edge and choose a different line |
+| Call for help | A visible breath before a distinctive cry | An uninterrupted call reaches matching allies | Interrupt, leave range or draw one out first |
+| Charge sense | Metallic filings rise or feelers glow | A nearby spell finishes or a charged weapon is released | Use ordinary swings or cast from outside the ring |
+| Wounded prey | A high circling silhouette descends | A badly hurt traveller remains in open country | Reach cover or receive healing |
+
+The first four belong in the starter study. Reserve assistance, charge and wounded-prey detection for later frontiers. Never hide an exception that sees through every countermeasure behind an ordinary model. A rare elder gets a new shape, inspection text and a recognizable wind-up.
+
+## Starting bestiary
+
+The values are starter tuning points. Measure with the actual walk speed and time to contact. Keep a clear path between hostile territories.
+
+| Creature | Ecology and read | Proposed engagement | Teaching purpose |
+| --- | --- | --- | --- |
+| Tuft hare · 1 | Sunlit tussocks. Hops a short way and stops. Ears lead a turn. | Indifferent. Kicks when struck. | Choose the first fight, see an auto-attack and learn the loot rules. |
+| Copperback · 2 | Searches exposed ore. A low armoured back, visible snout and planted feet. | Sight, approximately 8 m and a 100° full cone. | Observe from behind. Let the player take an ore route without fighting every animal. |
+| Hush moth · 3 | Circles a small opening. Large pale wings announce its range. | Sound, about 6 m while running. Can be passed at a quiet walk. | Show why changing gait can be stronger than another level. |
+| Hollow Hart · 5 | Holds an open glade with antler-scraped trunks. A long silhouette through the trees. | Defends the centre. Short approach warning. [Two notes](battle.md#the-two-notes) force a choice between moving and absorbing a hit. Pursuit stays local. | Test preparation, distance and recovery. Always leave a view of the animal from a safe point. |
+
+Protect both ends of a crossing in the published layout. A chase can approach the boundary, but a newcomer standing in the arrival lane should be able to open the map. Keep predators away from essential service points. Let each species range over a recognizably different shape. A moth can arc over ferns while an animal with hooves follows the ground.
+
+## State and ownership
+
+```mermaid
+stateDiagram-v2
+    [*] --> Roam
+    Roam --> Notice: eligible traveller sensed
+    Notice --> Roam: stimulus disappears
+    Notice --> Pursue: warning completes
+    Roam --> Pursue: attacked
+    Notice --> Pursue: attacked
+    Pursue --> Strike: in reach
+    Strike --> Pursue: target moves
+    Pursue --> Return: target lost or too far from home
+    Strike --> Return: no valid target
+    Pursue --> Absent: defeated
+    Strike --> Absent: defeated
+    Absent --> Roam: respawn
+    Return --> Roam: home and settled
+```
+
+- **Roam.** Provide authored waypoints or a deterministic circuit around a home. Alternate a short walk and a pause. Keep looking in the last direction when stopped. Validate the entire route against solids and the field perimeter. Every client sees the same side of the same creature.
+- **Notice.** Choose the nearest eligible character with a stable tie break. A warning of roughly a second gives time to stop or step behind cover. If the stimulus vanishes, cancel. An attack skips the warning. A distant observer should be able to see a change in posture.
+- **Pursue and strike.** Stay committed to the selected target while valid. A deliberate intervention can change that. Avoid switching every step as distances fluctuate. Stop just outside the model. Check actual reach at each hit. A rooted creature can still strike within reach.
+- **Return.** On loss of the target, excessive distance from home or sustained failure to approach, withdraw visibly. Reset the fight and old targeting. A returning enemy is unavailable for rewards and cannot attack on its way back. Avoid bouncing through the state because a player still stands in front of it.
+- **Absent.** Resolve one kill. Stop advertising it as a target. A brief death or departure animation is visual only. A new life has clean health, hate, motion and ability history. Give new arrivals a grace interval. Do not let a stale command intended for the old life open on the replacement.
+
+**Current respawn times.** A hare waits 35 seconds, a copperback 45, a moth 55 and the Hart five minutes. Each spawn has its own deadline measured from defeat, even with no one present. The next simulation tick after the deadline can bring it back. A new rare species can use `respawnSeconds: 86400` for a day or a larger integer for longer. Leave those timers for optional rare encounters. A new courier should have a reasonable chance to finish the opening story with friends in one visit. Until durable saves, restarting the server also resets every spawn.
+
+Use a bounded server step with a stable time source and explicit spawn IDs. Animation, camera, zoom and client frame rate cannot decide whether a player was seen. Cover used by the simulation must have a readable representation. Decorative grass can bend without hiding a player from a sight check. Test both sides of the cone, the rear, through a trunk, at zero distance, and after a crossing or disconnect.
+
+## Later ecology
+
+| Species and field | Route behaviour | Answer and reward |
+| --- | --- | --- |
+| Salt hen, Stair | Scratches near white seams, scatters at an alarm, draws a circling predator if pursued far | Leave a strip of grain and follow the retreat to an exposed salt pocket |
+| Span rook, Rookfast | A watcher perches on alternating piers. A cry brings the second bird | Approach between turns, interrupt the cry or prepare for two. Oilproof feathers |
+| Wax eel, Glassmere | Follows fast splashes, ignores still boats | Travel near the reed rafts or pole slowly. Lamp fat |
+| Steeple crab, Ossa | Hears the splash of a lowered plank, raises its shell to block frontal attacks | Cross at ebb or draw it past the ladder. Rivet shell |
+| Ash hound, Nine Kilns | Smells a heated weapon and follows the hottest member | Cool gear at a cistern or trade attention between two fighters. Heat-proof sinew |
+| Choir warden, Low Choir | Turns toward a completed spell in the wet galleries | Save magic until the dry niche. Echo reed |
+| Roof hunter, Rime Library | Glides above low-health travellers exposed between shelters | Split the journey at springs and protect the wounded. Down lining |
+
+## Example tests for a named hunt
+
+The **Lantern Heron** guards a lamp stranded on the Glassmere ice. First see it from the warm hut. A long call reveals where the next thin patch will break. Approach its flank at a walk. On taking flight it fixes on the last conspicuous movement. A slow player can let it overshoot. A partner can move deliberately to expose the bird’s breast. After two such turns it returns to guard the lamp.
+
+Test the call with sound muted, in bad light, with two groups watching, and with a high-level player assisting a weak one. Confirm immediate credit for each eligible character, one recipient per awarded drop, a short repeat path for a friend who arrived late and no requirement to camp a random spawn for hours.

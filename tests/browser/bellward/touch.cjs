@@ -1,0 +1,176 @@
+// Exercise the actual canvas and HTML controls in a touch-enabled Chromium
+// viewport. The name over a stationary speaker gives us a visible zoom check.
+const assert = require('node:assert/strict');
+const { once } = require('node:events');
+const { launch } = require('./launch.cjs');
+const app = require('./preview.cjs');
+
+async function crowdedControls(page) {
+  // Simulate pending awards on the test client while keeping the real
+  // target, touch controls and field rendering active.
+  await page.route('**/bellward/play', async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const state = await response.json();
+    state.me.extra = { total: 1, seconds: 86400 };
+    state.loot.open = [
+      {
+        id: 'test-lot',
+        lot: 3,
+        item: 'hide',
+        source: 'Tuft hare',
+        seconds: 42,
+        choices: [
+          { id: state.me.id, roll: null },
+          { id: 2, roll: null }
+        ]
+      }
+    ];
+    await route.fulfill({ response, json: state });
+  });
+  await page.locator('#quiet').tap();
+  await page.locator('#pace').waitFor();
+  await page.locator('#overflow-warning').waitFor();
+  await page.locator('#loot-jump').waitFor();
+  for (const [width, height] of [
+    [320, 640],
+    [390, 844],
+    [568, 320],
+    [844, 390],
+    [768, 1024]
+  ]) {
+    await page.setViewportSize({ width, height });
+    const conflicts = await page.evaluate(async () => {
+      await new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      });
+      const ids = ['stick', 'hotbar', 'touch', 'commands', 'overflow-warning', 'character', 'foe', 'pace'];
+      const boxes = ids.map((id) => document.getElementById(id).getBoundingClientRect());
+      const errors = [];
+      for (const [i, rect] of boxes.entries()) {
+        if (
+          !rect.width ||
+          rect.left < 0 ||
+          rect.right > innerWidth + 1 ||
+          rect.top < 0 ||
+          rect.bottom > innerHeight + 1
+        )
+          errors.push(ids[i]);
+        for (let j = 0; j < i; j++) {
+          const other = boxes[j];
+          if (
+            rect.left < other.right - 1 &&
+            rect.right > other.left + 1 &&
+            rect.top < other.bottom - 1 &&
+            rect.bottom > other.top + 1
+          )
+            errors.push(ids[j] + ' and ' + ids[i]);
+        }
+      }
+      return errors;
+    });
+    assert.deepEqual(conflicts, [], 'Controls clipped or covered at ' + width + '×' + height + ': ' + conflicts);
+  }
+  await page.locator('#overflow-warning').tap();
+  await page.locator('#storage-page').waitFor();
+  assert.match(await page.locator('#extra-space').innerText(), /Return home/);
+}
+
+async function check() {
+  const server = app.listen(0, '127.0.0.1');
+  let browser;
+  try {
+    await once(server, 'listening');
+    browser = await launch();
+    const page = await browser.newPage({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+    page.setDefaultTimeout(40000);
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('response', (response) => {
+      if (!response.ok()) errors.push(response.status() + ' ' + response.url());
+    });
+    const session = await page.context().newCDPSession(page);
+    const touch = (type, ...touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const point = (x, y, id = 1) => ({ x, y, id });
+    const tap = (selector) => page.locator(selector).tap();
+    await page.goto('http://127.0.0.1:' + server.address().port + '/bellward/');
+    await page.locator('#stick').waitFor();
+    await page.evaluate(() => {
+      window.activations = [];
+      document.getElementById('hud').addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (button) window.activations.push(button.id);
+      });
+    });
+    await tap('#interact');
+    await page.locator('#quest').filter({ hasText: 'Defeat two tuft hares' }).waitFor();
+
+    const marker = page.locator('#labels .marker').filter({ hasText: 'Sela' });
+    await marker.waitFor();
+    const original = (await marker.boundingBox()).x;
+    await touch('touchStart', point(153, 402), point(237, 402, 2));
+    await touch('touchMove', point(118, 402), point(272, 402, 2));
+    await touch('touchEnd');
+    await page.waitForFunction(
+      (x) => document.querySelector('#labels .active')?.getBoundingClientRect().x > x + 15,
+      original
+    );
+    assert.equal(await page.evaluate(() => visualViewport.scale), 1);
+    await touch('touchStart', point(33, 420));
+    await touch('touchMove', point(347, 420));
+    await touch('touchEnd');
+    const bearing = () => page.locator('#north').textContent();
+    await page.waitForFunction(() => document.getElementById('north').textContent === 'E');
+    await tap('#reset');
+    await page.waitForFunction(
+      (x) => Math.abs(document.querySelector('#labels .active')?.getBoundingClientRect().x - x) < 3,
+      original
+    );
+    assert.equal(await bearing(), 'N');
+
+    const stick = await page.locator('#stick').boundingBox();
+    const x = stick.x + stick.width / 2,
+      y = stick.y + stick.height / 2;
+    const walk = await page.locator('#quiet').boundingBox();
+    const thumb = point(walk.x + walk.width / 2, walk.y + walk.height / 2, 2);
+    // Drag off a button to cancel, then tap it with the stick held.
+    await touch('touchStart', thumb);
+    await touch('touchMove', point(183, 375, 2));
+    await touch('touchEnd');
+    await touch('touchStart', point(x, y));
+    await touch('touchStart', point(x, y), thumb);
+    await touch('touchEnd');
+    await page.locator('#pace').waitFor();
+    await tap('#quiet');
+    await page.locator('#pace').waitFor({ state: 'hidden' });
+    assert.deepEqual(await page.evaluate(() => window.activations), ['interact', 'reset', 'quiet', 'quiet']);
+    await touch('touchStart', point(x, y));
+    await touch('touchMove', point(x, y - 43));
+    await page.locator('#place').filter({ hasText: 'Linnet Downs' }).waitFor();
+    await touch('touchEnd');
+    const idle = await page.waitForRequest(
+      (request) => request.url().endsWith('/play') && request.postDataJSON().z === 0
+    );
+    assert.equal(idle.postDataJSON().x, 0);
+    await tap('#next');
+    await page.locator('#foe').waitFor();
+    await tap('#pack');
+    await page.locator('#items').waitFor();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await tap('#pages [data-panel="map-page"]');
+    await page.locator('#map-title').filter({ hasText: 'Linnet Downs' }).waitFor();
+    assert.ok(await page.locator('#kit').evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
+    await tap('#close');
+    await crowdedControls(page);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    await new Promise((resolve) => {
+      server.close(resolve);
+    });
+  }
+}
+check().catch((error) => {
+  process.stderr.write(error.stack + '\n');
+  process.exitCode = 1;
+});

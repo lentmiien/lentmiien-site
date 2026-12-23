@@ -1,0 +1,356 @@
+const assert = require('node:assert/strict');
+const { once } = require('node:events');
+const { mkdtempSync } = require('node:fs');
+const { join } = require('node:path');
+const { tmpdir } = require('node:os');
+const app = require('./preview.cjs');
+const { launch } = require('./launch.cjs');
+
+// Walk the real roads and respect the same cooldowns, perception and inventory as a player.
+// With --capture, save checkpoints outside the repository for visual comparison.
+const capture = process.argv.includes('--capture') ? mkdtempSync(join(tmpdir(), 'bellward-')) : null;
+if (capture) process.stdout.write('Screenshots in ' + capture + '\n');
+const server = app.listen(0, '127.0.0.1');
+let browser, page, s;
+const { setTimeout: wait } = require('node:timers/promises');
+const log = (...notes) =>
+  process.stdout.write(
+    [
+      new Date().toISOString().slice(11, 19),
+      s?.me.zone,
+      s?.me.x.toFixed(1),
+      s?.me.z.toFixed(1),
+      s?.me.hp,
+      s?.me.message,
+      ...notes
+    ].join(' ') + '\n'
+  );
+const shoot = async (name) => {
+  await wait(250);
+  if (capture) await page.screenshot({ path: join(capture, 'journey-' + name + '.png') });
+  log(name);
+};
+const press = (k) => page.keyboard.press(k);
+const hold = (k) => page.keyboard.down(k),
+  release = (k) => page.keyboard.up(k);
+async function until(rule, sec = 6) {
+  const start = Date.now();
+  while (Date.now() - start < sec * 1000) {
+    if (s && rule(s.me, s)) return;
+    await wait(35);
+  }
+  throw new Error('timeout ' + rule + ' ' + JSON.stringify(s?.me));
+}
+async function move(key, rule, sec) {
+  await hold(key);
+  try {
+    await until(rule, sec);
+  } finally {
+    await release(key);
+  }
+  await wait(157);
+}
+async function axis(key, to, delta = 0.55, rate = 5) {
+  if (Math.abs(s.me[key] - to) < delta) return;
+  const f = s.me[key] > to ? -1 : 1;
+  const button = key === 'x' ? (f > 0 ? 'd' : 'a') : f > 0 ? 's' : 'w';
+  const sec = 3 + Math.abs(s.me[key] - to) / rate;
+  await move(button, (p) => (to - p[key]) * f < delta, sec);
+}
+const cross = async (key, field) => {
+  await move(key, (p) => p.zone === field, 37);
+  log('crossed');
+};
+async function choose(type, item) {
+  await press('i');
+  await page.locator('#pages [data-panel=' + type + ']').click();
+  await page
+    .locator('#' + type + ' button[data-choice="' + item + '"]:not(:disabled)')
+    .first()
+    .click();
+  await wait(390);
+  log('kit', type, item);
+}
+async function fight(name, key) {
+  const target = () => s.enemies.filter((e) => e.name === name).sort((a, b) => distance(a) - distance(b))[0];
+  const distance = (e) => Math.hypot(e.x - s.me.x, e.z - s.me.z);
+  let now = Date.now();
+  while (distance(target()) > 2.51) {
+    const e = target();
+    if (e.name === 'Hollow Hart' && e.focus === s.me.id) {
+      await until(() => distance(target()) < 2.55, 3);
+      break;
+    }
+    await axis('x', e.x);
+    if (distance(target()) > 2.51) await axis('z', e.z + 1.62);
+    if (Date.now() - now > 9000) throw new Error('cannot approach ' + name);
+  }
+  const e = target();
+  log('begin', key, e.key, e.phase, distance(e));
+  await press('r');
+  await wait(180);
+  await press(s.me.cooldowns.skill ? 'f' : '1');
+  await shoot(key);
+  now = Date.now();
+  const live = () => s.enemies.find((c) => c.key === e.key);
+  let notes = 0,
+    braced = false;
+  while (live()) {
+    if (s.me.zone === 'city') throw new Error('defeat ' + name);
+    if (live().pulse && !braced) {
+      braced = true;
+      notes++;
+      await until(() => live().pulse.ms < 2450);
+      assert.match(await page.locator('#alert').textContent(), /gold ring/);
+      await shoot('toll' + notes);
+      if (notes === 1) {
+        // Evade the first pulse, hold position for the second.
+        await move('s', () => distance(live()) > 4.69, 1.9);
+        assert.match(await page.locator('#alert').textContent(), /Outside/);
+        await shoot('evade');
+        const hp = s.me.hp;
+        await until(() => !live().pulse);
+        assert.ok(s.me.hp >= hp);
+        await until(() => distance(live()) < 2.7);
+        assert.equal(await page.locator('#turn').getAttribute('aria-pressed'), 'true');
+        await press('f');
+        await wait(280);
+      }
+    }
+    if (!live()) break;
+    if (!live().pulse) braced = false;
+    if (s.me.hp < s.me.maxHp - 34 && s.me.bag.Tonic) await press('2');
+    else if (!s.me.cooldowns.skill && !braced) await press('1');
+    if (Date.now() - now > 30000) throw new Error('battle timeout ' + name);
+    await wait(245);
+  }
+  if (name === 'Hollow Hart') assert.equal(notes, 2);
+  log('win', key);
+  await press('c');
+}
+async function visitPell(result) {
+  const pell = () => s.people.find((p) => p.name === 'Pell');
+  await axis('z', 60.3);
+  await axis('x', -6.2);
+  for (let i = 0; i < 4 && Math.hypot(s.me.x - pell().x, s.me.z - pell().z) > 2.75; i++) await axis('z', pell().z);
+  await press('e');
+  await until((p) => p.thread === result);
+  log('Pell', result);
+  if (result === 'done') {
+    await press('u');
+    await press('u');
+    await press('j');
+    await press('j');
+    await shoot('kite');
+    await press('c');
+  }
+  await axis('x', 0);
+}
+async function toll() {
+  const close = () => s.people.some((n) => n.name === 'Toll' && Math.hypot(n.x - s.me.x, n.z - s.me.z) < 2.93);
+  await axis('z', -13.61);
+  await axis('x', -7.54);
+  await until(close, 10);
+  await press('e');
+}
+async function tour() {
+  await toll();
+  await until((p) => p.survey);
+  assert.deepEqual(s.me.survey.heard, []);
+  await shoot('toll');
+  await axis('x', 0);
+  await cross('w', 'downs');
+  await press('m');
+  await page.locator('#vane-key').waitFor();
+  await shoot('chart');
+  await press('Escape');
+  // Walk the open shelf south of the first sentry, keeping the ruined span in view.
+  await axis('z', 13.05);
+  await axis('x', -60.64);
+  await axis('z', 7.45);
+  await frameVane('salt', -1.37);
+  await axis('z', 13.05);
+  await axis('x', 39.32);
+  await axis('z', -5.72);
+  await frameVane('weir', 0.39, true);
+  await axis('z', 1);
+  await axis('x', 0);
+  await cross('w', 'wood');
+  await axis('z', -2.54);
+  await hold('Shift');
+  await axis('z', -11.77, 0.32, 1.5);
+  await release('Shift');
+  await axis('z', -25.6);
+  // The east side leaves room to skirt the seven metre territory.
+  await axis('x', 9.22);
+  await axis('z', -41.94);
+  await axis('x', 3.95);
+  await axis('z', -48.18);
+  await axis('x', -9.12);
+  await frameVane('fen', 0.03);
+  await press('i');
+  await page.locator('#pages [data-panel=journal]').click();
+  assert.match(await page.locator('#survey-status').innerText(), /Return to Toll/);
+  assert.equal(await page.locator('#survey-notes li').count(), 3);
+  await shoot('notes');
+  await press('Escape');
+  await axis('x', 3.86);
+  await axis('z', -41.91);
+  await axis('x', 9.25);
+  await axis('z', -25.5);
+  await axis('x', 0);
+  await axis('z', -11.74);
+  await hold('Shift');
+  await axis('z', -2.19, 0.32, 1.5);
+  await release('Shift');
+  await cross('s', 'downs');
+  await cross('s', 'city');
+  await toll();
+  await until((p) => p.survey.returned);
+  assert.equal(s.me.xp.Bulwark, 0);
+  assert.equal(s.me.stage, 0);
+  assert.equal(s.me.bag.hide, 1);
+  await shoot('reward');
+}
+async function frameVane(id, yaw, quick = false) {
+  await page.mouse.move(704, 401);
+  await page.mouse.down();
+  await page.mouse.move(704 + yaw * 200, 401);
+  await page.mouse.up();
+  await press('e');
+  await until((p) => p.survey.heard.includes(id));
+  await shoot(id);
+  if (!quick) await wait(980);
+  await press('c');
+}
+async function run() {
+  await once(server, 'listening');
+  browser = await launch();
+  page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(7500);
+  const errors = [];
+  page.on('console', (e) => {
+    if (e.type() === 'error') errors.push(e.text().slice(0, 200));
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('response', async (r) => {
+    if (r.url().endsWith('/play') && r.ok()) {
+      try {
+        const next = await r.json();
+        s = next;
+      } catch (error) {
+        if (!page.isClosed()) errors.push(error.message);
+      }
+    } else if (!r.ok()) errors.push(r.url() + ': ' + r.status());
+  });
+  await page.goto('http://127.0.0.1:' + server.address().port + '/bellward/');
+  await until(() => true, 18);
+  await page.locator('#hud').waitFor();
+  if (process.argv.includes('--sound')) await press('v');
+  if (process.argv.includes('--survey')) {
+    await tour();
+    assert.deepEqual(errors, []);
+    log('survey complete');
+    return;
+  }
+  await press('e');
+  await until((p) => p.stage === 1);
+  await shoot('start');
+  await axis('z', 2.68);
+  await axis('x', -5.3);
+  await until((p) => p.x < -4.6);
+  await choose('jobs', 'Kestrel');
+  assert.equal(s.me.job, 'Kestrel');
+  await shoot('archer');
+  await choose('jobs', 'Bulwark');
+  await axis('x', 0);
+  await cross('w', 'downs');
+  await shoot('pasture');
+  await visitPell('active');
+  await axis('z', 61);
+  await fight('Tuft hare', 'hare1');
+  await axis('x', 6);
+  await axis('z', 54);
+  await press('e');
+  await until((p) => p.bag.reed);
+  await shoot('reed');
+  await axis('z', 46);
+  await axis('x', 11);
+  await fight('Tuft hare', 'hare2');
+  await axis('x', -8.9);
+  await fight('Tuft hare', 'hare3');
+  await axis('x', 21);
+  await axis('z', 31);
+  await press('e');
+  await until((p) => p.bag.ore);
+  await shoot('lookout');
+  await fight('Copperback', 'copperback');
+  await until((p) => p.bag.ore === 2);
+  await axis('x', 0);
+  await cross('s', 'city');
+  await axis('z', 2.5);
+  await press('e');
+  await until((p) => p.stage === 3);
+  await axis('x', 5.7);
+  await choose('craft', 'Coat');
+  await choose('craft', 'Sabre');
+  assert.equal(s.me.kit.outfit.body, undefined);
+  assert.equal(s.me.kit.outfit.weapon, 'TrainingSabre');
+  assert.equal(s.me.bag.Sabre, 1);
+  await press('i');
+  await page.locator('[data-choice="equip-Sabre"]').click();
+  await until((p) => p.kit.outfit.weapon === 'Sabre');
+  await page.locator('[data-choice="slot-body"]').click();
+  await page.locator('[data-choice="equip-Coat"]').click();
+  await until((p) => p.kit.outfit.body === 'Coat');
+  await shoot('loadout');
+  await press('Escape');
+  await shoot('equipped');
+  await axis('x', 0);
+  await cross('w', 'downs');
+  await cross('w', 'wood');
+  await shoot('grove');
+  await axis('z', 21);
+  await hold('Shift');
+  await axis('x', -7.55, 0.55, 1.5);
+  await wait(1350);
+  assert.ok(s.enemies.filter((e) => e.name === 'Hush moth').every((e) => e.phase === 'roam'));
+  assert.ok(s.enemies.some((e) => e.name === 'Hush moth' && Math.hypot(s.me.x - e.x, s.me.z - e.z) < 6));
+  await shoot('stealth');
+  await release('Shift');
+  await axis('x', -9.5);
+  await fight('Hush moth', 'moth');
+  await axis('x', 0);
+  await axis('z', -26.6);
+  await shoot('glade');
+  await axis('z', -31);
+  await until((p, s) => s.enemies.some((e) => e.name === 'Hollow Hart' && e.watch === p.id));
+  await shoot('notice');
+  await until((p, s) => s.enemies.some((e) => e.name === 'Hollow Hart' && e.focus === p.id));
+  await shoot('pursuit');
+  await fight('Hollow Hart', 'hart');
+  assert.equal(s.me.stage, 4);
+  await shoot('hart-done');
+  await axis('x', 0);
+  await cross('s', 'downs');
+  await visitPell('done');
+  await cross('s', 'city');
+  await axis('z', 2);
+  await press('e');
+  await until((p) => p.stage === 5 && p.pin);
+  await shoot('done');
+  assert.deepEqual(errors, []);
+  log('complete');
+}
+run()
+  .catch(async (e) => {
+    process.stderr.write(e.stack + '\n');
+    if (page && capture) await shoot('error').catch(() => {});
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await browser?.close();
+    await new Promise((resolve) => {
+      server.close(resolve);
+    });
+  });

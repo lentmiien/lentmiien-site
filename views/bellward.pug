@@ -1,0 +1,328 @@
+doctype html
+html(lang='en')
+  head
+    meta(charset='utf-8')
+    meta(name='viewport', content='width=device-width, initial-scale=1')
+    title Bellward · The missing note
+    link(rel='stylesheet', href='/css/color-theme.css')
+    include includes/navigation_assets
+    if !maintenance
+      base(href='/bellward/')
+      meta(name='csrf-token', content=csrfToken)
+      link(rel='stylesheet', href='css/world.css')
+      link(rel='stylesheet', href='css/kit.css')
+      link(rel='stylesheet', href='css/actions.css')
+      script(type='module', src='js/play.js')
+  body(class=!maintenance ? 'travelling' : '')
+    include includes/navigation
+    if maintenance
+      main(style='min-height:calc(100dvh - var(--nav-clearance));box-sizing:border-box;display:grid;place-content:center;background:var(--bg);color:var(--text);padding:1rem;font:1.1rem system-ui')
+        strong(style='color:var(--accent)') UNDER MAINTENANCE
+        h1 Bellward
+        p The dawn bell has fallen silent. Larkspire will open for parties of up to eight after testing.
+        a(style='color:var(--accent)', href='/games') ← Back to Games
+    else
+      canvas#world(aria-label='Bellward 3D world. Use WASD to move, drag to look around or press K for controls.', tabindex='0')
+      main#hud(hidden)
+        header#location.panel
+          #heading(aria-hidden='true')
+            #needle
+            span#north N
+          div
+            h1#place
+            #quest
+        nav#tools(aria-label='Field information')
+          button.panel#fullscreen(type='button', aria-pressed='false', aria-label='Enter full screen', title='Full screen (Z)')
+            svg(width='18', height='18', viewBox='0 0 24 24', focusable='false', aria-hidden='true', fill='none', stroke='currentColor', stroke-width='1.8', stroke-linecap='round', stroke-linejoin='round')
+              path.expand(d='M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6')
+              path.shrink(d='M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6')
+          button.panel#sound(type='button', aria-label='Start field sound', aria-pressed='false')
+            svg(width='19', height='19', viewBox='0 0 24 24', focusable='false', aria-hidden='true', fill='none', stroke='currentColor', stroke-width='1.8', stroke-linecap='round', stroke-linejoin='round')
+              path(d='M3 9h4l5-5v16l-5-5H3Z')
+              path.mute(d='M16 10l5 5m0-5-5 5')
+              path.audible(d='M16 8q4 4 0 8m3-11q7 7 0 14')
+          button.panel(type='button', data-panel='map-page') Map #[kbd M]
+          button.panel(type='button', data-panel='guide') Controls #[kbd K]
+        section#notices(aria-label='Field updates')
+          #alert(role='alert', hidden)
+          #message(role='status', hidden)
+        #labels(aria-hidden='true')
+        section#foe.panel(aria-label='Selected creature', hidden)
+          span#leader(aria-hidden='true', hidden)
+          .row
+            strong#enemy-name
+            span#enemy-level
+          .bar
+            span HP
+            progress#enemy-health(max=1, value=0, aria-label='Enemy health')
+          button#assess(type='button', title='Assess this creature without attacking')
+            span#range
+            kbd G
+          button#turn(type='button', aria-pressed='false')
+            span#turn-direction
+            span
+              span#turn-label Lock on
+              |  #[kbd R]
+        nav#commands.panel(aria-label='Commands')
+          button#loot-jump(data-panel='loot-page', hidden)
+            span#lot-count Loot
+            kbd B
+          button#interact(data-action='use')
+            span Use
+            kbd E
+          button#attack(data-action='attack')
+            span Attack
+            kbd F
+          button#pack(data-panel='kit-page')
+            span Field kit
+            kbd I
+        nav#hotbar(aria-label='Quick actions')
+          .set-picker.panel
+            button#previous-set(type='button', aria-label='Previous action set', title='Previous set ( [ )') ‹
+            button#set-name(type='button', data-panel='actions-page', title='Edit quick actions') Set 1
+            button#next-set(type='button', aria-label='Next action set', title='Next set ( ] )') ›
+          #slots.panel
+        button#overflow-warning.panel(type='button', hidden, data-panel='storage-page')
+        button#leave-room.panel(type='button', hidden) Leave room
+        section#character.panel(aria-label='Your courier')
+          .row
+            button#job(type='button', data-panel='stats-page', title='Player stats (P)')
+            span#level
+          .bar
+            span HP
+            progress#health(value=0, max=1, aria-label='Your health')
+            span#stats
+          .bar
+            span EXP
+            progress#experience(value=0, max=1, aria-label='Experience to next level')
+            span#xp
+          button#company(data-panel='journal')
+            span#weapon
+            span#party
+        #pace(hidden) Quiet walk
+        #stick(aria-label='Drag to move')
+          span
+        #touch
+          button.panel#quiet(aria-pressed='false') Walk
+          button.panel#next Target
+          button.panel#reset Camera
+      section#loading
+        .panel
+          small BELLWARD
+          h1 The missing note
+          p Playtest for up to eight friends. A server restart resets all progress.
+          p#load-status(role='status') Loading Larkspire…
+          button#retry(type='button', hidden) Reconnect
+          a(href='/games') Return to Games
+      dialog#kit(aria-labelledby='kit-heading')
+        .row
+          h2#kit-heading Field kit
+          button#close(type='button') Close ×
+        nav#pages(aria-label='Field kit pages')
+          button(data-panel='kit-page') Gear
+          button(data-panel='stats-page') Stats
+          button(data-panel='jobs') Jobs
+          button(data-panel='skills-page') Skills
+          button(data-panel='actions-page') Actions
+          button(data-panel='craft') Craft
+          button#storage-tab(data-panel='storage-page') Storage
+          button#loot-tab(data-panel='loot-page') Loot
+          button(data-panel='journal') Journal
+          button(data-panel='map-page') Map
+          button(data-panel='guide') Controls
+        #kit-status(role='status', hidden)
+        section#kit-page
+          .section-title
+            h3#equipment
+            button(data-panel='stats-page') View stats
+          .outfit
+            #gear-slots
+            .gear-picker
+              h4#gear-title
+              #gear-options
+              p#gear-hint
+          .section-title
+            h3#pack-total
+            button(data-panel='storage-page') Room storage
+          #items
+          p Each carried item uses one space, including crafted gear you wear. Issued gear and quest keepsakes are weightless.
+          p#pack-upgrades
+          h3 Appearance
+          p#portrait
+          #wardrobe
+        section#stats-page(hidden)
+          h3#stats-title
+          p#stats-progress
+          table#stat-table(aria-label='Stats by source')
+            thead
+              tr
+                th(scope='col') Stat
+                th(scope='col') Job
+                th(scope='col') Gear
+                th(scope='col') Traits
+                th(scope='col') Total
+            tbody#stat-lines
+          p#combat-stats
+          p#active-effects
+          p Recovery applies every two seconds outside combat. In town and at home you recover 12 HP. Healing adds to tonics and your healing skills. Potency adds to your offensive skills.
+          button(data-panel='kit-page') Change gear
+        section#skills-page(hidden)
+          h3#tree-heading
+          p#tree-hint
+          #signature
+          #paths
+          p#tree-rules
+          button(data-panel='actions-page') Edit quick actions
+        section#actions-page(hidden)
+          .section-title
+            h3#binding-title
+            #sets
+          #binding-slots
+          .section-title
+            h4#binding-hint
+            button#unbind Clear key
+          #binding-choices
+          .section-title
+            p Switch sets with the square bracket keys. Each job remembers its own sets.
+            button#reset-set Restore defaults
+        section#storage-page(hidden)
+          .section-title
+            h3 Your room
+            button#exit-room(hidden) Return outside
+          p#storage-help
+          #extra-space(hidden)
+            h4 Room extra space
+            p Each item expires 24 hours after it arrives. Recover the oldest first. The clock keeps running while you are away.
+            #extra-list
+          p#expired-items(hidden)
+          .storage-columns
+            div
+              h4#bag-header
+              #pack-list
+            #storage-side
+              h4#room-header
+              #room-list
+          p#storage-note
+        section#jobs(hidden)
+          h3 Callings
+          p#trainer
+          #callings
+        section#craft(hidden)
+          h3 Vey’s forge
+          p#smith
+          #recipes
+        section#loot-page(hidden)
+          h3 Loot box
+          p Friends within 12 m at defeat have one minute per drop. Roll 1–100 or pass. Your choice is final.
+          p Highest roll wins. Ties break at random. If nobody rolls, the game draws among friends who didn’t pass. If everyone passes, the item goes unclaimed.
+          p#no-loot No shared drops waiting. Solo drops are delivered immediately.
+          p A full pack sends winnings to your room. If both are full, recover each item from extra space within 24 hours.
+          ol#drops
+          template#drop-row
+            li(tabindex='-1')
+              .row
+                div
+                  span.lot
+                  strong.item
+                span.countdown
+              progress.time-left(aria-hidden='true', max=60)
+              p.choices(aria-live='polite')
+              .row
+                button.roll(type='button') Roll
+                button.pass(type='button') Pass
+          h3#results-title Recent results
+          ul#results(aria-live='polite')
+        section#journal(hidden)
+          h3 The missing note
+          p#objective
+          h3 A beat ahead
+          p#survey-status
+          ul#survey-notes
+          h3 Company
+          #roster
+          h3 Recent messages
+          ol#history
+        section#map-page(hidden)
+          canvas#map(width=900, height=900, aria-label='Current area and nearby company members, north up', aria-describedby='map-title map-position legend routes')
+          div
+            h3#map-title
+            p#map-position
+            ul#legend
+              li You · camera direction
+              li Company member
+              li Resident
+              li Ore or reeds
+              li Peaceful wildlife
+              li May attack first
+              li#vane-key(hidden) Survey vane
+            h3 Roads
+            ul#routes
+        section#guide(hidden)
+          h3 Across the fields
+          dl
+            dt W A S D or arrows
+            dd Move relative to the camera. While locked on, move forward toward your target or strafe sideways.
+            dt Drag or J L
+            dd Orbit. Drag up and down or use U and O to change elevation.
+            dt Wheel or − +
+            dd Zoom out and in. C resets the view facing north.
+            dt Shift
+            dd Walk quietly past moths. Walk behind a copperback to stay out of sight.
+            dt E
+            dd Speak, gather or sound a vane. At the blue inn door south of Sela, enter your room. Use E inside for storage or at the door to leave.
+            dt Click or T
+            dd Choose a creature within 24 m. T cycles and Shift + T cycles back. Escape clears a choice and releases lock-on.
+            dt R
+            dd Toggle lock-on. Follow a moving foe and stay locked as you change targets. Zoom still works.
+            dt G
+            dd Assess a creature’s danger, behaviour and drop without attacking. You can also tap the distance under its health bar.
+            dt F
+            dd Start or stop attacking. Move away to break pursuit.
+            dt 1–9 and 0
+            dd Use a quick action. Open Actions in the field kit to assign abilities and switch sets.
+            dt [ and ]
+            dd Previous or next action set. Each job has three.
+            dt P
+            dd Inspect your stats.
+            dt Z
+            dd Enter or leave full screen.
+            dt B
+            dd Open the loot box. Only the friends within 12 metres of each defeat can roll or pass.
+            dt I, M and K
+            dd Open your field kit, area map or these controls.
+            dt V
+            dd Start or mute field sound.
+            dt H
+            dd Hide or show the interface for a clear view.
+          p On touch screens, use the left stick to move, drag the world to orbit and pinch to zoom.
+          h3 Fighting together
+          p Everyone joins one company. At each defeat, the friends within 12 m of the enemy in that field share EXP and loot. Press G for a preview.
+          p The highest job level in the circle sets the reward. Foes one level below give 65% EXP, two below give 25% and three or more below give none. Each extra friend adds 16% to the pool before it is split. You can still earn drops and quest credit without EXP.
+          p Each job learns a signature at level 1. Visit Orrin to choose your first skill path. Check Skills after a level and assign learned actions to your bar.
+          h3 View
+          label
+            input#adaptive(type='checkbox', checked)
+            |  Adjust 3D resolution to maintain frame rate
+          label
+            input#lightweight(type='checkbox')
+            |  Reduced detail and resolution
+          label
+            input#invert(type='checkbox')
+            |  Invert vertical drag
+          label
+            input#still(type='checkbox')
+            |  Reduce movement effects
+          label Sensitivity
+            input#sensitivity(type='range', min='0.25', max='2', value='1', step='0.05')
+          button#reset-view(type='button') Reset camera
+          h3 Sound
+          button#sound-switch(type='button') Start field sound
+          label Scenery and footsteps
+            input#mix-world(type='range', min='0', max='100', value='65')
+          label Actions and warnings
+            input#mix-cues(type='range', min='0', max='100', value='72')
+          label Story music
+            input#mix-music(type='range', min='0', max='100', value='58')
+        footer
+          span Play continues here. Server restarts reset all progress.
+          a(href='/games') Leave world

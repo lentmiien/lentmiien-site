@@ -26,6 +26,7 @@ const { ensureMinuteLoggerPath } = require('./utils/minuteLoggerPath');
 const { ensureDeviceUsagePath } = require('./utils/deviceUsagePath');
 const { escapeInlineScriptText, serializeForInlineScript } = require('./utils/safeJson');
 const { hasCapabilities, hasPermission } = require('./utils/authorization');
+const bellwardPolicy = require('./services/bellward/policy');
 const emberwakePolicy = require('./services/emberwake/policy');
 const { targetsProtectedStaticDirectory } = require('./utils/protectedStaticPath');
 const {
@@ -205,7 +206,7 @@ const legacyJsonParser = express.json({ limit: DEFAULT_BODY_LIMIT });
 const isHealthCheckPath = req => /^\/health-check(?:\/|$)/i.test(req.path);
 const isMusicPath = req => /^\/(?:music|admin\/music-test)(?:\/|$)/i.test(req.path);
 const isCommonsPrivatePath = req => /^\/commons\/api(?:\/|$)/i.test(req.path);
-const isEmberwakePath = req => /^\/emberwake-online(?:\/|$)/i.test(req.path);
+const isMultiplayerGamePath = req => /^\/(?:emberwake-online|bellward)(?:\/|$)/i.test(req.path);
 const isExperimentalModelsPath = req => /^\/admin\/experimental-models(?:\/|$)/i.test(req.path);
 const isEmbeddingGemma2Path = req => /^\/admin\/embeddinggemma2(?:\/|$)/i.test(req.path);
 const isDecisionsPath = req => /^\/admin\/decisions(?:\/|$)/i.test(req.path);
@@ -216,8 +217,8 @@ const isLocalAiPath = req => /^\/local-ai(?:\/|$)/i.test(req.path);
 const isPackingToolPath = req => /^\/binpacking-(?:smallest|multi)(?:\/|$)/i.test(req.path);
 const isMiienPath = req => /^\/chat5\/miien(?:\/|$)/i.test(req.path);
 const isUserSettingsPath = req => /^\/(?:settings|admin\/password-reminders|two-factor|login)(?:\/|$)/i.test(req.path);
-app.use((req, res, next) => (isHardwareWatchPath(req) || isOcrPdfHandoffPath(req) || isDocumentToolPath(req) || isHealthCheckPath(req) || isDecisionsPath(req) || isToolTestPath(req) || isExperimentalModelsPath(req) || isUserSettingsPath(req) || isPackingToolPath(req) || isLocalAiPath(req) || isEmbeddingGemma2Path(req) || isCommonsPrivatePath(req) || isEmberwakePath(req) || isMiienPath(req) || isMusicPath(req) || isAmiAmiUploadPath(req) || isAmiAmiDuplicatesPath(req) || isTaricAdminPath(req)) ? next() : legacyFormParser(req, res, next));
-app.use((req, res, next) => (isHardwareWatchPath(req) || isOcrPdfHandoffPath(req) || isDocumentToolPath(req) || isHealthCheckPath(req) || isDecisionsPath(req) || isToolTestPath(req) || isExperimentalModelsPath(req) || isUserSettingsPath(req) || isPackingToolPath(req) || isLocalAiPath(req) || isEmbeddingGemma2Path(req) || isCommonsPrivatePath(req) || isEmberwakePath(req) || isMiienPath(req) || isMusicPath(req) || isAmiAmiUploadPath(req) || isAmiAmiDuplicatesPath(req) || isTaricAdminPath(req)) ? next() : legacyJsonParser(req, res, next));
+app.use((req, res, next) => (isHardwareWatchPath(req) || isOcrPdfHandoffPath(req) || isDocumentToolPath(req) || isHealthCheckPath(req) || isDecisionsPath(req) || isToolTestPath(req) || isExperimentalModelsPath(req) || isUserSettingsPath(req) || isPackingToolPath(req) || isLocalAiPath(req) || isEmbeddingGemma2Path(req) || isCommonsPrivatePath(req) || isMultiplayerGamePath(req) || isMiienPath(req) || isMusicPath(req) || isAmiAmiUploadPath(req) || isAmiAmiDuplicatesPath(req) || isTaricAdminPath(req)) ? next() : legacyFormParser(req, res, next));
+app.use((req, res, next) => (isHardwareWatchPath(req) || isOcrPdfHandoffPath(req) || isDocumentToolPath(req) || isHealthCheckPath(req) || isDecisionsPath(req) || isToolTestPath(req) || isExperimentalModelsPath(req) || isUserSettingsPath(req) || isPackingToolPath(req) || isLocalAiPath(req) || isEmbeddingGemma2Path(req) || isCommonsPrivatePath(req) || isMultiplayerGamePath(req) || isMiienPath(req) || isMusicPath(req) || isAmiAmiUploadPath(req) || isAmiAmiDuplicatesPath(req) || isTaricAdminPath(req)) ? next() : legacyJsonParser(req, res, next));
 
 // Public hidden request counter endpoint
 const requestCounterRouter = require('./routes/request_counter');
@@ -289,6 +290,7 @@ app.set('view engine', 'pug');
 app.use('/two-factor', require('./routes/twoFactor').createTwoFactorRouter());
 app.use('/secret-json-vault', require('./routes/jsonVault').createRouter());
 app.use('/secret-vault', require('./routes/secretVault').createRouter());
+app.use('/bellward', require('./routes/bellward').createBellwardRouter());
 app.use('/emberwake-online', require('./routes/emberwake').createEmberwakeRouter());
 
 const htmlDirectory = path.join(__dirname, 'public', 'html');
@@ -786,6 +788,8 @@ app.get('/games', async (req, res) => {
   res.vary('Cookie');
   if (req.isAuthenticated?.()) {
     res.set('Cache-Control', 'private, no-store');
+    const bellward = await bellwardPolicy.listing(req, RoleModel);
+    if (bellward) games.unshift(bellward);
     if (await hasCapabilities(req.user, [emberwakePolicy.PLAY], { roleModel: RoleModel, roleCapabilityBundles: emberwakePolicy.BUNDLES })) {
       games.unshift({ name: 'Emberwake Together · Multiplayer', href: '/emberwake-online/' });
     }

@@ -20,11 +20,11 @@ block content
     if games.length
       section.games-grid(aria-label='Available games')
         each game, index in games
-          a.game-card(href=game.href, aria-label=`Play ${game.name}`)
+          a.game-card(href=game.href, aria-label=game.maintenance ? `${game.name} under maintenance` : `Play ${game.name}`)
             span.game-card__number(aria-hidden='true')= String(index + 1).padStart(2, '0')
             .game-card__content
               h2.game-card__title= game.name
-              span.game-card__action Play now
+              span.game-card__action= game.maintenance ? 'Maintenance' : game.invitation || 'Play now'
             span.game-card__arrow(aria-hidden='true')
               svg(viewBox='0 0 24 24')
                 path(d='M5 12h14M13 6l6 6-6 6')

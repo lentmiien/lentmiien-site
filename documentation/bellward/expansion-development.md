@@ -1,0 +1,111 @@
+# Expanding Bellward
+
+[Player guide](README.md) · [Design decisions](design/README.md) · [Security contract](security.md) · [Current checks and limits](verification.md)
+
+The signed-in Games listing opens a temporary company for one to eight players. Use one server process. A second worker would create a separate world. Use the [isolated preview](README.md#try-the-local-demo) for development. A future release needs an explicit friends roster, durable characters and a tested recovery path. Read the site [security framework](../security-framework.md) before adding an operation or changing an access boundary.
+
+## Source map
+
+| Concern | Start here |
+| --- | --- |
+| Games listing, capability and maintenance | [Application](../../app.js), [Games view](../../views/games.pug), [policy](../../services/bellward/policy.js), [router](../../routes/bellward.js) |
+| Jobs, creature definitions, appearances, recipes and story | [Catalog](../../services/bellward/catalog.js) |
+| Level, stats, trees, powers and equipment | [Job definitions](../../services/bellward/jobs.js), [gear](../../services/bellward/equipment.js), [shared calculations](../../multiplayer/bellward/js/training.js), [combat](../../services/bellward/combat.js) |
+| Allowed actions and private inventory | [Command schemas](../../services/bellward/commands.js), [inventory](../../services/bellward/inventory.js), [per-unit deadlines](../../services/bellward/overflow.js) |
+| Equipment and command interface | [Gear and stats](../../multiplayer/bellward/js/gear.js), [trees and bindings](../../multiplayer/bellward/js/skills.js), [action bar](../../multiplayer/bellward/js/actions.js), [kit](../../multiplayer/bellward/css/kit.css), [controls](../../multiplayer/bellward/css/actions.css) |
+| Room and storage | [Private interior](../../multiplayer/bellward/js/room.js), [transfers and recovery](../../multiplayer/bellward/js/storage.js) |
+| Sites, routes, colliders, spawns and seeded cover | [Fields](../../services/bellward/fields.js), [shared coordinates, heights and collision](../../multiplayer/bellward/js/field.js) |
+| Admission, movement, interaction, battle and credit | [World](../../services/bellward/world.js), [residents and wildlife](../../services/bellward/actors.js) |
+| Per-item membership, choices, deadlines and receipts | [LootBox](../../services/bellward/loot.js), [client rows](../../multiplayer/bellward/js/loot.js), [rules](design/loot.md) |
+| Controls, status and map | [Page](../../views/bellward.pug), [style](../../multiplayer/bellward/css/world.css), [controls](../../multiplayer/bellward/js/controls.js), [HUD](../../multiplayer/bellward/js/hud.js), [map](../../multiplayer/bellward/js/map.js) |
+| Transport, prediction and display | [Play loop](../../multiplayer/bellward/js/play.js), [scene](../../multiplayer/bellward/js/scene.js), [camera](../../multiplayer/bellward/js/camera.js), [resolution](../../multiplayer/bellward/js/detail.js) |
+| Characters and combat cues | [Couriers](../../multiplayer/bellward/js/couriers.js), [equipment](../../multiplayer/bellward/js/equipment.js), [wildlife](../../multiplayer/bellward/js/wildlife.js), [effects](../../multiplayer/bellward/js/effects.js), [sound](../../multiplayer/bellward/js/sound.js) |
+| Landscape construction and disposal | [Landscape](../../multiplayer/bellward/js/landscape.js), [terrain](../../multiplayer/bellward/js/terrain.js), [horizon](../../multiplayer/bellward/js/horizon.js), [lighting](../../multiplayer/bellward/js/lighting.js) |
+| Vane models and animation | [Survey](../../multiplayer/bellward/js/survey.js), [sites and clues](../../services/bellward/fields.js), [journal](../../multiplayer/bellward/js/hud.js) |
+| Repeated field scenery | [Geometry](../../multiplayer/bellward/js/geometry.js), [trees](../../multiplayer/bellward/js/foliage.js), [grass](../../multiplayer/bellward/js/meadow.js), [stone and resources](../../multiplayer/bellward/js/country.js), [crossings](../../multiplayer/bellward/js/crossings.js) |
+| Local identity | [Larkspire](../../multiplayer/bellward/js/larkspire.js), [market](../../multiplayer/bellward/js/market.js), [windows and standards](../../multiplayer/bellward/js/facades.js), [Downs](../../multiplayer/bellward/js/pasture.js), [Stillwood](../../multiplayer/bellward/js/grove.js) |
+| Source packs, conversions, runtime dependencies and licences | [Asset register](../../multiplayer/bellward/ASSETS.md), [Three.js shared with Emberwake](../../multiplayer/emberwake/vendor/README.md) |
+
+## One trip through the simulation
+
+1. The router admits authenticated principals with `bellward.world.play`. While closed it returns the maintenance response before constructing a world or mounting its static files. The fixture shares the policy and uses synthetic loopback sessions.
+2. A browser reads the catalog once. It submits one JSON intent at a time to POST `/bellward/play` with the session CSRF header. The client aims to start a request every 125 ms. After the first six replies use the shortest transit time in the last six to offset sustained latency. Leave at least 8 ms after the previous reply. Reset the timing after a pause or refusal. A 429 keeps the current action at the front of the bounded four-command queue and waits 180 ms. A choice arriving after expiry is dropped and the client fetches the result. Never send in parallel or retry an action after an ambiguous failure. There is no independent simulation worker.
+3. The server validates the complete shape, derives the owner from the principal and paces at 100 ms per character. Expired loot is resolved against absolute deadlines. At most eight characters with activity during the preceding eight seconds enter the active party. At most 64 characters may be retained. These are in-memory limits on one process.
+4. An unrecognized or ineligible drop cannot move or reactivate the caller. Each valid choice can change an entry exactly once. A synchronous world update advances occupied fields in 250 ms steps, with at most one second of catch-up. An arriving player enters after that catch-up. Movement takes at most 250 ms of credit per intent, normalized to 6 m/s or 1.65 m/s while walking. Crossing takes precedence over ordinary actions.
+5. An action sees the current authoritative field. Every damaging hit records a visual cue. Death captures the eligible company once, clears targets and awards personal EXP and evidence. One entry is created per item in the creature's `loot` array. Repeated names are separate copies. A single eligible courier gets the items directly. A shared entry uses a server UUID and the [one-minute rules](design/loot.md).
+6. The reply contains the owner, a limited company roster, field appearances, living creatures, residents, recent local events and the owner's loot view. Across fields the [roster](design/online.md#what-can-cross-the-wire) omits coordinates and shows only an alias, job, level, health and area. Apply the same separation to separate owners in the private room. Party numbers are local aliases. Do not persist them as owner identifiers.
+7. The browser extrapolates its own move for up to 120 ms, reuses collision checks and eases toward the next confirmed transform. It interpolates remote actors. Confirmed cues have increasing sequence numbers. Up to 48 cues from the last 1.25 seconds are retained, then filtered by field. Repetition across snapshots is intentional. Animation timing and effects do not apply a second hit.
+
+### Allowed intent
+
+| Key | Meaning |
+| --- | --- |
+| `x`, `z` | Required finite components in the closed interval −1 to 1. The camera projects player input into world space. |
+| `action` | Required empty string for movement only, or `use`, `attack`, an ability ID, `tonic`, `roll`, `pass`, `leave`, a job, a recipe, an appearance key or a command below. Keys are case sensitive. |
+| `walk` | Optional boolean. The server derives speed and noise. |
+| `target` | Optional on attack or any ability only. A bounded field, spawn index and life reference, for example `downs-0-1`. A stale reference cannot select a fresh spawn. |
+| `drop` | Required UUID on roll or pass only. The item, eligibility, score and deadline all belong to the server. |
+| `equip` | Supply a slot and owned item ID, or the empty string to remove. The weapon slot falls back to issued training gear. |
+| `branch` | Supply `first` of 0 or 1 while standing at Orrin. |
+| `selectSet`, `resetSet`, `bind` | Supply `set` from 0 through 2. Binding also needs a slot from 0 through 9 and a permitted action key or empty string. |
+| `store`, `withdraw`, `recoverPack`, `recoverRoom` | Supply `item` and positive integer `amount` up to room capacity. Verify ownership, location, availability and room for the whole transfer. |
+| `discard` | One carried material or tonic at a time. Only the item ID is accepted. Room only. |
+
+A client can queue at most four actions. A field change or hidden tab discards unsent local actions. Keep eligible loot choices queued and disable both buttons until the server responds. While hidden the client can finish sending these choices with zero movement, then stops polling. The browser may still suspend the tab. The client may retry an explicit pacing refusal. It never automatically repeats a command whose outcome is unknown. Reconnect to get a new snapshot. A network retry protocol for durable rewards needs operation IDs and persisted receipts.
+
+## Add a job, item or opponent
+
+1. **Jobs.** Extend the [job catalog](../../services/bellward/jobs.js). Define accepted categories, base values, a signature and two paths. Give each new active effect a unique command ID outside the standard action keys. Wire the effect to the authoritative combat code, an animation cue, an icon and the skill preview. Preserve the signature key shared across jobs. Keep cooldowns per job and the brief shared recast independent of the selected action set.
+2. **Gear.** Add a piece to [equipment](../../services/bellward/equipment.js) with a stable key, slot, category, numeric modifiers and any job or weapon requirement. Decide how it is obtained. Give a new weapon a reach, a held model, a stowed model and an attack motion. Keep the preview and the server on the same [training rules](../../multiplayer/bellward/js/training.js). Test incompatible off hands, inactive outfits, capacity, stored gear in the recipe book and HP changes without healing.
+3. **Awards.** Send each new ordinary item through `award` with the actual server award time. Register any new material in the transfer schema. Equipment recipes must consume at least one unit before producing one result. A personal keepsake uses a separate flag if it must remain weightless. Never spill a voluntary transfer into extra space. Preserve the original deadline for any late lot. [Exercise both inventories at capacity](../../tests/unit/bellward/inventory.test.js).
+4. **Opponents.** Author a positive `respawnSeconds` on the species and a stable spawn location. The world checks absolute deadlines on its tick. Long waits need no JavaScript timer. Set 86,400 for a future daily rare encounter. Avoid making such a creature mandatory for an early quest. Revisit maximum simultaneous drops, enemy reach, the shared EXP curve and private room exclusions.
+5. **Verification.** Regenerate [the starter tables](design/starter-guide.md) with `node multiplayer/bellward/scripts/starter-guide.cjs`. Use `--check` to detect drift. Review the [combat comparison](design/calibration.md) after effect, enemy or gear changes and test the keyboard and touch routes from the [verification guide](verification.md).
+
+## Add one field
+
+### Survey the route first
+
+Start with [the field brief](design/fields.md#field-brief-template) and [regional map](design/sea-of-hours.svg). Record what players see coming and going, what is visible but distant, what can be heard from safety, where the dangerous shortcut begins, which friend can help, what brings someone back and which side can still be walked when alone. Choose a firm departure and arrival point in each direction.
+
+For the current three fields, run `node multiplayer/bellward/scripts/map-march.cjs` to regenerate the [scaled field sheet](design/foundry-march.svg) after changes. The [script](../../multiplayer/bellward/scripts/map-march.cjs) draws the authored outlines, principal track, solid footprints, sites, patrols, bearings, notice ranges and two examples of the reward radius. Review its label offsets, secondary tracks and survey detour by hand. Pass `--check` for a comparison without writing.
+
+### Personal observations
+
+Toll's survey shows how to teach a route without a kill requirement. In `fields.js` pair a unique vane ID and text with a solid post. Leave an interaction point on the walkable side, within three metres. The server looks up the nearest usable site on **E**. A browser cannot submit an ID to check off a reading. The first observation creates a private record. The server emits a nearby animation and sound cue at most once per 1.8 seconds per observer. Other couriers get no discovery from the cue. On completion Toll marks the hand-in, adds four pack spaces and grants one hide. This state follows the character across jobs and shares the lifetime of the process.
+
+Keep IDs stable. The current three vanes form one set computed across the fields. Before adding an unrelated survey, group sites by quest and define how returning saves retain completed sets. Walk each route from spawn, with and without the UI open at the last reading. Check the field map, journal, repeated activation, silent mode and a second observer.
+
+### Author a shared ground
+
+- Coordinates are horizontal metres, X east, Z south. North is negative Z. A polygon outlines walkable space. `free` checks the polygon and rectangular or round solids. `walk` subdivides a step to prevent tunnelling. Obstacles at least one metre high obstruct sight. The camera sweeps a shortened arm around solid cover. Actual mesh and authored footprint must agree.
+- Draw the outline clockwise as seen on the map. `perimeter(zone)` samples the outward side to dress it with slopes, rock and scrub. It leaves space around open **and closed** trail sites. The collision polygon still stops a traveller at the edge. Check for exposed hard stops on foot, including when walking back towards the field.
+- Add a stable field key and definitions in `fields.js`. Author residents with short free routes, gathering sites with unique IDs, open and closed trails, spawns with home bearings in radians and solid cover. Keep clear space at both ends of a crossing. Test the whole usable width and each patrol with cover generation enabled.
+- Add a height and path function in the shared field module. The server tests horizontal range. The renderer samples triangles for roots and ground marks. The current simulation assumes walkable slopes and one surface per horizontal coordinate. Bridges over walkable ground, caves and cliffs within a polygon require explicit traversable layers, slope rules and sight tests.
+- Keep a visible trail beyond an open edge. The current automatic crossing handles north and south at X near zero, takes a half-width and specifies `arrivalZ`. To open Salt Stair or Ossa first generalize it to a segment with an outward normal, signed crossing, arrival point, lateral offset and reciprocal trigger clearance. Test a diagonal entry, running across, walking back and connecting while standing beside the boundary. The unused east and west trails today are story closures.
+- A trail with a reason and no destination remains closed. Give it a terrain explanation in `crossings.js`, a direct map note and a message at the approach. The server must reject entry even when a player holds movement, presses E repeatedly or approaches the edge from one side. Remove the explanation and unblock the route together when both directions work.
+
+### Build and budget the view
+
+Follow the [art direction](design/art.md). Start with skyline, silhouette, light and horizon from both sides. Use one coherent source of ground heights. Then add middle-distance hills, distant structures, canopy and the few objects needed to read a nearby encounter. Include sight and camera collision for any large near prop. A distant model of a town has no movement or interaction logic.
+
+`Landscape.build` yields between groups of scene objects. When a player is within 40 m of an open road, the preview works on one neighbouring field at intervals of at least 85 ms. After building the terrain and scenery, it prepares the lighting shaders, ground shade texture and one shared animal template at a time. Live positions and patrols arrive only with the new server snapshot. Changing direction can discard that work. Keep only the current field and one neighbour. A new generator must be safe to abandon after any yield. Release its unique maps, materials and buffers without disposing of textures or rigs shared with the next scene.
+
+`RenderBudget` controls drawing resolution independently of the HTML interface. At normal detail it caps the back buffer near 2.25 million pixels. Automatic adjustment steps down after sustained slow frames, stepping back up only after six healthy windows. Manual reduced detail limits the buffer to 740,000 pixels, omits moving shadows and thins the vegetation. Profile all three fields and the eight-person court before changing the thresholds.
+
+Group the dense timber and market details into 18 m cells and the distant cliff faces into much larger groups. This lets the renderer skip a section outside the camera. Keep the smaller shrubs and rubble together. Splitting every type of scenery into small cells raised the number of draw calls and slowed a crowded square. The sun refreshes shadows at about 20 Hz during idle observation and every frame for the moving player, combat and recent local actions.
+
+The two courier rigs share animation clips. The leg and torso layers can play different actions. Apply target elevation to both spine joints after mixing, and restore their local rotations before the next sample. Trigger actions from confirmed event numbers. The same contact time drives the impact, visible damage and optional field sound. Natural hearing is a server rule about movement speed. Muting the speaker and lowering sound levels have no effect on enemy attention.
+
+Use the [asset register](../../multiplayer/bellward/ASSETS.md) for new packs, credit, conversion and validation. Keep high-polygon sources and private concepts outside the route. Review the actual game at both zoom limits, close to cover and at a lower resolution. Check a second trip back into the first field for leaked resources, doubled animations and a moving horizon.
+
+### Give the route a reason to exist
+
+- Add one resident who needs the traveller, another who disagrees, a useful local supply and a visual change after completion. Give each step explicit repeat, death, revisit and late-arrival behaviour. Use persistent identifiers before localization. Some demo interactions still compare display names.
+- Define the first creature's level, perception, warning, spacing, pursuit, damage, return and drops in the catalog and actor logic. Select the correct animation and geometry. Update appraisal, the map and the field guide. If it can link, rehearse retreat before layering on a second encounter. Local steering around cover is deliberately limited. A complex route needs pathfinding with a bounded search and a safe fallback.
+- Test the recipe or quest that consumes each new drop. Evidence that every helper needs belongs to each character separately. A shared item can enter only one pack. Verify that a friend who gets no materials can still follow the principal story. Keep advanced equipment and cross-region mentors out of the opening economy.
+
+## Moving from a temporary test to durable play
+
+Run the [repeatable checks](verification.md) and [release checklist](design/roadmap.md#opening-checklist). Exercise real sign-in, session expiry, two-factor requirements, membership change, account separation, latency and disconnection in staging. Version saves, replace temporary aliases, persist each reward once, test restore after interruption and keep one simulation writer per world. No current character survives a deployment.
+
+To pause access set `MAINTENANCE` in the shared policy to true and restart. Warn testers before restarting. The router and Games card use the same policy. Never import the preview into the application.

@@ -1,0 +1,255 @@
+import { el, text, node, choice, names, signed, describe } from './menu.js';
+import { glyph } from './actions.js';
+
+export function gearMenu(catalog, rules, command) {
+  const { jobs, equipment, portraits, recipes, slots, capacity } = catalog;
+  const label = (id) => equipment[id]?.name ?? id;
+  const info = (id) => {
+    const item = equipment[id];
+    if (!item) return 'Restores 35 HP plus healing';
+    return [
+      item.category,
+      item.reach && item.reach + ' m',
+      item.twoHands && 'Two hands',
+      item.requires && 'For ' + item.requires,
+      item.job && item.job + ' only',
+      describe(item.stats)
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  };
+  const choose = (action) => {
+    el('kit').close();
+    command(action);
+  };
+  let slot = 'weapon';
+
+  function gear(p) {
+    const { job, level, kit } = p;
+    const { outfit } = kit;
+    text('equipment', job + ' · Level ' + level);
+    const base = rules.breakdown(job, level, kit).total;
+    const buttons = Object.entries(slots).map(([id, name]) => {
+      const button = choice(
+        'slot-' + id,
+        true,
+        () => {
+          slot = id;
+          gear(p);
+          el('gear-slots').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+        },
+        node('small', '', name),
+        node('strong', '', label(outfit[id]) || 'Empty')
+      );
+      button.setAttribute('aria-pressed', String(slot === id));
+      return button;
+    });
+    el('gear-slots').replaceChildren(...buttons);
+    text(
+      'gear-title',
+      slots[slot] + ' · ' + base.power + ' attack · ' + base.defense + ' defense · ' + base.hp + ' HP'
+    );
+    const options = Object.keys(equipment).filter((id) => {
+      const item = equipment[id];
+      return item.slot === slot && rules.owns(p, id) && (!item.issued || !item.job || item.job === job);
+    });
+    const list = options.map((id) => {
+      const active = id === outfit[slot];
+      const reason = rules.restriction(job, outfit, id);
+      const origin = equipment[id].issued ? 'Issued' : equipment[id].quest ? 'Keepsake' : 'Pack';
+      const select = choice(
+        'equip-' + id,
+        !active && !reason && !p.fighting,
+        () => command('equip', { slot, item: id }),
+        node('strong', '', label(id)),
+        node('span', 'item-origin', active ? 'Equipped' : origin),
+        node('small', '', info(id))
+      );
+      if (reason) select.append(node('small', 'negative', reason));
+      else if (!active) {
+        const next = rules.change(job, outfit, slot, id);
+        const after = rules.breakdown(job, level, { ...kit, outfit: next }).total;
+        const delta = Object.keys(names)
+          .filter((stat) => base[stat] !== after[stat])
+          .map((stat) => {
+            const difference = after[stat] - base[stat];
+            return node('span', difference > 0 ? 'positive' : 'negative', names[stat] + ' ' + signed(difference));
+          });
+        if (delta.length) select.append(node('span', 'changes', ...delta));
+        if (outfit.offhand && !next.offhand)
+          select.append(node('small', 'negative', 'Puts away ' + label(outfit.offhand)));
+      }
+      if (active) select.className = 'selected';
+      return select;
+    });
+    if (slot !== 'weapon' && outfit[slot]) {
+      list.push(
+        choice(
+          'remove-' + slot,
+          !p.fighting,
+          () => command('equip', { slot, item: '' }),
+          'Remove ' + label(outfit[slot])
+        )
+      );
+    }
+    el('gear-options').replaceChildren(...list);
+    text(
+      'gear-hint',
+      p.fighting
+        ? 'Leave combat to change gear.'
+        : !list.length
+          ? 'No matching items in your pack. See Craft for recipes.'
+          : 'Changes compare each choice with your current outfit. Each job remembers its own gear.'
+    );
+    text('pack-total', 'Pack · ' + rules.count(p.bag) + ' / ' + rules.packLimit(p));
+    const items = Object.entries(p.bag)
+      .filter(([, count]) => count > 0)
+      .map(([id, count]) => node('span', '', count + ' × ' + label(id)));
+    el('items').replaceChildren(...(items.length ? items : ['Empty']));
+    const upgrades = [
+      !p.survey?.returned && 'Toll in Larkspire',
+      p.thread !== 'done' && 'Pell in the Downs'
+    ].filter(Boolean);
+    text(
+      'pack-upgrades',
+      upgrades.length
+        ? 'Pack upgrades (+' + capacity.upgrade + ' each) · ' + upgrades.join(' · ')
+        : 'All pack upgrades earned.'
+    );
+    const inTown = p.zone === 'city';
+    text('portrait', portraits[p.look] + (inTown ? ' · Choose a different look.' : ' · Change in Larkspire.'));
+    el('wardrobe').replaceChildren(
+      ...(inTown
+        ? Object.entries(portraits)
+            .filter(([id]) => id !== p.look)
+            .map(([id, name]) => choice(id, true, choose, name))
+        : [])
+    );
+  }
+
+  function stats(p) {
+    const { base, gear: equipmentStats, traits, total } = rules.breakdown(p.job, p.level, p.kit);
+    text('stats-title', p.job + ' · Level ' + p.level + ' · ' + label(p.kit.outfit.weapon));
+    const { earned, needed } = rules.progress(p.xp[p.job]);
+    text(
+      'stats-progress',
+      p.xp[p.job] +
+        ' EXP · ' +
+        (needed ? needed - earned + ' to next level' : 'Level cap') +
+        ' · ' +
+        p.hp +
+        ' / ' +
+        p.maxHp +
+        ' HP'
+    );
+    el('stat-lines').replaceChildren(
+      ...Object.entries(names).map(([stat, name]) => {
+        const th = node('th', '', name + (stat === 'range' ? ' (m)' : ''));
+        th.scope = 'row';
+        return node(
+          'tr',
+          '',
+          th,
+          node('td', '', base[stat]),
+          ...[equipmentStats, traits].map((source) =>
+            node('td', source[stat] > 0 ? 'positive' : source[stat] < 0 ? 'negative' : '', signed(source[stat]))
+          ),
+          node('td', '', total[stat])
+        );
+      })
+    );
+    const { guard, haste } = p.effects;
+    const interval = haste ? 0.75 : 1.5;
+    text(
+      'combat-stats',
+      'Normal attack · ' +
+        total.power +
+        ' damage every ' +
+        interval +
+        's · ' +
+        (total.power / interval).toFixed(1) +
+        ' per second. Incoming damage reduced by ' +
+        (total.defense + guard) +
+        ' (minimum 1).'
+    );
+    text(
+      'active-effects',
+      'Temporary effects · ' +
+        ([guard && 'Guard +' + guard, haste && 'Double attack speed'].filter(Boolean).join(' · ') || 'None')
+    );
+  }
+
+  function callings(p, site) {
+    const allowed = site?.name === 'Orrin';
+    text(
+      'trainer',
+      allowed
+        ? 'Choose a job. Orrin remembers each job’s levels, gear and actions.'
+        : 'Stand near Orrin in Larkspire to change jobs.'
+    );
+    el('callings').replaceChildren(
+      ...Object.entries(jobs).map(([key, j]) => {
+        const { level } = rules.progress(p.xp[key]);
+        const active = p.job === key;
+        const button = choice(
+          key,
+          allowed && !active,
+          choose,
+          node('span', 'job-name', glyph(key), key + ' · Lv. ' + level),
+          node(
+            'small',
+            '',
+            j.weapon + ' · ' + j.range + ' m · ' + p.xp[key] + ' EXP' + (active ? ' · Current' : '')
+          ),
+          node('small', '', j.signature.name + ' — ' + j.signature.effect),
+          node('small', 'categories', j.categories.join(' · '))
+        );
+        if (active) button.className = 'selected';
+        return button;
+      })
+    );
+  }
+
+  function craft(p, site) {
+    const allowed = site?.name === 'Vey';
+    text(
+      'smith',
+      allowed
+        ? 'Vey uses materials in your pack. Equip new items in Gear.'
+        : 'Stand near Vey at Larkspire’s east forge to craft.'
+    );
+    const ordered = Object.keys(recipes).sort((a, b) => {
+      const rank = (id) =>
+        id === 'Tonic' ? 0 : id === jobs[p.job].weapon ? 1 : rules.restriction(p.job, p.kit.outfit, id) ? 3 : 2;
+      return rank(a) - rank(b);
+    });
+    el('recipes').replaceChildren(
+      ...ordered.map((key) => {
+        const costs = Object.entries(recipes[key]);
+        const enough = costs.every(([name, n]) => p.bag[name] >= n);
+        const stored = p.storedGear?.includes(key);
+        const own = key !== 'Tonic' && (stored || !!p.bag[key]);
+        const restricted = equipment[key] && rules.restriction(p.job, p.kit.outfit, key);
+        const button = choice(
+          key,
+          allowed && enough && !own,
+          choose,
+          node('strong', '', (stored ? 'In room · ' : own ? 'Owned · ' : 'Craft ') + label(key)),
+          node('small', '', info(key)),
+          node(
+            'small',
+            'cost',
+            ...costs.map(([name, n]) =>
+              node('span', p.bag[name] >= n ? 'positive' : '', name + ' ' + (p.bag[name] || 0) + '/' + n)
+            )
+          )
+        );
+        if (restricted)
+          button.append(node('small', 'negative', restricted + (own ? '' : ' · Can craft for another outfit')));
+        return button;
+      })
+    );
+  }
+
+  return { 'kit-page': gear, 'stats-page': stats, jobs: callings, craft };
+}

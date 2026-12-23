@@ -1,0 +1,274 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1540 1090" width="1540" height="1090" role="img" aria-labelledby="title desc">
+<title id="title">Bellward, the western shore of the Sea of Hours</title>
+<desc id="desc">Design atlas with north up. The only open road goes north from Larkspire through Linnet Downs to Stillwood. Planned branches head west into the salt country, north through Glassmere and east to Rookfast and Ossa. Routes from the Nine Kilns, the Rime Library and the Low Choir converge at the Hinge of Noon.</desc>
+<defs>
+  <linearGradient id="sea" x2="0.2" y2="1">
+    <stop stop-color="#13282f"/><stop offset="1" stop-color="#102129"/>
+  </linearGradient>
+  <linearGradient id="land" x2="0.4" y2="1">
+    <stop stop-color="#242f38"/><stop offset=".55" stop-color="#2e3935"/><stop offset="1" stop-color="#393830"/>
+  </linearGradient>
+  <radialGradient id="ash">
+    <stop stop-color="#533c30"/><stop offset="1" stop-color="#523a2e" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="ice">
+    <stop stop-color="#394858"/><stop offset="1" stop-color="#334051" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="fade" cx="0" cy="0" r="1.05">
+    <stop stop-color="#10181d"/><stop offset="1" stop-color="#10181d" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="water" patternUnits="userSpaceOnUse" width="123" height="72">
+    <path d="M7 5q8 6 16 0q8 6 16 0m16 33q8 6 16 0q8 6 16 0" fill="none" stroke="#44737e" stroke-width="1.5" opacity=".35"/>
+  </pattern>
+  <pattern id="grid" patternUnits="userSpaceOnUse" width="98" height="98">
+    <path d="M0 0H98M0 0V98" stroke-width="1.4" stroke="#c8c3a3" fill="none" opacity=".11"/>
+  </pattern>
+  <path id="coast" d="M-35 -35H1272L1298 48L1271 111L1302 141L1286 183L1244 217L1265 248L1235 277L1266 304L1304 282L1292 242L1326 220L1331 179L1374 154L1391 191L1353 240L1352 281L1329 326L1365 378L1332 409L1281 427L1256 461L1313 486L1291 529L1251 524L1223 495L1202 548L1161 559L1137 606L1179 625L1153 657L1100 677L1081 723L1020 730L1007 755L1087 770L1108 797L1173 786L1206 820L1115 848L1088 893L1021 897L968 862L994 917L952 950L885 922L839 949L811 917L790 938L700 935L650 968L594 952L541 970L497 942L452 968H-35Z"/>
+  <path id="weir" d="M873 422C893 426 914 436 949 426Q982 407 987 454T1036 502Q1047 541 1007 551C997 562 1017 620 991 618Q953 611 941 653L924 627Q872 635 886 597T858 551Q836 517 863 493T873 422Z"/>
+  <path id="river" d="M773 86C747 129 754 173 825 224S858 306 891 350S856 427 896 466M928 605C914 652 839 632 862 691S782 728 785 772S898 763 939 745S1006 750 1060 735"/>
+  <g id="peak" stroke="#96acb2" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M-33 11L-7 -32L2 -22L6 -25L32 11" fill="#243139"/>
+    <path d="M-7 -31L-3 -20L-11 -7L-2 -11L8 -1L5 2L20 11H32L6 -25L2 -22Z" fill="#4b5a5c" stroke="none"/>
+    <path d="M-7 -32L-21 -8L-12 -13L-8 -10L-3 -18L3 -13L6 -15L13 -10L6 -25L2 -22Z" fill="#a6b6b3" stroke="none"/>
+    <path d="M-12 -7L-22 7M-2 -7L-9 5M13 -4L22 7" opacity=".45"/>
+  </g>
+  <g id="hills">
+    <use xlink:href="#peak" transform="translate(-28 0) scale(.94)"/>
+    <use xlink:href="#peak" transform="translate(4 -2) scale(1.24)"/>
+    <use xlink:href="#peak" transform="translate(39 10) scale(.86)"/>
+    <use xlink:href="#peak" transform="translate(-4 22) scale(.8)"/>
+  </g>
+  <g id="tree" stroke="#89a58a" fill="#1b3431" stroke-width="1.6">
+    <path d="M0 3V12M-9 4L-3 -5H-6L-1 -12H-4L0 -21L5 -12H2L8 -5H5L10 4Z"/>
+  </g>
+  <g id="forest">
+    <use xlink:href="#tree" transform="translate(-23 -5)"/>
+    <use xlink:href="#tree" transform="translate(-4 -10) scale(1.3)"/>
+    <use xlink:href="#tree" transform="translate(19 -1)"/>
+    <use xlink:href="#tree" transform="translate(-14 12) scale(.91)"/>
+    <use xlink:href="#tree" transform="translate(9 17)"/>
+  </g>
+  <g id="reed" stroke="#75a8a2" stroke-width="2" stroke-linecap="round" fill="none">
+    <path d="M-18 1H17M-9 7H9M-4 -3L-9 -12M1 -4L-1 -23M6 -2L11 -15"/>
+    <path d="M-2 -24V-18M12 -16L10 -11" stroke-width="4"/>
+  </g>
+  <g id="post">
+    <circle r="14.5" fill="#1b2527" stroke="#e0d2ad" stroke-width="2"/>
+    <circle r="6.6" fill="#e0d2ad"/>
+  </g>
+  <g id="current">
+    <circle r="24" fill="#f5ad45" opacity=".12"/>
+    <circle r="16" fill="#2f2d25" stroke="#ffce72" stroke-width="3"/>
+    <path d="M0 -9L9 0L0 9L-9 0Z" fill="#ffbd56"/>
+  </g>
+  <path id="ledge" d="M15 411Q62 368 139 382Q220 399 299 352T431 344Q535 337 542 416T475 544Q412 596 437 703T364 846Q205 904 119 773T15 730" fill="none"/>
+  <path id="spine" d="M517 23C494 119 588 132 550 207S609 280 685 243S744 343 809 328S825 417 880 414" fill="none"/>
+  <g id="needle" stroke="#c7bda1" fill="#283438" stroke-width="2">
+    <path d="M-7 0V-37L0 -60L7 -37V0Z"/><path fill="#b1b3a3" d="M-7 -37L0 -60L7 -37Z"/>
+    <path d="M-3 -26V-18"/>
+  </g>
+  <g id="arches" fill="#b8b29a" stroke="#cfc6a8" stroke-width="1">
+    <path d="M0 0v-26h126V0h-4v-9a6.8 9 0 0 0 -13.6 0V0h-4v-9a6.8 9 0 0 0 -13.6 0V0h-4v-9a6.8 9 0 0 0 -13.6 0V0h-4v-9a6.8 9 0 0 0 -13.6 0V0h-4v-9a6.8 9 0 0 0 -13.6 0V0h-4v-9a6.8 9 0 0 0 -13.6 0V0h-4v-9a6.8 9 0 0 0 -13.6 0V0Z"/>
+  </g>
+  <style>
+    text{font-family:Georgia,'Liberation Serif',serif;fill:#eee8d4}
+    .key,.band,.kicker{font-family:'Segoe UI','Liberation Sans',sans-serif;font-size:18px;fill:#c8d0c9}
+    .kicker{font-weight:600;letter-spacing:3px;font-size:17px;fill:#e9b666}
+    .key{font-size:19px}
+    .name{font-size:31px;font-weight:600}
+    .live{fill:#ffce72}
+    .band{font-size:19px;letter-spacing:.4px}
+    .note{font-size:21px;fill:#9cc8ca;font-style:italic}
+    .contour{stroke:#c7b999;stroke-width:1.5;opacity:.2;fill:none}
+    .way{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+    .planned{stroke:#d9cbab}
+    .special{stroke:#84c6cf;stroke-dasharray:8 10}
+    .last{stroke:#c99ca1;stroke-width:4;stroke-dasharray:2 10}
+  </style>
+</defs>
+<rect width="1540" height="1090" fill="url(#sea)"/>
+<rect width="1540" height="1090" fill="url(#water)"/>
+<use xlink:href="#coast" stroke="#49787a" stroke-width="24" opacity=".28"/>
+<use xlink:href="#coast" stroke="#49787a" stroke-width="10" opacity=".39"/>
+<use xlink:href="#coast" stroke="#819998" stroke-width="2" fill="url(#land)"/>
+<ellipse cx="257" cy="596" rx="407" ry="382" fill="url(#ash)"/>
+<ellipse cx="750" cy="108" rx="448" ry="321" fill="url(#ice)"/>
+<path d="M1408 327L1427 303L1452 309L1461 343L1445 352L1432 336L1401 348Z M1321 568L1374 537L1381 567L1356 573L1348 598L1324 591Z M1235 757L1284 725L1327 739L1336 773L1298 800L1303 842L1252 848L1230 824L1263 799Z M1369 778L1405 756L1422 790L1393 804L1362 797Z M1136 878L1191 837L1229 896L1167 906L1152 897Z" stroke="#5b7975" fill="#263635" stroke-width="2"/>
+<g class="contour">
+  <use xlink:href="#ledge"/><use xlink:href="#ledge" transform="translate(15 18)"/>
+  <use xlink:href="#ledge" transform="translate(31 35)"/><use xlink:href="#ledge" transform="translate(44 53)"/>
+  <use xlink:href="#spine"/><use xlink:href="#spine" transform="translate(14 -13)"/>
+  <use xlink:href="#spine" transform="translate(27 -26)"/><use xlink:href="#spine" transform="translate(57 -41)"/>
+  <path d="M634 563Q556 630 610 707T653 865Q647 927 735 890T870 899 M620 557Q534 630 596 720T632 865Q620 954 743 905T846 915 M602 552Q512 630 581 734T610 865Q598 949 728 927"/>
+  <path d="M1039 216Q1139 256 1139 327T1169 452Q1170 500 1129 557T1151 637 M1042 194Q1158 244 1154 327T1190 452Q1194 516 1152 576 M1050 175Q1173 222 1170 327T1211 452Q1211 521 1172 548"/>
+</g>
+<rect width="1540" height="962" fill="url(#grid)"/>
+<use xlink:href="#river" fill="none" stroke="#719998" stroke-width="17"/>
+<use xlink:href="#river" fill="none" stroke="#173339" stroke-width="13"/>
+<use xlink:href="#weir" fill="#193741" stroke="#79a1a0" stroke-width="2.6"/>
+<use xlink:href="#weir" fill="url(#water)"/>
+<g opacity=".8">
+  <use xlink:href="#hills" transform="translate(310 320) scale(1.12)"/>
+  <use xlink:href="#hills" transform="translate(398 294) scale(.96)"/>
+  <use xlink:href="#hills" transform="translate(544 220) scale(1.06)"/>
+  <use xlink:href="#hills" transform="translate(619 101) scale(1.54)"/>
+  <use xlink:href="#hills" transform="translate(772 75) scale(1.21)"/>
+  <use xlink:href="#hills" transform="translate(904 86) scale(1.27)"/>
+  <use xlink:href="#hills" transform="translate(1039 98)"/>
+  <use xlink:href="#hills" transform="translate(1151 163) scale(1.4)"/>
+  <use xlink:href="#hills" transform="translate(1182 223) scale(.75)"/>
+  <use xlink:href="#peak" transform="translate(110 448) scale(.89)"/>
+  <use xlink:href="#hills" transform="translate(330 435) scale(.9)"/>
+  <use xlink:href="#hills" transform="translate(323 740) scale(.8)"/>
+  <use xlink:href="#hills" transform="translate(460 788) scale(1.15)"/>
+</g>
+<g opacity=".81">
+  <use xlink:href="#forest" transform="translate(496 394) scale(.96)"/>
+  <use xlink:href="#forest" transform="translate(554 431) scale(1.22)"/>
+  <use xlink:href="#forest" transform="translate(592 384) scale(1.23)"/>
+  <use xlink:href="#forest" transform="translate(645 403)"/>
+  <use xlink:href="#forest" transform="translate(744 431) scale(1.16)"/>
+  <use xlink:href="#forest" transform="translate(793 449)"/>
+  <use xlink:href="#forest" transform="translate(825 397) scale(.7)"/>
+  <use xlink:href="#forest" transform="translate(650 315) scale(.86)"/>
+  <use xlink:href="#forest" transform="translate(585 532) scale(.56)"/>
+  <use xlink:href="#forest" transform="translate(481 691) scale(.88)"/>
+  <use xlink:href="#forest" transform="translate(1121 333)"/>
+  <use xlink:href="#forest" transform="translate(1195 389) scale(1.2)"/>
+  <use xlink:href="#forest" transform="translate(1177 431) scale(.67)"/>
+  <use xlink:href="#forest" transform="translate(776 632) scale(.88)"/>
+  <use xlink:href="#forest" transform="translate(798 685)"/>
+  <use xlink:href="#forest" transform="translate(732 724) scale(.75)"/>
+  <use xlink:href="#forest" transform="translate(582 716) scale(1.22)"/>
+  <use xlink:href="#forest" transform="translate(527 757) scale(.85)"/>
+  <use xlink:href="#reed" transform="translate(947 268)"/>
+  <use xlink:href="#reed" transform="translate(919 227) scale(.83)"/>
+  <use xlink:href="#reed" transform="translate(975 209) scale(.93)"/>
+  <use xlink:href="#reed" transform="translate(801 305)"/>
+  <use xlink:href="#reed" transform="translate(763 280) scale(.79)"/>
+  <use xlink:href="#reed" transform="translate(876 397) scale(.73)"/>
+  <use xlink:href="#reed" transform="translate(956 687)"/>
+  <use xlink:href="#reed" transform="translate(997 655) scale(.78)"/>
+  <use xlink:href="#reed" transform="translate(886 842)"/>
+  <use xlink:href="#reed" transform="translate(932 877) scale(.86)"/>
+  <use xlink:href="#reed" transform="translate(1031 853)"/>
+</g>
+
+<!-- Roads agree with the atlas. The only playable segment is the amber line. -->
+<g class="way">
+  <path class="last" d="M744 153C657 198 612 111 512 177S306 241 177 267C178 337 184 372 216 423L245 510M177 267Q46 395 75 637T209 901C334 933 446 930 561 937S997 965 1126 934Q1214 918 1274 830"/>
+  <path class="planned" d="M245 510Q239 585 310 578T360 632C416 636 461 608 501 626Q555 656 650 614M677 457Q703 383 744 378T877 304Q849 246 833 230T744 153 M877 304C925 338 1011 307 1030 360S1037 445 1102 467Q1032 518 1072 569T1080 725Q1127 755 1194 747T1274 830"/>
+  <path class="special" d="M650 614Q751 631 802 566T891 533Q985 526 1102 467 M673 791C735 807 745 761 816 770Q894 787 934 745T1080 725 M1274 830C1188 912 971 913 754 903S377 926 219 803Q120 703 147 607Q157 557 245 510"/>
+  <path d="M673 791Q623 744 647 694T650 614Q626 591 665 536Q691 497 677 457" stroke="#17231e" stroke-width="14"/>
+  <path d="M673 791Q623 744 647 694T650 614Q626 591 665 536Q691 497 677 457" stroke="#ffb751" stroke-width="6"/>
+</g>
+<g>
+  <use xlink:href="#arches" transform="translate(874 539) rotate(-12) scale(1.1)"/>
+  <g transform="translate(1103 414)">
+    <use xlink:href="#needle" transform="translate(-23 0) scale(.81)"/>
+    <use xlink:href="#needle" transform="translate(0 -5) scale(1.12)"/>
+    <use xlink:href="#needle" transform="translate(23 0) scale(.88)"/>
+    <path d="M-38 -13H38V6H-38Z" fill="#b8b29a"/>
+    <path d="M-5 6V-2Q0 -10 5 -2V6" fill="#243139"/>
+  </g>
+  <g transform="translate(703 776)" stroke="#e3b560" stroke-width="2.5" fill="#273435">
+    <path d="M-14 0V-31H14V0ZM-18 -31L0 -53L18 -31Z"/>
+    <path d="M-8 -11Q-6 -28 0 -26T8 -11Z" fill="#e3b560"/>
+    <path d="M0 -11V-5"/>
+  </g>
+  <g transform="translate(177 267)" fill="none" stroke="#d1a39f">
+    <ellipse rx="66" ry="29" transform="rotate(-23)" stroke-width="2"/>
+    <ellipse rx="66" ry="29" transform="rotate(23)" stroke-width="2"/>
+    <circle r="42" stroke-width="2" stroke-dasharray="3 7"/>
+  </g>
+  <g transform="translate(361 582)" stroke="#d5c7a8" stroke-width="3" fill="#353a32">
+    <path d="M-9 26L-4 -5L4 -5L9 26Z"/>
+    <path d="M0 0L-15 18L-10 22ZM0 0L15 -18L10 -22ZM0 0L-18 -15L-22 -10ZM0 0L18 15L22 10Z"/>
+  </g>
+  <g transform="translate(265 440)" fill="none" stroke="#d49d70" stroke-width="3">
+    <path d="M-43 12V-3L-34 -12H-22L-13 -3V12H-43M-15 7V-16L-7 -31H7L15 -16V7ZM17 12V-3L25 -12H36L43 -3V12H17"/>
+    <path d="M-7 6V-7Q0 -17 7 -7V6" fill="#ff9748" stroke="none"/>
+    <path d="M0 -37Q9 -42 -2 -51T9 -72M-28 -15Q-20 -23 -34 -32M31 -16Q44 -26 24 -41" opacity=".63"/>
+  </g>
+  <g transform="translate(1187 692)" fill="#b8cacf">
+    <path d="M-29 0L-19 12H19L30 0Z M-2 -40V-4H-26Q-18 -28 -2 -40M3 -32V-4H23Z"/>
+  </g>
+</g>
+<g>
+  <use xlink:href="#post" x="177" y="267"/>
+  <use xlink:href="#post" x="245" y="510"/>
+  <use xlink:href="#post" x="360" y="632"/>
+  <use xlink:href="#post" x="744" y="153"/>
+  <use xlink:href="#post" x="877" y="304"/>
+  <use xlink:href="#post" x="1102" y="467"/>
+  <use xlink:href="#post" x="1080" y="725"/>
+  <use xlink:href="#post" x="1274" y="830"/>
+  <use xlink:href="#current" x="677" y="457"/>
+  <use xlink:href="#current" x="650" y="614"/>
+  <use xlink:href="#current" x="673" y="791"/>
+</g>
+<g text-anchor="middle">
+  <g class="name">
+    <text x="188" y="187">Hinge of Noon</text>
+    <text x="145" y="486">Nine Kilns</text>
+    <text x="352" y="680">Salt Stair</text>
+    <text x="893" y="156">Rime Library</text>
+    <text x="1040" y="258">Glassmere</text>
+    <text x="1173" y="498">Rookfast</text>
+    <text x="1031" y="795">Ossa</text>
+    <text x="1371" y="863">Low Choir</text>
+    <text class="live" x="550" y="496">Stillwood</text>
+    <text class="live" x="492" y="583">Linnet Downs</text>
+    <text class="live" x="673" y="845">Larkspire</text>
+  </g>
+  <g class="band">
+    <text x="188" y="214">35–40</text>
+    <text x="145" y="514">23–31</text>
+    <text x="352" y="707">6–11</text>
+    <text x="893" y="184">29–36</text>
+    <text x="1040" y="286">10–16</text>
+    <text x="1173" y="526">16–22</text>
+    <text x="1031" y="823">Safe port · Flats 13–19</text>
+    <text x="1371" y="891">18–26</text>
+    <text x="550" y="524">3–6</text>
+    <text x="492" y="610">1–4</text>
+    <text x="673" y="871">Safe city</text>
+  </g>
+  <g class="note">
+    <text x="940" y="577">The Weir</text>
+    <text x="914" y="476" transform="rotate(-12 914 476)">Seven Arches</text>
+    <text x="864" y="807" transform="rotate(-8 864 807)">Mail ferry</text>
+    <text x="337" y="837" transform="rotate(17 337 837)">Dry sluice</text>
+    <text x="1375" y="486" transform="rotate(-61 1375 486)" font-size="27" letter-spacing="5" opacity=".73">Sea of Hours</text>
+  </g>
+</g>
+<path fill="url(#fade)" d="M0 0H550V263H0Z"/>
+<g transform="translate(63 53)">
+  <text class="kicker">BELLWARD · DESIGN ATLAS</text>
+  <text y="60" font-size="55">The Sea of Hours</text>
+  <text class="key" y="91">Western shore · Recommended job levels</text>
+</g>
+<g transform="translate(1431 124)">
+  <circle r="57" stroke="#73918d" fill="none"/>
+  <circle r="42" stroke="#73918d" fill="none" stroke-dasharray="2 6"/>
+  <path fill="#d7b46b" d="M0 -50L10 -10L46 0L10 10L0 50L-10 10L-46 0L-10 -10Z"/>
+  <path fill="#715739" d="M0 0L0 -50L10 -10L46 0ZM0 0L0 50L-10 10L-46 0Z"/>
+  <text x="0" y="-63" font-size="23" text-anchor="middle">N</text>
+</g>
+<path fill="#121c21" d="M0 956H1540V1090H0Z"/>
+<path d="M32 957H1508" stroke="#a4936c" stroke-width="2"/>
+<g class="way">
+  <path d="M69 998H127" stroke-width="6" stroke="#ffb751"/>
+  <use xlink:href="#current" x="98" y="998"/>
+  <path d="M393 998H451" class="planned"/>
+  <use xlink:href="#post" x="422" y="998"/>
+  <path d="M742 998H811" class="special"/>
+  <path d="M1138 998H1208" class="last"/>
+</g>
+<g class="key">
+  <text x="148" y="1005">Open in the demo</text><text x="472" y="1005">Planned overland route</text>
+  <text x="829" y="1005">Shortcut or ferry</text><text x="1222" y="1005">Final approach</text>
+  <text x="769" y="1046" text-anchor="middle" opacity=".8">Distances are schematic. Once a road opens, travellers of any job level can enter the field.</text>
+</g>
+<rect x="18" y="18" width="1504" height="1054" stroke="#927f57" stroke-width="2" fill="none" opacity=".85"/>
+</svg>

@@ -1,0 +1,363 @@
+const { inside, touches, pathX, distance } = require('../../multiplayer/bellward/js/field');
+
+const npc = (name, x, z, line, route) => ({ name, x, z, line, kind: 'npc', route });
+const trail = (name, z, to, arrivalZ) => ({ name, x: 0, z, to, arrivalZ, halfWidth: 6, kind: 'trail' });
+const closed = (name, x, z, reason) => ({ name, x, z, reason, kind: 'trail' });
+const node = (id, name, x, z) => ({ id, name, x, z, kind: 'node' });
+const spawn = (name, x, z, angle = 0) => ({ name, x, z, angle });
+const box = (kind, x, z, width, depth, height) => ({ kind, x, z, width, depth, height });
+const round = (kind, x, z, radius, height) => ({ kind, x, z, radius, height });
+
+const city = {
+  name: 'Larkspire',
+  description: 'The foundry court',
+  outline: [
+    [-6, -34],
+    [6, -34],
+    [12, -29],
+    [22, -28],
+    [28, -22],
+    [29, -10],
+    [33, -5],
+    [33, 5],
+    [24, 11],
+    [22, 21],
+    [12, 26],
+    [-12, 26],
+    [-24, 19],
+    [-30, 6],
+    [-30, -15],
+    [-25, -25],
+    [-13, -28]
+  ],
+  sites: [
+    npc('Sela', 0.95, 2.65, 'The dawn bell has lost its voice.'),
+    npc('Orrin', -6, 2, 'Choose a calling in your field kit. Each remembers your training.'),
+    npc('Vey', 6, 2, 'Bring hides, ore and reeds. Open your field kit here to use my forge.'),
+    npc(
+      'Miri',
+      10,
+      -12,
+      'My sister writes from Ossa. Always blank pages since the bell went quiet. I can still see the old streets if I hold one to the light.',
+      [
+        [10, -12],
+        [18, -12],
+        [18, -7],
+        [10, -7]
+      ]
+    ),
+    npc(
+      'Toll',
+      -10,
+      -11,
+      'See those arches across the Weir? They heard our bell from Rookfast. Now its shadow moves before it swings.',
+      [
+        [-10, -11],
+        [-6, -13],
+        [-6, -17],
+        [-10, -14]
+      ]
+    ),
+    { kind: 'inn', name: 'Your room', x: 3.4, z: 16.8 },
+    trail('Linnet Downs', -34, 'downs', 68),
+    closed('Ossa ferry', 32, 0, 'The quay is under repair.')
+  ],
+  spawns: [],
+  solids: [
+    box('hall', -11, 1, 7, 10, 6.2),
+    box('forge', 11, 1, 7, 9, 4.8),
+    box('furnace', 6.9, -1.73, 1.39, 2.32, 3.88),
+    box('anvil', 6.8, 4.15, 1.18, 0.83, 1.04),
+    box('arms', -7.03, -1.55, 0.99, 2.74, 1.94),
+    box('cargo', -3.95, 12.1, 1.2, 2.63, 1.51),
+    box('cargo', 4.95, 13, 1.1, 2.65, 1.51),
+    box('cargo', 20.8, -8.69, 1.1, 2.65, 1.51),
+    round('urn', -6.91, 4.91, 0.44, 1.28),
+    round('urn', 6.1, 9.91, 0.44, 1.28),
+    round('urn', -10.51, 9.4, 0.44, 1.28),
+    round('urn', -12.1, 17.84, 0.44, 1.28),
+    round('urn', 13.94, -16.91, 0.44, 1.28),
+    round('urn', -15.66, -8.09, 0.44, 1.28),
+    box('house', -9, 13, 9, 6, 5.8),
+    box('house', 10, 14, 9, 7, 6.4),
+    box('house', -20, -11, 7, 9, 7.8),
+    box('house', -21, 5, 6, 8, 5.4),
+    box('house', 21, 6, 7, 8, 6.2),
+    box('house', 23, -14, 6, 9, 7.5),
+    box('house', 13, -21, 10, 7, 6.6),
+    box('house', 4, 21, 8, 6, 5.8),
+    box('house', -16, -21, 7, 7, 5.6),
+    box('house', -17, 16, 6, 6, 5.5),
+    box('house', -6, 21, 10, 6, 7.2),
+    round('tower', -8, -22, 3.25, 15),
+    round('well', -4.5, -7.5, 1.1, 1.15),
+    round('oak', 5.3, -10, 0.48, 9),
+    round('oak', -16, 10, 0.42, 8),
+    round('oak', -4, 11, 0.35, 7),
+    round('oak', 18, -2, 0.45, 9),
+    box('stall', -5, -3, 3.6, 1.8, 2.6),
+    box('stall', 5.6, -4, 3.6, 1.8, 2.6)
+  ]
+};
+
+const downs = {
+  name: 'Linnet Downs',
+  description: 'Pastures above the Weir',
+  outline: [
+    [-6, -76],
+    [6, -76],
+    [16, -70],
+    [32, -68],
+    [44, -57],
+    [64, -49],
+    [70, -22],
+    [62, 0],
+    [67, 18],
+    [50, 40],
+    [31, 45],
+    [26, 61],
+    [14, 64],
+    [6, 74],
+    [-6, 74],
+    [-18, 65],
+    [-36, 60],
+    [-47, 46],
+    [-61, 38],
+    [-64, 17],
+    [-71, 6],
+    [-71, -4],
+    [-64, -14],
+    [-66, -40],
+    [-55, -52],
+    [-29, -61],
+    [-16, -69]
+  ],
+  sites: [
+    trail('Larkspire', 74, 'city', -28),
+    trail('Stillwood', -76, 'wood', 53),
+    closed('Salt Stair', -70, 0, 'The western cut has washed out.'),
+    npc('Pell', -5, 63, 'The hares tore the bell rope to line their nests. Take two hides to Vey.', [
+      [-5, 63],
+      [-7, 60],
+      [-5, 56],
+      [-6, 61]
+    ]),
+    node('fold-pond', 'reed', 6, 54),
+    node('brook', 'reed', -20, 32),
+    node('east-shelf', 'ore', 21, 31),
+    node('old-fold', 'ore', -22, 3),
+    node('salt-bank', 'reed', -54, 14),
+    node('high-ford', 'reed', 16, -34),
+    node('bend', 'ore', -12, -48),
+    node('viewpoint', 'ore', 49, -15),
+    node('spring', 'reed', 40, 1)
+  ],
+  spawns: [
+    spawn('Tuft hare', 1.15, 59.8, 2.65),
+    spawn('Tuft hare', -9, 47),
+    spawn('Tuft hare', 11, 44, 2),
+    spawn('Copperback', 18, 26, 0.7),
+    spawn('Copperback', -24, 1, 2.1),
+    spawn('Copperback', -15, -43, -0.6),
+    spawn('Tuft hare', -15, 22),
+    spawn('Tuft hare', -34, 35),
+    spawn('Tuft hare', 8, 4),
+    spawn('Copperback', 44, -12, 1.8),
+    spawn('Copperback', 26, -45, 0.4),
+    spawn('Tuft hare', -38, -31),
+    spawn('Tuft hare', -5, -30),
+    spawn('Tuft hare', 23, -21),
+    spawn('Tuft hare', -2, -62),
+    spawn('Copperback', -51, -16, 0.3)
+  ],
+  solids: [
+    box('rail', -9.3, 61, 0.24, 12, 1.12),
+    box('rail', -13.3, 55, 8, 0.24, 1.12),
+    box('rail', 8.6, 62, 0.24, 7, 1.12),
+    box('rail', -24, 38, 15, 0.24, 1.12),
+    box('rail', -31.5, 32, 0.24, 12, 1.12),
+    box('rail', -22, 26, 8, 0.24, 1.12),
+    round('oak', -14, 52, 0.46, 9.5),
+    round('rock', -8, 53, 1.4, 1.6),
+    round('rock', 12, 53, 1.6, 1.45),
+    round('oak', 16, 51, 0.34, 7.7),
+    round('oak', -13, 29, 0.37, 7.6),
+    round('rock', 12, 19, 1.8, 1.5),
+    round('oak', 24, 19, 0.44, 8.2),
+    round('oak', -17, -15, 0.5, 10.2)
+  ]
+};
+
+const wood = {
+  name: 'Stillwood',
+  description: 'The listening grove',
+  outline: [
+    [-9, -60],
+    [9, -60],
+    [20, -53],
+    [38, -50],
+    [45, -32],
+    [51, -25],
+    [42, -10],
+    [49, 9],
+    [36, 31],
+    [23, 37],
+    [16, 51],
+    [6, 59],
+    [-6, 59],
+    [-17, 46],
+    [-36, 40],
+    [-46, 27],
+    [-43, 8],
+    [-54, -3],
+    [-46, -20],
+    [-48, -39],
+    [-26, -49]
+  ],
+  sites: [
+    trail('Linnet Downs', 59, 'downs', -70),
+    closed('Glassmere', 0, -59, 'Floodwater covers the wetland trail.'),
+    npc(
+      'Anet',
+      5,
+      46,
+      'Moths hear running feet. Walk quietly. When the Hart raises its antlers, step outside the gold ring.',
+      [
+        [5, 46],
+        [7, 43],
+        [6, 39],
+        [5, 44]
+      ]
+    ),
+    node('near-brook', 'reed', -9, 34),
+    node('den', 'ore', 21, -21),
+    node('roost', 'ore', 25, 17),
+    node('far-brook', 'reed', -24, -14)
+  ],
+  spawns: [
+    spawn('Hush moth', -11, 21),
+    spawn('Hush moth', -15, 21),
+    spawn('Hush moth', 18, -15),
+    spawn('Hollow Hart', 0, -35),
+    spawn('Hush moth', 11, 7),
+    spawn('Hush moth', -19, -18),
+    spawn('Hush moth', 26, 10),
+    spawn('Hush moth', -29, -30),
+    spawn('Hush moth', -7, -7),
+    spawn('Hush moth', 31, -25),
+    spawn('Tuft hare', -9, 40),
+    spawn('Tuft hare', 22, 26)
+  ],
+  solids: [
+    round('pine', -6, 46, 0.46, 12),
+    round('pine', 11, 42, 0.45, 13),
+    box('shelter', 9.3, 46.6, 3.82, 3.27, 2.79),
+    round('snag', -6.91, -36.4, 0.41, 3.78),
+    round('oak', -17, 26, 0.45, 10),
+    round('rock', 7, 22, 1.5, 2.4),
+    round('pine', -4, 13, 0.48, 12),
+    round('pine', 5, -15, 0.45, 10),
+    round('rock', -10, -16, 1.7, 2),
+    round('rock', -8, -38, 1.6, 2.5)
+  ]
+};
+
+// Seeded solid cover is generated once. Leave the central path, patrols and interactions clear.
+function populate(zone, id, count, seed) {
+  const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const forest = id === 'wood';
+  const extent = forest ? 60 : 75;
+  const reserved = [...zone.sites, ...zone.spawns];
+  for (let i = 0; i < 6000 && count > 0; i++) {
+    const x = Math.round((random() * 2 - 1) * extent),
+      z = Math.round((random() * 2 - 1) * extent);
+    if (!inside(zone.outline, x, z) || Math.abs(x) < 4.5 || Math.abs(x - pathX(id, z)) < 3.6) continue;
+    if (!forest && z > 44 && Math.abs(x) < 18) continue;
+    if (Math.abs(x) < 8 && Math.abs(z) > (forest ? 49 : 65)) continue;
+    if (reserved.some((s) => distance(s, { x, z }) < (s.name === 'Hollow Hart' ? 10 : 4.6))) continue;
+    if (zone.solids.some((o) => touches(o, x, z, forest ? 2.6 : 4.4))) continue;
+    const type = random();
+    const tree = type > (forest ? 0.19 : 0.52);
+    const r = tree ? 0.25 + random() * 0.28 : 0.7 + random() * 1.37;
+    const h = tree ? (forest ? 9 : 5) + random() * 5 : r * (0.72 + random() * 0.7);
+    zone.solids.push(
+      round(tree ? (forest && type < 0.93 ? 'pine' : 'oak') : 'rock', x, z, +r.toFixed(2), +h.toFixed(2))
+    );
+    count--;
+  }
+}
+populate(downs, 'downs', 71, 843);
+populate(wood, 'wood', 192, 346);
+
+// Keep the interaction spot immediately in front of the solid brass post.
+// These sites were surveyed after the seeded tree and boulder layout.
+function vane(zone, id, name, x, z, dx, dz, clue, line) {
+  zone.sites.push({ kind: 'vane', id, name, x, z, clue, line });
+  zone.solids.push({ ...round('vane', x + dx, z + dz, 0.27, 2.25), id });
+}
+vane(
+  downs,
+  'salt',
+  'Salt vane',
+  -62,
+  7,
+  -1.2,
+  -0.4,
+  'West in the Downs, just south of the broken bridge.',
+  'A high whistle. The sails across Salt Stair turn into the wind.'
+);
+vane(
+  downs,
+  'weir',
+  'Weir vane',
+  41,
+  -7,
+  1.15,
+  -0.63,
+  'East in the Downs, south of the copperback’s ore shelf.',
+  'Two clear notes. A third travels under the water towards Rookfast.'
+);
+vane(
+  wood,
+  'fen',
+  'Fen vane',
+  -10,
+  -49,
+  0.5,
+  -1.25,
+  'Beyond the Hart, west of the flooded trail to Glassmere.',
+  'A low echo. It sounds before the hammer touches brass.'
+);
+
+// Each owner gets a private copy of this floor plan. The inn door is an
+// interaction and never an automatic road crossing.
+const room = {
+  name: 'Your room',
+  description: 'The Bell & Reed',
+  private: true,
+  outline: [
+    [-5.5, -6],
+    [5.5, -6],
+    [5.5, 6],
+    [-5.5, 6]
+  ],
+  sites: [
+    { kind: 'chest', name: 'Storage chest', x: 0, z: -3.8 },
+    { kind: 'exit', name: 'Return outside', x: 0, z: 5 }
+  ],
+  solids: [
+    box('wall', 0, -6, 11.4, 0.3, 5.8),
+    box('wall', 0, 6, 11.4, 0.3, 5.8),
+    box('door', 0, 5.69, 2.33, 0.52, 2.91),
+    box('wall', -5.5, 0, 0.3, 12, 5.8),
+    box('wall', 5.5, 0, 0.3, 12, 5.8),
+    box('chest', 0, -5.05, 2.1, 1, 1.15),
+    box('bed', -3.7, -3.8, 2.3, 3.3, 1.35),
+    box('desk', 4.48, -2.8, 1.4, 3.18, 1.56),
+    box('shelves', -4.84, 2.45, 0.85, 3.55, 3.12),
+    box('hearth', 4.69, 2.8, 1.4, 2.55, 4.9)
+  ],
+  spawns: []
+};
+
+module.exports = { city, downs, wood, room };

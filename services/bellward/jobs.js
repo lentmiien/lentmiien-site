@@ -1,0 +1,222 @@
+// Only the catalog chooses effects. Clients request an action by its ID.
+const common = ['Knives', 'Guides', 'Cloth', 'Footwear', 'Charms'];
+
+function art(id, name, effect, seconds, rules) {
+  return { id, name, effect, seconds, ...rules };
+}
+function branch(name, trait, stats, ability) {
+  return { name, trait, stats, ability };
+}
+function calling(weapon, hp, power, range, training, signature, left, right) {
+  return {
+    weapon,
+    hp,
+    power,
+    range,
+    categories: [...common, ...training],
+    signature,
+    branches: [left, right]
+  };
+}
+
+const jobs = {
+  Bulwark: calling(
+    'Sabre',
+    78,
+    7,
+    3,
+    ['Sabres', 'Shields', 'Leather'],
+    art('skill', 'Hold Fast', 'Draw the foe and block 6 damage per hit for 6s.', 9, {
+      cue: 'guard',
+      damage: 18,
+      taunt: true,
+      guard: 6,
+      duration: 6
+    }),
+    branch(
+      'Bastion',
+      'Iron skin',
+      { defense: 1 },
+      art('shelter', 'Shelter', 'Guard nearby allies against 4 damage per hit for 8s.', 22, {
+        cue: 'guard',
+        support: true,
+        radius: 9,
+        guard: 4,
+        duration: 8
+      })
+    ),
+    branch(
+      'Vanguard',
+      'Stalwart',
+      { hp: 12 },
+      art('bellRush', 'Bell Rush', 'Draw the foe and stop its movement for 3s.', 15, {
+        cue: 'strike',
+        damage: 23,
+        taunt: true,
+        root: 3
+      })
+    )
+  ),
+  Cantor: calling(
+    'Chime',
+    54,
+    6,
+    7,
+    ['Chimes', 'Focuses'],
+    art('skill', 'Refrain', 'Heal allies within 9 m for 24 HP. Strike only an engaged foe.', 9, {
+      cue: 'cast',
+      damage: 18,
+      heal: 24,
+      radius: 9,
+      refrain: true
+    }),
+    branch(
+      'Chorus',
+      'Clear voice',
+      { healing: 6 },
+      art('daybreak', 'Daybreak', 'Restore 38 HP to allies within 9 m.', 24, {
+        cue: 'cast',
+        support: true,
+        heal: 38,
+        radius: 9
+      })
+    ),
+    branch(
+      'Echo',
+      'Long note',
+      { range: 1 },
+      art('undertone', 'Undertone', 'Hurt one foe and guard allies within 9 m for 5s.', 16, {
+        cue: 'cast',
+        damage: 16,
+        guard: 3,
+        duration: 5,
+        radius: 9
+      })
+    )
+  ),
+  Kestrel: calling(
+    'Bow',
+    56,
+    8,
+    10,
+    ['Bows', 'Quivers', 'Leather'],
+    art('skill', 'Pinion', 'Pin a foe in place for 4s.', 9, { cue: 'cast', damage: 22, root: 4 }),
+    branch(
+      'Horizon',
+      'Far sight',
+      { range: 1.5 },
+      art('fellingShot', 'Felling Shot', 'A heavy blow that pins the foe for 2s.', 16, {
+        cue: 'strike',
+        damage: 27,
+        root: 2
+      })
+    ),
+    branch(
+      'Falcon',
+      'Windreader',
+      { power: 1 },
+      art('tailwind', 'Tailwind', 'Hasten your attacks for 5s without drawing a foe.', 19, {
+        cue: 'cast',
+        support: true,
+        haste: true,
+        duration: 5
+      })
+    )
+  ),
+  Cinder: calling(
+    'Wand',
+    48,
+    9,
+    8,
+    ['Wands', 'Focuses'],
+    art('skill', 'Flashfire', 'Scorch other foes within 5 m for 14 damage.', 9, {
+      cue: 'cast',
+      damage: 18,
+      splash: 14
+    }),
+    branch(
+      'Kiln',
+      'Firebrand',
+      { potency: 3 },
+      art('whiteCoal', 'White Coal', 'A hot, concentrated blast against one foe.', 15, { cue: 'cast', damage: 29 })
+    ),
+    branch(
+      'Ash',
+      'Cinder heart',
+      { hp: 10 },
+      art('coldAsh', 'Cold Ash', 'Stop a foe for 5s and drain up to 12 HP.', 18, {
+        cue: 'cast',
+        damage: 16,
+        root: 5,
+        drain: 12
+      })
+    )
+  ),
+  Dancer: calling(
+    'Dirk',
+    60,
+    8,
+    3,
+    ['Sabres', 'Leather'],
+    art('skill', 'Quickstep', 'Double your attack speed for 6s.', 9, {
+      cue: 'strike',
+      damage: 18,
+      haste: true,
+      duration: 6
+    }),
+    branch(
+      'Measure',
+      'Footwork',
+      { power: 1 },
+      art('crossStep', 'Cross Step', 'Cut and guard yourself against 5 damage per hit for 5s.', 14, {
+        cue: 'cut',
+        damage: 21,
+        guard: 5,
+        duration: 5
+      })
+    ),
+    branch(
+      'Reel',
+      'Second wind',
+      { regen: 2 },
+      art('ringDance', 'Ring Dance', 'Double nearby allies’ attack speed for 4s.', 24, {
+        cue: 'cast',
+        support: true,
+        haste: true,
+        radius: 7,
+        duration: 4
+      })
+    )
+  ),
+  Gleaner: calling(
+    'Spear',
+    65,
+    7,
+    4,
+    ['Spears', 'Grips', 'Leather', 'Shields'],
+    art('skill', 'Red Harvest', 'Drain up to 18 HP from a foe.', 9, { cue: 'cut', damage: 18, drain: 18 }),
+    branch(
+      'Furrow',
+      'Long haft',
+      { range: 0.75 },
+      art('thresh', 'Thresh', 'Strike hard and sweep nearby foes for 9 damage.', 16, {
+        cue: 'cut',
+        damage: 21,
+        splash: 9
+      })
+    ),
+    branch(
+      'Seed',
+      'Good soil',
+      { healing: 4 },
+      art('greenRain', 'Green Rain', 'Hurt one foe and heal allies within 7 m for 15 HP.', 18, {
+        cue: 'cast',
+        damage: 17,
+        heal: 15,
+        radius: 7
+      })
+    )
+  )
+};
+
+module.exports = jobs;

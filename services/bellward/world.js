@@ -1,0 +1,490 @@
+const {
+  jobs,
+  recipes,
+  zones,
+  creatures,
+  story,
+  portraits,
+  rewardRadius,
+  levels,
+  equipment,
+  capacity
+} = require('./catalog');
+const { createEnemy, updateEnemy, residents, TICK_MS } = require('./actors');
+const overflow = require('./overflow');
+const { LootBox } = require('./loot');
+const { distance, stride, clearLine, interaction } = require('../../multiplayer/bellward/js/field');
+const { isVote, arts, validInput } = require('./commands');
+const {
+  rules,
+  build,
+  level,
+  stats,
+  maxHp,
+  award,
+  craft,
+  equip,
+  transfer,
+  selectPath,
+  customize
+} = require('./inventory');
+const { alive, sameField, effects, cooldowns, engage, applyHit } = require('./combat');
+
+function character(id) {
+  const lane = (id - 1) % 8;
+  return {
+    id,
+    job: 'Bulwark',
+    xp: Object.fromEntries(Object.keys(jobs).map((job) => [job, 0])),
+    zone: 'city',
+    x: [0, -1.2, 1.2, -2.4, 0.6, -0.6, 1.8, -1.8][lane],
+    z: lane < 4 ? 4.6 : 5.8,
+    hp: jobs.Bulwark.hp,
+    bag: { Tonic: 1 },
+    training: {},
+    storage: {},
+    stage: 0,
+    hares: 0,
+    look: Object.keys(portraits)[lane % Object.keys(portraits).length],
+    restyle: 0,
+    message: 'Find Sela by the north road.',
+    cooldowns: {},
+    recast: 0,
+    swing: 0,
+    guards: {},
+    haste: 0,
+    loudUntil: 0,
+    safeUntil: 0,
+    last: -Infinity,
+    harvest: {},
+    target: null,
+    results: []
+  };
+}
+
+function cross(p, site, now) {
+  if (!site.to) return site.reason + ' ' + site.name + ' is closed in this build.';
+  p.zone = site.to;
+  // Preserve the position across the road, start clear of the reverse trigger.
+  p.x = Math.max(-5, Math.min(5, p.x));
+  p.z = site.arrivalZ;
+  p.target = null;
+  p.loudUntil = 0;
+  p.safeUntil = now + 2000;
+  return zones[p.zone].name;
+}
+
+function travel(p, input, seconds, now, enemies) {
+  const zone = zones[p.zone];
+  const length = Math.hypot(input.x, input.z);
+  if (!length || !seconds) return false;
+  const step = ((input.walk ? 1.65 : 6) * seconds) / Math.max(1, length);
+  const dx = input.x * step,
+    dz = input.z * step;
+  const road = zone.sites.find(
+    (s) =>
+      s.to &&
+      Math.sign(s.z) === Math.sign(dz) &&
+      Math.abs(p.z - s.z) <= Math.abs(dz) &&
+      Math.abs(p.x + dx) <= s.halfWidth
+  );
+  if (road) {
+    p.x += dx;
+    p.message = cross(p, road, now);
+    return true;
+  }
+  const before = { x: p.x, z: p.z };
+  stride(zone, p, dx, dz, p, enemies, creatures);
+  if (!input.walk && distance(p, before) > 0.01) p.loudUntil = now + 375;
+  else if (input.walk) p.loudUntil = 0;
+  return false;
+}
+
+function lodge(p, site) {
+  if (site?.kind === 'inn') {
+    p.returnTo = { zone: p.zone, x: site.x, z: site.z };
+    Object.assign(p, { zone: 'room', x: 0, z: 0.95, target: null, loudUntil: 0 });
+    return 'Your room · Use the chest or open Storage in your field kit.';
+  }
+  if (p.zone !== 'room' || !p.returnTo) return 'Visit the inn behind Sela to enter your room.';
+  Object.assign(p, p.returnTo);
+  delete p.returnTo;
+  return zones[p.zone].name;
+}
+
+const vanes = Object.values(zones).flatMap((zone) => zone.sites.filter((s) => s.kind === 'vane'));
+
+function receipt(item, destination) {
+  if (destination === 'extra') return '+1 ' + item + ' in room extra space · 24h';
+  return '+1 ' + item + (destination === 'room' ? ' sent to room' : '');
+}
+
+function survey(p, site, now) {
+  const record = (p.survey ??= { heard: [], returned: false });
+  if (site.kind === 'vane') {
+    if (!record.heard.includes(site.id)) record.heard.push(site.id);
+    const count = record.heard.length;
+    const hint = count === vanes.length ? (record.returned ? '' : ' · Return to Toll') : ' · Check your journal';
+    return site.name + ' · ' + count + '/' + vanes.length + ' — ' + site.line + hint;
+  }
+  if (record.returned) return 'Toll — It was early, then. I’ll keep a watch on the water.';
+  if (record.heard.length === vanes.length) {
+    record.returned = true;
+    const reward = receipt('hide', award(p, 'hide', now));
+    return (
+      'Toll — An echo before the strike! Take my old dispatch case. Vey can use the leather. · ' +
+      reward +
+      ' · +' +
+      capacity.upgrade +
+      ' pack space'
+    );
+  }
+  return 'Toll — ' + site.line + ' Sound three brass vanes in the Downs and Stillwood. Check your map.';
+}
+
+function talk(p, site, now) {
+  if (site.name === 'Toll') return survey(p, site, now);
+  if (site.name === 'Pell') {
+    if (!p.thread) {
+      p.thread = 'active';
+      return 'Pell — A wing tore my kite. Bring me one strand of silk from a Hush moth in Stillwood.';
+    }
+    if (p.thread === 'active' && p.bag.silk) {
+      p.thread = 'done';
+      p.bag.silk--;
+      award(p, 'Tonic', now);
+      award(p, 'Tonic', now);
+      return (
+        'Pell — See that red tail above the trees? You did that. Take two tonics. · +' +
+        capacity.upgrade +
+        ' pack space'
+      );
+    }
+  }
+  if (site.name === 'Sela') {
+    const line = story[p.stage][1];
+    if (p.stage === 4) p.pin = true;
+    if ([0, 2, 4].includes(p.stage)) p.stage++;
+    return 'Sela — ' + line;
+  }
+  return site.name + ' — ' + site.line;
+}
+
+class World {
+  constructor({ draw } = {}) {
+    this.characters = new Map();
+    this.loot = new LootBox(draw);
+    this.events = [];
+    this.sequence = 0;
+    this.foes = {};
+    this.people = {};
+    this.sites = {};
+    for (const [field, zone] of Object.entries(zones)) {
+      this.foes[field] = zone.spawns.map((_, i) => createEnemy(field, i));
+      this.people[field] = zone.sites
+        .filter((s) => s.kind === 'npc')
+        .map((s) => ({ ...s, home: s, next: 1, angle: 0, wait: 0 }));
+      this.sites[field] = [...this.people[field], ...zone.sites.filter((s) => s.kind !== 'npc')];
+    }
+  }
+
+  event(zone, source, action, now, target, amount) {
+    this.events.push({ seq: ++this.sequence, zone, source, action, at: now, target, amount });
+    if (this.events.length > 48) this.events.shift();
+  }
+
+  inCombat(p) {
+    return p.target !== null || this.foes[p.zone].some((enemy) => alive(enemy) && enemy.focus === p.id);
+  }
+
+  use(p, input, now) {
+    const { action } = input;
+    if (action === 'equip') {
+      if (this.inCombat(p)) return 'Leave combat to change equipment.';
+      return equip(p, input);
+    }
+    if (['store', 'withdraw', 'discard', 'recoverPack', 'recoverRoom'].includes(action)) return transfer(p, input);
+    if (['bind', 'selectSet', 'resetSet'].includes(action)) return customize(p, input);
+    if (action === 'leave') return lodge(p);
+    if (Object.hasOwn(portraits, action)) {
+      if (p.zone !== 'city') return 'Return to Larkspire to change appearance.';
+      if (p.restyle > now) return 'Give the tailor a moment.';
+      p.look = action;
+      p.restyle = now + 1000;
+      return 'Appearance · ' + portraits[action];
+    }
+    if (action === 'tonic') {
+      if (!p.bag.Tonic || p.hp === maxHp(p)) return 'No tonic needed or available.';
+      p.bag.Tonic--;
+      const gain = Math.min(maxHp(p) - p.hp, 35 + stats(p).healing);
+      p.hp += gain;
+      this.event(p.zone, p.id, 'drink', now, p.id, gain);
+      return 'Tonic · restored ' + gain + ' HP';
+    }
+    const site = interaction(p, this.sites[p.zone]);
+    if (!site) return 'Move within 3m of a person, resource or trail.';
+    if (action === 'branch') {
+      if (site.name !== 'Orrin') return 'Visit Orrin in Larkspire to change your training path.';
+      return selectPath(p, input);
+    }
+    if (Object.hasOwn(jobs, action)) {
+      if (site.name !== 'Orrin') return 'Visit Orrin in Larkspire to change jobs.';
+      p.job = action;
+      this.event(p.zone, p.id, 'talk', now, site.name);
+      p.guards = {};
+      p.haste = 0;
+      p.hp = maxHp(p);
+      return action + ' · ' + jobs[action].signature.name;
+    }
+    if (Object.hasOwn(recipes, action)) {
+      if (site.name !== 'Vey') return 'Visit Vey in Larkspire to craft.';
+      const prior = p.bag[action];
+      const result = craft(p, action);
+      if (p.bag[action] !== prior) this.event(p.zone, p.id, 'craft', now, site.name);
+      return result;
+    }
+    if (site.kind === 'inn' || site.kind === 'exit') return lodge(p, site);
+    if (site.kind === 'chest') return 'Storage chest · Move items between your pack and room.';
+    if (site.kind === 'trail') return cross(p, site, now);
+    if (site.kind === 'vane') {
+      if (now >= (p.nextVane || 0)) {
+        p.nextVane = now + 1800;
+        this.event(p.zone, p.id, 'listen', now, site.id);
+      }
+      return survey(p, site, now);
+    }
+    if (site.kind === 'node') {
+      const key = p.zone + '/' + site.id;
+      if (p.harvest[key] > now) return 'Regrowing · wait a moment.';
+      p.harvest[key] = now + 12000;
+      this.event(p.zone, p.id, 'gather', now, site.id);
+      return receipt(site.name, award(p, site.name, now));
+    }
+    this.event(p.zone, p.id, 'talk', now, site.name);
+    return talk(p, site, now);
+  }
+
+  hit(p, enemy, damage, now, action) {
+    if (!alive(enemy) || enemy.phase === 'toll') return;
+    const spec = creatures[enemy.name];
+    const result = applyHit(enemy, damage);
+    this.event(p.zone, p.id, action, now, enemy.key, result.damage);
+    if (enemy.hp > 0) {
+      // The two notes belong to the encounter. Reaching a threshold freezes
+      // the Hart even if a second friend is ready to strike in this same tick.
+      if (result.pulse) {
+        enemy.phase = 'toll';
+        enemy.tollEnd = now + spec.pulse.duration;
+        enemy.chain = null;
+        enemy.root = 0;
+        this.event(p.zone, enemy.key, 'brace', now);
+      }
+      return;
+    }
+    enemy.respawn = now + spec.respawnSeconds * 1000;
+    const group = this.party.filter((a) => sameField(a, p) && distance(a, enemy) <= rewardRadius);
+    for (const ally of this.party) if (ally.zone === p.zone && ally.target === enemy.id) ally.target = null;
+    if (!group.length) return;
+    const highest = Math.max(...group.map(level));
+    const xp = rules.share(spec.xp, spec.level, highest, group.length);
+    const drops = spec.loot.map((item) => receipt(item, this.loot.add(item, enemy.name, group, now)));
+    const reward = group.length === 1 ? drops.join(' · ') : spec.loot.join(', ') + ' in loot box';
+    for (const ally of group) {
+      const before = maxHp(ally);
+      const prior = level(ally);
+      const gained = Math.min(xp, levels.at(-1) - ally.xp[ally.job]);
+      ally.xp[ally.job] += gained;
+      ally.hp += maxHp(ally) - before;
+      // Loot and EXP follow the fight. Sela's evidence is tied to the
+      // particular fields in her request, even if a species occurs elsewhere.
+      if (ally.stage === 1 && ally.zone === 'downs' && enemy.name === 'Tuft hare') {
+        ally.hares++;
+        if (ally.hares === 2) ally.stage = 2;
+      }
+      if (ally.stage === 3 && ally.zone === 'wood' && enemy.name === 'Hollow Hart') ally.stage = 4;
+      const upgrade = level(ally) > prior ? ' · ' + ally.job + ' Lv. ' + level(ally) + ' · Check Skills' : '';
+      ally.message = enemy.name + ' · +' + gained + ' EXP · ' + reward + upgrade;
+    }
+  }
+
+  engage(p, input, now) {
+    engage(this, p, input, now);
+  }
+
+  strike(field, e, p, now, wave = false) {
+    const spec = creatures[e.name];
+    const damage = Math.max(1, (wave ? spec.pulse.power : spec.power) - effects(p, now).guard - stats(p).defense);
+    this.event(field, e.key, wave ? 'wave' : 'attack', now, p.id, damage);
+    p.hp -= damage;
+    if (p.hp <= 0) {
+      const spawn = character(p.id);
+      Object.assign(p, {
+        zone: 'city',
+        x: spawn.x,
+        z: spawn.z,
+        hp: maxHp(p),
+        target: null,
+        loudUntil: 0,
+        guards: {},
+        haste: 0,
+        message: 'Sela called you home. No EXP lost.'
+      });
+    }
+  }
+
+  tick(now) {
+    for (const p of this.party) {
+      const enemy = this.foes[p.zone][p.target];
+      const attacking = alive(enemy) && stats(p);
+      if (!attacking || distance(p, enemy) > attacking.range || !clearLine(zones[p.zone], p, enemy))
+        p.target = null;
+      else if (enemy.phase !== 'toll' && now >= p.swing) {
+        p.swing = now + (p.haste > now ? 750 : 1500);
+        this.hit(p, enemy, attacking.power, now, 'attack');
+      }
+      if (now >= (p.regen || 0) && !this.inCombat(p)) {
+        // A killing swing may just have raised the job level and HP cap.
+        const current = stats(p);
+        p.regen = now + 2000;
+        p.hp = Math.min(current.hp, p.hp + (p.zone === 'city' || p.zone === 'room' ? 12 : current.regen));
+      }
+    }
+    for (const [field, enemies] of Object.entries(this.foes)) {
+      const local = this.party.filter((a) => a.zone === field);
+      const zone = zones[field];
+      if (local.length) residents(zone, this.people[field], local, now);
+      for (const e of enemies) {
+        if (e.hp <= 0) {
+          if (e.respawn <= now) enemies[e.id] = createEnemy(field, e.id, e.life + 1, now);
+          continue;
+        }
+        if (!local.length && e.phase === 'roam') continue;
+        const charging = e.phase === 'toll';
+        updateEnemy(
+          zone,
+          e,
+          local.filter((p) => p.zone === field),
+          now,
+          (p, wave) => this.strike(field, e, p, now, wave)
+        );
+        if (charging && e.phase === 'pursue') this.event(field, e.key, 'toll', now);
+      }
+    }
+  }
+
+  snapshot(p, now) {
+    const party = this.party.map((a) => {
+      const { id, job, zone, hp, x, z } = a;
+      const member = { id, job, zone, hp, level: level(a) };
+      if (sameField(a, p)) Object.assign(member, { x, z });
+      return member;
+    });
+    const looks = this.party
+      .filter((a) => sameField(a, p))
+      .map((a) => {
+        const { outfit } = build(a);
+        const weapon = equipment[outfit.weapon];
+        return {
+          id: a.id,
+          look: a.look,
+          body: outfit.body,
+          feet: outfit.feet,
+          charm: outfit.charm,
+          offhand: outfit.offhand,
+          weapon: weapon.model,
+          tempered: !!weapon.tempered,
+          target: a.target
+        };
+      });
+    const enemies = this.foes[p.zone]
+      .filter((e) => e.hp > 0)
+      .map(({ id, key, name, x, z, hp, phase, angle, focus, watch, tollEnd }) => {
+        const enemy = { id, key, name, x, z, hp, phase, angle, focus, watch };
+        if (phase === 'toll') {
+          const { radius, duration } = creatures[name].pulse;
+          enemy.pulse = { radius, duration, ms: Math.max(0, tollEnd - now) };
+        }
+        return enemy;
+      });
+    const people = this.people[p.zone].map(({ name, x, z, angle }) => ({ name, x, z, angle }));
+    const events = this.events.filter(
+      (e) => e.at > now - 1250 && e.zone === p.zone && (!zones[p.zone].private || e.source === p.id)
+    );
+    const { id, job, look, xp, zone, x, z, hp, bag, pin, stage, hares, thread, message, target } = p;
+    // The owner's recipe book can flag a unique piece without opening the
+    // chest or downloading storage quantities in every field.
+    const storedGear = Object.keys(p.storage).filter((key) => p.storage[key] && equipment[key]);
+    const me = {
+      id,
+      job,
+      look,
+      xp,
+      zone,
+      x,
+      z,
+      hp,
+      bag,
+      kit: build(p),
+      storedGear: storedGear.length ? storedGear : undefined,
+      storage: p.zone === 'room' ? p.storage : undefined,
+      extra: overflow.summary(p, now),
+      expired: p.expired,
+      pin,
+      stage,
+      hares,
+      thread,
+      message,
+      target,
+      survey: p.survey,
+      level: level(p),
+      maxHp: maxHp(p),
+      reach: stats(p).range,
+      fighting: this.inCombat(p),
+      effects: effects(p, now),
+      cooldowns: cooldowns(p, now)
+    };
+    return { me, party, looks, enemies, people, events, loot: this.loot.snapshot(p, now) };
+  }
+
+  play(owner, input, now = Date.now()) {
+    if (!validInput(input)) return { status: 400 };
+    let p = this.characters.get(owner);
+    if (!p && isVote(input.action)) return { status: 404 };
+    if (p && now - p.attempt < 100) return { status: 429 };
+    this.loot.settle(now);
+    this.party = [...this.characters.values()].filter((a) => now - a.last < 8000);
+    const joining = !this.party.includes(p);
+    if (joining && this.party.length >= 8) return { status: 409 };
+    if (!p) {
+      if (this.characters.size >= 64) return { status: 409 };
+      p = character(this.characters.size + 1);
+      this.characters.set(owner, p);
+    }
+    // Rejected choices still count towards pacing but never move a character
+    // or bring them back online. Only the server's original group may decide.
+    p.attempt = now;
+    if (isVote(input.action) && !this.loot.choose(p, input.drop, input.action, now)) return { status: 404 };
+    // One writer and a bounded catch-up when a suspended tab wakes up.
+    this.clock = Math.max(this.clock ?? now, now - 1000);
+    while (this.clock + TICK_MS <= now) {
+      this.clock += TICK_MS;
+      this.tick(this.clock);
+    }
+    // Expire offline owners too. Late loot settlements use their original
+    // deadline, so a long sleep can never renew an expired claim.
+    for (const member of this.characters.values()) overflow.expire(member, now);
+    if (joining) {
+      p.target = null;
+      p.safeUntil = now + 2000;
+      this.party.push(p);
+    }
+    const crossed = travel(p, input, joining ? 0 : Math.min(0.25, (now - p.last) / 1000), now, this.foes[p.zone]);
+    p.last = now;
+    if (!crossed && input.action && !isVote(input.action)) {
+      if (input.action === 'attack' || arts.has(input.action)) this.engage(p, input, now);
+      else p.message = this.use(p, input, now);
+    }
+    return { status: 200, state: this.snapshot(p, now) };
+  }
+}
+module.exports = { World };
