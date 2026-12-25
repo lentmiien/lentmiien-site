@@ -4,6 +4,7 @@ import { controls } from './controls.js';
 import { animalHeight } from './wildlife.js';
 import { hud } from './hud.js';
 import { fieldSound } from './sound.js';
+import { connection, request } from './connection.js';
 
 const { interaction, distance, clearLine } = globalThis.BellwardField;
 const el = (id) => document.getElementById(id);
@@ -23,6 +24,7 @@ function fail(message) {
   sound?.stop();
   document.body.classList.remove('clear-view');
   el('kit').close();
+  el('connection').hidden = true;
   el('hud').hidden = true;
   el('loading').hidden = false;
   el('retry').hidden = false;
@@ -36,9 +38,19 @@ function residents(state, zone) {
 }
 
 async function start() {
-  const response = await fetch('catalog');
-  if (!response.ok) return fail('The field guide is unavailable. Check your session and reconnect.');
-  const catalog = await response.json();
+  const link = connection();
+  let catalog;
+  while (!catalog && !stopped) {
+    const result = await request('catalog');
+    if (stopped) return;
+    if (result.fatal) return fail(result.fatal);
+    if (result.retry) await wait(link.retry(result));
+    else {
+      catalog = result.data;
+      link.success();
+    }
+  }
+  if (stopped) return;
   const scene = await makeScene(el('world'), catalog);
   let state,
     selected = null,
@@ -92,11 +104,13 @@ async function start() {
   }
 
   function command(action, data = {}) {
-    if (stopped || !state) return;
+    if (stopped || !state || link.retrying) return;
     if (queue.length >= MAX_QUEUED) return ui.notify('Wait for the previous actions.');
     const entry = { action, ...data };
     if (entry.drop && queue.some((e) => e.drop === entry.drop)) return;
     const { me } = state;
+    if (action === 'use' && me.trade) ui.open('market');
+    if (entry.ticket && queue.some((e) => e.ticket === entry.ticket)) return;
     if (selected && (action === 'attack' || Object.hasOwn(me.cooldowns, action))) entry.target = selected.key;
     if (action === 'use' && me.zone === 'room' && interaction(me, catalog.zones.room.sites)?.kind !== 'exit') {
       return ui.open('storage-page');
@@ -190,7 +204,7 @@ async function start() {
       const dt = Math.min(0.14, Math.max(0.001, (time - prior) / 1000));
       prior = time;
       input.rotate(dt);
-      const motion = input.motion();
+      const motion = link.retrying ? { x: 0, z: 0, walk: false } : input.motion();
       const foot = scene.frame(state, motion, selected, dt, time, locked);
       sound.frame(foot, scene.camera.yaw, motion.walk);
       ui.frame(selected, motion.walk, time);
@@ -201,6 +215,8 @@ async function start() {
 
   // One in-flight poll. Never resend an action with an uncertain outcome.
   const trips = [];
+  let paced = 0,
+    interruptedAction = false;
   while (!stopped) {
     if (document.hidden) {
       discardLocalActions();
@@ -214,16 +230,27 @@ async function start() {
     // while the previous snapshot is being displayed and on a paced retry.
     const next = queue[0] || { action: '' };
     const sentAt = performance.now();
-    const motion = document.hidden ? { x: 0, z: 0 } : input.motion();
-    const response = await fetch('play', {
+    const motion = document.hidden || link.retrying ? { x: 0, z: 0 } : input.motion();
+    const response = await request('play', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
-      body: JSON.stringify({ ...motion, ...next }),
-      signal: AbortSignal.timeout(6500)
+      body: JSON.stringify({ ...motion, ...next })
     });
-    if (response.status === 429) {
+    if (stopped) return;
+    if (response.status === 429 && !response.delay && !link.retrying && ++paced <= 2) {
       trips.length = 0;
       await wait(180);
+      continue;
+    }
+    paced = 0;
+    if (response.retry) {
+      // The server may have acted before its reply was interrupted. Drop
+      // even queued votes and trades, then read back the authoritative state.
+      if (next.action || queue.length) interruptedAction = true;
+      queue.length = 0;
+      trips.length = 0;
+      input.release();
+      await wait(link.retry(response));
       continue;
     }
     if (response.status === 404 && next.drop) {
@@ -234,11 +261,11 @@ async function start() {
       await wait(POLL_MS);
       continue;
     }
-    if (response.status === 409) return fail('The world is full. Try again after a friend leaves.');
-    if (!response.ok) return fail('Session unavailable. Sign in again or reconnect.');
+    if (response.fatal) return fail(response.fatal);
     const trip = performance.now() - sentAt;
-    const update = await response.json();
-    if (stopped) return;
+    const update = response.data;
+    if (link.retrying) input.release();
+    link.success(trip);
     if (next.action && queue[0] === next) queue.shift();
     if (state && state.me.zone !== update.me.zone) {
       pinned = null;
@@ -253,6 +280,10 @@ async function start() {
     sound.receive(state);
     scene.receive(state, ui.report, sound.cue);
     refresh(!!next.action && !next.drop);
+    if (interruptedAction) {
+      ui.notify('Reconnected. Check the latest result in your kit before repeating an action.');
+      interruptedAction = false;
+    }
     el('loading').hidden = true;
     el('hud').hidden = false;
     // Offset sustained transit time. A short burst of expensive joins or
@@ -264,4 +295,4 @@ async function start() {
   }
 }
 
-start().catch(() => fail('Could not load the world. Check your connection and WebGL 2 support, then reconnect.'));
+start().catch(() => fail('Could not display the world. Check game assets and WebGL 2 support, then reconnect.'));

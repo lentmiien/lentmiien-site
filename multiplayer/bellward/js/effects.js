@@ -1,10 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
-import { randomSequence } from './geometry.js';
-import { aimHeight } from './wildlife.js';
-import { arrow } from './equipment.js';
-
-const spell = new T.Mesh(new T.OctahedronGeometry(0.082), new T.MeshBasicMaterial({ color: 0xffc85c }));
-const note = new T.Mesh(spell.geometry, new T.MeshBasicMaterial({ color: 0x79f2db }));
+import { strikes } from './strikes.js';
 
 const up = new T.Vector3(0, 0, 1);
 const normal = new T.Vector3();
@@ -78,7 +73,7 @@ function lay(mesh, relief, { x, z }, r) {
   rim.needsUpdate = true;
 }
 
-export function feedback(scene) {
+export function feedback(scene, camera) {
   const shade = new T.InstancedMesh(
     new T.PlaneGeometry(),
     new T.MeshBasicMaterial({
@@ -95,108 +90,10 @@ export function feedback(scene) {
   const wave = ring(0.956, 0xffe494, 0.78);
   scene.add(shade, circle, boundary, glow, wave);
 
-  const chips = new T.InstancedMesh(
-    new T.OctahedronGeometry(1),
-    new T.MeshBasicMaterial({
-      transparent: true,
-      opacity: 0.91,
-      depthWrite: false,
-      blending: T.AdditiveBlending
-    }),
-    160
-  );
-  chips.frustumCulled = false;
-  scene.add(chips);
-  const bursts = [],
-    flights = [];
+  const hits = strikes(scene, camera);
 
-  // Cosmetic flight only. A server event has already resolved the damage.
-  function contact(pose, source, target) {
-    if (source.kind === 'animal') return 0.31;
-    if (!target || !source.model.item || !['shoot', 'cast'].includes(pose)) {
-      return { thrust: 0.31, guard: 0.19, cut: 0.38, strike: 0.24, drink: 0.35 }[pose] || 0.21;
-    }
-    const item = source.model.item;
-    const archery = pose === 'shoot';
-    const shot = archery ? arrow() : item.name === 'Chime' ? note.clone() : spell.clone();
-    const release = archery ? 0.37 : 0.29;
-    const length = source.model.root.position.distanceTo(target.model.root.position);
-    const duration = 0.07 + Math.min(0.23, length * 0.022);
-    if (flights.length < 16) {
-      shot.visible = false;
-      scene.add(shot);
-      flights.push({
-        shot,
-        item,
-        archery,
-        target,
-        age: -release,
-        duration,
-        to: new T.Vector3(),
-        start: new T.Vector3()
-      });
-    }
-    return release + duration;
-  }
-
-  function advance(dt) {
-    for (let i = flights.length - 1; i >= 0; i--) {
-      const f = flights[i];
-      f.age += dt;
-      if (f.age < 0) continue;
-      if (f.age >= f.duration || !f.target.model.root.parent) {
-        f.shot.removeFromParent();
-        flights.splice(i, 1);
-        continue;
-      }
-      if (!f.shot.visible) {
-        f.shot.visible = true;
-        f.item.getWorldPosition(f.start);
-        if (!f.archery) f.start.y += 0.29;
-      }
-      f.to.copy(f.target.model.root.position);
-      f.to.y += aimHeight(f.target.data.name);
-      const k = f.age / f.duration;
-      f.shot.position.lerpVectors(f.start, f.to, k);
-      f.shot.position.y += 0.58 * k * (1 - k);
-      f.shot.lookAt(f.to);
-      if (f.archery) f.shot.translateZ(-0.72);
-      else f.shot.scale.set(0.92, 0.92, 1.82);
-    }
-  }
-  const random = randomSequence(4121);
-  function emit(event, target, delay) {
-    if (!target || !target.model.root.visible) return;
-    const { action } = event;
-    const point = target.model.root.position;
-    const restored = action === 'drink' || action === 'heal';
-    const magic = restored || ['cast', 'splash', 'guard'].includes(action);
-    const colour = new T.Color(
-      restored || !event.amount ? 0x72f7d3 : action === 'cast' ? 0xf38858 : magic ? 0x89d9ff : 0xffd888
-    );
-    const count = magic ? 20 : 8;
-    const h = target.kind === 'animal' ? aimHeight(target.data.name) : target.height * 0.51;
-    // A running target may travel several metres between the confirmed
-    // action and the visible impact. Freeze one shared origin on contact.
-    const hit = { point, origin: new T.Vector3(), h };
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2;
-      const speed = 0.71 + random() * 0.96;
-      bursts.push({
-        hit,
-        colour,
-        dx: Math.sin(a) * speed,
-        dz: Math.cos(a) * speed,
-        dy: magic ? 0.81 + random() : random() * 2.25 - 0.68,
-        age: -delay,
-        duration: magic ? 0.51 : 0.29
-      });
-    }
-    if (bursts.length > 160) bursts.splice(0, bursts.length - 160);
-  }
-
-  function update(dt, actors, relief, target, combat, still, elapsed) {
-    advance(dt);
+  function update(dt, actors, relief, target, combat, still, elapsed, low) {
+    if (!still) hits.update(dt, low);
     boundary.visible = glow.visible = wave.visible = false;
     let i = 0;
     for (const a of actors.values()) {
@@ -221,43 +118,6 @@ export function feedback(scene) {
     shade.instanceMatrix.needsUpdate = true;
     circle.visible = !!(combat && target && !target.data.pulse);
     if (circle.visible) lay(circle, relief, target.model.root.position, target.height > 1.8 ? 1.41 : 0.88);
-
-    let count = 0;
-    for (let j = bursts.length - 1; j >= 0; j--) {
-      const b = bursts[j];
-      b.age += dt;
-      if (b.age > b.duration) {
-        bursts.splice(j, 1);
-        continue;
-      }
-      if (b.age <= 0) continue;
-      const t = b.age,
-        s = 0.044 * (1 - t / b.duration);
-      const hit = b.hit;
-      if (hit.point) {
-        hit.origin.copy(hit.point);
-        hit.origin.y += hit.h;
-        hit.point = null;
-      }
-      pivot.position.copy(hit.origin);
-      pivot.position.x += b.dx * t;
-      pivot.position.z += b.dz * t;
-      pivot.position.y += b.dy * t - t * t;
-      pivot.rotation.set(t * 6, b.dx * 2, b.dz * t);
-      pivot.scale.set(s, s * 1.82, s);
-      pivot.updateMatrix();
-      chips.setMatrixAt(count, pivot.matrix);
-      chips.setColorAt(count++, b.colour);
-    }
-    chips.count = count;
-    chips.instanceMatrix.needsUpdate = true;
-    if (chips.instanceColor) chips.instanceColor.needsUpdate = true;
   }
-
-  function clear() {
-    bursts.length = 0;
-    for (const { shot } of flights) shot.removeFromParent();
-    flights.length = 0;
-  }
-  return { emit, contact, update, clear };
+  return { contact: hits.contact, update, clear: hits.clear };
 }

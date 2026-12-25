@@ -4,6 +4,23 @@
 
 **Scope.** These checks use a fresh in-memory world and synthetic principals on loopback. The Games listing uses the signed-in playtest policy. No test signs in to the live site. Run the browser scripts one at a time. Each starts and stops its own server and browser. The standalone [preview](../../tests/browser/bellward/preview.cjs) is for manual play.
 
+## Market, recovery and combat · 25 December 2026
+
+With Node 26.13.0 the 229 focused checks passed. The full run with coverage passed 8,240 tests in 552 suites and skipped 338 tests in 23 suites. See the [repository test guide](../testing-guide.md) for gated checks.
+
+| Trial | Observed result |
+| --- | --- |
+| Interrupted purchase | Lost the catalog request, then the reply to an order for two reeds after the server charged six marks. Injected a 502 and a truncated JSON body. The same browser document resumed with six marks and two reeds. The company server received only one settled purchase. |
+| Movement and access | A timed-out movement update led to a neutral poll without held input or a queued action. The local readout retained the failure. A subsequent HTTP 403 stopped polling. |
+| Shops and crafting | The signed-in preview bought at [Nim’s stall](Market.webp), filtered recipes by ingredient, readiness and slot, then sold one reed in a 375-pixel viewport. Unit checks cover all sale values, quest awards, other outfits, stale offers, ownership and capacity. |
+| Cinder and enemies | The [combat replay](../../tests/browser/bellward/combat.cjs) placed a caster within sight of two moths. Main and secondary hits shared one contact time. A repeated snapshot made no new hit. Checked a basic wand shot, [Flashfire](Flashfire.webp), a sword, a [copperback hit](Copperback.webp), reduced detail and reduced movement. |
+| Area changes | Four circuits with eight simulated couriers stabilized at 140 textures, 789 buffers, 62 programs and 424 vertex arrays each. Counts alone cannot tell us how many bytes a scene uses. |
+| Eight sessions under delay | With 0, 90, 180 and 280 ms added delay, update spacing at the 95th percentile was 129, 131, 216 and 295 ms. Travel stayed at 6 m/s through 180 ms and dropped to 5.14 m/s at 280 ms. No pacing refusals in the samples. |
+
+The [benchmark](../../tests/browser/bellward/benchmark.cjs) used one Chromium renderer on integrated AMD Radeon graphics and seven additional HTTP clients in the court. At 1920 × 1080 the court with eight couriers averaged 59.25 fps on automatic detail and 60 fps on reduced detail over four seconds each. The new residents brought the main pass to 352,059 and 349,303 triangles respectively, about 28,200 more than the earlier samples below. This remains above the 300,000 target. Reduced detail saves shadow work and pixels but retains the nearby people. On the automatic solo trip, the worst frames near arrival were 16.8 ms in the Downs and 33.3 ms in Stillwood. Static responses including the catalog totalled 10.76 MB. The catalog alone was 36,755 bytes, including 26,091 bytes of field definitions.
+
+Also reran two-player entry, loadouts and overflow, lock-on, controls, touch, shared loot and the long loot menu in Chromium. The fixtures use local synthetic sessions. The [connection notes](expansion-development.md#diagnosing-interruptions) describe how to compare actual devices. Household WiFi, production request latency and database-backed sign-in remain unmeasured.
+
 ## Signed-in playtest review · 24 December 2026
 
 The test release enables a single in-memory company. A restart clears the characters, pending awards and field state. The [current screenshots](README.md) show the playtest interface. The [earlier reel](Bellward.mp4) records the first art study, before custom actions, private rooms and the slower progression curve.
@@ -40,6 +57,7 @@ npm test
 | Scope | What a failure can mean |
 | --- | --- |
 | [Security](../../tests/unit/bellward/security.test.js) | Access granted to the wrong principal, policy or parser ordering changed, missing CSRF checks, exposure of the play bundle during maintenance or unbounded input |
+| [Market](../../tests/unit/bellward/market.test.js) | Replay, remote sale, pricing loop, duplicate gear, coins from animals, changed pack after a refusal or an outfit losing equipped gear |
 | [Fields](../../tests/unit/bellward/fields.test.js) | An unreachable site, blocked road, broken sight line, hostile on safe ground, incorrect hearing, patrol or leash regression |
 | [World](../../tests/unit/bellward/world.test.js) | A ninth seat, lost character, invalid movement, broken story, job, credit, route or recovery |
 | [Survey](../../tests/unit/bellward/survey.test.js) | Shared instead of personal progress, a repeat reading, remote activation, a second reward or a change to unrelated story state |
@@ -63,6 +81,8 @@ npm exec --yes --package=playwright@1.55.1 -- playwright install chromium
 npm exec --yes --package=playwright@1.55.1 -- sh -ec '
   export NODE_PATH="$(dirname "$(dirname "$(command -v playwright)")")"
   node tests/browser/bellward/playtest.cjs --capture
+  node tests/browser/bellward/reconnect.cjs --capture
+  node tests/browser/bellward/combat.cjs --capture
   node tests/browser/bellward/loadouts.cjs --capture
   node tests/browser/bellward/lock.cjs
   node tests/browser/bellward/controls.cjs
@@ -80,6 +100,8 @@ npm exec --yes --package=playwright@1.55.1 -- sh -ec '
 ```
 
 - [Playtest](../../tests/browser/bellward/playtest.cjs) walks two synthetic site members through Games, visible changes, custom keys, full screen, room privacy and rejoining.
+- [Recovery and market](../../tests/browser/bellward/reconnect.cjs) intercepts requests in the browser while using the actual preview router and market. Test the reply lost after settlement, multiple failures, neutral rejoin and access denial.
+- [Combat](../../tests/browser/bellward/combat.cjs) replays simulation snapshots in the real WebGL client. Use `--capture` to inspect the charge, bolt, primary and splash impacts, embers and enemy hit at fixed times.
 - [Loadouts](../../tests/browser/bellward/loadouts.cjs) exercises a learned skill and two full inventories by intercepting the test page’s requests with a separate server simulation and controlled clock. No game endpoint accepts overrides.
 - [Lock-on](../../tests/browser/bellward/lock.cjs) checks known targets, movement and camera release against the running world.
 - [Controls](../../tests/browser/bellward/controls.cjs) checks a real client, including camera limits and collision, keyboard movement after orbit, wardrobe, menu focus, reduced detail, map dimensions, local requests and optional audio output. It probes layout at smaller viewport sizes.

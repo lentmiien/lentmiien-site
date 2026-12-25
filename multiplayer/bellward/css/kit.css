@@ -440,3 +440,93 @@
     padding: 0.69em 0.5em;
   }
 }
+
+#kit #purse {
+  margin-left: auto;
+  font-size: 0.9em;
+  color: var(--accent);
+}
+#guide-jump,
+#craft .filters,
+#market .order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+}
+#craft .filters :is(input[type='search'], select) {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  padding: 0.52em 0.72em;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+#recipe-search {
+  flex: 1 1 15em;
+  min-width: 0;
+}
+#market :is(#market-hint, #market-pack) {
+  color: var(--text-secondary);
+  font-size: 0.92em;
+}
+.offer {
+  margin-top: 0.45em;
+}
+#market-stalls .offer,
+#kit .offer > button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.2rem 1rem;
+  text-align: left;
+  width: 100%;
+  padding: 0.87em 1em;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-2);
+  border-radius: 5px;
+}
+#market-stalls .offer {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.offer small {
+  margin-top: 0.2em;
+}
+.offer :is(span, button:disabled) {
+  font-size: 0.94em;
+  color: var(--text-secondary);
+}
+#kit .offer > button[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+.offer > button > strong {
+  color: var(--accent);
+}
+.offer .negative {
+  grid-column: 1 / -1;
+}
+#market .order {
+  padding: 0.6em;
+  background: var(--accent-tint);
+  border-radius: 0 0 5px 5px;
+}
+#kit .order button[data-choice='confirm-trade'] {
+  background: var(--brand);
+  color: var(--text-inverse);
+  font-weight: 600;
+  margin-left: auto;
+}
+@media (max-width: 540px) {
+  #kit #purse {
+    padding-inline: 0.36em;
+  }
+  #kit .offer > button {
+    grid-template-columns: 1fr auto;
+  }
+  .offer > button > div {
+    grid-column: 1 / -1;
+  }
+  #kit .order button {
+    min-width: 2.75em;
+  }
+}

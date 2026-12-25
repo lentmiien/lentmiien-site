@@ -31,7 +31,7 @@ function restore(world, p, ally, amount, now) {
   world.event(p.zone, p.id, 'heal', now, ally.id, gain);
 }
 
-function splash(world, p, enemy, damage, now) {
+function splash(world, p, enemy, damage, now, skill) {
   for (const other of world.foes[p.zone]) {
     if (
       other !== enemy &&
@@ -42,7 +42,7 @@ function splash(world, p, enemy, damage, now) {
       clearLine(zones[p.zone], enemy, other)
     ) {
       if (!other.focus) pursue(other, p.id);
-      world.hit(p, other, damage, now, 'splash');
+      world.hit(p, other, damage, now, 'splash', skill, enemy.key);
     }
   }
 }
@@ -60,17 +60,17 @@ function cast(world, p, enemy, art, now) {
     if (art.haste) ally.haste = Math.max(ally.haste, end);
   }
   if (!enemy) {
-    world.event(p.zone, p.id, art.cue, now);
+    world.event(p.zone, p.id, art.cue, now, undefined, undefined, art.id);
     return;
   }
   if (art.taunt) pursue(enemy, p.id);
   if (art.root) enemy.root = Math.max(enemy.root, now + art.root * 1000);
-  if (art.splash) splash(world, p, enemy, art.splash + potency, now);
+  if (art.splash) splash(world, p, enemy, art.splash + potency, now, art.id);
   const combo = enemy.chain?.until > now && enemy.chain.id !== p.id;
   if (combo) p.message += ' · Resonance +12';
   enemy.chain = { id: p.id, until: now + 3000 };
   const before = enemy.hp;
-  world.hit(p, enemy, art.damage + potency + (combo ? 12 : 0), now, art.cue);
+  world.hit(p, enemy, art.damage + potency + (combo ? 12 : 0), now, art.cue, art.id);
   // Overkill and the Hart's braced thresholds cannot supply extra health.
   if (art.drain) restore(world, p, p, Math.min(art.drain + healing, before - enemy.hp), now);
 }

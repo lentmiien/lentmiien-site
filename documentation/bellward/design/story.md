@@ -33,6 +33,9 @@ Say what people do, give them a stake in the answer and let them be wrong for a 
 | Sela | Founder, uses short precise sentences. Compares a small weight with a mark on the court. | Repair the bell before the apprentices are blamed. | Starts asking why the old mechanism was *supposed* to fail. |
 | Orrin | Retired escort, taps the wear on a weapon grip. Stays by the guild stairs. | Get every courier home with the same number of people. | Offers a supporting technique when a trainee has worked two jobs. |
 | Vey | Smith, judges products by sound. Checks the edge and the fastening. | Stop losing expensive ore to a bad quench. | Recognizes a maker’s stamp on the drowned casting. |
+| Nim | Apothecary by the west stall. Counts reeds in pairs. | Keep new couriers supplied on their first walk. | Asks why a batch from beyond the Weir has no scent. |
+| Daro | Material dealer by the east stall. Speaks quietly about the moths. | Find a silk supplier who can travel after dark. | Points out a moth nest in a shipment from Ossa. |
+| Kes | Outfitter on the walk to the inn. Checks the wear on a traveller’s shoes. | Get used gear into the hands of another courier. | Finds a line of salt inside a boot from an inland road. |
 | Miri | Mail sorter, walks between two dry patches in the yard holding paper to the light. | Learn why her sister's letters are blank. | Opens correspondence between the two towns. |
 | Toll | Tower keeper, counts shadows and makes chalk marks. | Prove the tower is early and his clock is right. | Points out the shadow cast by a second clapper. |
 | Pell | Kite maker, moves with the wind along a fence. Uses what a child would notice. | Save a kite made from the last cloth woven by his father. | Charts a safe gust for the first trip up Salt Stair. |

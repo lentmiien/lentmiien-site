@@ -1,7 +1,19 @@
-const { jobs, recipes, portraits, equipment, slots, shortcuts, actionSets, capacity } = require('./catalog');
+const {
+  jobs,
+  recipes,
+  portraits,
+  equipment,
+  slots,
+  shortcuts,
+  actionSets,
+  capacity,
+  merchants,
+  salePrices
+} = require('./catalog');
 
 const isVote = (action) => action === 'roll' || action === 'pass';
-const dropId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const uuid = (id) =>
+  typeof id === 'string' && id.length === 36 && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 const axis = (n) => Number.isFinite(n) && Math.abs(n) <= 1;
 const index = (limit) => (i) => Number.isInteger(i) && i >= 0 && i < limit;
 const set = index(actionSets);
@@ -22,7 +34,13 @@ const storable = {
   item: (id) => materials.has(id) || (typeof id === 'string' && Object.hasOwn(recipes, id)),
   amount: (n) => Number.isInteger(n) && n >= 1 && n <= capacity.room
 };
-const vote = { drop: (id) => typeof id === 'string' && id.length === 36 && dropId.test(id) };
+const vote = { drop: uuid };
+const trade = {
+  merchant: (key) => typeof key === 'string' && Object.hasOwn(merchants, key),
+  item: (key) => typeof key === 'string' && Object.hasOwn(salePrices, key),
+  amount: (n) => Number.isInteger(n) && n >= 1 && n <= capacity.pack + 2 * capacity.upgrade,
+  ticket: uuid
+};
 const combat = {
   target: (key) =>
     key === undefined ||
@@ -33,6 +51,8 @@ const schema = new Map([
   ...Array.from(arts, (action) => [action, combat]),
   ['roll', vote],
   ['pass', vote],
+  ['buy', trade],
+  ['sell', trade],
   [
     'equip',
     {

@@ -80,7 +80,7 @@ export async function makeScene(canvas, catalog) {
   Object.assign(maps, makeLeaves(renderer, maps), { blades: grassAtlas() });
   const lighting = lightWorld(renderer, scene, maps);
   const terrain = landscapes(catalog.zones, maps, renderer, scene, camera.lens);
-  const effects = feedback(scene);
+  const effects = feedback(scene, camera.lens);
   const actors = new Map();
   const projectPoint = new T.Vector3();
   const screen = { width: 0, height: 0 };
@@ -88,6 +88,7 @@ export async function makeScene(canvas, catalog) {
   let area,
     hero,
     previousId = 0,
+    previousAt = 0,
     received = 0,
     low = false,
     adaptive = true,
@@ -206,10 +207,12 @@ export async function makeScene(canvas, catalog) {
       } else retire(a);
     }
 
-    // A short rolling window survives lost polls. Sequence numbers suppress duplicate presentations.
+    // A short rolling window survives lost polls. Automatic recovery can
+    // encounter a restarted world whose new events start at sequence one.
     for (const event of events) {
-      if (event.seq <= previousId) continue;
+      if (event.seq <= previousId && !(event.at > previousAt)) continue;
       previousId = event.seq;
+      previousAt = event.at;
       const a = actors.get(event.source);
       const recipient = actors.get(event.target);
       if (!a) continue;
@@ -220,19 +223,18 @@ export async function makeScene(canvas, catalog) {
         (event.action === 'listen' ? area.field.zone.solids : area.field.zone.sites).find(
           (s) => s.id === event.target && s.id
         );
-      if (target && event.target !== event.source && event.action !== 'heal') {
+      if (target && event.target !== event.source && !['heal', 'splash'].includes(event.action)) {
         a.looking = target;
         a.gesture = 1.1;
       }
       if (event.action === 'talk') recipient?.model.play('talk');
       let delay = 0;
-      if (event.amount || event.action === 'cast') {
-        delay = still || event.action === 'wave' ? 0 : effects.contact(motion, a, recipient);
+      if (event.amount || event.action === 'cast' || event.action === 'guard') {
+        if (!still) delay = effects.contact(event, motion, a, recipient, actors.get(event.primary));
         if (recipient && event.amount && event.action !== 'drink' && event.action !== 'heal') {
           if (recipient.retired) recipient.retired = Math.max(recipient.retired, 0.72 + delay);
           else recipient.hit = delay;
         }
-        if (!still) effects.emit(event, recipient || a, delay);
         if (recipient && event.amount && (me.id === event.target || me.id === event.source))
           report(event, recipient.data, recipient.height, delay);
       }
@@ -298,7 +300,16 @@ export async function makeScene(canvas, catalog) {
     const active = hero.speed > 0.25 || me.target !== null || state.events.length > 0;
     lighting.follow(body.position.x, body.position.y, body.position.z, now, active);
     area.update(still ? 0 : now / 1000, selection, me);
-    effects.update(dt, actors, relief, focus, me.target !== null, still, Math.max(0, now - received));
+    effects.update(
+      dt,
+      actors,
+      relief,
+      focus,
+      me.target !== null,
+      still,
+      Math.max(0, now - received),
+      low || budget.index > 0
+    );
     renderer.render(scene, camera.lens);
     terrain.prepare(now, me);
     return hero.model.foot();

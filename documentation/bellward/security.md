@@ -12,6 +12,12 @@ New play operations use the same logged-in, capability-checked, session-CSRF-pro
 
 A personal room is owner-scoped even when another player is in a room. The party may see a member is home but receives no indoor position, appearance, animation, storage contents, loadouts or shortcut settings. No room occupant can target, heal, claim another player's storage, or gain from a field fight while indoors. A claim earned earlier still settles for its owner. Inactive members keep their character in this process up to the bounded world limit. Restart discards all progress. Test denied login, revoked access, forged command options and cross-member isolation along with normal two-client play.
 
+### Trading and connection recovery
+
+Buying and selling are owner operations on the existing logged-in `POST /bellward/play` with the same capability, origin, CSRF, payload and pacing checks. Only accept a known stall and item, a bounded whole quantity and the character's current trade ticket. Check the nearest merchant, pack, equipment across jobs, quest protections, funds and merchant stock on the server. Settle a complete trade once and rotate the ticket. No remote sales, client prices, transfers between players, currency in party data or spending against storage. Marks and tickets last only for the life of the world. Test forged, stale, duplicate, unaffordable, full and cross-owner requests.
+
+After a transport interruption the browser requests a neutral snapshot under the same session. Never replay an uncertain command or bypass access checks. Show transport diagnostics locally without sending telemetry. Authentication or authorization loss must stop play.
+
 ### Award deadlines
 
 Only server-created awards can use room extra space. Store one absolute expiry per unit, ordered by item. Use the kill or harvest time for immediate awards and the original settlement time for a lot. Expire before a recovery and resolve overdue items on the next accepted update, including for inactive owners. Never allow the browser to choose a deadline, source bag, count above room capacity or an owner. A rejected transfer is atomic. Discard is a single carried material or tonic in the room only. Only the owner receives the next countdown, stored equipment IDs for the recipe book, personal delivery notes and the discarded count. Room quantities and individual item recovery choices stay inside the owner's room.

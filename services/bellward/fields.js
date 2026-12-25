@@ -34,6 +34,9 @@ const city = {
     npc('Sela', 0.95, 2.65, 'The dawn bell has lost its voice.'),
     npc('Orrin', -6, 2, 'Choose a calling in your field kit. Each remembers your training.'),
     npc('Vey', 6, 2, 'Bring hides, ore and reeds. Open your field kit here to use my forge.'),
+    npc('Nim', -2.4, -3, 'A tonic for the road? Vey will brew one for two reeds if you’d rather gather your own.'),
+    npc('Daro', 2.95, -4, 'I weigh ore and hides. For silk, follow the moths into Stillwood. Quietly.'),
+    npc('Kes', -5.4, 7.5, 'Good boots will get you home. I’ll buy your handiwork if you’ve outgrown it.'),
     npc(
       'Miri',
       10,

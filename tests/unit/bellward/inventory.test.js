@@ -159,6 +159,7 @@ test('Pell and Toll expand full bags once and their rewards fit after the upgrad
   expect(act('use').me.message).toContain('+4 pack');
   act('use');
   expect(p.bag.Tonic).toBe(2);
+  expect(p.marks).toBe(24);
   expect(rules.packLimit(p)).toBe(24);
   p.bag.reed += 3;
   p.survey = { heard: ['weir', 'salt', 'fen'], returned: false };
@@ -166,6 +167,7 @@ test('Pell and Toll expand full bags once and their rewards fit after the upgrad
   expect(act('use').me.message).toContain('+4 pack');
   act('use');
   expect(rules.packLimit(p)).toBe(28);
+  expect(p.marks).toBe(56);
   expect(rules.count(p.bag)).toBe(25);
 });
 

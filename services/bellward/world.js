@@ -13,6 +13,7 @@ const {
 const { createEnemy, updateEnemy, residents, TICK_MS } = require('./actors');
 const overflow = require('./overflow');
 const { LootBox } = require('./loot');
+const { offer, trade } = require('./market');
 const { distance, stride, clearLine, interaction } = require('../../multiplayer/bellward/js/field');
 const { isVote, arts, validInput } = require('./commands');
 const {
@@ -41,6 +42,7 @@ function character(id) {
     z: lane < 4 ? 4.6 : 5.8,
     hp: jobs.Bulwark.hp,
     bag: { Tonic: 1 },
+    marks: 0,
     training: {},
     storage: {},
     stage: 0,
@@ -119,6 +121,11 @@ function receipt(item, destination) {
   return '+1 ' + item + (destination === 'room' ? ' sent to room' : '');
 }
 
+function pay(p, amount) {
+  p.marks += amount;
+  return ' · +' + amount + ' marks';
+}
+
 function survey(p, site, now) {
   const record = (p.survey ??= { heard: [], returned: false });
   if (site.kind === 'vane') {
@@ -136,7 +143,8 @@ function survey(p, site, now) {
       reward +
       ' · +' +
       capacity.upgrade +
-      ' pack space'
+      ' pack space' +
+      pay(p, 32)
     );
   }
   return 'Toll — ' + site.line + ' Sound three brass vanes in the Downs and Stillwood. Check your map.';
@@ -157,15 +165,17 @@ function talk(p, site, now) {
       return (
         'Pell — See that red tail above the trees? You did that. Take two tonics. · +' +
         capacity.upgrade +
-        ' pack space'
+        ' pack space' +
+        pay(p, 24)
       );
     }
   }
   if (site.name === 'Sela') {
     const line = story[p.stage][1];
+    const payment = { 0: 12, 2: 24, 4: 60 }[p.stage];
     if (p.stage === 4) p.pin = true;
-    if ([0, 2, 4].includes(p.stage)) p.stage++;
-    return 'Sela — ' + line;
+    if (payment) p.stage++;
+    return 'Sela — ' + line + (payment ? pay(p, payment) : '');
   }
   return site.name + ' — ' + site.line;
 }
@@ -188,8 +198,8 @@ class World {
     }
   }
 
-  event(zone, source, action, now, target, amount) {
-    this.events.push({ seq: ++this.sequence, zone, source, action, at: now, target, amount });
+  event(zone, source, action, now, target, amount, skill, primary) {
+    this.events.push({ seq: ++this.sequence, zone, source, action, at: now, target, amount, skill, primary });
     if (this.events.length > 48) this.events.shift();
   }
 
@@ -222,6 +232,7 @@ class World {
       return 'Tonic · restored ' + gain + ' HP';
     }
     const site = interaction(p, this.sites[p.zone]);
+    if (action === 'buy' || action === 'sell') return trade(p, site, input);
     if (!site) return 'Move within 3m of a person, resource or trail.';
     if (action === 'branch') {
       if (site.name !== 'Orrin') return 'Visit Orrin in Larkspire to change your training path.';
@@ -264,11 +275,11 @@ class World {
     return talk(p, site, now);
   }
 
-  hit(p, enemy, damage, now, action) {
+  hit(p, enemy, damage, now, action, skill, primary) {
     if (!alive(enemy) || enemy.phase === 'toll') return;
     const spec = creatures[enemy.name];
     const result = applyHit(enemy, damage);
-    this.event(p.zone, p.id, action, now, enemy.key, result.damage);
+    this.event(p.zone, p.id, action, now, enemy.key, result.damage, skill, primary);
     if (enemy.hp > 0) {
       // The two notes belong to the encounter. Reaching a threshold freezes
       // the Hart even if a second friend is ready to strike in this same tick.
@@ -424,6 +435,8 @@ class World {
       z,
       hp,
       bag,
+      marks: p.marks,
+      trade: offer(p, interaction(p, this.sites[zone])),
       kit: build(p),
       storedGear: storedGear.length ? storedGear : undefined,
       storage: p.zone === 'room' ? p.storage : undefined,

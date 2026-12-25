@@ -210,7 +210,17 @@ export function gearMenu(catalog, rules, command) {
     );
   }
 
+  for (const [key, name] of Object.entries(slots)) el('recipe-slot').add(new Option(name, key));
+
   function craft(p, site) {
+    const update = () => filterRecipes(p, site);
+    for (const id of ['recipe-search', 'recipe-slot', 'recipe-ready']) el(id).oninput = update;
+    update();
+  }
+
+  function filterRecipes(p, site) {
+    const query = el('recipe-search').value.trim().toLowerCase();
+    const category = el('recipe-slot').value;
     const allowed = site?.name === 'Vey';
     text(
       'smith',
@@ -218,11 +228,28 @@ export function gearMenu(catalog, rules, command) {
         ? 'Vey uses materials in your pack. Equip new items in Gear.'
         : 'Stand near Vey at Larkspire’s east forge to craft.'
     );
-    const ordered = Object.keys(recipes).sort((a, b) => {
-      const rank = (id) =>
-        id === 'Tonic' ? 0 : id === jobs[p.job].weapon ? 1 : rules.restriction(p.job, p.kit.outfit, id) ? 3 : 2;
-      return rank(a) - rank(b);
-    });
+    const ordered = Object.keys(recipes)
+      .filter((id) => {
+        if (category && category !== (equipment[id]?.slot || 'supply')) return false;
+        if (query && ![label(id), info(id), ...Object.keys(recipes[id])].join(' ').toLowerCase().includes(query))
+          return false;
+        if (!el('recipe-ready').checked) return true;
+        return (
+          (!equipment[id] || (!p.bag[id] && !p.storedGear?.includes(id))) &&
+          Object.entries(recipes[id]).every(([key, amount]) => p.bag[key] >= amount)
+        );
+      })
+      .sort((a, b) => {
+        const rank = (id) =>
+          id === 'Tonic' ? 0 : id === jobs[p.job].weapon ? 1 : rules.restriction(p.job, p.kit.outfit, id) ? 3 : 2;
+        return rank(a) - rank(b);
+      });
+    text(
+      'recipe-count',
+      ordered.length
+        ? ordered.length + ' of ' + Object.keys(recipes).length + ' recipes'
+        : 'No matches. Try a different search or filter.'
+    );
     el('recipes').replaceChildren(
       ...ordered.map((key) => {
         const costs = Object.entries(recipes[key]);

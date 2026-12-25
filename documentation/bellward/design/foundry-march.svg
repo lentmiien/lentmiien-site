@@ -94,6 +94,18 @@
 <text x="112" y="70" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Vey</text>
 <text x="112" y="70" text-anchor="start" font-size="18" fill="#f8c66c">Vey</text>
 <use xlink:href="#person" transform="translate(27,9)"/>
+<path d="M-10.8,-13.5 L-75.8,-39.5 h-5" stroke="#afbfbe" fill="none"/>
+<text x="-86.8" y="-33.5" text-anchor="end" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Nim</text>
+<text x="-86.8" y="-33.5" text-anchor="end" font-size="18" fill="#f8c66c">Nim</text>
+<use xlink:href="#person" transform="translate(-10.8,-13.5)"/>
+<path d="M13.3,-18 L72.3,-28 h5" stroke="#afbfbe" fill="none"/>
+<text x="83.3" y="-22" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Daro</text>
+<text x="83.3" y="-22" text-anchor="start" font-size="18" fill="#f8c66c">Daro</text>
+<use xlink:href="#person" transform="translate(13.3,-18)"/>
+<path d="M-24.3,33.8 L-93.3,93.8 h-5" stroke="#afbfbe" fill="none"/>
+<text x="-104.3" y="99.8" text-anchor="end" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Kes</text>
+<text x="-104.3" y="99.8" text-anchor="end" font-size="18" fill="#f8c66c">Kes</text>
+<use xlink:href="#person" transform="translate(-24.3,33.8)"/>
 <path d="M45,-54 L99,-81 h5" stroke="#afbfbe" fill="none"/>
 <text x="110" y="-75" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Miri</text>
 <text x="110" y="-75" text-anchor="start" font-size="18" fill="#f8c66c">Miri</text>

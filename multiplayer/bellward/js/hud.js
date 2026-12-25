@@ -6,6 +6,7 @@ import { hotbar, fullScreen } from './actions.js';
 import { gearMenu } from './gear.js';
 import { trainingMenu } from './skills.js';
 import { roomMenu } from './storage.js';
+import { marketMenu } from './trade.js';
 import { el, text } from './menu.js';
 
 const { distance, clamp } = globalThis.BellwardField;
@@ -81,6 +82,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
   const training = trainingMenu(catalog, rules, command, open);
   const pages = {
     ...gearMenu(catalog, rules, command),
+    market: marketMenu(catalog, rules, command),
     'skills-page': training['skills-page'],
     'actions-page': training['actions-page'],
     'storage-page': storage.storage
@@ -123,6 +125,13 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
     button.onclick = () => open(button.dataset.panel);
   for (const button of el('commands').querySelectorAll('[data-action]'))
     button.onclick = () => command(button.dataset.action);
+  for (const button of el('guide-jump').querySelectorAll('button')) {
+    button.onclick = () => {
+      const section = el(button.dataset.jump);
+      section.focus({ preventScroll: true });
+      section.scrollIntoView({ block: 'start' });
+    };
+  }
 
   function open(page, slot) {
     if (!state) return;
@@ -144,11 +153,15 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
   function refreshMenu() {
     if (!dialog.open) return;
     const { me: p, party } = state;
+    text('purse', p.marks + ' marks · Market');
+    el('purse').setAttribute('aria-pressed', String(menu === 'market'));
     if (pages[menu]) {
       // A minute can expire with the pack or forge still open. Refresh costs
       // and totals on an actual inventory change without losing keyboard focus.
       const key = JSON.stringify([
         p.bag,
+        p.marks,
+        p.trade,
         p.job,
         p.xp,
         p.look,
@@ -346,7 +359,9 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
           ? 'Gather ' + site.name
           : site.kind === 'vane'
             ? 'Sound vane'
-            : site.name
+            : p.trade
+              ? 'Trade · ' + site.name
+              : site.name
     );
     line(
       'attack',
@@ -524,7 +539,9 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
     for (const person of people)
       if (distance(person, me) < 10) {
         const chosen = site?.name === person.name;
-        mark(person, person.name + (chosen ? ' · ' + roles[person.name] : ''), 1.96, chosen ? 'active' : '');
+        const merchant = catalog.merchants[person.name];
+        const title = merchant ? (chosen ? merchant.role : 'Shop') : chosen && roles[person.name];
+        mark(person, person.name + (title ? ' · ' + title : ''), 1.96, chosen ? 'active' : '');
       }
     for (const door of catalog.zones[me.zone].sites) {
       if (!['inn', 'chest', 'exit'].includes(door.kind) || distance(door, me) > 18) continue;

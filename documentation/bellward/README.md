@@ -10,6 +10,8 @@
 
 [Gear](Gear.webp) · [Stats](Stats.webp) · [Skills](Skills.webp) · [Custom actions](Actions.webp) · [Your room](Room.webp) · [Room extra space](ExtraSpace.webp)
 
+[Nim’s stall](Market.webp) · [Flashfire in Stillwood](Flashfire.webp) · [A copperback strikes](Copperback.webp)
+
 The earlier art study shows the original interface and equipment. The fields and quest route are still recognizable.
 
 [Watch the original 81-second route, including the quest ending](Bellward.mp4) · [Linnet Downs](LinnetDowns.webp) · [Shot-by-shot review](design/art.md#what-the-current-build-achieves) · [Foundry court](Larkspire.webp) · [Two friends in combat](Company.webp) · [Salt Stair from the Downs](SaltStair.webp) · [Stillwood](Stillwood.webp) · [The Hart’s warning](Hart.webp) · [Loot box](LootBox.webp)
@@ -25,6 +27,16 @@ node tests/browser/bellward/preview.cjs
 Open the printed loopback URL in a WebGL 2 browser. Use a separate browser profile for a second courier on the same computer. Tabs that share a session control the same character and can hit the request limit. This fixture uses synthetic accounts and no site database. Keep it on loopback. Stop it with Ctrl+C.
 
 The same character is available on refresh. After eight seconds without updates a character stops occupying an active seat. The server remembers up to 64 characters with up to eight active at once. Keep the tab visible to stay active. A menu leaves the world running.
+
+**If the connection falters**, wait for the reconnect banner to clear. The browser reads your latest position, pack and balance without repeating an uncertain command. Check your results before trying an action again. Press **K** for the last measured round trip, automatic recovery count and most recent issue on this page. A lost login or graphics context has its own message. See [diagnosing interruptions](expansion-development.md#diagnosing-interruptions) and [how areas load](design/streaming.md).
+
+## Try the market
+
+Speak to Sela with **E** for a 12-mark advance. Walk north to Nim on the left or Daro on the right. Stand within three metres and press **E** to buy supplies or sell from your pack. Kes sells clothing south of Orrin. Select an item, adjust the quantity and confirm the total. Open **I → Market** from anywhere to check your balance and the stall locations.
+
+Try buying two reeds from Nim for six marks. At Vey’s forge, open **I → Craft**, search for ‘reed’ and check **Ready to craft**. Brew a tonic. Keep it for the Downs or sell it for three marks. Gather your own ingredients to turn a profit. All three merchants buy loot and crafted gear. Unequip a piece on every job before selling it. Issued gear and Sela’s pin stay with you.
+
+Wildlife drops items. Sela, Pell and Toll pay for completed work. [Prices and quest rewards](design/craft.md#a-small-company-economy) are playtest values. Marks reset on server restart along with everything else.
 
 ## First walk out of town
 
@@ -59,7 +71,7 @@ Return to Toll for a worn dispatch case that adds four pack spaces and provides 
 | Wheel or − / + | Zoom out or in. C restores the initial north-facing view. |
 | Click a creature, T / Shift+T | Select a visible creature within 24 m, or cycle forward / backward. Keep your lock as the target changes. |
 | R / G | Toggle continuous lock-on / assess level, senses and possible rewards without pulling. |
-| E | Talk, gather, enter your room or sound a vane within three metres. Roads also cross automatically when you walk along them. |
+| E | Talk, trade, gather, enter your room or sound a vane within three metres. Roads also cross automatically when you walk along them. |
 | F | Start or stop attacking. Select another foe in reach and press F to switch attacks. |
 | 1–9, 0 | Use the action in that slot or assign an empty slot. Set 1 starts with your job ability on 1 and a tonic on 2. |
 | [ / ] | Switch between the three ten-key sets for the current job. |

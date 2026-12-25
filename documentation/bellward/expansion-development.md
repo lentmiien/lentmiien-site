@@ -14,6 +14,9 @@ The signed-in Games listing opens a temporary company for one to eight players. 
 | Allowed actions and private inventory | [Command schemas](../../services/bellward/commands.js), [inventory](../../services/bellward/inventory.js), [per-unit deadlines](../../services/bellward/overflow.js) |
 | Equipment and command interface | [Gear and stats](../../multiplayer/bellward/js/gear.js), [trees and bindings](../../multiplayer/bellward/js/skills.js), [action bar](../../multiplayer/bellward/js/actions.js), [kit](../../multiplayer/bellward/css/kit.css), [controls](../../multiplayer/bellward/css/actions.css) |
 | Room and storage | [Private interior](../../multiplayer/bellward/js/room.js), [transfers and recovery](../../multiplayer/bellward/js/storage.js) |
+| Marks and market | [Payouts](../../services/bellward/world.js), [prices](../../services/bellward/catalog.js), [orders](../../services/bellward/market.js), [trade menu](../../multiplayer/bellward/js/trade.js) |
+| Interrupted requests | [Transport](../../multiplayer/bellward/js/connection.js), [fault simulation](../../tests/browser/bellward/reconnect.cjs) |
+| Spell and weapon effects | [Flight and contact](../../multiplayer/bellward/js/strikes.js), [shared masks and particles](../../multiplayer/bellward/js/particles.js), [visual checks](../../tests/browser/bellward/combat.cjs) |
 | Sites, routes, colliders, spawns and seeded cover | [Fields](../../services/bellward/fields.js), [shared coordinates, heights and collision](../../multiplayer/bellward/js/field.js) |
 | Admission, movement, interaction, battle and credit | [World](../../services/bellward/world.js), [residents and wildlife](../../services/bellward/actors.js) |
 | Per-item membership, choices, deadlines and receipts | [LootBox](../../services/bellward/loot.js), [client rows](../../multiplayer/bellward/js/loot.js), [rules](design/loot.md) |
@@ -29,7 +32,7 @@ The signed-in Games listing opens a temporary company for one to eight players. 
 ## One trip through the simulation
 
 1. The router admits authenticated principals with `bellward.world.play`. While closed it returns the maintenance response before constructing a world or mounting its static files. The fixture shares the policy and uses synthetic loopback sessions.
-2. A browser reads the catalog once. It submits one JSON intent at a time to POST `/bellward/play` with the session CSRF header. The client aims to start a request every 125 ms. After the first six replies use the shortest transit time in the last six to offset sustained latency. Leave at least 8 ms after the previous reply. Reset the timing after a pause or refusal. A 429 keeps the current action at the front of the bounded four-command queue and waits 180 ms. A choice arriving after expiry is dropped and the client fetches the result. Never send in parallel or retry an action after an ambiguous failure. There is no independent simulation worker.
+2. A browser reads the catalog once. It submits one JSON intent at a time to POST `/bellward/play` with the session CSRF header. The client aims to start a request every 125 ms. After the first six replies use the shortest transit time in the last six to offset sustained latency. Leave at least 8 ms after the previous reply. Reset the timing after a pause or refusal. On an ordinary HTTP 429 pacing refusal keep the command and wait 180 ms, up to twice. A choice arriving after expiry is dropped and the client fetches the result. Never send in parallel or retry an action after an ambiguous failure. There is no independent simulation worker.
 3. The server validates the complete shape, derives the owner from the principal and paces at 100 ms per character. Expired loot is resolved against absolute deadlines. At most eight characters with activity during the preceding eight seconds enter the active party. At most 64 characters may be retained. These are in-memory limits on one process.
 4. An unrecognized or ineligible drop cannot move or reactivate the caller. Each valid choice can change an entry exactly once. A synchronous world update advances occupied fields in 250 ms steps, with at most one second of catch-up. An arriving player enters after that catch-up. Movement takes at most 250 ms of credit per intent, normalized to 6 m/s or 1.65 m/s while walking. Crossing takes precedence over ordinary actions.
 5. An action sees the current authoritative field. Every damaging hit records a visual cue. Death captures the eligible company once, clears targets and awards personal EXP and evidence. One entry is created per item in the creature's `loot` array. Repeated names are separate copies. A single eligible courier gets the items directly. A shared entry uses a server UUID and the [one-minute rules](design/loot.md).
@@ -50,8 +53,22 @@ The signed-in Games listing opens a temporary company for one to eight players. 
 | `selectSet`, `resetSet`, `bind` | Supply `set` from 0 through 2. Binding also needs a slot from 0 through 9 and a permitted action key or empty string. |
 | `store`, `withdraw`, `recoverPack`, `recoverRoom` | Supply `item` and positive integer `amount` up to room capacity. Verify ownership, location, availability and room for the whole transfer. |
 | `discard` | One carried material or tonic at a time. Only the item ID is accepted. Room only. |
+| `buy`, `sell` | Supply `merchant`, `item`, `amount` (1–28) and the current owner’s `ticket` UUID. The nearest merchant must match. The server owns all prices, quantities and ownership checks. A successful order rotates the ticket. |
 
-A client can queue at most four actions. A field change or hidden tab discards unsent local actions. Keep eligible loot choices queued and disable both buttons until the server responds. While hidden the client can finish sending these choices with zero movement, then stops polling. The browser may still suspend the tab. The client may retry an explicit pacing refusal. It never automatically repeats a command whose outcome is unknown. Reconnect to get a new snapshot. A network retry protocol for durable rewards needs operation IDs and persisted receipts.
+A client can queue at most four actions. A field change or hidden tab discards unsent local actions. Keep eligible loot choices queued and disable both buttons until the server responds. While hidden the client can finish sending these choices with zero movement, then stops polling. The browser may still suspend the tab. The client may retry an explicit pacing refusal. It never automatically repeats a command whose outcome is unknown. A network retry protocol for durable rewards needs operation IDs and persisted receipts.
+
+### Diagnosing interruptions
+
+Use **K → Connection** to read the last sampled round trip, recovery count and most recent failure with local time. These are local to the page. The round trip includes request handling, body transfer and decoding on the browser thread. An occasional slow frame or WiFi stall can delay an update. In the site app, session, Passport account lookup, two-factor and capability middleware also precede the simulation. Loopback tests omit some of that work. A delayed request alone cannot identify the cause.
+
+| Observation | What to check |
+| --- | --- |
+| Offline, network error, timed out or incomplete response | Compare the same laptop on Ethernet and WiFi at the same detail setting. Try reduced detail on the same link. Record whether the other player stalls at the same time. |
+| HTTP 408, persistent 429 or 5xx | Look at the matching time in site and upstream service metrics. For 429, check for two active tabs on the same account. A 502 or 504 can originate at a proxy. |
+| Session, access or maintenance message | The browser stops. Check login, two-factor state, capability, CSRF and maintenance before reconnecting. A full company also stops admission. |
+| Graphics context closed | Check WebGL availability, memory and graphics driver stability. Use reduced detail and compare another browser. This has a separate failure path. |
+
+The old loop ended on the first failed fetch or decode. The current client gives a play request four seconds and the initial catalog ten. After a transient failure, clear local commands and held input, suspend prediction, back off from 250 ms to five seconds with jitter, then ask for a neutral snapshot. Respect a server retry delay up to one minute. The server still enforces authentication and the normal eight-second seat timeout. It may have completed the last action and combat may continue. Check the next authoritative state before acting again. If someone filled a vacated seat, the returning member may need to wait. Recovery cannot restore a world discarded by a server restart.
 
 ## Add a job, item or opponent
 
@@ -86,6 +103,8 @@ Keep IDs stable. The current three vanes form one set computed across the fields
 
 ### Build and budget the view
 
+See [how areas load and the staged streaming plan](design/streaming.md) for the distinction between catalog data, shared art, live actors and resident landscapes. The current catalog includes every field description.
+
 Follow the [art direction](design/art.md). Start with skyline, silhouette, light and horizon from both sides. Use one coherent source of ground heights. Then add middle-distance hills, distant structures, canopy and the few objects needed to read a nearby encounter. Include sight and camera collision for any large near prop. A distant model of a town has no movement or interaction logic.
 
 `Landscape.build` yields between groups of scene objects. When a player is within 40 m of an open road, the preview works on one neighbouring field at intervals of at least 85 ms. After building the terrain and scenery, it prepares the lighting shaders, ground shade texture and one shared animal template at a time. Live positions and patrols arrive only with the new server snapshot. Changing direction can discard that work. Keep only the current field and one neighbour. A new generator must be safe to abandon after any yield. Release its unique maps, materials and buffers without disposing of textures or rigs shared with the next scene.
@@ -95,6 +114,8 @@ Follow the [art direction](design/art.md). Start with skyline, silhouette, light
 Group the dense timber and market details into 18 m cells and the distant cliff faces into much larger groups. This lets the renderer skip a section outside the camera. Keep the smaller shrubs and rubble together. Splitting every type of scenery into small cells raised the number of draw calls and slowed a crowded square. The sun refreshes shadows at about 20 Hz during idle observation and every frame for the moving player, combat and recent local actions.
 
 The two courier rigs share animation clips. The leg and torso layers can play different actions. Apply target elevation to both spine joints after mixing, and restore their local rotations before the next sample. Trigger actions from confirmed event numbers. The same contact time drives the impact, visible damage and optional field sound. Natural hearing is a server rule about movement speed. Muting the speaker and lowering sound levels have no effect on enemy attention.
+
+The server supplies the ability ID and the main enemy key on splash events. Measure the same flight to the primary target for each recipient. Cast from the animated weapon tip, track the target until impact and freeze the origin for the burst. Keep starter shots compact, leave the Hart’s warning readable and reserve large effects for later encounters. The renderer shares four instanced particle batches, caps flights at 16 and impacts at 40, reduces particle counts under frame pressure and clears active effects on crossing or reducing motion. Combat rules remain entirely server-side.
 
 Use the [asset register](../../multiplayer/bellward/ASSETS.md) for new packs, credit, conversion and validation. Keep high-polygon sources and private concepts outside the route. Review the actual game at both zoom limits, close to cover and at a lower resolution. Check a second trip back into the first field for leaked resources, doubled animations and a moving horizon.
 

@@ -248,7 +248,12 @@ test('Pell accepts one moth silk once, and Flashfire hits clustered moths', () =
   place('a', 'downs', -5, 63);
   expect(step('a', 'use').me.thread).toBe('active');
   place('a', 'wood', -11, 21);
-  step('a', 'skill');
+  const { events } = step('a', 'skill');
+  const flash = events.find((e) => e.action === 'cast' && e.skill === 'skill');
+  expect(flash).toBeDefined();
+  expect(events).toContainEqual(
+    expect.objectContaining({ action: 'splash', skill: 'skill', primary: flash.target, amount: 14 })
+  );
   expect(world.foes.wood[1].hp).toBe(56);
   actor('a').bag.silk = 2;
   place('a', 'downs', -5, 63);

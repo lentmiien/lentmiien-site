@@ -61,6 +61,36 @@ const creatures = {
 };
 const zones = require('./fields');
 
+// Prices are per unit, from the courier's point of view. Common stock only.
+const merchants = {
+  Nim: { role: 'Apothecary', location: 'West stall, north of Orrin', stock: { Tonic: 6, reed: 3 } },
+  Daro: { role: 'Materials', location: 'East stall, north of Vey', stock: { hide: 7, ore: 10 } },
+  Kes: {
+    role: 'Outfitter',
+    location: 'South of Orrin, toward the inn',
+    stock: { Sandals: 32, Boots: 48, Coat: 60 }
+  }
+};
+const salePrices = {
+  reed: 1,
+  hide: 2,
+  ore: 4,
+  silk: 7,
+  antler: 18,
+  Tonic: 3,
+  Coat: 8,
+  Robe: 21,
+  Buckler: 13,
+  Lens: 15,
+  Pick: 8,
+  Quiver: 6,
+  Grip: 12,
+  Boots: 12,
+  Sandals: 6,
+  Horn: 35,
+  ...Object.fromEntries(Object.values(jobs).map(({ weapon }) => [weapon, 15]))
+};
+
 const story = [
   [
     'Speak to Sela in Larkspire',
@@ -101,6 +131,8 @@ module.exports = {
   jobs,
   equipment,
   recipes,
+  merchants,
+  salePrices,
   slots,
   zones,
   creatures,

@@ -131,6 +131,27 @@ test('loot choices require the same scope, CSRF, schema and a server-owned membe
   expect((await post({ ...vote, action: 'pass' })).status).toBe(403);
 });
 
+test('trading requires the same session, authority, origin and server-issued offer', async () => {
+  user._id = 'shopper';
+  const sale = {
+    ...body,
+    action: 'sell',
+    merchant: 'Nim',
+    item: 'Tonic',
+    amount: 1,
+    ticket: '00000000-0000-4000-8000-000000000001'
+  };
+  expect((await post(sale, { 'X-CSRF-Token': '' })).status).toBe(403);
+  expect((await post(sale, { Origin: 'https://example.invalid' })).status).toBe(403);
+  expect((await post({ ...sale, price: 600 })).status).toBe(400);
+  const result = await post(sale);
+  expect((await result.json()).me).toMatchObject({ marks: 0, bag: { Tonic: 1 } });
+  user.type_user = 'visitor';
+  expect((await post(sale)).status).toBe(403);
+  session = null;
+  expect((await post(sale)).status).toBe(401);
+});
+
 test('the playtest invitation is for the same signed-in principals as the game', async () => {
   const policy = require('../../../services/bellward/policy');
   const req = { isAuthenticated: () => !!session, user };

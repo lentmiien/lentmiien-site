@@ -24,7 +24,7 @@ function createBellwardRouter({ maintenance = MAINTENANCE, roleModel = require('
   router.use(createRequireCapabilities({ capabilities: [PLAY], roleCapabilityBundles: BUNDLES, roleModel }));
   if (maintenance) {
     router.get('/', (_req, res) => res.status(503).render('bellward', { maintenance: true }));
-    router.use((_req, res) => res.sendStatus(503));
+    router.use((_req, res) => res.set('X-Bellward-Maintenance', '1').sendStatus(503));
     return router;
   }
   const world = new World();

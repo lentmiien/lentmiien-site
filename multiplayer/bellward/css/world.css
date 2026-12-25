@@ -899,3 +899,25 @@ body.travelling {
     backdrop-filter: none;
   }
 }
+#connection {
+  position: fixed;
+  inset: 38% auto auto 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 80vw;
+  padding: 0.8rem 1.1rem;
+  pointer-events: none;
+  z-index: 5;
+}
+#kit-connection {
+  position: sticky;
+  top: 2.8rem;
+  background: var(--surface-1);
+  padding: 0.5rem;
+  z-index: 1;
+}
+#connection,
+#kit-connection {
+  color: var(--accent);
+  text-align: center;
+}

@@ -23,6 +23,7 @@ html(lang='en')
         a(style='color:var(--accent)', href='/games') ← Back to Games
     else
       canvas#world(aria-label='Bellward 3D world. Use WASD to move, drag to look around or press K for controls.', tabindex='0')
+      #connection.panel(role='status', hidden)
       main#hud(hidden)
         header#location.panel
           #heading(aria-hidden='true')
@@ -117,6 +118,7 @@ html(lang='en')
       dialog#kit(aria-labelledby='kit-heading')
         .row
           h2#kit-heading Field kit
+          button#purse(type='button', data-panel='market', title='View the Larkspire market')
           button#close(type='button') Close ×
         nav#pages(aria-label='Field kit pages')
           button(data-panel='kit-page') Gear
@@ -131,6 +133,7 @@ html(lang='en')
           button(data-panel='map-page') Map
           button(data-panel='guide') Controls
         #kit-status(role='status', hidden)
+        #kit-connection(role='status', hidden)
         section#kit-page
           .section-title
             h3#equipment
@@ -210,7 +213,30 @@ html(lang='en')
         section#craft(hidden)
           h3 Vey’s forge
           p#smith
+          .filters
+            input#recipe-search(type='search', placeholder='Find an item or ingredient', aria-label='Search recipes', maxlength=64)
+            select#recipe-slot(aria-label='Recipe category')
+              option(value='') All recipes
+              option(value='supply') Supplies
+            label
+              input#recipe-ready(type='checkbox')
+              |  Ready to craft
+          p#recipe-count(role='status')
           #recipes
+        section#market(hidden)
+          .section-title
+            h3#market-title
+            span#market-pack
+          p#market-guide
+          #market-stalls
+          #market-counter(hidden)
+            .section-title
+              div
+                button#buy-mode(type='button') Buy
+                button#sell-mode(type='button') Sell from pack
+              span#market-hint
+            #offers
+            p All stalls pay the same rates. Issued gear and keepsakes stay with you.
         section#loot-page(hidden)
           h3 Loot box
           p Friends within 12 m at defeat have one minute per drop. Roll 1–100 or pass. Your choice is final.
@@ -258,7 +284,14 @@ html(lang='en')
             h3 Roads
             ul#routes
         section#guide(hidden)
-          h3 Across the fields
+          nav#guide-jump(aria-label='Controls sections')
+            button(type='button', data-jump='movement') Keys
+            button(type='button', data-jump='fighting') Fighting
+            button(type='button', data-jump='view-settings') View
+            button(type='button', data-jump='sound-settings') Sound
+          h3 Connection
+          p#connection-info Waiting for the first update…
+          h3#movement(tabindex='-1') Across the fields
           dl
             dt W A S D or arrows
             dd Move relative to the camera. While locked on, move forward toward your target or strafe sideways.
@@ -269,7 +302,7 @@ html(lang='en')
             dt Shift
             dd Walk quietly past moths. Walk behind a copperback to stay out of sight.
             dt E
-            dd Speak, gather or sound a vane. At the blue inn door south of Sela, enter your room. Use E inside for storage or at the door to leave.
+            dd Speak, trade, gather or sound a vane. At the blue inn door south of Sela, enter your room. Use E inside for storage or at the door to leave.
             dt Click or T
             dd Choose a creature within 24 m. T cycles and Shift + T cycles back. Escape clears a choice and releases lock-on.
             dt R
@@ -295,11 +328,11 @@ html(lang='en')
             dt H
             dd Hide or show the interface for a clear view.
           p On touch screens, use the left stick to move, drag the world to orbit and pinch to zoom.
-          h3 Fighting together
+          h3#fighting(tabindex='-1') Fighting together
           p Everyone joins one company. At each defeat, the friends within 12 m of the enemy in that field share EXP and loot. Press G for a preview.
           p The highest job level in the circle sets the reward. Foes one level below give 65% EXP, two below give 25% and three or more below give none. Each extra friend adds 16% to the pool before it is split. You can still earn drops and quest credit without EXP.
           p Each job learns a signature at level 1. Visit Orrin to choose your first skill path. Check Skills after a level and assign learned actions to your bar.
-          h3 View
+          h3#view-settings(tabindex='-1') View
           label
             input#adaptive(type='checkbox', checked)
             |  Adjust 3D resolution to maintain frame rate
@@ -315,7 +348,7 @@ html(lang='en')
           label Sensitivity
             input#sensitivity(type='range', min='0.25', max='2', value='1', step='0.05')
           button#reset-view(type='button') Reset camera
-          h3 Sound
+          h3#sound-settings(tabindex='-1') Sound
           button#sound-switch(type='button') Start field sound
           label Scenery and footsteps
             input#mix-world(type='range', min='0', max='100', value='65')

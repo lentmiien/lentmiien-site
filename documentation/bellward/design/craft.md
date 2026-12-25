@@ -61,13 +61,29 @@ Teach trades through doing. A vendor can quote a recipe the player lacks, point 
 2. **Bound the bag.** Prototype a 99-unit stack limit and a generous home locker. Quote required space before a transaction. For a full bag, issue a receipt the owner can redeem for the part later. Quest evidence advances once.
 3. **Compute the whole change.** Validate permission, proximity, recipe, trade level, quantities, equipment restrictions, ownership and space against server data. Apply inputs, outputs, skill gain and completion ID once or apply none. Send the result to the owner.
 4. **Avoid random destruction of rare work.** A common practice batch may yield a bonus. An expensive expedition item has a known result. Give a choice of finishing method for mastery instead of repeating the same recipe looking for a lucky roll.
-5. **Trade comes after persistence.** Begin with a repair supply chest containing ordinary materials only. Later allow direct two-party exchange with separate confirmations, revision checks, cancellation on disconnect and a transaction record for recovery. Never trade a bell pin or story discovery.
+5. **Player-to-player trade comes after persistence.** Begin with a repair supply chest containing ordinary materials only. Later allow direct two-party exchange with separate confirmations, revision checks, cancellation on disconnect and a transaction record for recovery. Never trade a bell pin or story discovery.
 
 ## A small-company economy
 
 Eight friends cannot support a liquid auction market. Travelling buyers, local requests and a company order board provide demand. Use one currency for services and ordinary goods. Earn it from courier work, selling surplus to workshops and meeting the needs of a settlement. Selling and immediately buying an item back must never mint value. Avoid a fee for recovering from defeat.
 
-Initial price experiment for the first release, expressed in **marks**. A short delivery earns 24, a prepared dressing costs six, a simple roll of cord four, a boat ticket four after opening the route, a common hide buys back for two and a plain coat costs 60. A new player can always walk or deliver a parcel without money. Check that a half-hour gathering loop buys an outing's consumables, with enough left for a small improvement. These prices are for a future simulation. The demo has no currency.
+### Playtest prices in marks
+
+| Source | Payment or price |
+| --- | --- |
+| Sela | 12 on accepting, 24 on reporting the two hares, 60 when returning the note |
+| Pell and Toll | 24 for repairing the kite, 32 for the survey |
+| Nim, west stall | Tonic 6, reed 3 |
+| Daro, east stall | Hide 7, ore 10 |
+| Kes, south of the trainer | Marsh sandals 32, fell boots 48, hide coat 60 |
+
+Each milestone pays its owner once. The company never splits a purse. No current species carries currency. A future coin-bearing opponent would need a specific design for ownership, sharing and settlement. For now only quest hand-ins, the first advance and selling goods increase a balance.
+
+All stalls buy back reeds for 1, hides for 2, ore for 4, silk for 7, antlers for 18 and tonics for 3. Check [the catalog](../../../services/bellward/catalog.js) for every price. Vey’s outputs sell for more than the materials would fetch separately. Buying the ingredients and immediately selling the result loses money. Rare materials remain field rewards. The coat costs more than the first advance and hare report combined, so learning to craft still helps.
+
+The current shops have unlimited stock and fixed prices. They trade only with a nearby courier. Pay for the full order at once, never spill purchases into storage and reject duplicate unique gear in the pack or room. A courier must remove gear from every saved outfit before selling it. Issued gear and keepsakes have no price. See [the transaction code](../../../services/bellward/market.js) and [economy tests](../../../tests/unit/bellward/market.test.js).
+
+Measure a half-hour gathering loop against an outing’s consumables and a small improvement. Check whether eight friends prefer selling all their drops or saving for a shared crafting trip. Keep a route out of town available to a courier with an empty purse.
 
 ## Content tests
 
