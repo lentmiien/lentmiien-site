@@ -17,6 +17,9 @@ const claws = {
   'Tuft hare': { ...steel, edge: 0xff6943, size: 0.55 },
   Copperback: { ...steel, edge: 0xff4627, cuts: 2 },
   'Hush moth': { edge: 0xaf69ff, core: 0xffcaff, size: 0.88, cuts: 2 },
+  'Salt hen': { ...steel, edge: 0xf5ae60, size: 0.63 },
+  'Mill kite': { ...steel, edge: 0xed7438, cuts: 3 },
+  'Wax eel': { ...steel, edge: 0x67d3d9, cuts: 2 },
   'Hollow Hart': { ...steel, size: 1.08, cuts: 3 }
 };
 
@@ -24,6 +27,7 @@ function style(event, source, pose) {
   if (event.action === 'wave') return coal;
   if (source.kind === 'animal') return claws[source.data.name] || steel;
   if (event.action === 'drink' || event.action === 'heal' || !event.amount) return mend;
+  if (event.skill === 'updraft') return { ...steel, edge: 0xa3e7eb, cuts: 2 };
   if (source.data.job === 'Cinder' && event.skill) {
     if (event.skill === 'whiteCoal') return coal;
     if (event.skill === 'coldAsh') return frost;

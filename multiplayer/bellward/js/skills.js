@@ -16,6 +16,8 @@ export function trainingMenu(catalog, rules, command, open) {
 
   function skills(p, site) {
     const { first } = p.kit;
+    const paths = rules.tree(p.job, first);
+    const mastered = paths.every((branch) => p.level >= branch.activeAt);
     const choices = actionsFor(catalog, rules, p);
     text('tree-heading', p.job + ' · Level ' + p.level);
     text('tree-hint', 'Passives take effect as you level up. Select a learned action to put it on your bar.');
@@ -35,8 +37,9 @@ export function trainingMenu(catalog, rules, command, open) {
       return button;
     };
     el('signature').replaceChildren(art('skill'));
+    el('techniques').replaceChildren(...catalog.techniques.map(({ id }) => art(id)));
     el('paths').replaceChildren(
-      ...rules.tree(p.job, first).map((branch, i) => {
+      ...paths.map((branch, i) => {
         const learned = p.level >= branch.passiveAt;
         const passive = node(
           'div',
@@ -53,7 +56,7 @@ export function trainingMenu(catalog, rules, command, open) {
           passive,
           art(branch.ability.id)
         );
-        if (p.level < catalog.levels.length) {
+        if (!mastered) {
           path.append(
             choice(
               'branch-' + i,
@@ -68,7 +71,7 @@ export function trainingMenu(catalog, rules, command, open) {
     );
     text(
       'tree-rules',
-      p.level === catalog.levels.length
+      mastered
         ? 'Both paths mastered.'
         : (instructor
             ? 'Orrin can switch the first path for free.'

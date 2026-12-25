@@ -10,6 +10,7 @@ import { crossings } from './crossings.js';
 import { country } from './country.js';
 import { larkspire, distantTown } from './larkspire.js';
 import { pasture } from './pasture.js';
+import { frontier } from './frontier.js';
 import { surveyPosts } from './survey.js';
 import { grove } from './grove.js';
 import { makeRoom } from './room.js';
@@ -50,6 +51,7 @@ class Landscape {
     crossings(root, field, maps);
     if (field.city) this.story = yield* larkspire(root, field, maps);
     if (field.wood) this.ferns = grove(root, field, maps);
+    if (zone.sites.some((s) => s.kind === 'mechanism')) this.works = frontier(root, field, maps);
     if (id === 'downs') {
       distantTown(root, field, maps);
       this.story = pasture(root, field, maps);
@@ -74,9 +76,10 @@ class Landscape {
   }
 
   update(time, target, me) {
-    this.waves?.(time);
+    this.waves?.(time, me);
     this.plants?.update(time, target);
     this.story?.(time, me);
+    this.works?.(time, me);
     this.listen?.(time, me);
   }
 

@@ -185,7 +185,7 @@ function outcrops(group, relief, maps, random) {
   if (!city) {
     const split = randomSequence(11408);
     for (const { x, z, nx, nz, angle, span } of relief.rim) {
-      if (!relief.wood && z > 26) continue;
+      if (relief.id === 'downs' && z > 26) continue;
       const wet = surface(x + nx * 4, z + nz * 4) < water;
       if (wet || (Math.cos(0.19 * x - 0.245 * z) < 0.31 && split() < 0.72)) continue;
       const r = 1.23 + split() * 1.43;

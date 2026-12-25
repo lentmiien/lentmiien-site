@@ -29,7 +29,8 @@
   function abilities(job, first) {
     return [
       { ...jobs[job].signature, at: 1 },
-      ...tree(job, first).map(({ ability, activeAt }) => ({ ...ability, at: activeAt }))
+      ...tree(job, first).map(({ ability, activeAt }) => ({ ...ability, at: activeAt })),
+      ...catalog.techniques
     ];
   }
 

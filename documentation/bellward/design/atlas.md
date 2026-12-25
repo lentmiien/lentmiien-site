@@ -2,9 +2,9 @@
 
 [Design book](README.md) · [Field design](fields.md) · [People and story](story.md)
 
-This is the geography to design toward. Only Larkspire, Linnet Downs and Stillwood belong to the current demo. The rest of this atlas gives artists, writers and future implementers shared directions and destinations. Numbers are recommended **job** levels, never checks at a field line.
+This is the geography to design toward. The playtest includes Larkspire, Linnet Downs, Stillwood, the lower pans of Salt Stair and the lamp shore of Glassmere. The rest of this atlas gives artists, writers and future implementers shared directions and destinations. Numbers are recommended **job** levels, never checks at a field line.
 
-![The Sea of Hours. The amber starter road runs north from Larkspire to Stillwood. Future routes lead to the salt country, the library glaciers and the drowned coast.](sea-of-hours.svg)
+![The Sea of Hours. Amber roads lead north from Larkspire through Stillwood to Glassmere and west from Linnet Downs to Salt Stair.](sea-of-hours.svg)
 
 [Open the full survey](sea-of-hours.svg) · [Starter field layouts](fields.md#starter-layouts)
 
@@ -14,10 +14,10 @@ The western shore of the Sea of Hours is a tilted shelf. Snowmelt descends from 
 
 ```mermaid
 flowchart TB
-  RL[Rime Library · 29–36] --- GM[Glassmere · 10–16]
+  RL[Rime Library · 29–36] --- GM[Glassmere · 7 shore · 10–16 ice]
   GM --- SW[Stillwood · 3–6]
   GM --- RF[Rookfast · 16–22]
-  NK[Nine Kilns · 23–31] --- SS[Salt Stair · 6–11]
+  NK[Nine Kilns · 23–31] --- SS[Salt Stair · 4–6 pans · 6–11 upper]
   SS --- LD[Linnet Downs · 1–4]
   SW --- LD
   LD --- LS[Larkspire · safe]
@@ -55,7 +55,9 @@ Keep these as geographic promises. Store a landmark's bearing, silhouette, colou
 
 ### 2. Salt Stair
 
-The [windmills seen from the western vane](../SaltStair.webp) are the first view of this region in the demo. The span is out. Everything across the cut, including the turning sails, is scenery.
+**Lower pans · playable, levels 4–6.** Cross the western bridge toward the [three working mills](../ReturnWind.webp). Walk around the kites or take the direct path. Iven and Fen can help a courier bring the freight cradle back into service. The [field brief](frontier.md#salt-stair) records the route and its limits.
+
+**Upper terraces · planned, levels 6–11.**
 
 A series of flooded salt pans on red steps. The obvious climb crosses the windmills repeatedly. On the lee side, pay attention to the white dust blowing down from nests above the path. The narrowest path passes a wind-damaged ropeway. On foot, a scout can cut behind the vanes between patrols. A prepared pair can repair the cradle together. One player can secure the counterweight first and then move the cradle alone.
 
@@ -65,11 +67,13 @@ A series of flooded salt pans on red steps. The obvious climb crosses the windmi
 
 ### 3. Glassmere
 
-Reed flats, black water and a lake that freezes in narrow bands. Floating reed shelters signal safe air pockets. Surface cracks travel in a visible wave. The long shore footpath always works. Short ice paths depend on weather and are signalled before the player steps onto them. A fallen skater is washed to the last bank with a short recovery, never stranded between weather states.
+**Lamp shore · playable, level 7.** Take the causeway beyond the Hart to [Una’s watch](../LampShore.webp). Quiet footsteps keep the eels down. Each courier can light two stranded lamps and trace the changing river. See the [field brief](frontier.md#glassmere).
+
+**Ice roads · planned, levels 10–16.** Reed flats, black water and a lake that freezes in narrow bands. Floating reed shelters signal safe air pockets. Surface cracks travel in a visible wave. The long shore footpath always works. Short ice paths depend on weather and are signalled before the player steps onto them. A fallen skater is washed to the last bank with a short recovery, never stranded between weather states.
 
 - The river road leads east to the high causeway and cold-adapted predators. The first half supports two short fishing loops and an encounter in which stillness buys safety.
 - Drovers guide patient reed oxen between workshops. Surveyors chart a ruined signal tower by triangulating three cairns.
-- Bring driftwood and fish oil to light two shore lamps. They reveal a ferry path that remains useful after the thaw. Charting both banks opens a direct winter crossing.
+- Use Una’s lit lamps to sight a ferry path that remains useful after the thaw. Charting both banks opens a direct winter crossing.
 
 ### 4. Ossa
 

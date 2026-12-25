@@ -2,7 +2,7 @@
 
 [Design book](README.md) · [Atlas](atlas.md) · [Craft](craft.md)
 
-**Writer's outline.** This contains spoilers and future decisions. The current demo covers Sela’s investigation, Pell’s torn kite and Toll’s three brass vanes. The final chapters are a direction to protect early clues, subject to playtesting.
+**Writer's outline.** This contains spoilers and future decisions. The playtest covers Sela’s investigation, Pell’s torn kite, Toll’s three brass vanes and the two field requests below. The final chapters are a direction to protect early clues, subject to playtesting.
 
 ## The work of a courier
 
@@ -63,7 +63,17 @@ Toll knows the weir carried a sound all the way to Rookfast. He also saw a shado
 
 The first conversation or the first vane opens a personal page. Record each reading once in any order. Allow a repeat performance. The line in the journal matters just as much as the chime. Other couriers can witness it, then try it for themselves. Toll gives an old leather dispatch case worth four pack spaces and one hide to each courier who brings back all three readings. He stays to watch the water. Save the reason for the early echo for the return from the Rime Library.
 
-### A Letter with No Ink · chapter two
+### The return wind · Salt Stair
+
+Iven saw an empty freight cradle fly uphill. Fen, who stands beside the counterweight all day, heard a breath through the rock. Let the courier test both ends of the line. The pin holds, the wind still rises, and the same fault that is frightening the workers can carry a courier straight home. The lamp on the rig remembers the job. Pay on testing the lift and leave the decision to travel to the courier. No kill or prior investigation is required.
+
+### Two lights upstream · Glassmere
+
+Una inherited a pair of river markers from her father. She thinks the posts have drifted. Rill still knows where he drove each pile. After taking the request, help bring down an eel for oil, then light each lamp yourself. The flame bends inland and the reflection runs upstream. Either observation makes sense first. Una recognizes the old aqueduct’s pull and promises to warn the ferrymen. A late helper must witness an eel defeat after speaking to her. Leave the tradable value of wax out of this conversation.
+
+These two requests can open the middle campaign later. Both currently end with a personal reward. After both reports and the vane survey, Toll has a new observation about the Seven Arches. [Field briefs](frontier.md) record locations and repeat behaviour.
+
+### A Letter with No Ink · chapter two, planned
 
 Miri asks the player to carry an apparently blank letter downstream. Hold it beside a carpenter’s straightedge. The page has shallow ridges. A print worker in Ossa recognizes the marks as a street list printed by water pressure through her workshop floor. The player visits the lower street at ebb or examines the loft copy at flood. Return an impression to Miri. A map in the quay office gains a second street grid. The next lead concerns the keeper of an unlisted lamp.
 

@@ -164,7 +164,7 @@ async function tour() {
   await page.locator('#vane-key').waitFor();
   await shoot('chart');
   await press('Escape');
-  // Walk the open shelf south of the first sentry, keeping the ruined span in view.
+  // Walk the open shelf south of the first sentry, keeping the rope bridge in view.
   await axis('z', 13.05);
   await axis('x', -60.64);
   await axis('z', 7.45);
@@ -176,16 +176,7 @@ async function tour() {
   await axis('z', 1);
   await axis('x', 0);
   await cross('w', 'wood');
-  await axis('z', -2.54);
-  await hold('Shift');
-  await axis('z', -11.77, 0.32, 1.5);
-  await release('Shift');
-  await axis('z', -25.6);
-  // The east side leaves room to skirt the seven metre territory.
-  await axis('x', 9.22);
-  await axis('z', -41.94);
-  await axis('x', 3.95);
-  await axis('z', -48.18);
+  await skirtHart();
   await axis('x', -9.12);
   await frameVane('fen', 0.03);
   await press('i');
@@ -223,6 +214,99 @@ async function frameVane(id, yaw, quick = false) {
   if (!quick) await wait(980);
   await press('c');
 }
+async function skirtHart() {
+  await axis('z', -2.54);
+  await hold('Shift');
+  await axis('z', -11.77, 0.32, 1.5);
+  await release('Shift');
+  await axis('z', -25.6);
+  // The east side leaves room to skirt the seven metre territory.
+  await axis('x', 9.22);
+  await axis('z', -41.94);
+  await axis('x', 3.95);
+  await axis('z', -48.18);
+}
+// No seeded levels, quest flags or inventory. Scout both branches in one
+// outing, walking back across each new boundary before trying the lift.
+async function scout() {
+  const view = async (name, yaw) => {
+    await page.mouse.move(704, 401);
+    await page.mouse.down();
+    await page.mouse.move(704 + yaw * 200, 401);
+    await page.mouse.up();
+    await wait(320);
+    await shoot(name);
+    await press('c');
+  };
+  await cross('w', 'downs');
+  await axis('z', 13.05);
+  await axis('x', -60);
+  await axis('z', 0);
+  await axis('x', -66);
+  await view('span', -Math.PI / 2);
+  await cross('a', 'stair');
+  await view('stair', -Math.PI / 2);
+  await view('return-span', Math.PI / 2);
+  await cross('d', 'downs');
+  await cross('a', 'stair');
+  await axis('x', 46);
+  await axis('z', -2);
+  await press('e');
+  await until((p) => p.stair === 'started');
+  await press('m');
+  await shoot('stair-map');
+  await press('Escape');
+  await axis('x', 35);
+  await axis('z', 5);
+  await view('hens', -1.4);
+  await axis('x', 30);
+  await axis('z', 22);
+  await axis('x', 10);
+  await axis('z', 23.5);
+  await press('e');
+  await until((p) => p.stair === 'secured');
+  await view('weight', Math.PI);
+  await axis('x', 6);
+  await axis('z', 29);
+  await axis('x', -45);
+  await axis('z', 24);
+  await axis('x', -48);
+  await axis('z', -12);
+  await press('e');
+  await until((p) => p.stair === 'done');
+  await view('cradle', -1.5);
+  await press('e');
+  await until((p) => p.zone === 'downs');
+  assert.equal(s.me.marks, 40);
+  await view('landing', Math.PI / 2);
+  await axis('z', 13.05);
+  await axis('x', 0);
+  await cross('w', 'wood');
+  await skirtHart();
+  await axis('x', 0);
+  await axis('z', -54);
+  await shoot('boardwalk');
+  await cross('w', 'mere');
+  await shoot('mere');
+  await view('return-boardwalk', Math.PI);
+  await axis('z', 42);
+  await axis('x', -3);
+  await press('e');
+  await until((p) => p.mere);
+  await press('m');
+  await shoot('mere-map');
+  await press('Escape');
+  await press('8');
+  assert.match(await page.locator('#mere-note').innerText(), /Wax eel/);
+  await shoot('frontier-notes');
+  await press('Escape');
+  await cross('s', 'wood');
+  assert.equal(s.me.hp, 78);
+  assert.equal(s.me.xp.Bulwark, 0);
+  assert.equal(s.me.stage, 0);
+  assert.equal(s.me.survey, undefined);
+}
+
 async function run() {
   await once(server, 'listening');
   browser = await launch();
@@ -247,6 +331,12 @@ async function run() {
   await until(() => true, 18);
   await page.locator('#hud').waitFor();
   if (process.argv.includes('--sound')) await press('v');
+  if (process.argv.includes('--scout')) {
+    await scout();
+    assert.deepEqual(errors, []);
+    log('scouting complete');
+    return;
+  }
   if (process.argv.includes('--survey')) {
     await tour();
     assert.deepEqual(errors, []);

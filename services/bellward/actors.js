@@ -111,7 +111,7 @@ function residents(zone, people, players, now) {
 }
 
 function wander(zone, e, players, now) {
-  // Hares take a short hop away from boots. They stay near their nest and
+  // Hares and salt hens step away from boots. They stay near their nest and
   // neither obstruct the path nor retaliate until actually attacked.
   if (creatures[e.name].sense === 'passive') {
     const visitor = players.find((p) => distance(p, e) < 0.86);
@@ -134,7 +134,7 @@ function wander(zone, e, players, now) {
   if (e.wait > now) return;
   if (!e.destination) {
     const a = e.home.angle + e.course++ * 2.39;
-    const r = { 'Tuft hare': 1.2, Copperback: 2.6, 'Hush moth': 1.1, 'Hollow Hart': 2.3 }[e.name];
+    const r = creatures[e.name].roam;
     e.destination = { x: e.home.x + r * Math.sin(a), z: e.home.z + r * Math.cos(a) };
   }
   if (approach(zone, e, e.destination, e.name === 'Tuft hare' ? 1.45 : 0.82, 0.35)) {

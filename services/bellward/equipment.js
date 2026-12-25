@@ -35,6 +35,8 @@ const equipment = {
   Grip: piece('Wrapped grip', 'offhand', 'Grips', { power: 1 }, { requires: 'Spear' }),
   Boots: piece('Fell boots', 'feet', 'Footwear', { hp: 8 }),
   Sandals: piece('Marsh sandals', 'feet', 'Footwear', { regen: 1 }),
+  Gaiters: piece('Felt gaiters', 'feet', 'Footwear', { defense: 1, regen: 1 }),
+  Wick: piece('Riverlight charm', 'charm', 'Charms', { potency: 3, healing: 3 }),
   Horn: piece('Carved antler', 'charm', 'Charms', { power: 1 }),
   BellPin: piece('Sela’s bell pin', 'charm', 'Charms', { hp: 8 }, { quest: true })
 };
@@ -50,6 +52,8 @@ const recipes = {
   Grip: { hide: 1, silk: 1 },
   Boots: { hide: 2, ore: 1 },
   Sandals: { reed: 2, hide: 1 },
+  Gaiters: { down: 2, hide: 1 },
+  Wick: { wax: 1, quill: 1, silk: 1 },
   Horn: { antler: 1, silk: 1 }
 };
 

@@ -448,6 +448,7 @@ export function forest(group, relief, maps) {
     const x = r * Math.sin(a),
       z = r * Math.cos(a);
     const d = outside(x, z);
+    if (relief.id === 'stair' && (d < 30 || Math.abs(z) < 9)) continue;
     if (d < 2 || (Math.abs(x) < 7 && d < 33)) continue;
     if (
       city &&
@@ -469,7 +470,7 @@ export function forest(group, relief, maps) {
     if (!wood && Math.sin(x * 0.085 + z * 0.012) + Math.sin(z * 0.149 - x * 0.034) < 0.21) continue;
     if (d > 15 && (Math.abs(y - relief.surface(x + 2, z)) > 0.85 || Math.abs(y - relief.surface(x, z + 2)) > 0.85))
       continue;
-    const kind = wood || (z < -55 && x < 25) || random() < 0.28 ? 'pine' : 'oak';
+    const kind = wood || relief.id === 'mere' || (z < -55 && x < 25) || random() < 0.28 ? 'pine' : 'oak';
     const h = 2.31 + random() * (wood ? 9.3 : 5.9);
     const tint = new T.Color(wood ? 0xb6cbc4 : 0xd4d8c2).multiplyScalar(0.73 + random() * 0.71);
     if (d < 10) {

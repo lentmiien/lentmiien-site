@@ -37,6 +37,24 @@ beforeEach(() => {
   [p, friend] = world.characters.values();
 });
 
+test.each(['down', 'quill', 'wax'])('a full pack can recover, store and withdraw %s at home', (item) => {
+  p.bag = { hide: 20 };
+  p.storage = { ore: 240 };
+  expect(award(p, item, now)).toBe('extra');
+  expect(move('recoverPack', item).bag[item]).toBeUndefined();
+  expect(room(friend).me.extra).toBeUndefined();
+  expect(room().me.extra.rows[0].item).toBe(item);
+  act('discard', { item: 'hide' });
+  expect(move('recoverPack', item).bag[item]).toBe(1);
+  expect(move('store', item).bag[item]).toBe(1);
+  // Make room for one ore in the pack to open one storage space.
+  act('discard', { item: 'hide' });
+  move('withdraw', 'ore');
+  expect(move('store', item).storage[item]).toBe(1);
+  expect(move('withdraw', item).bag[item]).toBe(1);
+  expect(act('discard', { item }).me.bag[item]).toBe(0);
+});
+
 test('all recipes yield a named piece or consumable, all jobs have legal training kit and baseline options', () => {
   for (const [id, cost] of Object.entries(recipes)) {
     expect(Object.values(cost).every((n) => Number.isInteger(n) && n > 0)).toBe(true);

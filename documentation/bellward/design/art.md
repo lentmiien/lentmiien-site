@@ -32,12 +32,18 @@ See the signed-in test captures for [the target and attack stance](../LockOn.web
 | [0:10 · The ridge](../LinnetDowns.webp) | From the road, a pale hare, a break of water and the high keep read at three different distances. At close zoom the drawn sword leads towards the animal. | Preserve that line when adding ground cover. The grass still repeats in patches. Follow water runoff with bands of flowering plants and wheel ruts. |
 | [0:25 · Two friends](../Company.webp) | At normal speed a bow draw, a second character's lunge and the arrow flight remain distinct. | Watch boots when a strike crosses a slope. The current rig positions the root on the ground. Test inverse kinematics for each foot on uneven ground before adding more clips. |
 | [0:33 · The loot box](../LootBox.webp) | Two identical hides have different numbers and remaining times. A friend's roll is visible without revealing inventory. | Keep the two decisions on screen together on a laptop. The [ten-item test](../../../tests/browser/bellward/loot-menu.cjs) covers a keyboard and a narrow touch viewport. Validate it on real devices and with a controller before carrying the panel into a longer hunt. |
-| [0:38 · Across Salt Stair](../SaltStair.webp) | The movement of the blades carries across the gap. A small brass instrument in the foreground helps judge distance. | The three mills share a kit. Add service huts and a cart track to show how salt reaches the bridge. Preserve the apparent spacing from this bank. |
+| [0:38 · Across Salt Stair](../SaltStair.webp) | The movement of the blades carries across the gap. A small brass instrument in the foreground helps judge distance. | The new [cart track and bridge](../ReturnWind.webp) follow the freight line. Preserve the apparent spacing of the three mills when adding service huts. |
 | [0:48 · Stillwood](../Stillwood.webp) | The sky narrows as the player enters. A scrap of pale water draws the eye towards the defensive clearing. | Vary bark height and lower boughs along the approach. Leave the animal's head visible for its warning. |
 | [0:56 · The Hart](../Hart.webp) | Raised antlers, the expanding inner line, a fixed outer ring and a written warning agree. The player can move beyond the strike. | The neck and legs still read as joined rigid shapes. A skinned quadruped is the first creature replacement. Preserve the rearing silhouette and plant both hind hooves through the warning. |
 | 1:09 · Return trip | The kite and the moving tower bell let the player see what changed. | The final chime should eventually have a response along the waterline visible from the same plaza. Keep the effect personal until the story state is shared by design. |
 
 For a side-by-side review, use the linked stills at their native resolution. Record one observation about the route, one about how the avatar moves and one about the most distracting shape. Change a single variable and repeat the same camera path. Evaluate the quiet view and the busy one separately.
+
+### On the roads beyond the March
+
+Follow the rope rail into the [lower pans](../ReturnWind.webp). Round towers and pale sails should stay recognizable from the Downs. In the [kite encounter](../MillKite.webp), the wings cross a strip of bare orange clay. Keep that gap between the low salt trays and the turning sails. Watch [two couriers using Lampguard](../Lampguard.webp) at contact. The brief light must clear in time to see the next attack.
+
+On [the shore](../LampShore.webp), a pale stripe along the eel’s back separates it from the reeds. Keep the full width of the causeway landing dry. The shore beyond can cover the tops of boots in places. Light the [north lamp](../NorthLight.webp) and look back over the water. Broken bands of light move toward the post. With motion reduced the flame, map mark and journal still give the clue.
 
 ## Camera contract
 
@@ -66,7 +72,7 @@ For a placeholder, license one compatible humanoid family, include only required
 | Ability | Block low on a guard, reach out for a cast, draw back for a shot. Short coloured trace at the important hand or contact. | Recover to fight stance. Hide unused effects and obsolete gear on a job change. |
 | Interact and gather | Speak with a small gesture, reach down to a plant, drink with the hand at the mouth. | Move to cancel presentation. The transaction is authoritative. |
 | Damage and defeat | Recoil from the chest, brace with a foot, settle or fall. For animals, stagger in their own gait. | Preserve local control and make respawn distinct from a walking motion. |
-| Wildlife | Hare compresses then hops, moth banks and flutters, Hart transfers weight diagonally across its legs, copperback plants before turning. | Show alert intent before closing distance and let the animal visibly withdraw. |
+| Wildlife | Hare compresses then hops, moth banks and flutters, Hart transfers weight diagonally across its legs, copperback plants before turning. Hen pecks, kite dips to strike, eel lifts its head as a wave runs down its tail. | Show alert intent before closing distance and let the animal visibly withdraw. |
 
 Use a bound skinned rig for people. Animate articulated roots and joints for simple animals. No flat image warps. For humanoids keep a locomotion track and an action track. Reserve root translation for the simulation. Match a visual contact frame to the authoritative attack cadence, and distinguish action start from confirmed damage. A remote player should see the same movement without receiving the other character's bag or quest record.
 
@@ -86,6 +92,7 @@ Use seeded variation so that a useful landmark stays where a player remembers it
 | Stillwood | Rust needles, damp moss, dark bark. Cool air and shafts of warm light. | Vertical trunks, layered boughs, pale wings | Shed antler, listener’s shelter, frayed rope |
 | Ossa | Wet wood, oxidized green fasteners and bright hanging sheets | Long horizontal piers changing height | Print racks, tide floats, mooring lines |
 | Salt Stair | Warm clay steps, glare off pale salt, striking shadows | Vanes, ropes, terraced angles | Kites and working cradles |
+| Glassmere | Cool mist, dark pools and a pale raised track | Thin reeds and tall lamp posts | Eels ripple through the shallows and lit lamps cast amber streaks upstream |
 
 ## Production budgets to test
 

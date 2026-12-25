@@ -287,7 +287,11 @@ function buckler() {
 function laces(style, side, female) {
   const p = new Parts();
   const x = side * (female ? 0.111 : 0.091);
-  const high = style === 'Boots';
+  const high = style !== 'Sandals';
+  if (style === 'Gaiters') {
+    p.beam(0xd4c2a4, [x, 0.18, -0.071], [x, 0.35, -0.06], 0.084, 0.104, 11);
+    p.beam(0x516073, [x, 0.22, -0.068], [x, 0.25, -0.067], 0.096, 0.097, 11);
+  }
   const h = high ? 0.382 : 0.219;
   const r = high ? 0.103 : 0.085;
   const z = high ? -0.059 : -0.074;
@@ -299,7 +303,10 @@ function laces(style, side, female) {
 
 function charmPin(style) {
   const p = new Parts();
-  if (style === 'BellPin') {
+  if (style === 'Wick') {
+    p.add(new T.OctahedronGeometry(0.049).scale(0.77, 1.34, 0.61), 0x48dad1, 0, 1.447, 0.16);
+    p.add(new T.TorusGeometry(0.054, 0.008, 5, 12), brass, 0, 1.449, 0.16);
+  } else if (style === 'BellPin') {
     p.beam(glint, [0, 1.413, 0.15], [0, 1.482, 0.15], 0.043, 0.019, 8);
     p.add(new T.SphereGeometry(0.016, 6, 5), brass, 0, 1.404, 0.148);
   } else {

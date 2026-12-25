@@ -72,7 +72,7 @@ test('eight friends split an equal-level award with a modest party bonus and a h
   hart.hp = 1;
   world.hit(p, hart, 10, start + 250, 'attack');
   expect(p.xp.Bulwark).toBe(levels.at(-1));
-  expect(rules.progress(p.xp.Bulwark)).toEqual({ level: 5, earned: 0, needed: 0 });
+  expect(rules.progress(p.xp.Bulwark)).toEqual({ level: levels.length, earned: 0, needed: 0 });
   expect(p.message).toContain('+1 EXP');
 });
 
@@ -184,7 +184,7 @@ test('a new skill cannot bypass either note with splash, potency or Resonance', 
 test.each(Object.entries(creatures).map(([key, spec]) => [key, spec.respawnSeconds]))(
   '%s waits its full %i seconds after defeat and returns as a new life',
   (name, seconds) => {
-    const zone = ['Tuft hare', 'Copperback'].includes(name) ? 'downs' : 'wood';
+    const zone = Object.keys(world.foes).find((id) => world.foes[id].some((e) => e.name === name));
     const e = world.foes[zone].find((a) => a.name === name);
     e.hp = 1;
     p.zone = zone;

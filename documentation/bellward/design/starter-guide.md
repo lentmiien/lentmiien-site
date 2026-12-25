@@ -19,7 +19,7 @@ Values are for level one with the issued weapon. Each level adds 8 HP and 1 atta
 
 ## Skills
 
-Each job has its own levels and three active abilities. Branches are shown in the default order. Train the other one first at Orrin to switch the levels at which they unlock.
+Each job has its own levels and three calling abilities plus two courier techniques. Branches are shown in the default order. Train the other one first at Orrin to switch the levels at which they unlock.
 
 | Level | Total EXP | EXP since last level | Unlock |
 | --- | --- | --- | --- |
@@ -28,6 +28,8 @@ Each job has its own levels and three active abilities. Branches are shown in th
 | 3 | 640 | 400 | First active |
 | 4 | 1300 | 660 | Second passive |
 | 5 | 2400 | 1100 | Second active |
+| 6 | 3700 | 1300 | Updraft |
+| 7 | 5300 | 1600 | Lampguard |
 
 ### Bulwark
 
@@ -36,6 +38,8 @@ Each job has its own levels and three active abilities. Branches are shown in th
 | Signature | — | Hold Fast | 18 | 9 s | Draw the foe and block 6 damage per hit for 6s. |
 | Bastion | Iron skin (+1 defense) | Shelter | — | 22 s | Guard nearby allies against 4 damage per hit for 8s. |
 | Vanguard | Stalwart (+12 HP) | Bell Rush | 23 | 15 s | Draw the foe and stop its movement for 3s. |
+| Courier | — | Updraft | 24 | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
+| Courier | — | Lampguard | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
 
 ### Cantor
 
@@ -44,6 +48,8 @@ Each job has its own levels and three active abilities. Branches are shown in th
 | Signature | — | Refrain | 18 | 9 s | Heal allies within 9 m for 24 HP. Strike only an engaged foe. |
 | Chorus | Clear voice (+6 healing) | Daybreak | — | 24 s | Restore 38 HP to allies within 9 m. |
 | Echo | Long note (+1 m reach) | Undertone | 16 | 16 s | Hurt one foe and guard allies within 9 m for 5s. |
+| Courier | — | Updraft | 24 | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
+| Courier | — | Lampguard | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
 
 ### Kestrel
 
@@ -52,6 +58,8 @@ Each job has its own levels and three active abilities. Branches are shown in th
 | Signature | — | Pinion | 22 | 9 s | Pin a foe in place for 4s. |
 | Horizon | Far sight (+1.5 m reach) | Felling Shot | 27 | 16 s | A heavy blow that pins the foe for 2s. |
 | Falcon | Windreader (+1 attack) | Tailwind | — | 19 s | Hasten your attacks for 5s without drawing a foe. |
+| Courier | — | Updraft | 24 | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
+| Courier | — | Lampguard | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
 
 ### Cinder
 
@@ -60,6 +68,8 @@ Each job has its own levels and three active abilities. Branches are shown in th
 | Signature | — | Flashfire | 18 | 9 s | Scorch other foes within 5 m for 14 damage. |
 | Kiln | Firebrand (+3 potency) | White Coal | 29 | 15 s | A hot, concentrated blast against one foe. |
 | Ash | Cinder heart (+10 HP) | Cold Ash | 16 | 18 s | Stop a foe for 5s and drain up to 12 HP. |
+| Courier | — | Updraft | 24 | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
+| Courier | — | Lampguard | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
 
 ### Dancer
 
@@ -68,6 +78,8 @@ Each job has its own levels and three active abilities. Branches are shown in th
 | Signature | — | Quickstep | 18 | 9 s | Double your attack speed for 6s. |
 | Measure | Footwork (+1 attack) | Cross Step | 21 | 14 s | Cut and guard yourself against 5 damage per hit for 5s. |
 | Reel | Second wind (+2 field recovery) | Ring Dance | — | 24 s | Double nearby allies’ attack speed for 4s. |
+| Courier | — | Updraft | 24 | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
+| Courier | — | Lampguard | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
 
 ### Gleaner
 
@@ -76,6 +88,8 @@ Each job has its own levels and three active abilities. Branches are shown in th
 | Signature | — | Red Harvest | 18 | 9 s | Drain up to 18 HP from a foe. |
 | Furrow | Long haft (+0.75 m reach) | Thresh | 21 | 16 s | Strike hard and sweep nearby foes for 9 damage. |
 | Seed | Good soil (+4 healing) | Green Rain | 17 | 18 s | Hurt one foe and heal allies within 7 m for 15 HP. |
+| Courier | — | Updraft | 24 | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
+| Courier | — | Lampguard | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
 
 ## Action sets
 
@@ -134,11 +148,13 @@ Issued gear and keepsakes take no space. Crafting consumes only carried ingredie
 | --- | --- | --- | --- | --- |
 | Fell boots | Footwear | +8 HP | — | 2 hide + 1 ore |
 | Marsh sandals | Footwear | +1 field recovery | — | 2 reed + 1 hide |
+| Felt gaiters | Footwear | +1 defense, +1 field recovery | — | 2 down + 1 hide |
 
 ### Charm
 
 | Item | Category | Effects | Conditions | Source |
 | --- | --- | --- | --- | --- |
+| Riverlight charm | Charms | +3 potency, +3 healing | — | 1 wax + 1 quill + 1 silk |
 | Carved antler | Charms | +1 attack | — | 1 antler + 1 silk |
 | Sela’s bell pin | Charms | +8 HP | — | Sela |
 
@@ -153,4 +169,7 @@ Each EXP column is the share per character at full rate for that group size. The
 | Tuft hare | 1 | 30 | passive | hide | 35 s | 12 | 7 | 4 | 3 |
 | Copperback | 2 | 54 | sight | ore | 45 s | 20 | 12 | 7 | 5 |
 | Hush moth | 3 | 70 | sound | silk | 55 s | 30 | 17 | 11 | 8 |
+| Salt hen | 4 | 96 | passive | down | 42 s | 85 | 49 | 31 | 23 |
+| Mill kite | 6 | 172 | sight | quill | 58 s | 180 | 104 | 67 | 48 |
+| Wax eel | 7 | 212 | sound | wax | 65 s | 240 | 139 | 89 | 64 |
 | Hollow Hart | 5 | 145 | territory | antler | 300 s | 60 | 35 | 22 | 16 |

@@ -22,7 +22,10 @@ These are the calibration values inherited from the first study. Keep the [catal
 | Tuft hare | 30 | 4 | 12 | 5 | 3 |
 | Copperback | 54 | 7 | 20 | 8 | 5 |
 | Hush moth | 70 | 10 | 30 | 10 | 7 |
+| Salt hen | 96 | 12 | 85 | 14 | 9 |
 | Hollow Hart | 145 | 16 | 60 | 21 | 14 |
+| Mill kite | 172 | 18 | 180 | 25 | 16 |
+| Wax eel | 212 | 21 | 240 | 31 | 20 |
 
 A normal swing takes 1.5 seconds. A fresh fighter with an immediate first hit lands five unopposed swings over about six seconds. Existing recovery, movement, job abilities and a partially used timer change this. The swing counts exclude abilities and pauses. At the Hart's full attack rate, a stationary Bulwark could receive 15 returns at 16 damage apiece in 30 seconds. The two warning notes interrupt that exchange. At level two, the tempered sabre hits for 12. Two 18-point abilities leave 109 HP, or ten swings. A coat reduces each incoming strike by three, well-timed Hold Fast reduces it by another six while active, and a tonic covers a mistake. That is the type of change a first upgrade should make.
 
@@ -58,7 +61,10 @@ If N is zero, award nothing. Do not divide by zero. Reevaluate separately on eac
 | Hare | 12 | 7 | 4 | 3 |
 | Copperback | 20 | 12 | 7 | 5 |
 | Moth | 30 | 17 | 11 | 8 |
+| Salt hen | 85 | 49 | 31 | 23 |
 | Hart | 60 | 35 | 22 | 16 |
+| Mill kite | 180 | 104 | 67 | 48 |
+| Wax eel | 240 | 139 | 89 | 64 |
 
 Suppose two friends are at 2 m and 12 m, a third at 12.1 m, a fourth at the same coordinates in town. A defeated hare gives the first two 7 EXP each at level one. If one switches to a level-three job before the defeat, both get 2. A level-four job would reduce both shares to zero. They can roll or pass for a single hide. Only a friend on the relevant stage receives investigation credit. Walking across the line afterwards cannot alter the result.
 
@@ -87,7 +93,9 @@ First release can keep the prototype's recast-only abilities. Once each job has 
 
 ### Resonance
 
-The study gives 12 extra damage when a different player uses a job action on the same target within three seconds. Later test a two-step exchange. A weapon technique establishes a **high** or **low** note for four seconds. Answer with the opposite note to stagger, or repeat the same note to increase damage. A compatible spell within three more seconds extends the chosen outcome. A single target carries one opening. A response consumes it, a third player cannot repeatedly retrigger one window, and latency feedback distinguishes an expired note from a missed target. Provide an audible cue and a readable text signal. One player can use techniques productively without a chain.
+In the playtest a damaging action opens a three-second window on its main target. Updraft opens six seconds. Only other couriers see the countdown. A different courier’s next damaging ability against that target before expiry gains 12 damage and replaces the opening. Normal swings and support alone do neither. The Hart’s warning clears the window. Lampguard heals and applies a four-second guard in a six-metre radius without a pull. Only the strongest unexpired guard reduces a given hit.
+
+Later test a two-step exchange. A weapon technique establishes a **high** or **low** note for four seconds. Answer with the opposite note to stagger, or repeat the same note to increase damage. A compatible spell within three more seconds extends the chosen outcome. A single target carries one opening. A response consumes it, a third player cannot repeatedly retrigger one window, and latency feedback distinguishes an expired note from a missed target. Provide an audible cue and a readable text signal. One player can use techniques productively without a chain.
 
 ### Recovery
 

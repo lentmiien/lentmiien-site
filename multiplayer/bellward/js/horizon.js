@@ -53,11 +53,15 @@ function waterPlane(relief, maps) {
   bank.magFilter = bank.minFilter = T.LinearFilter;
   bank.needsUpdate = true;
   const uniform = { value: 0 };
+  const beacons = relief.zone.solids.filter((s) => s.kind === 'beacon');
+  const lights = beacons.map(({ x, z }) => new T.Vector3(x, z, 0));
   const surface = new T.Mesh(
     new T.PlaneGeometry(1000, 1000),
     new T.ShaderMaterial({
+      defines: beacons.length ? { SHORE_LIGHTS: beacons.length } : {},
       uniforms: {
         seconds: uniform,
+        lights: { value: lights },
         bank: { value: bank },
         ripples: { value: maps.rock },
         sky: { value: maps.sky },
@@ -78,6 +82,21 @@ function waterPlane(relief, maps) {
       uniform float mist;
       uniform vec3 air;
       varying vec3 point;
+      #ifdef SHORE_LIGHTS
+      uniform vec3 lights[SHORE_LIGHTS];
+      // The current carries broken amber reflections back towards each post.
+      float upstream(vec2 p, vec3 lamp, float chop) {
+        vec2 delta = p - lamp.xy;
+        vec2 axis = normalize(lamp.xy);
+        float along = dot(delta, axis);
+        float across = dot(delta, vec2(-axis.y, axis.x)) + 0.19 * chop;
+        float spread = 0.46 + max(0., along) * 0.13;
+        float reach = smoothstep(0., 3., along) * (1. - smoothstep(8., 24., along));
+        float streak = sin(along * 4.7 + seconds * 3.6 + chop * 1.5);
+        return lamp.z * reach * (1. - smoothstep(0., spread, abs(across)))
+          * (0.24 + 0.85 * smoothstep(0.4, 1., streak));
+      }
+      #endif
       float bankHeight(vec2 point){
         return texture2D(bank,point/448.+0.5).r*63.75-12.;
       }
@@ -115,6 +134,10 @@ function waterPlane(relief, maps) {
         float glint=pow(max(0.,dot(ray,normalize(vec3(27.,32.,15.)))),68.);
         colour+=waves.x*0.033+glint*0.48+scale*0.046*max(chop+waves.y-1.17,0.);
         colour=mix(colour,vec3(0.083,0.165,0.132),shore*0.54);
+        #ifdef SHORE_LIGHTS
+        for (int i = 0; i < SHORE_LIGHTS; i++)
+          colour += vec3(1.15, 0.55, 0.09) * upstream(p, lights[i], chop);
+        #endif
         colour=mix(colour,air,1.-exp(-mist*dot(view,view)));
         gl_FragColor=vec4(colour,1.);
         #include <colorspace_fragment>
@@ -125,7 +148,15 @@ function waterPlane(relief, maps) {
   surface.position.y = height;
   surface.renderOrder = 1;
   surface.material.addEventListener('dispose', () => bank.dispose());
-  return { surface, uniform };
+  return {
+    surface,
+    update(time, me) {
+      uniform.value = time;
+      for (const [i, beacon] of beacons.entries()) {
+        lights[i].z = globalThis.BellwardField.restored(me, beacon.id) ? 1 : 0;
+      }
+    }
+  };
 }
 
 // Three relief bands with a common north bearing. The Twin Needles stay on
@@ -364,5 +395,5 @@ export function weatheredStone(maps) {
 export function distanceScenery(group, relief, maps) {
   const lake = waterPlane(relief, maps);
   group.add(lake.surface, stonework(relief, maps));
-  return (time) => (lake.uniform.value = time);
+  return lake.update;
 }

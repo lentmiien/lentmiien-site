@@ -28,11 +28,12 @@ async function play(url) {
       await step(command, interval);
     }
   }
-  async function align(axis, destination) {
+  async function align(axis, destination, walk = false) {
     const offset = (i, p) => destination(i) - p[axis];
     await until(
       () => states.every(({ me }, i) => Math.abs(offset(i, me)) < 0.55),
-      (i, p) => ({ [axis]: Math.abs(offset(i, p)) < 0.55 ? 0 : Math.sign(offset(i, p)) })
+      (i, p) => ({ [axis]: Math.abs(offset(i, p)) < 0.55 ? 0 : Math.sign(offset(i, p)), walk }),
+      walk ? 75000 : 12000
     );
   }
   async function hunt(i) {
@@ -57,6 +58,69 @@ async function play(url) {
     () => states.every((s) => s.me.zone === 'downs'),
     (i, p) => (p.zone === 'city' ? { z: -1 } : {})
   );
+  if (process.argv.includes('--lamps')) {
+    // Start with the same eight fresh accounts. Nobody has trained, equipped
+    // extra gear or taken Sela's request. The last friend skips Una.
+    const walk = (axis, to) => align(axis, () => to, true);
+    const use = () => ({ action: 'use' });
+    for (const next of ['wood', 'mere']) {
+      await until(
+        () => states.every((s) => s.me.zone === next),
+        (i, p) => (p.zone === next ? {} : { z: -1 }),
+        35000
+      );
+      if (next === 'wood') {
+        await align('z', () => -2.6);
+        await walk('z', -12);
+        await align('z', () => -25.5);
+        await align('x', () => 9.25);
+        await align('z', () => -42.6);
+        await align('x', () => 0);
+      }
+    }
+    await align('z', () => 42);
+    await align('x', () => -3);
+    await step((i) => (i === 7 ? {} : use()));
+    assert.ok(states.every(({ me }, i) => !!me.mere === (i !== 7) && me.hp === 78));
+    log('Eight in Glassmere, seven requests. No damage on the detour.');
+    await align('x', () => 6);
+    await align('z', () => 36.6);
+    await walk('z', 25);
+    const eel = states[0].enemies.find((e) => e.name === 'Wax eel');
+    assert.ok(states.every(({ me }) => Math.hypot(me.x - eel.x, me.z - eel.z) < 3));
+    await step(() => ({ action: 'skill', target: eel.key }));
+    await until(() => states.every((s) => s.loot.open.length === 1));
+    const lot = states[0].loot.open[0];
+    assert.equal(lot.item, 'wax');
+    assert.deepEqual(participants(lot), ids().sort());
+    assert.ok(states.every(({ me }, i) => me.xp.Bulwark === 64 && !!me.mere?.oil === (i !== 7)));
+    // The courier without a quest takes the only wax. The other seven
+    // should be able to light both lamps while settlement is pending.
+    await step((i) => ({ action: i === 7 ? 'roll' : 'pass', drop: lot.id }));
+    await walk('z', 18);
+    await walk('x', 28);
+    await step(use);
+    assert.ok(states.slice(0, 7).every((s) => s.me.mere.east));
+    log('One lot, eight shares of EXP and seven east lamps.');
+    await walk('x', 0);
+    await walk('z', -49);
+    await walk('x', 2.2);
+    await step(use);
+    assert.ok(states.slice(0, 7).every((s) => s.me.mere.north));
+    await walk('x', 0);
+    await walk('z', 42);
+    await walk('x', -3);
+    await step(use);
+    for (const [i, { me, loot }] of states.entries()) {
+      assert.equal(me.mere.done, i !== 7);
+      assert.equal(me.marks, i === 7 ? 0 : 56);
+      assert.equal(me.bag.wax || 0, i === 7 ? 1 : 0);
+      assert.equal(loot.results[0].winner, states[7].me.id);
+      assert.equal(me.stage, 0);
+    }
+    log('Seven rewards, one late acceptance and one wax confirmed.');
+    return;
+  }
   // Four friends in the south, three to the east and a lone courier to the west.
   await align('z', (i) => (i < 4 ? 59.8 : i === 7 ? 47 : 44));
   await align('x', (i) => (i < 4 ? 1.15 : i === 7 ? -9 : 11));

@@ -19,6 +19,10 @@ const residents = {
   Miri: { female: true, hair: 0xc2824a, style: 'Long', pack: true },
   Toll: { hood: true, coat: true, hair: 0x9c9479 },
   Pell: { hair: 0xa45e35, mantle: 0x485e32, style: 'SimpleParted', pack: true },
+  Iven: { beard: true, mantle: 0xa55c2b, hair: 0x674638, style: 'SimpleParted', pack: true },
+  Fen: { female: true, mantle: 0x346567, hair: 0xe0c6a0, style: 'Buns' },
+  Una: { female: true, mantle: 0x335674, hair: 0xc17446, style: 'Long', coat: true },
+  Rill: { hood: true, beard: true, hair: 0x796259, pack: true },
   Anet: { female: true, hood: true, coat: true, hair: 0x302825 }
 };
 const colourCache = new Map();
@@ -247,7 +251,7 @@ class Motion {
       (type === 'hit' || (type === 'attack' && this.current !== 'recover' && this.current !== 'hit'))
     )
       return;
-    if (type === 'listen') type = 'talk';
+    if (type === 'listen' || type === 'operate') type = 'talk';
     if (type === 'talk' && !weapon) type = 'respond';
     if (['attack', 'cast', 'strike'].includes(type) && weapon === 'Bow') type = 'shoot';
     if ((type === 'attack' || type === 'cut') && weapon === 'Spear') type = 'thrust';

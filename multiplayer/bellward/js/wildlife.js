@@ -432,9 +432,151 @@ function moth(root) {
   fasten(root, p);
 }
 
-const animals = { 'Tuft hare': hare, Copperback: boar, 'Hollow Hart': hart, 'Hush moth': moth };
-export const animalHeight = { 'Tuft hare': 0.65, Copperback: 1.16, 'Hollow Hart': 2.66, 'Hush moth': 1.85 };
-export const aimHeight = (name) => animalHeight[name] * (name === 'Hush moth' ? 0.71 : 0.45);
+// Salt hens tuck their barred flight feathers against the flank. The kites
+// spread long, separate primaries and steer with a forked tail.
+function bird(root, kite) {
+  const back = kite ? 0x64392b : 0xb89274;
+  const breast = kite ? 0xce7b41 : 0xf1dfbd;
+  const y = kite ? 0 : 0.48;
+  const torso = new Parts();
+  profile(
+    torso,
+    [
+      [-0.59, y, y + 0.04, 0.02],
+      [-0.35, y - 0.12, y + 0.15, 0.17],
+      [-0.12, y - 0.23, y + 0.22, 0.25],
+      [0.11, y - 0.26, y + 0.22, 0.26],
+      [0.29, y - 0.18, y + 0.19, 0.19],
+      [0.39, y - 0.08, y + 0.1, 0.05]
+    ],
+    12,
+    (c) => (c > 0.1 ? back : breast)
+  );
+  for (let i = -3; i <= 3; i++) {
+    const length = kite ? 0.29 + 0.047 * Math.abs(i) : 0.24;
+    oval(
+      torso,
+      i % 2 ? back : soot,
+      i * 0.053,
+      y + (kite ? 0.05 : 0.21),
+      -0.55,
+      0.068,
+      0.034,
+      length,
+      kite ? 0.07 : 0.61
+    );
+  }
+  oval(torso, breast, 0, y + (kite ? 0.05 : 0.22), 0.24, 0.17, kite ? 0.15 : 0.29, 0.17, 0.34);
+  const head = joint(root, 'head', 0, y + (kite ? 0.084 : 0.434), kite ? 0.445 : 0.33);
+  const face = new Parts();
+  oval(face, kite ? 0xd8c8ad : back, 0, 0, 0, 0.153, 0.168, 0.184, 0, 12);
+  oval(face, bone, 0, -0.058, 0.079, 0.134, 0.087, 0.12);
+  face.beam(0xe39b35, [0, 0, 0.14], [0, -0.026, 0.3], 0.081, 0.028, 6);
+  if (kite) face.beam(soot, [0, -0.02, 0.286], [0, -0.093, 0.29], 0.036, 0.004);
+  else for (let i = 0; i < 4; i++) oval(face, 0xad3d25, 0, 0.146, 0.086 - i * 0.068, 0.038, 0.08, 0.052);
+  for (const s of [-1, 1]) {
+    oval(face, soot, 0.126 * s, 0.034, 0.042, 0.034, 0.05, 0.125, -0.16);
+    const wing = joint(root, 'wing' + s, s * 0.17, y + 0.11, 0.11);
+    const feathers = new Parts();
+    if (kite) {
+      feathers.add(
+        sheet(14, 6, (u, v) => [
+          s * u * 1.24,
+          0.11 * Math.sin(u * 4) + 0.043 * Math.sin(v * Math.PI),
+          0.17 - u * u * 0.39 - v * (0.64 - u * 0.21),
+          v < 0.3 ? back : v < 0.65 ? 0xb9744d : 0xebcfab
+        ])
+      );
+      for (let i = 0; i < 10; i++) {
+        const u = i / 9;
+        feathers.add(
+          sheet(3, 4, (a, b) => [
+            s * (0.12 + u * 1.08 + b * u * 0.46 + (a - 0.5) * (0.22 - b * 0.13)),
+            0.11 * Math.sin(u * 4) - 0.055 * Math.sin(b * 3) + 0.012 * a,
+            -0.15 - 0.31 * u * u - b * (0.53 - 0.31 * u ** 5),
+            b > 0.58 ? 0x372f32 : i % 2 ? back : 0x8a5035
+          ])
+        );
+      }
+    } else {
+      oval(feathers, back, s * 0.075, -0.07, -0.18, 0.087, 0.176, 0.35, 0.16);
+      for (let i = 0; i < 5; i++)
+        oval(feathers, i % 2 ? bone : soot, s * 0.14, -0.06, -0.13 - i * 0.054, 0.026, 0.119, 0.037, 0.47);
+    }
+    fasten(wing, feathers);
+    const foot = joint(root, 'foot' + s, s * 0.106, y - 0.155, -0.02);
+    const toes = new Parts();
+    toes.beam(0xbc7636, [0, 0, 0], [0, -0.29, -0.05], 0.037, 0.022);
+    for (const dx of [-0.08, 0, 0.08]) toes.beam(0xb37232, [0, -0.29, -0.05], [dx, -0.31, 0.1], 0.023, 0.009);
+    if (kite) foot.rotation.x = 1.31;
+    fasten(foot, toes);
+  }
+  eyes(head, 0.144, 0.039, 0.083, 0.029);
+  fasten(head, face);
+  fasten(root, torso);
+}
+
+// Overlapping, tapering sections carry a wave down to the paddle. The
+// amber dorsal stripe stays visible against the dark ground at a distance.
+function eel(root) {
+  const head = joint(root, 'head', 0, 0.32, 0.45);
+  const jaw = new Parts();
+  profile(
+    jaw,
+    [
+      [-0.31, -0.21, 0.18, 0.18],
+      [-0.08, -0.23, 0.26, 0.23],
+      [0.12, -0.21, 0.24, 0.21],
+      [0.32, -0.16, 0.14, 0.17],
+      [0.44, -0.12, 0.03, 0.054]
+    ],
+    12,
+    (c) => (c < -0.36 ? 0xe5bc70 : c > 0.88 ? 0xd48f2b : 0x24565b)
+  );
+  for (const s of [-1, 1]) {
+    jaw.beam(0xe6b762, [s * 0.13, -0.062, 0.34], [s * 0.47, 0.08, 0.27], 0.019, 0.005);
+    jaw.add(
+      sheet(4, 3, (u, v) => [
+        s * (0.15 + u * 0.32),
+        v * 0.24 - 0.16 - u * 0.09,
+        -0.09 - u * 0.31 - v * 0.14,
+        v > 0.72 ? 0xf3c076 : 0x398683
+      ])
+    );
+  }
+  eyes(head, 0.184, 0.091, 0.17, 0.049);
+  fasten(head, jaw);
+  let link = root;
+  for (let i = 0; i < 7; i++) {
+    link = joint(link, 'tail' + i, 0, i ? -0.023 : 0.266, i ? -0.212 : 0.26);
+    const skin = new Parts();
+    const r = 0.211 - i * 0.024;
+    oval(skin, i % 2 ? 0x265259 : 0x285e60, 0, 0, -0.074, r, r, 0.237);
+    oval(skin, 0xe6a84b, 0, r, -0.083, 0.033, 0.076, 0.19);
+    if (i === 6) oval(skin, 0x388781, 0, 0.053, -0.216, 0.03, 0.154, 0.19, 0.44);
+    fasten(link, skin);
+  }
+}
+
+const animals = {
+  'Salt hen': (root) => bird(root, false),
+  'Mill kite': (root) => bird(root, true),
+  'Wax eel': eel,
+  'Tuft hare': hare,
+  Copperback: boar,
+  'Hollow Hart': hart,
+  'Hush moth': moth
+};
+export const animalHeight = {
+  'Salt hen': 1.16,
+  'Mill kite': 2.28,
+  'Wax eel': 0.72,
+  'Tuft hare': 0.65,
+  Copperback: 1.16,
+  'Hollow Hart': 2.66,
+  'Hush moth': 1.85
+};
+export const aimHeight = (name) => animalHeight[name] * (['Hush moth', 'Mill kite'].includes(name) ? 0.71 : 0.45);
 
 // Template geometry and materials are shared. Only clones with their own
 // joint state enter a live field.
@@ -491,6 +633,28 @@ export function wildlife(data) {
       joints.head.rotation.x = alert
         ? -0.27
         : lunge * 0.46 + Math.sin(time * 3) * 0.067 + (rabbit ? 0.17 * Math.sin(time * 5) : 0);
+      if (name === 'Wax eel') {
+        for (let i = 0; i < 7; i++)
+          joints['tail' + i].rotation.y = (0.21 + move * 0.25) * Math.sin(time * (3 + move * 4) - i * 0.91);
+        joints.head.position.y = 0.32 + (alert ? 0.14 : 0) + 0.09 * lunge;
+        return;
+      }
+      if (name === 'Salt hen') {
+        body.position.y = 0.052 * move * Math.abs(Math.cos(step * 1.83)) + lunge * 0.21;
+        joints.head.rotation.x += (1 - move) * Math.max(0, Math.sin(time * 3)) ** 6 * 0.78;
+        for (const s of [-1, 1]) {
+          joints['foot' + s].rotation.x = s * Math.sin(step * 1.83) * move * 0.76;
+          joints['wing' + s].rotation.z = s * (0.08 + lunge * 1.07);
+        }
+        return;
+      }
+      if (name === 'Mill kite') {
+        body.position.y = 1.67 + 0.14 * Math.sin(time * 2.8) - lunge * 0.62;
+        body.rotation.x = 0.32 * lunge - 0.09 * move;
+        for (const s of [-1, 1])
+          joints['wing' + s].rotation.z = s * (0.16 + Math.sin(time * 6.7) * (alert ? 0.84 : 0.51));
+        return;
+      }
       if (flying) {
         body.position.y = 1.32 + Math.cos(time * 2.17) * 0.166 - lunge * 0.3 + Math.sin(step) * 0.067;
         for (const s of [-1, 1])

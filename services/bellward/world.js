@@ -14,7 +14,7 @@ const { createEnemy, updateEnemy, residents, TICK_MS } = require('./actors');
 const overflow = require('./overflow');
 const { LootBox } = require('./loot');
 const { offer, trade } = require('./market');
-const { distance, stride, clearLine, interaction } = require('../../multiplayer/bellward/js/field');
+const { restored, distance, stride, clearLine, interaction } = require('../../multiplayer/bellward/js/field');
 const { isVote, arts, validInput } = require('./commands');
 const {
   rules,
@@ -64,16 +64,19 @@ function character(id) {
   };
 }
 
-function cross(p, site, now) {
+function arrive(p, zone, x, z, now) {
+  Object.assign(p, { zone, x, z, target: null, loudUntil: 0, safeUntil: now + 2000 });
+  return zones[zone].name;
+}
+
+function cross(p, site, now, offset) {
   if (!site.to) return site.reason + ' ' + site.name + ' is closed in this build.';
-  p.zone = site.to;
-  // Preserve the position across the road, start clear of the reverse trigger.
-  p.x = Math.max(-5, Math.min(5, p.x));
-  p.z = site.arrivalZ;
-  p.target = null;
-  p.loudUntil = 0;
-  p.safeUntil = now + 2000;
-  return zones[p.zone].name;
+  const side = Math.max(-site.halfWidth, Math.min(site.halfWidth, offset ?? lateral(site, p.x, p.z)));
+  return arrive(p, site.to, site.arrivalX - site.nz * side, site.arrivalZ + site.nx * side, now);
+}
+
+function lateral(site, x, z) {
+  return (z - site.z) * site.nx - (x - site.x) * site.nz;
 }
 
 function travel(p, input, seconds, now, enemies) {
@@ -83,16 +86,16 @@ function travel(p, input, seconds, now, enemies) {
   const step = ((input.walk ? 1.65 : 6) * seconds) / Math.max(1, length);
   const dx = input.x * step,
     dz = input.z * step;
-  const road = zone.sites.find(
-    (s) =>
-      s.to &&
-      Math.sign(s.z) === Math.sign(dz) &&
-      Math.abs(p.z - s.z) <= Math.abs(dz) &&
-      Math.abs(p.x + dx) <= s.halfWidth
-  );
-  if (road) {
-    p.x += dx;
-    p.message = cross(p, road, now);
+  for (const site of zone.sites) {
+    if (!site.to) continue;
+    const outward = dx * site.nx + dz * site.nz;
+    const remaining = (site.x - p.x) * site.nx + (site.z - p.z) * site.nz;
+    if (outward <= 0 || remaining < 0 || remaining > outward) continue;
+    // Measure the intersection, even on a diagonal step near the shoulder.
+    const t = remaining / outward;
+    const offset = lateral(site, p.x + dx * t, p.z + dz * t);
+    if (Math.abs(offset) > site.halfWidth) continue;
+    p.message = cross(p, site, now, offset);
     return true;
   }
   const before = { x: p.x, z: p.z };
@@ -134,6 +137,8 @@ function survey(p, site, now) {
     const hint = count === vanes.length ? (record.returned ? '' : ' · Return to Toll') : ' · Check your journal';
     return site.name + ' · ' + count + '/' + vanes.length + ' — ' + site.line + hint;
   }
+  if (record.returned && p.stair === 'done' && p.mere?.done)
+    return 'Toll — Air rising through stone, water running uphill… I’d give a month’s pay to see what’s under those seven arches.';
   if (record.returned) return 'Toll — It was early, then. I’ll keep a watch on the water.';
   if (record.heard.length === vanes.length) {
     record.returned = true;
@@ -148,6 +153,67 @@ function survey(p, site, now) {
     );
   }
   return 'Toll — ' + site.line + ' Sound three brass vanes in the Downs and Stillwood. Check your map.';
+}
+
+// The lift and lamp oil are personal evidence. Neither consumes a contested lot.
+function frontier(p, site, now, fighting) {
+  switch (site.id) {
+    case 'rigger':
+      if (p.stair === 'done') return 'Iven — Heard it too? Something under the pans is drawing breath.';
+      if (p.stair === 'secured')
+        return 'Iven — Try the cradle in the northwest. Take the long way round the kites.';
+      p.stair = 'started';
+      return (
+        'Iven — ' +
+        site.line +
+        ' Pin the counterweight by Fen in the south, then try the northwest lift. Mind the kites.'
+      );
+    case 'weight':
+      if (!p.stair) return 'The pin is loose. Ask Iven near the east bridge before you touch it.';
+      if (p.stair === 'done') return 'The line holds. The cradle runs back to Linnet Downs.';
+      p.stair = 'secured';
+      return 'The pin holds. Air rushes up through the salt, against the wind. Try the cradle lift in the northwest.';
+    case 'landing':
+      return p.stair === 'done'
+        ? 'Only the empty cradle rides uphill. Take the bridge to Salt Stair.'
+        : 'The hauling line hangs slack. Cross the bridge and ask Iven at Salt Stair.';
+    case 'lift': {
+      if (!p.stair) return 'The line hangs slack. Find Iven by the east bridge.';
+      if (p.stair === 'started') return 'Pin the counterweight by Fen to the south first.';
+      if (fighting) return 'Leave combat before boarding the cradle.';
+      if (p.stair === 'secured') {
+        p.stair = 'done';
+        return 'The lift catches on a breath from below. Use it again to ride down to Linnet Downs.' + pay(p, 40);
+      }
+      const landing = zones.downs.sites.find((s) => s.id === 'landing');
+      return arrive(p, 'downs', landing.x, landing.z, now) + ' · The cradle settles by the Salt vane.';
+    }
+    case 'keeper':
+      if (!p.mere) p.mere = { oil: false, east: false, north: false, done: false };
+      if (p.mere.done) return 'Una — Rill was right. The river moved. I’ll send word to the ferrymen.';
+      if (!p.mere.oil)
+        return (
+          'Una — ' +
+          site.line +
+          ' Help defeat a Wax eel for oil. Light the east and north lamps. Walk quietly past eels.'
+        );
+      if (p.mere.east && p.mere.north) {
+        p.mere.done = true;
+        return 'Una — Both reflections point inland? The old aqueduct is drawing the river uphill.' + pay(p, 56);
+      }
+      return 'Una — You have oil for both lamps. Check the east bank and the far north point.';
+    case 'north':
+    case 'east':
+      if (!p.mere) return 'The wick is dry. Speak with Una by the south road.';
+      if (!p.mere.oil) return 'Help defeat a Wax eel in Glassmere for lamp oil. Stay within 12 m.';
+      p.mere[site.id] = true;
+      return (
+        (site.id === 'east'
+          ? 'East light · The flame bends inland.'
+          : 'North light · The reflection runs upstream.') +
+        (p.mere.east && p.mere.north && !p.mere.done ? ' Return to Una.' : '')
+      );
+  }
 }
 
 function talk(p, site, now) {
@@ -271,7 +337,14 @@ class World {
       this.event(p.zone, p.id, 'gather', now, site.id);
       return receipt(site.name, award(p, site.name, now));
     }
+    if (site.kind === 'mechanism') {
+      const wasRestored = restored(p, site.id);
+      const message = frontier(p, site, now, this.inCombat(p));
+      if (!wasRestored && restored(p, site.id)) this.event(p.zone, p.id, 'operate', now, site.id);
+      return message;
+    }
     this.event(p.zone, p.id, 'talk', now, site.name);
+    if (site.id === 'rigger' || site.id === 'keeper') return frontier(p, site, now);
     return talk(p, site, now);
   }
 
@@ -313,8 +386,11 @@ class World {
         if (ally.hares === 2) ally.stage = 2;
       }
       if (ally.stage === 3 && ally.zone === 'wood' && enemy.name === 'Hollow Hart') ally.stage = 4;
+      const oil = ally.mere && !ally.mere.oil && ally.zone === 'mere' && enemy.name === 'Wax eel';
+      if (oil) ally.mere.oil = true;
       const upgrade = level(ally) > prior ? ' · ' + ally.job + ' Lv. ' + level(ally) + ' · Check Skills' : '';
-      ally.message = enemy.name + ' · +' + gained + ' EXP · ' + reward + upgrade;
+      ally.message =
+        enemy.name + ' · +' + gained + ' EXP · ' + reward + upgrade + (oil ? ' · Lamp oil secured for Una' : '');
     }
   }
 
@@ -409,8 +485,9 @@ class World {
       });
     const enemies = this.foes[p.zone]
       .filter((e) => e.hp > 0)
-      .map(({ id, key, name, x, z, hp, phase, angle, focus, watch, tollEnd }) => {
+      .map(({ id, key, name, x, z, hp, phase, angle, focus, watch, tollEnd, chain }) => {
         const enemy = { id, key, name, x, z, hp, phase, angle, focus, watch };
+        if (chain?.until > now && chain.id !== p.id) enemy.opening = Math.ceil((chain.until - now) / 1000);
         if (phase === 'toll') {
           const { radius, duration } = creatures[name].pulse;
           enemy.pulse = { radius, duration, ms: Math.max(0, tollEnd - now) };
@@ -449,6 +526,8 @@ class World {
       message,
       target,
       survey: p.survey,
+      stair: p.stair,
+      mere: p.mere,
       level: level(p),
       maxHp: maxHp(p),
       reach: stats(p).range,

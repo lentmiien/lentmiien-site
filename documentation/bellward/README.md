@@ -1,12 +1,14 @@
 # Bellward · The Missing Note
 
-**Signed-in playtest for one to eight friends.** Open [Games](/games) and choose **Bellward · Multiplayer**. You join the same company automatically. Each person needs their own account. The current route includes Larkspire, Linnet Downs, Stillwood, a private room, six jobs and three quests. Use a browser with WebGL 2.
+**Signed-in playtest for one to eight friends.** Open [Games](/games) and choose **Bellward · Multiplayer**. You join the same company automatically. Each person needs their own account. Explore five fields, take five requests, train six jobs to level seven and keep your supplies in a private room. Use a browser with WebGL 2.
 
 **Everything resets on a server restart.** This includes characters, job training, shortcuts, room contents, pending drops and enemy respawns. Closing the game or refreshing the page keeps your progress while this server process is running.
 
-[Equipment and skills](design/starter-guide.md) · [Design book](design/README.md) · [Regional map](design/sea-of-hours.svg) · [Starter fields to scale](design/foundry-march.svg) · [World guide](world.md) · [Development](expansion-development.md) · [Verification](verification.md) · [Security](security.md) · [Asset credits](../../multiplayer/bellward/ASSETS.md)
+[Equipment and skills](design/starter-guide.md) · [Design book](design/README.md) · [Regional map](design/sea-of-hours.svg) · [Starter fields to scale](design/foundry-march.svg) · [Both new fields to scale](design/two-roads.svg) · [World guide](world.md) · [Development](expansion-development.md) · [Verification](verification.md) · [Security](security.md) · [Asset credits](../../multiplayer/bellward/ASSETS.md)
 
-![A level-three Bulwark locked onto a tuft hare with Bell Rush bound to 9](LockOn.webp)
+![The rope bridge from Linnet Downs leads to the turning mills of Salt Stair.](ReturnWind.webp)
+
+[Two roads out of the March](#two-roads-out-of-the-march) · [Mill kite](MillKite.webp) · [Locking onto a hare](LockOn.webp)
 
 [Gear](Gear.webp) · [Stats](Stats.webp) · [Skills](Skills.webp) · [Custom actions](Actions.webp) · [Your room](Room.webp) · [Room extra space](ExtraSpace.webp)
 
@@ -36,7 +38,7 @@ Speak to Sela with **E** for a 12-mark advance. Walk north to Nim on the left or
 
 Try buying two reeds from Nim for six marks. At Vey’s forge, open **I → Craft**, search for ‘reed’ and check **Ready to craft**. Brew a tonic. Keep it for the Downs or sell it for three marks. Gather your own ingredients to turn a profit. All three merchants buy loot and crafted gear. Unequip a piece on every job before selling it. Issued gear and Sela’s pin stay with you.
 
-Wildlife drops items. Sela, Pell and Toll pay for completed work. [Prices and quest rewards](design/craft.md#a-small-company-economy) are playtest values. Marks reset on server restart along with everything else.
+Wildlife drops items. Sela, Pell, Toll, Iven and Una pay for completed work. [Prices and quest rewards](design/craft.md#a-small-company-economy) are playtest values. Marks reset on server restart along with everything else.
 
 ## First walk out of town
 
@@ -50,17 +52,42 @@ The people of Larkspire set their clocks by a bronze bell. This morning the clap
 6. **Watch the antlers.** Twice during the fight the Hart rears, stops taking damage and sounds a note three seconds later. Get more than four metres away before the note sounds. If your swings stopped, use **F** again when the Hart closes. Staying within 12 metres at the defeat keeps you eligible for EXP and loot.
 7. **Bring the note home.** A prepared solo Bulwark can win with a coat, tempered sabre, well-timed guards and a tonic. Retreat or bring a friend if needed. Defeat returns you to Larkspire at full health with EXP intact. On success, return one silk to Pell to fly the red kite and receive two tonics and four pack spaces. Report to Sela for a bell pin. Equip it in **Gear → Charm** for eight extra HP. Any job can wear it. Look up at the tower.
 
-The Ossa ferry, Salt Stair and Glassmere trail are closed. A damaged quay, washed-out crossing and flooded trail mark those boundaries. Their map entries explain what happened. Travel ends here for this build.
+The Ossa ferry is still under repair. Both the western bridge in the Downs and the northern causeway in Stillwood are open from the start.
 
 ### A beat ahead · optional survey
 
 Find Toll on his rounds just west of the tower. He saw the shadow of the bell move before the bell swung. Look for the three brass vanes on **M**. Use **E** beside each one and check **I → Journal** for the readings. You can start at a vane, visit in any order and read the clues with sound off. Each friend has to sound each vane personally.
 
-- Look west from the broken bridge in the Downs. You can see the [sails of Salt Stair](SaltStair.webp) turning across the cut.
+- Look just south of the western bridge in the Downs. You can see the sails of Salt Stair turning across the cut.
 - Follow the eastern shore below the copperback’s ore shelf. Watch which way the sentry is facing.
-- In Stillwood follow the edge of the clearing beyond the Hart and search west of the drowned trail. It is possible to make the trip at level one without a fight.
+- In Stillwood follow the edge of the clearing beyond the Hart and search west of the causeway. It is possible to make the trip at level one without a fight.
 
 Return to Toll for a worn dispatch case that adds four pack spaces and provides one hide for crafting. Each courier can earn it once. The survey opens no new crossing and can be finished before or after Sela’s investigation.
+
+## Two roads out of the March
+
+Choose either road, even if your friends are still investigating the bell. **M** shows the local landmarks. **I → Journal** keeps each request separate. The levels below describe the wildlife. You can scout both places on your first day.
+
+### Salt Stair · The return wind
+
+Follow the cart track west across **Linnet Downs** to the turning sails. Cross the rope bridge and speak to **Iven**. His freight cradle just flew uphill with nobody at the winch.
+
+1. Find **Fen** south of the mills and press **E** beside the counterweight. Peaceful level-four Salt hens forage among the pans. Two down and a hide make **Felt gaiters** at Vey’s forge for extra defence and recovery.
+2. Test the **cradle lift** in the northwest. Level-six Mill kites watch the direct road. Use **G** to check their senses, watch which way they face and use the mills for cover. A low-level courier can skirt the southern edge, pass below the fences and turn north along the western rim. If you hunt the first kite, fall back toward Iven before resting. It can return before you’ve healed.
+3. Finish the repair out of combat for **40 marks**. Use the lift again to ride straight back to the Salt vane in the Downs. Each courier earns their own shortcut. The bridge always works in both directions.
+
+### Glassmere · Two lights upstream
+
+![A Wax eel on the wet grass beyond Una’s causeway, with reed beds and a misty shore behind it](LampShore.webp)
+
+Slip around the **east side of the Hollow Hart’s clearing** in Stillwood and head north over the planks. **Una** waits left of the south road. Her father’s lamps used to mark the river mouth. Rill, on the far west bank, insists the posts haven’t moved.
+
+1. Speak to Una **before** hunting a level-seven Wax eel. Hold **Shift** to walk quietly. Take on just one, close to the south road. Bring a friend or a trained job, good gear and a tonic.
+2. Stay within **12 m** when it falls. Every nearby courier who took the request gets oil for both lamps immediately. The wax is a separate drop. You can pass on it and still finish.
+3. Use **E** by the **east** and **north** lamps in either order. Look at [the reflections](NorthLight.webp), then return to Una for **56 marks**. Head south over the causeway to Stillwood. Check the clearing on the way back. The Hart can return during a long outing, so keep the eastern detour in mind.
+4. Take **one wax, one Mill kite quill and one moth silk** to Vey for a **Riverlight charm**. It adds three potency and three healing. Swap back to Sela’s pin when you need more HP.
+
+If you’ve finished both requests and returned the three readings, visit **Toll** again. He has a theory about what connects the two roads.
 
 ## Controls
 
@@ -71,7 +98,7 @@ Return to Toll for a worn dispatch case that adds four pack spaces and provides 
 | Wheel or − / + | Zoom out or in. C restores the initial north-facing view. |
 | Click a creature, T / Shift+T | Select a visible creature within 24 m, or cycle forward / backward. Keep your lock as the target changes. |
 | R / G | Toggle continuous lock-on / assess level, senses and possible rewards without pulling. |
-| E | Talk, trade, gather, enter your room or sound a vane within three metres. Roads also cross automatically when you walk along them. |
+| E | Talk, trade, gather, enter your room, sound a vane or operate a mechanism within three metres. Roads also cross automatically when you walk along them. |
 | F | Start or stop attacking. Select another foe in reach and press F to switch attacks. |
 | 1–9, 0 | Use the action in that slot or assign an empty slot. Set 1 starts with your job ability on 1 and a tonic on 2. |
 | [ / ] | Switch between the three ten-key sets for the current job. |
@@ -89,6 +116,11 @@ Open **I → Gear**, pick a slot and check the stat changes before equipping. Yo
 
 Each job starts with one signature. Choose which branch to train first at **Orrin → Skills**. One passive and one active unlock at levels 2 and 3. The other branch follows at 4 and 5. Switching the order is free and clears shortcuts to newly locked skills. Select a learned skill, a key and the highlighted action. You can also start in **I → Actions**, choose a set, select any slot and assign or clear it. Changing sets never resets a cooldown. See the [starter tables](design/starter-guide.md) for all six trees, equipment categories and recipes.
 
+Scroll below the two branches in **Skills** for two courier techniques. Each job learns them independently. Assign a key before you head out.
+
+- **Level 6 · Updraft** deals 24 base damage and gives a friend six seconds to trigger Resonance. Watch the countdown on the foe. Recharges in 18 seconds.
+- **Level 7 · Lampguard** heals you and nearby friends within six metres for 14 HP plus healing and absorbs five damage per hit for four seconds. You can cast it without a target. Recharges in 32 seconds.
+
 ## Pack and personal room
 
 Each unit uses one space, including worn crafted gear. Issued pieces and Sela's pin take no space. You start with **20** spaces and can reach **28** with Toll and Pell. A full pack sends new items to your **240-space** room. Only the contents of your pack are available for use and crafting.
@@ -99,6 +131,8 @@ Follow the road south from Sela to the **blue door of the Bell & Reed**. Press *
 
 ## Fighting together
 
+![Lampguard heals a Cinder and a Kestrel as a Mill kite closes. The Kestrel’s Updraft leaves six seconds for Resonance.](Lampguard.webp)
+
 | Job | Weapon | Reach | Default ability on 1 |
 | --- | --- | ---: | --- |
 | Bulwark | Sabre | 3 m | Hold Fast pulls focus and absorbs six damage per hit for six seconds |
@@ -108,11 +142,11 @@ Follow the road south from Sela to the **blue door of the Bell & Reed**. Press *
 | Dancer | Dirk | 3 m | Quickstep doubles attack speed for six seconds |
 | Gleaner | Spear | 4 m | Red Harvest draws up to 18 HP from a foe |
 
-The six signatures recharge in nine seconds. Other skills have individual timers. Abilities share a 1.25-second pause. Land two different friends' abilities on the same foe within three seconds to trigger **Resonance** for 12 bonus damage. Use a Bulwark to take attention after a ranged pull. With friends online, **G** reports who is currently within EXP and loot range of the selected creature. Check again after it moves. Normal swings take 1.5 seconds. Moving out of reach stops your swings. The creature can continue to pursue.
+The six signatures recharge in nine seconds. Other skills have individual timers. Abilities share a 1.25-second pause. Follow a friend’s offensive ability with one of your own on the same foe for **Resonance** and 12 bonus damage. You have three seconds, or six if your friend opened with Updraft. Use a Bulwark to take attention after a ranged pull. With friends online, **G** reports who is currently within EXP and loot range of the selected creature. Check again after it moves. Normal swings take 1.5 seconds. Moving out of reach stops your swings. The creature can continue to pursue.
 
 All friends belong to one company and can split up. **At defeat**, every active friend in the same field within **12 metres of the enemy** gets eligible quest credit and EXP, including a healer or someone gathering. The highest **active job level** in that group sets the EXP rate. Equal or higher foes give 100%, one level lower gives 65%, two lower gives 25%, and three or more lower gives zero. Add 16% of the adjusted pool per extra member, divide by the group size and round to the nearest whole point. A hare pays 12 solo at level one, 7 each for a level-one pair, or 5 each if one of the pair is level two. Everyone still qualifies for drops and relevant evidence.
 
-Each job reaches levels 2–5 at **240, 640, 1,300 and 2,400 total EXP**. Each level adds eight HP and one point of attack power. Enemies return after 35 seconds for a hare, 45 for a copperback, 55 for a moth and five minutes for the Hollow Hart.
+Each job reaches levels 2–7 at **240, 640, 1,300, 2,400, 3,700 and 5,300 total EXP**. Each level adds eight HP and one point of attack power. Enemies return after 35 seconds for a hare, 42 for a hen, 45 for a copperback, 55 for a moth, 58 for a kite, 65 for an eel and five minutes for the Hollow Hart.
 
 ### The loot box
 
@@ -121,4 +155,4 @@ Each job reaches levels 2–5 at **240, 640, 1,300 and 2,400 total EXP**. Each l
 - **At expiry** the highest roll wins. Tied leaders draw at random. With no roll, the game draws among everyone who did not pass, including anyone who stayed silent. If everyone passed, the item goes unclaimed. One copy is awarded exactly once.
 - **Leaving the field** keeps an existing claim. Joining the fight after a defeat gives no claim on its drops. Check recent results under Loot. A silent, disconnected friend can still win. With everyone offline the server applies expired results on the next update, as long as the same process is still running.
 
-The [worked example](design/loot.md#a-worked-trip) follows two overlapping hunts with changing eligibility. Trading, durable saves, advanced jobs, the full city and travel beyond the three fields remain future work.
+The [worked example](design/loot.md#a-worked-trip) follows two overlapping hunts with changing eligibility. Trading, durable saves, advanced jobs, the full city and travel beyond these five fields remain future work.

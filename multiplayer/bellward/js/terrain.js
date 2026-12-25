@@ -2,7 +2,7 @@ import * as T from '../vendor/three.module.min.js';
 import './field.js';
 import { sheet, patches } from './geometry.js';
 
-const { clamp, ground, pathX, inside, perimeter } = globalThis.BellwardField;
+const { clamp, ground, trackDistance, inside, perimeter } = globalThis.BellwardField;
 const textures = ['sky', 'grass', 'forest', 'moss', 'rock', 'trail', 'roof', 'stone', 'bark', 'wood'];
 
 export async function loadSurfaces(renderer) {
@@ -48,10 +48,36 @@ export function makeRelief(id, zone) {
   const city = id === 'city',
     wood = id === 'wood';
   const rim = perimeter(zone);
-  const water = city ? -1.9 : wood ? -5.45 : -8.6;
-  const keep = city ? [124, -257] : wood ? [159, -65] : [108, -168];
+  const water = id === 'mere' ? 0 : id === 'stair' ? -3 : city ? -1.9 : wood ? -5.45 : -8.6;
+  const keep =
+    id === 'mere'
+      ? [181, -36]
+      : id === 'stair'
+        ? [228, -153]
+        : city
+          ? [124, -257]
+          : wood
+            ? [159, -65]
+            : [108, -168];
   const outside = (x, z) => edge(zone.outline, x, z);
+  const bridge = zone.sites.find((s) => s.deckLength);
+  const lip = bridge && ground(id, bridge.x, bridge.z);
   function height(x, z, d = outside(x, z)) {
+    const y = bankHeight(x, z, d);
+    if (!d || !bridge) return y;
+    // Leave the deck clear across the cut. Grade the far abutment and a
+    // stretch of the next field's lane before returning to the skyline.
+    const { nx, nz, deckLength, halfWidth } = bridge;
+    const along = (x - bridge.x) * nx + (z - bridge.z) * nz;
+    if (along < 0 || along > deckLength + 33) return y;
+    const side = Math.abs((x - bridge.x) * nz - (z - bridge.z) * nx);
+    const fade =
+      (1 - smooth(halfWidth + 2, halfWidth + 13, side)) * (1 - smooth(deckLength + 9, deckLength + 33, along));
+    const bed = mix(lip, water - 2, smooth(0, 7, along));
+    const lane = lip + 0.08 + Math.max(0, along - deckLength) * 0.049;
+    return mix(y, mix(bed, lane, smooth(deckLength - 14, deckLength - 2.5, along)), fade);
+  }
+  function bankHeight(x, z, d) {
     const y = ground(id, x, z);
     if (!d) return y;
     const [kx, kz] = keep;
@@ -78,10 +104,24 @@ export function makeRelief(id, zone) {
       5 * Math.cos(z * 0.017 - x * 0.023) * smooth(67, 167, radius);
     let far = mix(upland, water - 7 + ridge * 0.52, basin);
     far = mix(far, 20 + ridge * 0.32, 1 - smooth(0.66, 1.13, shoulder));
-    if (!city && !wood) {
-      // A stone pier below the watchtower supports the western end of the Seven Arches.
+    if (id === 'mere' || id === 'stair' || id === 'downs') {
+      // Bed the watchtower and the first arch on a high rock island.
       const pier = Math.hypot((x - kx + 103) / 19, (z - kz - 9) / 16);
       far = mix(far, 11 + ridge * 0.27, 1 - smooth(0.44, 1.53, pier));
+    }
+    if (id === 'mere') {
+      const open = Math.max(smooth(-20, 6, x), smooth(36, 60, -z));
+      const ford = z > 50 ? 1 - smooth(4, 10, Math.abs(x)) : 0;
+      const flats = mix(3 + ridge * 0.32, water - 2.7 + ridge * 0.18, open);
+      return mix(y, mix(flats, far, smooth(17, 41, d)), smooth(0, 5 + 27 * ford, d));
+    }
+    if (id === 'stair') {
+      const cut = smooth(46, 60, x) * (1 - smooth(6, 27, Math.abs(z)));
+      const clay = y + 2 + ridge * 0.6 + smooth(0, 25, d) * 5;
+      const cliffs = mix(clay, water - 4, cut * (1 - smooth(20, 37, d)));
+      return mix(y, mix(cliffs, far, smooth(23, 65, d)), smooth(0, 9, d));
+    }
+    if (!city && !wood) {
       const cut = Math.abs(z + Math.sin(x * 0.28) * 1.8);
       far = mix(far, water - 4 + ridge * 0.5, (1 - smooth(5, 22, cut)) * (1 - smooth(6, 24, Math.abs(x + 84))));
       // Put the town on the same shelf as the approach from the pastures.
@@ -151,7 +191,7 @@ export function makeRelief(id, zone) {
     return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (b - d) * (1 - v) + (c - d) * (1 - u);
   }
   const shade = groundShade();
-  return { id, zone, city, wood, water, keep, height, outside, surface, shade, ticks, grid, margin, rim };
+  return { id, zone, city, wood, water, keep, height, outside, surface, shade, ticks, grid, margin, rim, bridge };
 }
 
 // A single precomputed contact map supplements moving, close-range shadows.
@@ -234,14 +274,20 @@ export function land(relief, maps) {
     const fade = 1 - smooth(4, 20, d);
     const width = city ? 2.5 : wood ? 1.04 : 1.25;
     const roadWidth = width * (0.93 + 0.15 * Math.sin(0.54 * z) + 0.17 * Math.cos(z * 0.35));
-    const toSalt = id === 'downs' && x < -51 ? 1 - smooth(0.65, 2.12, Math.abs(z + Math.sin(x * 0.23))) : 0;
+    const trackFade = id === 'stair' ? smooth(-51, -48, x) : 1;
     const path = city
       ? 1 - smooth(0, 3, d)
-      : fade *
-        Math.max(toSalt * smooth(51, 59, -x), 1 - smooth(0.3, roadWidth + 0.96, Math.abs(x - pathX(id, z))));
+      : fade * trackFade * (1 - smooth(0.3, roadWidth + 0.96, trackDistance(id, x, z)));
     const shore = 1 - smooth(water, water + 2.5, y);
     const k = (j * ticks.length + i) * 3;
     mask[k] = path;
+    if (relief.bridge && d > 0) {
+      const b = relief.bridge;
+      const bank = (x - b.x) * b.nx + (z - b.z) * b.nz - b.deckLength;
+      const lane = (x - b.x) * b.nz - (z - b.z) * b.nx + 1.8 * Math.sin(0.14 * Math.max(0, bank));
+      const stripe = smooth(-7, -2, bank) * (1 - smooth(15, 34, bank));
+      mask[k] = Math.max(path, stripe * (1 - smooth(0.6, 2.9, Math.abs(lane))));
+    }
     mask[k + 1] = fade;
     mask[k + 2] = shore;
     return [x, y, z, tone];
@@ -311,6 +357,23 @@ export function land(relief, maps) {
         field=mix(field,texture2D(trail,p*0.231).rgb*vec3(1.29,1.53,1.87),beyond*track);
       `
           : ''
+      }
+      ${
+        id === 'stair' || id === 'downs'
+          ? `
+        float salt = smoothstep(0.35,0.55,grain + fleck + 0.10*sin(vGround.y*3.3));
+        vec3 clay = (loam*0.8 + rock*0.46) * vec3(1.39,0.89,0.72);
+        vec3 steppe = mix(mix(clay, vec3(0.84,0.77,0.67), salt*0.86), loam*vec3(1.57,1.56,1.44),path);
+        steppe = mix(steppe,stone*vec3(1.42,0.78,0.56),ledge);
+        float saltCountry = ${id === 'stair' ? '1.-smoothstep(79.,98.,p.x)' : 'smoothstep(91.,116.,-p.x)'};
+        field = mix(field,steppe,saltCountry);
+      `
+          : id === 'mere'
+            ? `
+        field = mix(field * vec3(0.76,0.89,1.09), rock*vec3(0.41,0.65,0.78),
+          (1.-smoothstep(0.0,0.46,vGround.y))*(1.-path));
+      `
+            : ''
       }
       float contact = texture2D(shadowing,p/512.+0.5).r;
       diffuseColor.rgb *= field * max(0.27,contact);

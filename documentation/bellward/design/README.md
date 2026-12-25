@@ -20,7 +20,7 @@ This is the experience to defend when making trade-offs. Seeing something, getti
 | --- | --- |
 | Which qualities of the reference game to carry forward | [Research and adaptations](references.md) |
 | What country exists beyond the player and how one route changes another | [Atlas and expansion graph](atlas.md) |
-| How to build a field with safe ground, patrols, detours and exits | [Field design and starter layouts](fields.md) · [Three fields to scale](foundry-march.svg) |
+| How to build a field with safe ground, patrols, detours and exits | [Field design and starter layouts](fields.md) · [March to scale](foundry-march.svg) · [Salt Stair and Glassmere field briefs](frontier.md) |
 | When to load and release maps, prepare a ferry arrival or grow a menu | [Field loading and future streaming](streaming.md) |
 | Why people live there, what they ask and how stories survive a split party | [Story, residents and quest scripts](story.md) |
 | Which creatures attack first and how to lose a pursuer | [Wildlife and danger](wildlife.md) |

@@ -30,7 +30,7 @@ Read the red cones as a comparison at the authored home bearing. Copperbacks act
 
 - **A and B** illustrate the [two hunts](loot.md) at the south end of the Downs. Stand near the reed at (6, 54) and you are within 12 m of both nests. Stand on the road at (0, 68) and you are in range of only the first. The animals may be away from their nests at defeat.
 - **The dotted blue route** in Stillwood shows the [tested detour](../../../tests/browser/bellward/journey.cjs) to the Fen vane. A straight run up the middle would alert the defender. Keep an eye on any moths that have drifted toward the road.
-- **The white bars** are open crossing lines. Confirm both the sight line along the road and the six metres of clearance before the traveller could cross back. The remaining three routes end at the damaged or flooded approaches.
+- **The white bars** are open crossing lines. Confirm both the sight line along the road and the six metres of clearance before the traveller could cross back. The western span and northern causeway lead to [Salt Stair and Glassmere](frontier.md). Only the Ossa quay remains closed.
 
 ### Larkspire
 
@@ -65,7 +65,7 @@ Read the red cones as a comparison at the authored home bearing. Copperbacks act
 
 - **Reveal.** Come over grass into a view of water, the high arches, the keep and mountains. A hare in the foreground establishes scale. The track and a few broken fence posts lead through it. Walk off the track and find a better angle on the water.
 - **Choice.** The direct path stays viable without a mandatory guardian. The ore shelves make a useful but optional detour. A player collecting enough ore and hide to make a sabre should learn a creature's approach or guarding behaviour.
-- **Survey today.** From the southern track walk across the open western slope. The Salt vane frames the broken span and the turning sails. The Weir vane looks back across the lake near the copperback’s circuit. A careful walker can use both. The hills across the cut are scenery.
+- **Survey today.** From the southern track walk across the open western slope. The Salt vane frames the rope bridge and the turning sails. The Weir vane looks back across the lake near the copperback’s circuit. A careful walker can use both. Follow the cart road west into the salt pans, or turn back here without crossing.
 - **First release.** Add a dilapidated shepherd's fold west of the central rise and a lower shore path. At the fold a dry trough frames the direction to a spring. The shore path is longer, has no sentries and yields reeds. Pell's kite changes once his request is complete. A player looking for equipment can follow that change home.
 
 ### Stillwood
@@ -83,8 +83,8 @@ Read the red cones as a comparison at the authored home bearing. Copperbacks act
 
 - **Change in scale.** Trade the horizon for layered trunks, narrow openings, cooler shadows and a bright gap ahead. Reserve a long lane to see the Hart before committing to melee. Place the first watcher far enough from the path that staying on it is a decision.
 - **Teaching encounter.** Let a traveller approach a patrolling moth deliberately. Its wings rise, it notices, pursues, breaks off and returns. A walk back to Anet must be safe. The named animal holds its clearing. No ambush on arrival or immediate re-engagement after a transition.
-- **Survey today.** The Fen vane stands beyond the clearing, west of the closed wetland trail. Give a scout room to pass outside the Hart’s territory on the eastern side of the glade. Keep the route open through revisions to the tree cover.
-- **First release.** Separate silk gathering and the Hart into two complete loops. One route passes a shaded brook where a quiet player can observe the patrol. The other crosses the broken bell rope that identifies the Hart's trail. At the northern wetland the dry path ends, with a reason to revisit after the next survey.
+- **Survey today.** The Fen vane stands beyond the clearing, west of the working causeway. Give a scout room to pass outside the Hart’s territory on the eastern side of the glade. Keep the route open through revisions to the tree cover.
+- **First release.** Separate silk gathering and the Hart into two complete loops. One route passes a shaded brook where a quiet player can observe the patrol. The other crosses the broken bell rope that identifies the Hart's trail. Keep both loops connected to the causeway for couriers meeting a friend on the lamp shore.
 
 ## Transition rules
 

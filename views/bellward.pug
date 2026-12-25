@@ -53,6 +53,7 @@ html(lang='en')
           .row
             strong#enemy-name
             span#enemy-level
+          #resonance(hidden)
           .bar
             span HP
             progress#enemy-health(max=1, value=0, aria-label='Enemy health')
@@ -175,6 +176,8 @@ html(lang='en')
           #signature
           #paths
           p#tree-rules
+          h4 Courier techniques · learned separately on each job
+          #techniques
           button(data-panel='actions-page') Edit quick actions
         section#actions-page(hidden)
           .section-title
@@ -264,6 +267,10 @@ html(lang='en')
           h3 A beat ahead
           p#survey-status
           ul#survey-notes
+          h3 The return wind · Salt Stair
+          p#stair-note
+          h3 Two lights upstream · Glassmere
+          p#mere-note
           h3 Company
           #roster
           h3 Recent messages
@@ -281,6 +288,7 @@ html(lang='en')
               li Peaceful wildlife
               li May attack first
               li#vane-key(hidden) Survey vane
+              li#works-key(hidden) Mechanism · ✓ restored
             h3 Roads
             ul#routes
         section#guide(hidden)
@@ -302,7 +310,7 @@ html(lang='en')
             dt Shift
             dd Walk quietly past moths. Walk behind a copperback to stay out of sight.
             dt E
-            dd Speak, trade, gather or sound a vane. At the blue inn door south of Sela, enter your room. Use E inside for storage or at the door to leave.
+            dd Speak, trade, gather, sound a vane, light a lamp or work a lift. At the blue inn door south of Sela, enter your room. Use E inside for storage or at the door to leave.
             dt Click or T
             dd Choose a creature within 24 m. T cycles and Shift + T cycles back. Escape clears a choice and releases lock-on.
             dt R
@@ -331,6 +339,7 @@ html(lang='en')
           h3#fighting(tabindex='-1') Fighting together
           p Everyone joins one company. At each defeat, the friends within 12 m of the enemy in that field share EXP and loot. Press G for a preview.
           p The highest job level in the circle sets the reward. Foes one level below give 65% EXP, two below give 25% and three or more below give none. Each extra friend adds 16% to the pool before it is split. You can still earn drops and quest credit without EXP.
+          p Two friends landing offensive abilities on the same foe within three seconds trigger Resonance for 12 bonus damage. Watch for the countdown on your target. Updraft gives a friend six seconds to answer.
           p Each job learns a signature at level 1. Visit Orrin to choose your first skill path. Check Skills after a level and assign learned actions to your bar.
           h3#view-settings(tabindex='-1') View
           label

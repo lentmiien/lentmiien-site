@@ -50,7 +50,7 @@ table(
 lines.push(
   '## Skills',
   '',
-  'Each job has its own levels and three active abilities. Branches are shown in the default order. Train the other one first at Orrin to switch the levels at which they unlock.',
+  'Each job has its own levels and three calling abilities plus two courier techniques. Branches are shown in the default order. Train the other one first at Orrin to switch the levels at which they unlock.',
   ''
 );
 table(
@@ -59,7 +59,14 @@ table(
     i + 1,
     xp,
     xp - (levels[i - 1] || 0),
-    ['Signature', 'First passive', 'First active', 'Second passive', 'Second active'][i]
+    [
+      'Signature',
+      'First passive',
+      'First active',
+      'Second passive',
+      'Second active',
+      ...catalog.techniques.map((art) => art.name)
+    ][i]
   ])
 );
 for (const [name] of all) {
@@ -70,7 +77,7 @@ for (const [name] of all) {
     rules.abilities(name, 0).map((a, i) => {
       const b = path[i - 1];
       return [
-        b?.name || 'Signature',
+        b?.name || (a.at === 1 ? 'Signature' : 'Courier'),
         b ? b.trait + ' (' + stats(b.stats) + ')' : '—',
         a.name,
         a.damage || '—',

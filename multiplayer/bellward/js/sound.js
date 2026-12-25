@@ -1,6 +1,6 @@
 import './field.js';
 
-const { distance, clamp, pathX } = globalThis.BellwardField;
+const { distance, clamp, trackDistance } = globalThis.BellwardField;
 const el = (id) => document.getElementById(id);
 const buses = ['world', 'cues', 'music'];
 const mixLevel = (name) => Number(el('mix-' + name).value) / 100;
@@ -96,7 +96,8 @@ class FieldMix {
     this.beat = null;
     this.next = this.time + 1.2;
     this.airChange = 0;
-    this.wind = this.noise('world', id === 'wood' ? 385 : id === 'downs' ? 620 : 252, 0.53, 0.046, 0, 0, 0, 0.6);
+    const wind = { stair: 830, mere: 310, wood: 385, downs: 620 };
+    this.wind = this.noise('world', wind[id] ?? 252, 0.53, 0.046, 0, 0, 0, 0.6);
     this.high = this.noise('world', id === 'city' ? 1040 : 2180, 1.32, 0.016, 0, 0.16, 0, 0.58);
   }
 
@@ -142,7 +143,7 @@ class FieldMix {
       this.noise('world', 723, 1.3, quiet ? 0.035 : 0.089, 0.12);
       return;
     }
-    const soil = !stone && Math.abs(me.x - pathX(me.zone, me.z)) < 1.3;
+    const soil = !stone && trackDistance(me.zone, me.x, me.z) < 1.3;
     const strength = (quiet ? 0.43 : 1) * (0.89 + Math.random() * 0.18);
     const pan = foot ? 0.1 : -0.1;
     this.tone('world', stone ? 142 : 111, 55, 0.095 * strength, 0.135, pan);
@@ -194,6 +195,16 @@ class FieldMix {
       ]) {
         this.tone('world', pitch * a, pitch * b, 0.019, 0.21, side, t, 0.063);
       }
+    } else if (me.zone === 'stair') {
+      // A dry timber creak under the sweep of the sails.
+      const side = Math.sin(t);
+      this.noise('world', 712, 1.14, 0.097, 1.63, side, 0, 0.42);
+      this.tone('world', 226, 131, 0.015, 0.72, side, 0.25, 0.17, 'triangle');
+    } else if (me.zone === 'mere') {
+      // Two small waves against the reed beds.
+      const side = Math.sin(t);
+      this.noise('world', 1038, 1.39, 0.093, 1.9, side, 0, 0.39);
+      this.noise('world', 1784, 1.05, 0.065, 1.44, side, 0.84, 0.32);
     } else {
       this.noise('world', 548, 0.89, 0.108, 1.24, 0.54, 0, 0.44);
       this.tone('world', 380, 236, 0.009, 0.57, 0.57, 0.2, 0.081, 'triangle');
@@ -204,6 +215,11 @@ class FieldMix {
     if (name === 'Hollow Hart') {
       this.noise('cues', 2350, 1, 0.61, 0.18, pan);
       this.tone('cues', 93, 62, 0.113, 0.69, pan, 0.34, 0.025, 'triangle');
+    } else if (name === 'Mill kite') {
+      this.tone('cues', 2610, 940, 0.054, 0.56, pan, 0, 0.027);
+    } else if (name === 'Wax eel') {
+      this.noise('cues', 1680, 0.78, 0.37, 0.49, pan);
+      this.tone('cues', 140, 370, 0.078, 0.26, pan, 0.12);
     } else if (name === 'Copperback') {
       this.noise('cues', 750, 0.71, 0.62, 0.58, pan, 0, 0.12);
       this.tone('cues', 142, 72, 0.159, 0.42, pan, 0.14, 0.03, 'triangle');
@@ -236,6 +252,13 @@ class FieldMix {
       this.noise('cues', 392, 1.1, 0.51 * gain, 0.33, pan, 0, 0.016);
       this.tone('cues', 294, 293, 0.15 * gain, 1.37, pan, 0, 0.006);
       this.tone('cues', 739, 733, 0.048 * gain, 0.92, pan, 0, 0.008);
+    } else if (action === 'operate' && (target === 'weight' || target === 'lift')) {
+      this.noise('cues', 550, 0.77, 0.37 * gain, 0.31, pan, 0.16);
+      this.tone('cues', 1640, 1605, 0.052 * gain, 0.66, pan, 0.19);
+      this.noise('cues', 302, 1.98, 0.11 * gain, 1.44, pan, 0.33, 0.41);
+    } else if (action === 'operate' && (target === 'north' || target === 'east')) {
+      this.noise('cues', 2350, 0.9, 0.21 * gain, 0.14, pan, 0.13);
+      this.noise('cues', 647, 1.8, 0.32 * gain, 0.84, pan, 0.18, 0.15);
     } else if (action === 'craft' || action === 'gather') {
       this.noise('cues', 845, 0.62, 0.31 * gain, 0.65, pan, 0, 0.13);
       this.tone('cues', action === 'craft' ? 963 : 539, 508, 0.07 * gain, 0.43, pan, 0.3, 0.009);

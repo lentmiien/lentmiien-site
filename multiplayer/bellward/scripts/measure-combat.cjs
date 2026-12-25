@@ -12,7 +12,7 @@ const party = ['Bulwark', 'Cantor', 'Kestrel', 'Dancer', 'Cinder', 'Gleaner', 'B
 
 function trial(names, species, { level = 1, equipped = false, tonics = 1, ranged = false, evade = false } = {}) {
   const world = new World();
-  const zone = species === 'Tuft hare' || species === 'Copperback' ? 'downs' : 'wood';
+  const zone = Object.keys(world.foes).find((field) => world.foes[field].some((e) => e.name === species));
   const target = world.foes[zone].find((e) => e.name === species);
   for (const e of world.foes[zone]) if (e !== target) Object.assign(e, { hp: 0, respawn: Infinity });
   const team = names.map((job, i) => {
@@ -102,5 +102,18 @@ for (let n = 1; n <= party.length; n++) {
     team.join(', '),
     ...[{}, kit, { ...kit, evade: true }].map((config) => summary(trial(team, hart, config)))
   ];
+  process.stdout.write(row.join(' | ') + '\n');
+}
+
+process.stdout.write('\nCompany | Salt hen at 3 | Mill kite at 5 | Wax eel at 6 (equipped, signatures only)\n');
+for (const team of [...Object.keys(jobs).map((job) => [job]), party.slice(0, 2), party]) {
+  const row = [team.join(', ')];
+  for (const [species, level] of [
+    ['Salt hen', 3],
+    ['Mill kite', 5],
+    ['Wax eel', 6]
+  ]) {
+    row.push(summary(trial(team, species, { level, equipped: true })));
+  }
   process.stdout.write(row.join(' | ') + '\n');
 }

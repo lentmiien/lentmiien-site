@@ -4,7 +4,7 @@
 
 ## Order of work
 
-**Current milestone · signed-in playtest.** The Games listing opens a single temporary company. The Journey, loot rules, skill trees, action sets, gear and room are available before persistence. [Run the checks](../verification.md) while iterating with friends. The durable release below adds stable saves, explicit membership and recovery.
+**Current milestone · signed-in playtest.** The Games listing opens a single temporary company. The Journey, loot rules, skill trees, action sets, gear and room are available before persistence. The [lower salt pans and lamp shore](frontier.md) bring forward part of milestones 5 and 6 to test expanding the temporary world. Five fields, five requests and seven job levels are playable. A restart still clears all of them. [Run the checks](../verification.md) while iterating with friends. The durable release below adds stable saves, explicit membership and recovery.
 
 | Milestone | Deliverable | Evidence to keep |
 | --- | --- | --- |
@@ -13,8 +13,8 @@
 | 2. Safe persistence | Roster membership, permanent keys, versioned saves, atomic receipts, load validation, backup and recovery drill. Keep recovery separate from the temporary world. | Fresh and migrated saves, restart and power-loss tests, revoked membership tests and an actual restore |
 | 3. Complete the March | Foundry neighbourhoods and inn, shore path, second forest loop, useful map, expanded residents, a complete investigation and optional requests. Revisit the starter skill paths after the first group tests. | Blind first outing, solo clears for six jobs, paired and eight-person surveys and a route map with return times |
 | 4. Durable friends’ release | Hold a staged play evening. Review safety, balance, frame pacing, accessibility, reconnects and support procedure. Enable only the reviewed cohort. | Signed-off checklist below, documented rollback and explicit opening decision |
-| 5. First frontier | Salt Stair and the first earned return lift. Validate that an early player can scout, turn back and come back stronger. | One new field brief with all budgets, proof of a shortcut and a reason to come back to the March |
-| 6. Branching travel | Glassmere, Ossa and the long approach to Rookfast. Introduce the support lesson system and regional crafts. | Two different ways to reach the same place. A late player can still see the causeway story. |
+| 5. First frontier | The lower Salt Stair and earned return lift are playable. Extend the upper terraces and verify the shortcut across a save and restore. | One new field brief with all budgets, proof of a shortcut and a reason to come back to the March |
+| 6. Branching travel | Build from the playable Glassmere shore toward Ossa and the long approach to Rookfast. Introduce the support lesson system and regional crafts. | Two different ways to reach the same place. A late player can still see the causeway story. |
 | 7. Deep country | Low Choir, Nine Kilns and the Rime Library. Add specialized jobs in response to real encounter needs. | Evidence of learned avoidance, meaningful equipment choices and mixed groups solving the same route differently |
 | 8. Company trials | Hinge of Noon, optional challenging hunts and closure of the bell story | Sequential story completion, four-person and eight-person trials, an explicit recovery path and durable access to all previous places |
 
@@ -58,13 +58,19 @@ Time finding friends, waiting, repeating a known route, learning a new one, choo
 
 **Prompt.** The tower keeper has heard a strange report. Investigate it and bring him an answer. See how much you can find without drawing your weapon.
 
-Begin at level one with no previous story progress. Have the second player start late. See whether they discover the vane locations, find the journal and understand why one person's reading does not complete the other’s page. Check whether a player can recognize the mill terrace and the flooded trail from the map. After the return, ask which place they most want to visit next.
+Begin at level one with no previous story progress. Have the second player start late. See whether they discover the vane locations, find the journal and understand why one person's reading does not complete the other’s page. Check whether a player can recognize the mill terrace and the northern causeway from the map. After the return, ask which place they most want to visit next.
 
 ### G. Two hides
 
 **Prompt.** Two of you are hunting together. Try to take home one hide each. A third person will come out of town to meet you halfway through.
 
 Let two hares fall before the first result. Ask the third person which item they expect to see. Have one hunter return to the forge during the minute. Check which result they act on first and whether they know what happens when nobody rolls. Repeat with a clearly unwanted item. Compare the action history and recorded bags with [the example](loot.md#a-worked-trip) after the players explain their choices.
+
+### H. One eel, two lights
+
+**Prompt.** Find out what happened to the river. One courier needs wax for the forge. Help them get it and bring the news home.
+
+Let one friend talk to Una after the first hunt. Check whether the others understand that they have oil even with the wax still in the box. Observe how they pass a second eel, explain the lamps to the newcomer and choose a way back. Repeat at the mills with one courier who has already repaired the lift.
 
 ## Measurement sheet
 

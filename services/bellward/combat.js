@@ -68,7 +68,7 @@ function cast(world, p, enemy, art, now) {
   if (art.splash) splash(world, p, enemy, art.splash + potency, now, art.id);
   const combo = enemy.chain?.until > now && enemy.chain.id !== p.id;
   if (combo) p.message += ' · Resonance +12';
-  enemy.chain = { id: p.id, until: now + 3000 };
+  enemy.chain = { id: p.id, until: now + (art.chainSeconds ?? 3) * 1000 };
   const before = enemy.hp;
   world.hit(p, enemy, art.damage + potency + (combo ? 12 : 0), now, art.cue, art.id);
   // Overkill and the Hart's braced thresholds cannot supply extra health.

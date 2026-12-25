@@ -240,7 +240,7 @@
 #kit .tree-node.unlearned {
   color: var(--text-secondary);
 }
-#paths {
+:is(#paths, #techniques) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   text-align: center;
@@ -424,7 +424,7 @@
   #stat-table :is(td, th) {
     padding-inline: 0.3em;
   }
-  #paths {
+  :is(#paths, #techniques) {
     gap: 0.42rem;
   }
   #binding-choices {

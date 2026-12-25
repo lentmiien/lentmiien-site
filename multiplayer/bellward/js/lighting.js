@@ -28,6 +28,14 @@ export function lightWorld(renderer, scene, maps) {
         scene.fog = new T.FogExp2(0xd6d6d8, 0.008);
         return;
       }
+      if (id === 'mere' || id === 'stair') {
+        const cold = id === 'mere';
+        sun.intensity = cold ? 2.38 : 3;
+        light.intensity = cold ? 1.57 : 1.38;
+        light.groundColor.setHex(cold ? 0x90acbf : 0xc68d69);
+        scene.fog = new T.FogExp2(cold ? 0xb1c8d3 : 0xdac5b0, cold ? 0.006 : 0.004);
+        return;
+      }
       const forest = id === 'wood';
       sun.intensity = forest ? 2.31 : 3.04;
       light.intensity = forest ? 1.44 : 1.52;

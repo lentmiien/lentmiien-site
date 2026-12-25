@@ -6,8 +6,9 @@ A calling is a job. A player who likes their character should be able to keep th
 
 ## Progression model
 
-- **Signed-in playtest.** Change jobs at Orrin. Each starts at level one. At 240, 640, 1,300 and 2,400 total EXP it gains a level, eight HP and one attack. Stop earning EXP at level five. See [the current trees and equipment](starter-guide.md). Every job remembers its outfit, branch order, active action set and all 30 bindings.
+- **Signed-in playtest.** Change jobs at Orrin. Each starts at level one. At 240, 640, 1,300, 2,400, 3,700 and 5,300 total EXP it gains a level, eight HP and one attack. Stop earning EXP at level seven. See [the current trees and equipment](starter-guide.md). Every job remembers its outfit, branch order, active action set and all 30 bindings.
 - **Skill choices.** Learn a signature at level one. The first branch grants its trait at two and its active at three. The second grants its trait at four and its active at five. Reorder them for free at Orrin. Changing the first branch removes newly locked actions from all sets. It preserves cooldowns and clamps current HP, so crossing between branches cannot heal the character.
+- **Courier techniques.** After both branches each job can earn Updraft at six and Lampguard at seven. They give every pair a way to make time for the slower partner and cover a short retreat. Unlocks depend on that job’s EXP, independent of quest order. See [combat rules](battle.md#resonance).
 - **Expansion proposal.** Add a related mentor and roughly five useful levels per regional arc, ending near 40. Set the level cap and active EXP limit per content version. At a cap show mastery and stop banking unbounded progress. A future expansion should begin with a fresh choice. Do not silently erase character history.
 - **Cross-training proposal.** After two jobs reach five and the player completes Orrin's escort trial, equip one support lesson at an inn. A lesson is a specific passive or limited field action. It cannot grant full access to the second job, its strongest heal, a pet or another major cooldown. The supporting job earns no automatic EXP.
 
@@ -15,9 +16,10 @@ Recommended progression for playtests after the opening. Start with an unassiste
 
 | Effective levels | Typical outing | Estimated even fights per level if only hunting | Other progress |
 | --- | --- | ---: | --- |
-| 1–5 | Downs loop, Stillwood investigation | 20 hares to level 2, then 20 copperbacks to 3 and 22 moths to 4 solo | Level 5 currently takes 1,100 more EXP. Check the hunting time with friends before extending the cap. |
-| 6–10 | Lower Salt Stair, upper Stillwood | 5–8 | Support lesson, first craft specialization |
-| 11–15 | Glassmere shore and Ossa piers | 7–10 | Route tool and first advanced mentor |
+| 1–5 | Downs loop, Stillwood investigation | 20 hares to level 2, then 20 copperbacks to 3 and 22 moths to 4 solo | Thirteen even Salt hens cover the 1,100 EXP from level four to five. |
+| 5–7 | Salt pans and lamp shore | 8 kites at level five, then 7 eels at six starting exactly on the thresholds | Updraft and Lampguard. Hunt in pairs or try a prepared solo pull. |
+| 8–10, planned | Upper Salt Stair, upper Stillwood | 5–8 | Support lesson, first craft specialization |
+| 11–15 | Glassmere ice roads and Ossa piers | 7–10 | Route tool and first advanced mentor |
 | 16–25 | Rookfast and Low Choir | 9–13 | Second weapon technique, new equipment sidegrades |
 | 26–35 | Kilns, glacier and archive | 11–16 | Field mastery, trials and specialist gear |
 | 36–40 | Final approaches and Hinge | 12–18 | Equipment choices and optional coordinated hunts |
@@ -26,7 +28,7 @@ In a later expansion, try a modest training bonus for a new job from revisiting 
 
 ## Starter repertoire
 
-For the playable version see [all 18 active abilities and 12 passives](starter-guide.md#skills). The following table keeps the initial ideas for later expansion experiments. Only the opening column is in use. Resolve, notes and Focus are defined in [Battle](battle.md#later-combat-layers-to-prototype-one-at-a-time). Use the early cooldown model until those resources are justified.
+For the playable version see [18 job actions, two courier techniques and 12 passives](starter-guide.md#skills). The following table keeps the initial ideas for later expansion experiments. Only the opening column is in use. Resolve, notes and Focus are defined in [Battle](battle.md#later-combat-layers-to-prototype-one-at-a-time). Use the early cooldown model until those resources are justified.
 
 | Job | Opening action | Possible passive | Possible technique | Mentor lesson beyond 5 |
 | --- | --- | --- | --- | --- |

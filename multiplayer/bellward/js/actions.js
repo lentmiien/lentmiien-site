@@ -23,6 +23,8 @@ const strokes = {
   ringDance: 'M12 2a10 10 0 1 1-10 10 M12 6a6 6 0 1 1-6 6M10 2l2 4-5 1 M2 4l2-2',
   thresh: 'M2 18Q17 17 20 3l2 8Q15 22 2 18zM4 8l14 14',
   greenRain: 'M12 22V10M12 16Q1 16 2 5q10 1 10 11 M12 12Q12 3 22 2q1 8-10 10 M18 16v5M22 13v4',
+  updraft: 'M3 19Q13 21 12 4M5 10l7-7 7 7M17 21q4-2 4-7M3 15q4 1 5-3',
+  lampguard: 'M3 6l9-4 9 4v6q0 6-9 10-9-4-9-10zM12 6q8 11 0 11T12 6z',
   tonic: 'M8 2h8v3H8zM9 5v4a7 7 0 1 0 6 0V5M6 13q3-2 6 0t6 0M12 15v4m-2-2h4',
   target: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0 M11 12h2',
   lock: 'M5 10h14v11H5z M8 10V6a4 4 0 0 1 8 0v4 M12 14v3',

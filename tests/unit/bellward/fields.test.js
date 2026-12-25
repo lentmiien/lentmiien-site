@@ -72,9 +72,12 @@ test.each(Object.keys(zones))('%s field has traversable meetings, roads and patr
   const people = world.people[field];
   for (const s of zone.sites) {
     if (s.to) {
-      for (let x = -5; x <= 5; x++) {
-        expect(free(zone, x, s.z - Math.sign(s.z) * 0.1)).toBe(true);
-        expect(free(zones[s.to], x, s.arrivalZ)).toBe(true);
+      for (let i = -12; i <= 12; i++) {
+        const side = (s.halfWidth * i) / 12;
+        const x = -s.nz * side,
+          z = s.nx * side;
+        expect(free(zone, s.x - s.nx * 0.1 + x, s.z - s.nz * 0.1 + z)).toBe(true);
+        expect(free(zones[s.to], s.arrivalX + x, s.arrivalZ + z)).toBe(true);
       }
     } else expect(free(zone, s.x, s.z)).toBe(true);
   }

@@ -58,6 +58,10 @@ const roles = {
   Pell: 'Kite maker',
   Miri: 'Mail sorter',
   Toll: 'Tower keeper',
+  Iven: 'Lift rigger',
+  Fen: 'Salt cutter',
+  Una: 'Lamp keeper',
+  Rill: 'Pile driver',
   Anet: 'Trail listener'
 };
 const setting = (id) => el(id).checked;
@@ -71,6 +75,30 @@ function line(id, value) {
   const label = el(id).firstElementChild;
   if (label.textContent !== value) label.textContent = value;
 }
+function stairNote(p) {
+  return (
+    {
+      started: 'Pin the counterweight by Fen in the south.',
+      secured: 'Test the cradle lift in the northwest.',
+      done: 'Complete · Ride the northwest lift to the Salt vane in the Downs.'
+    }[p.stair] ||
+    (p.zone === 'stair' ? 'Meet Iven by the east bridge.' : 'Cross the west bridge in Linnet Downs. Meet Iven.')
+  );
+}
+
+function mereNote(p) {
+  if (!p.mere)
+    return p.zone === 'mere' ? 'Meet Una by the south road.' : 'Follow the road north out of Stillwood. Meet Una.';
+  if (p.mere.done && p.stair === 'done' && p.survey?.returned)
+    return 'Complete · The river runs uphill. Ask Toll how this fits with the wind at Salt Stair.';
+  if (p.mere.done) return 'Complete · Both lamps show the river running uphill.';
+  if (!p.mere.oil) return 'Help defeat a Wax eel in Glassmere. Stay within 12 m for oil.';
+  if (p.mere.east && p.mere.north) return 'Return to Una by the south road.';
+  if (p.mere.east) return 'Light the north lamp.';
+  if (p.mere.north) return 'Light the east lamp.';
+  return 'Light the east and north lamps in either order.';
+}
+
 function objective(catalog, p) {
   return catalog.story[p.stage][0] + (p.stage === 1 ? ' · ' + p.hares + '/2' : '');
 }
@@ -191,6 +219,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
       lastMap = performance.now();
       const field = catalog.zones[p.zone];
       el('vane-key').hidden = !p.survey || !field.sites.some((s) => s.kind === 'vane');
+      el('works-key').hidden = !field.sites.some((s) => s.kind === 'mechanism');
       text('map-title', field.name);
       text('map-position', field.description + ' · North up');
       if (el('routes').dataset.field !== p.zone) {
@@ -228,6 +257,8 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
               ? ' · Pell’s kite repaired'
               : '')
       );
+      text('stair-note', stairNote(p));
+      text('mere-note', mereNote(p));
       const journalKey = JSON.stringify(p.survey ?? null);
       if (inventoryKey !== journalKey) {
         inventoryKey = journalKey;
@@ -339,7 +370,15 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
       );
     }
     text('place', zone.name);
-    text('quest', objective(catalog, p));
+    let task = objective(catalog, p);
+    if (p.zone === 'stair') task = p.stair === 'done' ? 'Cradle lift running · Northwest' : stairNote(p);
+    if (p.zone === 'mere')
+      task = p.mere?.done
+        ? 'Both shore lamps lit'
+        : p.mere && !p.mere.oil
+          ? 'Defeat a Wax eel for lamp oil'
+          : mereNote(p);
+    text('quest', task);
     text('job', p.job);
     text('level', 'Lv. ' + p.level);
     text('weapon', catalog.equipment[p.kit.outfit.weapon].name);
@@ -394,6 +433,8 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
             ? 'Fighting ' + (target.focus === p.id ? 'you' : '#' + target.focus)
             : senses[def.sense];
       text('enemy-name', target.name);
+      text('resonance', target.opening ? 'Resonance · ' + target.opening + 's' : '');
+      el('resonance').hidden = !target.opening;
       text('enemy-level', 'Lv. ' + def.level);
       meter('enemy-health', target.hp, def.hp);
       const metres = distance(p, target).toFixed(1) + ' m';
@@ -464,9 +505,12 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
         if (point.x >= heroSpot.x) x = Math.max(x, Math.min(heroSpot.x + gap, x + w * 1.08));
         else x = Math.min(x, heroSpot.x - w - 62);
       }
-      // In a close duel the antlers reach the top of the screen. Keep
-      // the card and the rearing silhouette on opposite sides of the frame.
-      if (point && target.name === 'Hollow Hart' && point.y < innerHeight * 0.39) {
+      // Give both rearing antlers and outstretched wings room beside the card.
+      if (
+        point &&
+        (target.name === 'Mill kite' || target.name === 'Hollow Hart') &&
+        point.y < innerHeight * 0.39
+      ) {
         const offset = w + Math.min(130, innerHeight * 0.129);
         x = point.x + (point.x + offset + w < innerWidth - 6 ? offset : -offset);
       }
@@ -510,16 +554,28 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
       card.style.transform = coordinates(x, y);
     }
     for (const label of labels.values()) label.hidden = true;
+    const placed = [];
     function mark(o, caption, height, kind) {
       const point = scene.project(o, height);
       if (!point || point.y < 89 || point.y > innerHeight - 40) return;
       // In a short landscape viewport the dialogue can cover the speaker's
       // nameplate. Suppress the duplicate label while that line is visible.
-      const halfWidth = caption.length * 4.5;
+      const halfWidth = caption.length * 4.5 + 3;
+      let y = point.y;
+      // Residents and fittings take priority. Stack from the previous
+      // label's top edge so a sloping bank doesn't waste a whole row.
+      if (kind === 'friend') {
+        const overlaps = (tag) =>
+          Math.abs(point.x - tag.x) < halfWidth + tag.halfWidth && Math.abs(y - tag.y) < 23;
+        for (let hit = placed.find(overlaps); hit; hit = placed.find(overlaps)) {
+          y = hit.y - 24;
+          if (y < 89 || point.y - y > 72) return;
+        }
+      }
       if (
         notices.height &&
-        point.y > notices.top - 3 &&
-        point.y < notices.bottom + 24 &&
+        y > notices.top - 3 &&
+        y < notices.bottom + 24 &&
         point.x + halfWidth > notices.left &&
         point.x - halfWidth < notices.right
       )
@@ -534,7 +590,8 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
       label.className = 'marker ' + kind;
       label.hidden = false;
       if (label.textContent !== caption) label.textContent = caption;
-      label.style.transform = coordinates(point.x, point.y);
+      placed.push({ x: point.x, y, halfWidth });
+      label.style.transform = coordinates(point.x, y);
     }
     for (const person of people)
       if (distance(person, me) < 10) {
@@ -553,6 +610,10 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
       );
     }
     if (site?.kind === 'node') mark(site, 'Gather ' + site.name, 1.47, 'active');
+    for (const s of catalog.zones[me.zone].sites) {
+      if (!['trail', 'mechanism'].includes(s.kind) || distance(me, s) > 13) continue;
+      mark(s, s.name, s.kind === 'trail' ? 2.1 : 3.1, site === s ? 'active' : '');
+    }
     for (const vane of vanes) {
       if (!catalog.zones[me.zone].sites.includes(vane) || distance(me, vane) > 9) continue;
       const heard = me.survey?.heard.includes(vane.id);

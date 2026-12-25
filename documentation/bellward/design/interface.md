@@ -18,6 +18,8 @@ Most of the time the player should see a route and the person taking it. Reserve
 
 Use the corners for short-lived information. Do not lay a large panel over the crosshair, the player's feet or the route. The centre must remain clear even with eight friends in the field. Use a simple active-character marker on the map. Show the other members’ field names and health in an expandable company view. Players in another area should be easy to count but hard to mistake for nearby help.
 
+In a crowded view, keep resident and interaction labels in place first. When a friend’s name would overlap an existing label, stack it just above that label. Keep it within three lines of the courier’s head. A tag with no clear space returns as the camera or party moves. The journal still shows everyone. Compare [the crowded landing](../GlassmereCompany.webp) with [the measurements](../verification.md#views-on-arrival) at both road ends.
+
 ## Desktop controls
 
 Current key assignments belong in the [player guide](../README.md). The intent for each control is durable.

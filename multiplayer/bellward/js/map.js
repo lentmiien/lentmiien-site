@@ -1,6 +1,6 @@
 import './field.js';
 
-const { pathX, ground, clamp, distance } = globalThis.BellwardField;
+const { trackPoint, freightZ, ground, clamp, distance, restored } = globalThis.BellwardField;
 const tau = 2 * Math.PI;
 
 function ink() {
@@ -161,7 +161,9 @@ function survey(id, zone, width, palette) {
   }
   if (!zone.private)
     track(
-      Array.from({ length: extent * 2 + 1 }, (_, i) => [pathX(id, i - extent), i - extent]),
+      Array.from({ length: extent * 2 + 1 }, (_, i) => trackPoint(id, i - extent)).filter(
+        ([x]) => id !== 'stair' || x >= -48
+      ),
       id === 'city' ? 3.1 : 2.7
     );
   if (id === 'city')
@@ -177,12 +179,7 @@ function survey(id, zone, width, palette) {
     );
   if (id === 'downs')
     track(
-      [
-        [-70, 0],
-        [-62, 1],
-        [-55, 0],
-        [-51, -1]
-      ],
+      Array.from({ length: 72 }, (_, i) => [-i, freightZ(-i)]),
       2.3
     );
   for (const o of zone.solids) {
@@ -406,6 +403,10 @@ export function fieldMap(canvas, catalog) {
     for (const s of zone.sites)
       if (s.kind === 'trail') mark(s, s.name, s.to ? palette.text : palette.warning, s.kind, s.z > 0);
     for (const s of zone.sites) {
+      if (s.kind === 'mechanism') {
+        const done = restored(me, s.id);
+        mark(s, (done ? '✓ ' : '') + s.name, done ? palette.success : palette.accent, 'node');
+      }
       if (['inn', 'exit', 'chest'].includes(s.kind)) mark(s, s.name, palette.accent, 'node', s.kind === 'inn');
     }
     if (me.survey)

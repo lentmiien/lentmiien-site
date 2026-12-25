@@ -10,6 +10,7 @@ const portraits = {
 
 const creatures = {
   'Tuft hare': {
+    roam: 1.2,
     level: 1,
     respawnSeconds: 35,
     sense: 'passive',
@@ -22,6 +23,7 @@ const creatures = {
     loot: ['hide']
   },
   Copperback: {
+    roam: 2.6,
     level: 2,
     respawnSeconds: 45,
     sense: 'sight',
@@ -34,6 +36,7 @@ const creatures = {
     loot: ['ore']
   },
   'Hush moth': {
+    roam: 1.1,
     level: 3,
     respawnSeconds: 55,
     sense: 'sound',
@@ -45,7 +48,47 @@ const creatures = {
     xp: 30,
     loot: ['silk']
   },
+  'Salt hen': {
+    roam: 1.5,
+    level: 4,
+    respawnSeconds: 42,
+    sense: 'passive',
+    notice: 0,
+    space: 1.2,
+    speed: 3.3,
+    hp: 96,
+    power: 12,
+    xp: 85,
+    loot: ['down']
+  },
+  'Mill kite': {
+    roam: 2.4,
+    level: 6,
+    respawnSeconds: 58,
+    sense: 'sight',
+    notice: 10,
+    space: 1.7,
+    speed: 4.7,
+    hp: 172,
+    power: 18,
+    xp: 180,
+    loot: ['quill']
+  },
+  'Wax eel': {
+    roam: 1.8,
+    level: 7,
+    respawnSeconds: 65,
+    sense: 'sound',
+    notice: 9,
+    space: 1.5,
+    speed: 4.1,
+    hp: 212,
+    power: 21,
+    xp: 240,
+    loot: ['wax']
+  },
   'Hollow Hart': {
+    roam: 2.3,
     level: 5,
     respawnSeconds: 300,
     sense: 'territory',
@@ -77,6 +120,11 @@ const salePrices = {
   ore: 4,
   silk: 7,
   antler: 18,
+  down: 6,
+  quill: 12,
+  wax: 15,
+  Gaiters: 22,
+  Wick: 39,
   Tonic: 3,
   Coat: 8,
   Robe: 21,
@@ -111,7 +159,33 @@ const story = [
 
 // EXP, evidence and every battle drop use the same circle at defeat.
 const rewardRadius = 12;
-const levels = [0, 240, 640, 1300, 2400];
+const levels = [0, 240, 640, 1300, 2400, 3700, 5300];
+// Each calling earns the courier techniques on its own EXP track.
+const techniques = [
+  {
+    id: 'updraft',
+    name: 'Updraft',
+    at: 6,
+    seconds: 18,
+    cue: 'attack',
+    damage: 24,
+    chainSeconds: 6,
+    effect: 'Leave a 6s opening for a friend to trigger Resonance.'
+  },
+  {
+    id: 'lampguard',
+    name: 'Lampguard',
+    at: 7,
+    seconds: 32,
+    cue: 'guard',
+    support: true,
+    heal: 14,
+    radius: 6,
+    guard: 5,
+    duration: 4,
+    effect: 'Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s.'
+  }
+];
 const capacity = { pack: 20, upgrade: 4, room: 240 };
 const actionSets = 3;
 const shortcuts = {
@@ -140,6 +214,7 @@ module.exports = {
   portraits,
   rewardRadius,
   levels,
+  techniques,
   capacity,
   actionSets,
   shortcuts

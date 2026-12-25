@@ -1,4 +1,4 @@
-// The temporary ends of the three surveyed routes. Open roads have no portal model.
+// Crossings continue beyond the playable outline. Only Ossa is still closed.
 import * as T from '../vendor/three.module.min.js';
 import { Parts, sheet, randomSequence } from './geometry.js';
 import { timber } from './country.js';
@@ -89,57 +89,42 @@ function wharf(p, relief, random) {
   rope(p, [40.25, 0.09, 1.67], [43, -0.96, -0.97], 0.59);
 }
 
-function washout(p, relief, random) {
-  // The deck has slipped into the cut. Loose suspension lines stop short of the missing middle.
-  for (const side of [-1, 1]) {
-    const start = side > 0 ? -71.56 : -108;
-    const y = relief.surface(start, 0) + 0.17;
-    const step = -side * 0.374;
-    for (let j = 0; j < 11; j++) {
-      if (j === 7) continue;
-      p.box(j % 3 ? pale : timberGrey, start + step * j, y - 0.011 * j * j, random() * 0.09, 0.347, 0.114, 3.19, [
-        (random() - 0.5) * 0.15,
-        random() * 0.1,
-        side * j * 0.064
-      ]);
-    }
-    for (const z of [-1.33, 1.33]) {
-      p.beam(brown, [start, y - 1.33, z], [start, y + 1.22, z], 0.122);
-      p.beam(iron, [start, y + 0.84, z], [start, y + 1.1, z], 0.138, 0.135);
-      p.beam(brown, [start, y - 0.134, z], [start + step * 13, y - 1.26, z], 0.113);
-      const tip = [start + step * 15, y - 1.28 - random() * 3, z + 0.16];
-      rope(p, [start, y + 0.98, z], tip, -0.76);
-    }
+// Carry the deck across the entire cut. The near pair of posts stands
+// outside collision, so the last step can use the full width of the road.
+function span(p, relief) {
+  const { x, z, nx, nz, halfWidth, deckLength: length } = relief.bridge;
+  const start = relief.surface(x, z);
+  const end = Math.max(start, relief.surface(x + nx * length, z + nz * length));
+  const at = (d, w, h) => [
+    x + nx * d - nz * w,
+    start + ((end - start) * d) / length - Math.sin((Math.PI * d) / length) * (nx ? 1.3 : 0.22) + h,
+    z + nz * d + nx * w
+  ];
+  for (let j = 0; j < length * 2; j++) {
+    const [u, y, v] = at(j / 2 + 0.25, 0, 0.035);
+    p.box(j % 4 ? timberGrey : pale, u, y, v, 0.495, 0.18, halfWidth * 2 + 0.38, [0, nx ? 0 : Math.PI / 2, 0]);
   }
-  for (let i = 0; i < 17; i++) {
-    const x = -82 - random() * 9,
-      z = -3 + random() * 7;
-    p.box(i % 2 ? pale : timberGrey, x, relief.water, z, 0.33, 0.21, 3.3, [random() * 0.34, random() * 4.5, 0]);
+  for (const side of [-1, 1]) {
+    const w = side * halfWidth;
+    let last;
+    for (let i = 0; i <= 9; i++) {
+      const d = 0.39 + (i * (length - 0.39)) / 9;
+      p.beam(brown, at(d, w, nx ? -0.5 : -3), at(d, w, 1.28), 0.13, 0.11);
+      p.beam(cord, at(d, w, 1), at(d, w, 1.18), 0.14);
+      if (last !== undefined) {
+        rope(p, at(last, w, 1.1), at(d, w, 1.1), 0.21);
+        p.beam(brown, at(last, w, -0.14), at(d, w, -0.14), 0.15);
+      }
+      last = d;
+    }
   }
 }
 
 function marsh(p, relief, random) {
   const y = relief.water;
-  // Paired stones and stumps mark the submerged trail. Reed beds break up the waterline.
-  for (let i = 0; i < 32; i++) {
-    const z = -61 - i * 0.65,
-      x = Math.sin(z * 0.23) * 0.66;
-    const h = Math.max(relief.surface(x, z), y - 0.31) + 0.11;
-    if (i < 11 || random() < 0.47)
-      p.box(i % 2 ? 0x707263 : 0x97907c, x, h - 0.15, z, 2.14 + random() * 0.26, 0.31, 0.57, [
-        (random() - 0.5) * 0.18,
-        random() * 0.08,
-        (random() - 0.5) * 0.066
-      ]);
-    if (i % 5 === 0)
-      for (const s of [-1, 1]) {
-        const end = [x + s * 1.32, h + 0.74 - i * 0.012, z];
-        p.beam(timberGrey, [end[0] - 0.11, h - 1.4, z], end, 0.121, 0.094, 6);
-        p.beam(cord, end, [end[0], end[1] + 0.095, z], 0.106, 0.111, 6);
-      }
-  }
+  span(p, relief);
   for (let j = 0; j < 68; j++) {
-    const x = (j % 2 ? 1 : -1) * (2.8 + random() * 23),
+    const x = (j % 2 ? 1 : -1) * (6.5 + random() * 21),
       z = -62 - random() * 18;
     const h = relief.surface(x, z);
     if (h > y + 0.73) continue;
@@ -164,7 +149,7 @@ function marsh(p, relief, random) {
 
 export function crossings(group, relief, maps) {
   const batch = new Parts();
-  const build = { city: wharf, downs: washout, wood: marsh }[relief.id];
+  const build = { city: wharf, downs: span, wood: marsh, stair: span, mere: span }[relief.id];
   if (!build) return;
   build(batch, relief, randomSequence(167));
   const material = timber(maps.wood);

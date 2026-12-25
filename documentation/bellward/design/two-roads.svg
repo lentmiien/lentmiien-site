@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1776" height="1060" viewBox="0 0 1776 1060" role="img" aria-labelledby="title desc">
+<title id="title">Beyond the March, Salt Stair and Glassmere</title>
+<desc id="desc">At the same scale as the Foundry March. Approach the lift from the south to avoid watching kites. In Glassmere walk quietly between the lamps. The dotted paths show two tested journeys.</desc>
+<defs>
+<pattern id="grid" width="45" height="45" patternUnits="userSpaceOnUse"><path d="M0 45V0H45" fill="none" stroke="#899e9f" stroke-width="1.6" opacity=".38"/></pattern>
+<linearGradient id="pasture" x2=".3" y2="1"><stop stop-color="#304040"/><stop offset="1" stop-color="#464637"/></linearGradient>
+<linearGradient id="forest" x2="0" y2="1"><stop stop-color="#253740"/><stop offset="1" stop-color="#2b4039"/></linearGradient>
+<g id="person"><circle r="8" fill="#f8c66c" stroke="#141e24" stroke-width="2"/><circle r="2.5" fill="#141e24"/></g>
+<g id="ore"><path d="M0 -8L8 0 0 8 -8 0Z" fill="#96dab2" stroke="#141e24" stroke-width="2"/></g>
+<g id="reed"><path d="M0 7V-8M0 7L-6 -3M0 7L6 -3" stroke="#96dab2" stroke-width="3" fill="none"/></g>
+<g id="mechanism"><path d="M0 -11L11 0 0 11 -11 0Z" fill="#141e24" stroke="#f8c66c" stroke-width="2"/><circle r="3.5" fill="#f8c66c"/></g>
+<g id="vane"><circle r="12" fill="#141e24" stroke="#f8c66c" stroke-width="2"/><path d="M0 -8 V8 M-7 0H7" stroke="#f8c66c" stroke-width="3"/></g>
+<g id="inn"><path d="M-9 -1L0 -10 9 -1V9H-9Z" stroke="#f8c66c" stroke-width="3" fill="#141e24"/><path d="M-2 8V1h4v7" stroke="#f8c66c" stroke-width="2"/></g>
+<g id="closed"><circle r="11" fill="#141e24"/><path d="M-6 -6L6 6M6 -6L-6 6" stroke="#ff9876" stroke-width="4"/></g>
+<g id="passive"><circle r="6" stroke="#f4f0df" stroke-width="3" fill="#141e24"/></g>
+<g id="sight"><path d="M0 -9L9 7H-9Z" fill="#ff9876" stroke="#141e24" stroke-width="2"/></g>
+<g id="echo"><circle r="7" fill="#cab1f3" stroke="#141e24" stroke-width="2"/><path d="M-4 2Q0 -5 4 1" fill="none" stroke="#141e24" stroke-width="2"/></g>
+<g id="sound"><path d="M0 1Q-13 -13 -9 2L-3 6 0 4 3 6 9 2Q13 -13 0 1" fill="#cab1f3" stroke="#141e24" stroke-width="2"/></g>
+<g id="territory"><path d="M0 8V0L-9 -5V-11 M0 0L9 -5V-11M-4 -3V-9M4 -3V-9" stroke="#ff9876" stroke-width="3" fill="none"/></g>
+<g id="tree"><circle r="5.8" fill="#182e29" stroke="#729c83"/><circle r="2.6" fill="#567960"/></g>
+</defs>
+<rect width="1776" height="1060" fill="#141e24"/>
+<g font-family="DejaVu Sans,sans-serif" stroke-linecap="round" stroke-linejoin="round">
+<path d="M36 85H1740 M435 106V1024 M1150 106V1024" stroke="#536067"/>
+<path d="M1393 54V64H1438V54" fill="none" stroke="#f4f0df" stroke-width="2"/>
+<path d="M1714 19L1726 63 1714 55 1702 63Z" fill="#f8c66c"/>
+<text x="36" y="58" text-anchor="start" font-size="44" fill="#f4f0df" font-family="Georgia,serif">Two roads out</text>
+<text x="518" y="55" text-anchor="start" font-size="20" fill="#f8c66c">FIELD STUDY    /    ROADS, SENSES AND REWARDS</text>
+<text x="1415" y="42" text-anchor="middle" font-size="18" fill="#f4f0df">10 m</text>
+<text x="1472" y="55" text-anchor="start" font-size="18" fill="#afbfbe">PER SQUARE</text>
+<text x="1678" y="54" text-anchor="start" font-size="22" fill="#f8c66c">N</text>
+<text x="38" y="137" text-anchor="start" font-size="21" fill="#f8c66c">→</text>
+<text x="82" y="138" text-anchor="start" font-size="33" fill="#f4f0df" font-family="Georgia,serif">Field notes</text>
+<text x="38" y="169" text-anchor="start" font-size="18" fill="#afbfbe">Follow the roads out of the March.</text>
+<text x="466" y="137" text-anchor="start" font-size="21" fill="#f8c66c">04</text>
+<text x="510" y="138" text-anchor="start" font-size="33" fill="#f4f0df" font-family="Georgia,serif">Salt Stair</text>
+<text x="466" y="169" text-anchor="start" font-size="18" fill="#afbfbe">The return wind · Lv. 4–6</text>
+<text x="1182" y="137" text-anchor="start" font-size="21" fill="#f8c66c">05</text>
+<text x="1226" y="138" text-anchor="start" font-size="33" fill="#f4f0df" font-family="Georgia,serif">Glassmere</text>
+<text x="1182" y="169" text-anchor="start" font-size="18" fill="#afbfbe">The lamp shore · Lv. 7</text>
+<g transform="translate(807 520)">
+<polygon points="-252,-108 -148.5,-166.5 -36,-148.5 36,-175.5 144,-135 202.5,-63 270,-18 270,18 216,58.5 184.5,130.5 81,162 -22.5,144 -99,180 -207,139.5 -265.5,54" stroke="#8c9c92" stroke-width="2" fill="#543f33"/>
+<polygon points="-252,-108 -148.5,-166.5 -36,-148.5 36,-175.5 144,-135 202.5,-63 270,-18 270,18 216,58.5 184.5,130.5 81,162 -22.5,144 -99,180 -207,139.5 -265.5,54" fill="url(#grid)"/>
+<rect x="121.5" y="-49.5" width="27" height="36" fill="#202930" stroke="#998c77"/>
+<rect x="54" y="40.5" width="27" height="36" fill="#202930" stroke="#998c77"/>
+<rect x="-65.2" y="-87.7" width="31.5" height="31.5" fill="#202930" stroke="#998c77"/>
+<rect x="-103.5" y="38.3" width="27" height="22.5" fill="#202930" stroke="#998c77"/>
+<rect x="-173.2" y="4.5" width="22.5" height="36" fill="#202930" stroke="#998c77"/>
+<circle cx="99" cy="-36" r="18" fill="#233039" stroke="#849494"/>
+<circle cx="-9" cy="63" r="18" fill="#233039" stroke="#849494"/>
+<circle cx="-94.5" cy="-63" r="18" fill="#233039" stroke="#849494"/>
+<rect x="39.2" y="112.3" width="11.7" height="5.9" fill="#202930" stroke="#998c77"/>
+<rect x="-230.4" y="-62.1" width="10.8" height="16.2" fill="#202930" stroke="#998c77"/>
+<rect x="4" y="83.3" width="1.1" height="31.5" fill="#202930" stroke="#998c77"/>
+<rect x="-185" y="13.5" width="1.1" height="45" fill="#202930" stroke="#998c77"/>
+<circle cx="180" cy="-36" r="7.7" fill="#233039" stroke="#849494"/>
+<circle cx="153" cy="58.5" r="6.3" fill="#233039" stroke="#849494"/>
+<circle cx="67.5" cy="27" r="9" fill="#233039" stroke="#849494"/>
+<circle cx="18" cy="-85.5" r="7.2" fill="#233039" stroke="#849494"/>
+<circle cx="-40.5" cy="-31.5" r="9.5" fill="#233039" stroke="#849494"/>
+<circle cx="-76.5" cy="76.5" r="7.2" fill="#233039" stroke="#849494"/>
+<circle cx="-112.5" cy="9" r="8.1" fill="#233039" stroke="#849494"/>
+<circle cx="-180" cy="-54" r="6.8" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-207,72)"/>
+<use xlink:href="#tree" transform="translate(90,117)"/>
+<polyline points="-216,-53.7 -211.5,-50.9 -207,-48.2 -202.5,-45.6 -198,-43.1 -193.5,-40.7 -189,-38.3 -184.5,-36.1 -180,-33.9 -175.5,-31.8 -171,-29.7 -166.5,-27.7 -162,-25.7 -157.5,-23.7 -153,-21.7 -148.5,-19.7 -144,-17.7 -139.5,-15.7 -135,-13.6 -130.5,-11.5 -126,-9.4 -121.5,-7.2 -117,-7.9 -112.5,-8.6 -108,-9.2 -103.5,-9.7 -99,-10.2 -94.5,-10.5 -90,-10.7 -85.5,-10.8 -81,-10.8 -76.5,-10.7 -72,-10.5 -67.5,-10.1 -63,-9.7 -58.5,-9.2 -54,-8.6 -49.5,-7.9 -45,-7.1 -40.5,-6.2 -36,-5.3 -31.5,-4.4 -27,-3.4 -22.5,-2.3 -18,-1.3 -13.5,-0.2 -9,0.9 -4.5,2 0,3 4.5,4 9,5 13.5,5.9 18,6.8 22.5,7.6 27,8.3 31.5,9 36,9.5 40.5,10 45,10.4 49.5,10.6 54,10.8 58.5,10.8 63,10.7 67.5,10.6 72,10.3 76.5,9.9 81,9.4 85.5,8.8 90,8.2 94.5,7.4 99,6.6 103.5,5.7 108,4.8 112.5,3.8 117,2.8 121.5,1.7 126,0.6 130.5,-0.4 135,-1.5 139.5,-2.6 144,-3.6 148.5,-4.6 153,-5.6 157.5,-6.5 162,-7.3 166.5,-8.1 171,-8.7 175.5,-9.3 180,-9.8 184.5,-10.2 189,-10.5 193.5,-10.7 198,-10.8 202.5,-10.8 207,-10.6 211.5,-10.4 216,-10.1 220.5,-9.6 225,-9.1 229.5,-8.5 234,-7.7 238.5,-7 243,-6.1 247.5,-5.2 252,-4.2 256.5,-3.2 261,-2.1 265.5,-1.1 270,0" stroke="#f1d299" stroke-opacity=".28" stroke-width="10" fill="none"/>
+<polyline points="-216,-53.7 -211.5,-50.9 -207,-48.2 -202.5,-45.6 -198,-43.1 -193.5,-40.7 -189,-38.3 -184.5,-36.1 -180,-33.9 -175.5,-31.8 -171,-29.7 -166.5,-27.7 -162,-25.7 -157.5,-23.7 -153,-21.7 -148.5,-19.7 -144,-17.7 -139.5,-15.7 -135,-13.6 -130.5,-11.5 -126,-9.4 -121.5,-7.2 -117,-7.9 -112.5,-8.6 -108,-9.2 -103.5,-9.7 -99,-10.2 -94.5,-10.5 -90,-10.7 -85.5,-10.8 -81,-10.8 -76.5,-10.7 -72,-10.5 -67.5,-10.1 -63,-9.7 -58.5,-9.2 -54,-8.6 -49.5,-7.9 -45,-7.1 -40.5,-6.2 -36,-5.3 -31.5,-4.4 -27,-3.4 -22.5,-2.3 -18,-1.3 -13.5,-0.2 -9,0.9 -4.5,2 0,3 4.5,4 9,5 13.5,5.9 18,6.8 22.5,7.6 27,8.3 31.5,9 36,9.5 40.5,10 45,10.4 49.5,10.6 54,10.8 58.5,10.8 63,10.7 67.5,10.6 72,10.3 76.5,9.9 81,9.4 85.5,8.8 90,8.2 94.5,7.4 99,6.6 103.5,5.7 108,4.8 112.5,3.8 117,2.8 121.5,1.7 126,0.6 130.5,-0.4 135,-1.5 139.5,-2.6 144,-3.6 148.5,-4.6 153,-5.6 157.5,-6.5 162,-7.3 166.5,-8.1 171,-8.7 175.5,-9.3 180,-9.8 184.5,-10.2 189,-10.5 193.5,-10.7 198,-10.8 202.5,-10.8 207,-10.6 211.5,-10.4 216,-10.1 220.5,-9.6 225,-9.1 229.5,-8.5 234,-7.7 238.5,-7 243,-6.1 247.5,-5.2 252,-4.2 256.5,-3.2 261,-2.1 265.5,-1.1 270,0" stroke="#f6dfac" stroke-width="2.5" fill="none"/>
+<path d="M270,-12.6V12.6" stroke="#f4f0df" stroke-width="4"/>
+<path d="M40.5,-9L70.4,24.6 A45 45 0 0 0 68.4,-44.3Z" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
+<path d="M-72,22.5L-66.3,67.1 A45 45 0 0 0 -29,9.1Z" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
+<path d="M-144,-27L-103.4,-7.7 A45 45 0 0 0 -132,-70.4Z" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
+<path d="M-135,72L-163,107.2 A45 45 0 0 0 -95.5,93.5Z" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
+<polyline points="207,-9 157.5,-9 157.5,22.5 135,22.5 135,99 45,99 45,105.8 27,105.8 27,130.5 -202.5,130.5 -202.5,108 -216,108 -216,-54" fill="none" stroke="#83daf1" stroke-width="3" stroke-dasharray="3 6"/>
+<use xlink:href="#passive" transform="translate(144,22.5)"/>
+<use xlink:href="#passive" transform="translate(108,76.5)"/>
+<use xlink:href="#passive" transform="translate(54,-72)"/>
+<use xlink:href="#passive" transform="translate(-49.5,103.5)"/>
+<use xlink:href="#passive" transform="translate(-162,-81)"/>
+<use xlink:href="#sight" transform="translate(40.5,-9) rotate(88)"/>
+<use xlink:href="#sight" transform="translate(-72,22.5) rotate(123)"/>
+<use xlink:href="#sight" transform="translate(-144,-27) rotate(65)"/>
+<use xlink:href="#sight" transform="translate(-135,72) rotate(169)"/>
+<path d="M207,-13.5 L233,-79.5 h5" stroke="#afbfbe" fill="none"/>
+<text x="244" y="-73.5" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Iven</text>
+<text x="244" y="-73.5" text-anchor="start" font-size="18" fill="#f8c66c">Iven</text>
+<use xlink:href="#person" transform="translate(207,-13.5)"/>
+<path d="M76.5,99 L139.5,192 h5" stroke="#afbfbe" fill="none"/>
+<text x="150.5" y="198" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Fen</text>
+<text x="150.5" y="198" text-anchor="start" font-size="18" fill="#f8c66c">Fen</text>
+<use xlink:href="#person" transform="translate(76.5,99)"/>
+<path d="M45,108 L-4,252 h-5" stroke="#afbfbe" fill="none"/>
+<text x="-15" y="258" text-anchor="end" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Counterweight</text>
+<text x="-15" y="258" text-anchor="end" font-size="18" fill="#f8c66c">Counterweight</text>
+<use xlink:href="#mechanism" transform="translate(45,108)"/>
+<path d="M-216,-54 L-205,-194 h5" stroke="#afbfbe" fill="none"/>
+<text x="-194" y="-188" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Cradle lift</text>
+<text x="-194" y="-188" text-anchor="start" font-size="18" fill="#f8c66c">Cradle lift</text>
+<use xlink:href="#mechanism" transform="translate(-216,-54)"/>
+<use xlink:href="#ore" transform="translate(121.5,-76.5)"/>
+<use xlink:href="#ore" transform="translate(-153,85.5)"/>
+<use xlink:href="#reed" transform="translate(-99,-108)"/>
+</g>
+<g transform="translate(1454 522)">
+<polygon points="-36,-256.5 54,-256.5 126,-198 103.5,-130.5 162,-67.5 126,27 162,76.5 121.5,166.5 63,193.5 27,247.5 -27,247.5 -81,193.5 -153,157.5 -130.5,67.5 -184.5,-27 -144,-108 -162,-162 -85.5,-198" stroke="#8c9c92" stroke-width="2" fill="#273e47"/>
+<polygon points="-36,-256.5 54,-256.5 126,-198 103.5,-130.5 162,-67.5 126,27 162,76.5 121.5,166.5 63,193.5 27,247.5 -27,247.5 -81,193.5 -153,157.5 -130.5,67.5 -184.5,-27 -144,-108 -162,-162 -85.5,-198" fill="url(#grid)"/>
+<circle cx="131.4" cy="76.5" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="13.5" cy="-226.3" r="2" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-40.5,193.5)"/>
+<use xlink:href="#tree" transform="translate(40.5,171)"/>
+<use xlink:href="#tree" transform="translate(-63,162)"/>
+<use xlink:href="#tree" transform="translate(-112.5,90)"/>
+<use xlink:href="#tree" transform="translate(-94.5,40.5)"/>
+<use xlink:href="#tree" transform="translate(-139.5,0)"/>
+<use xlink:href="#tree" transform="translate(-112.5,-103.5)"/>
+<use xlink:href="#tree" transform="translate(-121.5,-144)"/>
+<use xlink:href="#tree" transform="translate(-63,-175.5)"/>
+<use xlink:href="#tree" transform="translate(-45,-198)"/>
+<circle cx="58.5" cy="130.5" r="7.7" fill="#233039" stroke="#849494"/>
+<circle cx="-40.5" cy="76.5" r="6.3" fill="#233039" stroke="#849494"/>
+<circle cx="49.5" cy="18" r="8.5" fill="#233039" stroke="#849494"/>
+<circle cx="-36" cy="-54" r="8.1" fill="#233039" stroke="#849494"/>
+<circle cx="54" cy="-90" r="6.8" fill="#233039" stroke="#849494"/>
+<circle cx="76.5" cy="-103.5" r="5.4" fill="#233039" stroke="#849494"/>
+<circle cx="-67.5" cy="-139.5" r="9" fill="#233039" stroke="#849494"/>
+<circle cx="40.5" cy="-225" r="6.8" fill="#233039" stroke="#849494"/>
+<polyline points="-5.9,-256.5 -5.7,-252 -5.5,-247.5 -5.3,-243 -5,-238.5 -4.7,-234 -4.3,-229.5 -3.8,-225 -3.2,-220.5 -2.4,-216 -1.5,-211.5 -0.5,-207 0.7,-202.5 2.1,-198 3.6,-193.5 5.3,-189 7.1,-184.5 9,-180 11,-175.5 13.1,-171 15.3,-166.5 17.4,-162 19.6,-157.5 21.8,-153 23.9,-148.5 26,-144 27.9,-139.5 29.7,-135 31.3,-130.5 32.7,-126 33.9,-121.5 34.9,-117 35.6,-112.5 36,-108 36.2,-103.5 36.1,-99 35.7,-94.5 35,-90 34,-85.5 32.8,-81 31.3,-76.5 29.6,-72 27.7,-67.5 25.6,-63 23.3,-58.5 20.9,-54 18.5,-49.5 15.9,-45 13.3,-40.5 10.8,-36 8.2,-31.5 5.7,-27 3.3,-22.5 1,-18 -1.1,-13.5 -3.1,-9 -5,-4.5 -6.7,0 -8.2,4.5 -9.5,9 -10.6,13.5 -11.5,18 -12.3,22.5 -12.9,27 -13.3,31.5 -13.6,36 -13.9,40.5 -14,45 -14,49.5 -14,54 -14,58.5 -13.9,63 -13.9,67.5 -13.9,72 -14,76.5 -14.1,81 -14.4,85.5 -14.7,90 -15.1,94.5 -15.7,99 -16.3,103.5 -17,108 -17.9,112.5 -18.8,117 -19.8,121.5 -20.8,126 -21.9,130.5 -23,135 -24,139.5 -25.1,144 -26,148.5 -26.9,153 -27.6,157.5 -28.3,162 -28.7,166.5 -29,171 -29,175.5 -28.9,180 -28.5,184.5 -27.8,189 -26.9,193.5 -25.8,198 -24.4,202.5 -22.7,207 -20.9,211.5 -18.8,216 -16.5,220.5 -14,225 -11.4,229.5 -8.7,234 -5.8,238.5 -2.9,243 0,247.5" stroke="#f1d299" stroke-opacity=".28" stroke-width="10" fill="none"/>
+<polyline points="-5.9,-256.5 -5.7,-252 -5.5,-247.5 -5.3,-243 -5,-238.5 -4.7,-234 -4.3,-229.5 -3.8,-225 -3.2,-220.5 -2.4,-216 -1.5,-211.5 -0.5,-207 0.7,-202.5 2.1,-198 3.6,-193.5 5.3,-189 7.1,-184.5 9,-180 11,-175.5 13.1,-171 15.3,-166.5 17.4,-162 19.6,-157.5 21.8,-153 23.9,-148.5 26,-144 27.9,-139.5 29.7,-135 31.3,-130.5 32.7,-126 33.9,-121.5 34.9,-117 35.6,-112.5 36,-108 36.2,-103.5 36.1,-99 35.7,-94.5 35,-90 34,-85.5 32.8,-81 31.3,-76.5 29.6,-72 27.7,-67.5 25.6,-63 23.3,-58.5 20.9,-54 18.5,-49.5 15.9,-45 13.3,-40.5 10.8,-36 8.2,-31.5 5.7,-27 3.3,-22.5 1,-18 -1.1,-13.5 -3.1,-9 -5,-4.5 -6.7,0 -8.2,4.5 -9.5,9 -10.6,13.5 -11.5,18 -12.3,22.5 -12.9,27 -13.3,31.5 -13.6,36 -13.9,40.5 -14,45 -14,49.5 -14,54 -14,58.5 -13.9,63 -13.9,67.5 -13.9,72 -14,76.5 -14.1,81 -14.4,85.5 -14.7,90 -15.1,94.5 -15.7,99 -16.3,103.5 -17,108 -17.9,112.5 -18.8,117 -19.8,121.5 -20.8,126 -21.9,130.5 -23,135 -24,139.5 -25.1,144 -26,148.5 -26.9,153 -27.6,157.5 -28.3,162 -28.7,166.5 -29,171 -29,175.5 -28.9,180 -28.5,184.5 -27.8,189 -26.9,193.5 -25.8,198 -24.4,202.5 -22.7,207 -20.9,211.5 -18.8,216 -16.5,220.5 -14,225 -11.4,229.5 -8.7,234 -5.8,238.5 -2.9,243 0,247.5" stroke="#f6dfac" stroke-width="2.5" fill="none"/>
+<path d="M-17.1,247.5H17.1" stroke="#f4f0df" stroke-width="4"/>
+<circle cx="27" cy="112.5" r="40.5" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="85.5" cy="58.5" r="40.5" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="-54" cy="27" r="40.5" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="31.5" cy="-40.5" r="40.5" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="-27" cy="-121.5" r="40.5" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="54" cy="-180" r="40.5" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="-90" cy="103.5" r="27" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="-117" cy="-45" r="27" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<polyline points="-13.5,189 27,189 27,81 126,81 0,81 0,-220.5 9.9,-220.5" fill="none" stroke="#83daf1" stroke-width="3" stroke-dasharray="3 6"/>
+<use xlink:href="#echo" transform="translate(27,112.5)"/>
+<use xlink:href="#echo" transform="translate(85.5,58.5)"/>
+<use xlink:href="#echo" transform="translate(-54,27)"/>
+<use xlink:href="#echo" transform="translate(31.5,-40.5)"/>
+<use xlink:href="#echo" transform="translate(-27,-121.5)"/>
+<use xlink:href="#echo" transform="translate(54,-180)"/>
+<use xlink:href="#sound" transform="translate(-90,103.5)"/>
+<use xlink:href="#sound" transform="translate(-117,-45)"/>
+<path d="M-18,189 L-47,254 h-5" stroke="#afbfbe" fill="none"/>
+<text x="-58" y="260" text-anchor="end" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Una</text>
+<text x="-58" y="260" text-anchor="end" font-size="18" fill="#f8c66c">Una</text>
+<use xlink:href="#person" transform="translate(-18,189)"/>
+<path d="M-99,-126 L-158,-174 h-5" stroke="#afbfbe" fill="none"/>
+<text x="-169" y="-168" text-anchor="end" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Rill</text>
+<text x="-169" y="-168" text-anchor="end" font-size="18" fill="#f8c66c">Rill</text>
+<use xlink:href="#person" transform="translate(-99,-126)"/>
+<path d="M126,76.5 L145,93.5 h5" stroke="#afbfbe" fill="none"/>
+<text x="156" y="99.5" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">East lamp</text>
+<text x="156" y="99.5" text-anchor="start" font-size="18" fill="#f8c66c">East lamp</text>
+<use xlink:href="#mechanism" transform="translate(126,76.5)"/>
+<path d="M13.5,-220.5 L50.5,-256.5 h5" stroke="#afbfbe" fill="none"/>
+<text x="61.5" y="-250.5" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">North lamp</text>
+<text x="61.5" y="-250.5" text-anchor="start" font-size="18" fill="#f8c66c">North lamp</text>
+<use xlink:href="#mechanism" transform="translate(13.5,-220.5)"/>
+<use xlink:href="#reed" transform="translate(-103.5,139.5)"/>
+<use xlink:href="#reed" transform="translate(117,-54)"/>
+<use xlink:href="#ore" transform="translate(72,-157.5)"/>
+<use xlink:href="#reed" transform="translate(-139.5,-31.5)"/>
+</g>
+<text x="1044" y="554" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">To Downs</text>
+<text x="1044" y="554" text-anchor="start" font-size="18" fill="#f4f0df">To Downs</text>
+<text x="1498" y="777" text-anchor="start" font-size="18" fill="#f4f0df">To Stillwood</text>
+<text x="38" y="242" text-anchor="start" font-size="18" fill="#f8c66c">READING THE SHEET</text>
+<use xlink:href="#person" transform="translate(50,279)"/>
+<text x="76" y="285" text-anchor="start" font-size="18" fill="#f4f0df">Resident</text>
+<use xlink:href="#mechanism" transform="translate(50,316)"/>
+<text x="76" y="322" text-anchor="start" font-size="18" fill="#f4f0df">Mechanism</text>
+<use xlink:href="#ore" transform="translate(50,353)"/>
+<text x="76" y="359" text-anchor="start" font-size="18" fill="#f4f0df">Ore</text>
+<use xlink:href="#reed" transform="translate(50,390)"/>
+<text x="76" y="396" text-anchor="start" font-size="18" fill="#f4f0df">Reed bed</text>
+<use xlink:href="#passive" transform="translate(50,427)"/>
+<text x="76" y="433" text-anchor="start" font-size="18" fill="#f4f0df">Salt hen · peaceful</text>
+<use xlink:href="#sight" transform="translate(50,464)"/>
+<text x="76" y="470" text-anchor="start" font-size="18" fill="#f4f0df">Mill kite · 10 m sight</text>
+<use xlink:href="#sound" transform="translate(50,501)"/>
+<text x="76" y="507" text-anchor="start" font-size="18" fill="#f4f0df">Hush moth · 6 m hearing</text>
+<use xlink:href="#echo" transform="translate(50,538)"/>
+<text x="76" y="544" text-anchor="start" font-size="18" fill="#f4f0df">Wax eel · 9 m hearing</text>
+<text x="38" y="650" text-anchor="start" font-size="18" fill="#f8c66c">PATROLS</text>
+<text x="38" y="692" text-anchor="start" font-size="18" fill="#f4f0df">Animals turn and roam. The shapes</text>
+<text x="38" y="719" text-anchor="start" font-size="18" fill="#f4f0df">show their senses at home. A mill</text>
+<text x="38" y="746" text-anchor="start" font-size="18" fill="#f4f0df">blocks sight. A low tray does not.</text>
+<text x="38" y="793" text-anchor="start" font-size="18" fill="#f4f0df">Hold Shift to walk quietly through</text>
+<text x="38" y="820" text-anchor="start" font-size="18" fill="#f4f0df">hearing range. Stop if an eel turns.</text>
+<text x="38" y="939" text-anchor="start" font-size="18" fill="#f4f0df">White bars mark open crossings.</text>
+<text x="38" y="966" text-anchor="start" font-size="18" fill="#f4f0df">Both plans use the same scale as</text>
+<text x="38" y="993" text-anchor="start" font-size="18" fill="#f4f0df">the Foundry March.</text>
+<text x="466" y="868" text-anchor="start" font-size="18" fill="#83daf1">THE LONG WAY ROUND</text>
+<text x="466" y="908" text-anchor="start" font-size="18" fill="#f4f0df">Pin the weight, then keep to the southern lip of the pans.</text>
+<text x="466" y="935" text-anchor="start" font-size="18" fill="#f4f0df">Go around the end of the low fence before turning north.</text>
+<text x="466" y="973" text-anchor="start" font-size="18" fill="#f4f0df">Test the cradle once to finish the repair. Use it again to</text>
+<text x="466" y="1000" text-anchor="start" font-size="18" fill="#f4f0df">go straight to the Salt vane in Linnet Downs.</text>
+<text x="1182" y="868" text-anchor="start" font-size="18" fill="#83daf1">BOTH BANKS</text>
+<text x="1182" y="908" text-anchor="start" font-size="18" fill="#f4f0df">Take the request before fighting the first eel.</text>
+<text x="1182" y="935" text-anchor="start" font-size="18" fill="#f4f0df">The oil is yours. Friends share one lot for wax.</text>
+<text x="1182" y="973" text-anchor="start" font-size="18" fill="#f4f0df">Light the lamps in either order. Walk quietly</text>
+<text x="1182" y="1000" text-anchor="start" font-size="18" fill="#f4f0df">back to Una along the old footway.</text>
+</g>
+</svg>

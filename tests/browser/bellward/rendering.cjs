@@ -12,8 +12,8 @@ function fixtures() {
   const world = new World();
   const keys = Object.keys(catalog.jobs);
   for (const name of 'abcdefgh') world.play(name, { x: 0, z: 0, action: '' }, 0);
-  return ['city', 'downs', 'wood', 'room'].map((zone, index) => {
-    const z = [4, 61, -30, 1][index];
+  return ['city', 'downs', 'wood', 'room', 'stair', 'mere'].map((zone, index) => {
+    const z = [4, 61, -30, 1, 5, 28][index];
     const enemy = world.foes[zone][index === 2 ? 3 : 0];
     world.party.forEach((p, i) => {
       p.job = keys[i % keys.length];
@@ -21,8 +21,8 @@ function fixtures() {
       if (i >= 4) kit.outfit.body = catalog.jobs[p.job].categories.includes('Leather') ? 'Coat' : 'Robe';
       kit.outfit.weapon = catalog.jobs[p.job].weapon;
       kit.outfit.offhand = ['Buckler', 'Pick', 'Quiver', 'Lens', 'Primer', 'Grip', 'Buckler', 'Lens'][i];
-      kit.outfit.feet = i % 2 ? 'Sandals' : 'Boots';
-      kit.outfit.charm = 'Horn';
+      kit.outfit.feet = index >= 4 ? 'Gaiters' : i % 2 ? 'Sandals' : 'Boots';
+      kit.outfit.charm = index >= 4 ? 'Wick' : 'Horn';
       for (const id of Object.values(kit.outfit)) p.bag[id] = 1;
       Object.assign(p, {
         zone,
@@ -68,7 +68,7 @@ async function exercise(states) {
     now = performance.now();
   const cue = (_event, _source, motion) => actions.add(motion);
   for (let lap = 1; lap <= 4; lap++) {
-    for (const index of [1, 2, 1, 0, 3, 0]) {
+    for (const index of [1, 4, 1, 2, 5, 2, 1, 0, 3, 0]) {
       const s = states[index];
       const foe = s.enemies.find((e) => e.key === s.foe);
       s.events = foe

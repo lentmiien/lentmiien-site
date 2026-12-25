@@ -7,7 +7,10 @@ const supplies = {
   hide: 'Tuft hares',
   ore: 'Outcrops and copperbacks',
   silk: 'Hush moths',
-  antler: 'Hollow Hart'
+  antler: 'Hollow Hart',
+  down: 'Salt hens on Salt Stair',
+  quill: 'Mill kites on Salt Stair',
+  wax: 'Wax eels in Glassmere'
 };
 
 export function marketMenu({ merchants, salePrices, equipment }, rules, command) {
@@ -32,7 +35,7 @@ export function marketMenu({ merchants, salePrices, equipment }, rules, command)
       text('market-title', 'Larkspire market');
       text(
         'market-guide',
-        'Walk up to a merchant and press E to trade. Earn marks from Sela, Pell and Toll, or sell your loot and crafted goods.'
+        'Walk up to a merchant and press E to trade. Earn marks from local requests, or sell your loot and crafted goods.'
       );
       return;
     }

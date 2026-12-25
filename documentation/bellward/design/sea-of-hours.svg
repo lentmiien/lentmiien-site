@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1540 1090" width="1540" height="1090" role="img" aria-labelledby="title desc">
 <title id="title">Bellward, the western shore of the Sea of Hours</title>
-<desc id="desc">Design atlas with north up. The only open road goes north from Larkspire through Linnet Downs to Stillwood. Planned branches head west into the salt country, north through Glassmere and east to Rookfast and Ossa. Routes from the Nine Kilns, the Rime Library and the Low Choir converge at the Hinge of Noon.</desc>
+<desc id="desc">Design atlas with north up. Open roads lead north from Larkspire through Linnet Downs and Stillwood to Glassmere and west from the Downs to Salt Stair. Planned branches head east to Rookfast and Ossa. Routes from the Nine Kilns, the Rime Library and the Low Choir converge at the Hinge of Noon.</desc>
 <defs>
   <linearGradient id="sea" x2="0.2" y2="1">
     <stop stop-color="#13282f"/><stop offset="1" stop-color="#102129"/>
@@ -154,13 +154,13 @@
   <use xlink:href="#reed" transform="translate(1031 853)"/>
 </g>
 
-<!-- Roads agree with the atlas. The only playable segment is the amber line. -->
+<!-- Roads agree with the atlas. Amber marks the playable roads. -->
 <g class="way">
   <path class="last" d="M744 153C657 198 612 111 512 177S306 241 177 267C178 337 184 372 216 423L245 510M177 267Q46 395 75 637T209 901C334 933 446 930 561 937S997 965 1126 934Q1214 918 1274 830"/>
-  <path class="planned" d="M245 510Q239 585 310 578T360 632C416 636 461 608 501 626Q555 656 650 614M677 457Q703 383 744 378T877 304Q849 246 833 230T744 153 M877 304C925 338 1011 307 1030 360S1037 445 1102 467Q1032 518 1072 569T1080 725Q1127 755 1194 747T1274 830"/>
+  <path class="planned" d="M245 510Q239 585 310 578T360 632M877 304Q849 246 833 230T744 153 M877 304C925 338 1011 307 1030 360S1037 445 1102 467Q1032 518 1072 569T1080 725Q1127 755 1194 747T1274 830"/>
   <path class="special" d="M650 614Q751 631 802 566T891 533Q985 526 1102 467 M673 791C735 807 745 761 816 770Q894 787 934 745T1080 725 M1274 830C1188 912 971 913 754 903S377 926 219 803Q120 703 147 607Q157 557 245 510"/>
-  <path d="M673 791Q623 744 647 694T650 614Q626 591 665 536Q691 497 677 457" stroke="#17231e" stroke-width="14"/>
-  <path d="M673 791Q623 744 647 694T650 614Q626 591 665 536Q691 497 677 457" stroke="#ffb751" stroke-width="6"/>
+  <path d="M673 791Q623 744 647 694T650 614Q626 591 665 536Q691 497 677 457Q703 383 744 378T877 304M360 632C416 636 461 608 501 626Q555 656 650 614" stroke="#17231e" stroke-width="14"/>
+  <path d="M673 791Q623 744 647 694T650 614Q626 591 665 536Q691 497 677 457Q703 383 744 378T877 304M360 632C416 636 461 608 501 626Q555 656 650 614" stroke="#ffb751" stroke-width="6"/>
 </g>
 <g>
   <use xlink:href="#arches" transform="translate(874 539) rotate(-12) scale(1.1)"/>
@@ -197,9 +197,9 @@
 <g>
   <use xlink:href="#post" x="177" y="267"/>
   <use xlink:href="#post" x="245" y="510"/>
-  <use xlink:href="#post" x="360" y="632"/>
+  <use xlink:href="#current" x="360" y="632"/>
   <use xlink:href="#post" x="744" y="153"/>
-  <use xlink:href="#post" x="877" y="304"/>
+  <use xlink:href="#current" x="877" y="304"/>
   <use xlink:href="#post" x="1102" y="467"/>
   <use xlink:href="#post" x="1080" y="725"/>
   <use xlink:href="#post" x="1274" y="830"/>
@@ -211,9 +211,9 @@
   <g class="name">
     <text x="188" y="187">Hinge of Noon</text>
     <text x="145" y="486">Nine Kilns</text>
-    <text x="352" y="680">Salt Stair</text>
+    <text class="live" x="352" y="680">Salt Stair</text>
     <text x="893" y="156">Rime Library</text>
-    <text x="1040" y="258">Glassmere</text>
+    <text class="live" x="1040" y="258">Glassmere</text>
     <text x="1173" y="498">Rookfast</text>
     <text x="1031" y="795">Ossa</text>
     <text x="1371" y="863">Low Choir</text>
@@ -224,9 +224,9 @@
   <g class="band">
     <text x="188" y="214">35–40</text>
     <text x="145" y="514">23–31</text>
-    <text x="352" y="707">6–11</text>
+    <text x="352" y="707">Lower pans · 4–6</text>
     <text x="893" y="184">29–36</text>
-    <text x="1040" y="286">10–16</text>
+    <text x="1040" y="286">Lamp shore · 7</text>
     <text x="1173" y="526">16–22</text>
     <text x="1031" y="823">Safe port · Flats 13–19</text>
     <text x="1371" y="891">18–26</text>
@@ -266,7 +266,7 @@
   <path d="M1138 998H1208" class="last"/>
 </g>
 <g class="key">
-  <text x="148" y="1005">Open in the demo</text><text x="472" y="1005">Planned overland route</text>
+  <text x="148" y="1005">Open in playtest</text><text x="472" y="1005">Planned overland route</text>
   <text x="829" y="1005">Shortcut or ferry</text><text x="1222" y="1005">Final approach</text>
   <text x="769" y="1046" text-anchor="middle" opacity=".8">Distances are schematic. Once a road opens, travellers of any job level can enter the field.</text>
 </g>

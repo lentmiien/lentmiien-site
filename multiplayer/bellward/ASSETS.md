@@ -87,4 +87,6 @@ Change the generated import specifier from `three` to `../../vendor/three.module
 
 The field sounds and five-note theme are synthesized at runtime by [sound.js](js/sound.js). No sample downloads or recorded performances are required.
 
+The [lower pans, landing and lamps](js/frontier.js) use the existing timber and terrain textures. The [Salt hen, Mill kite and Wax eel](js/wildlife.js) are jointed meshes built in the client. The field screenshots in the guide are local playtest captures. This expansion adds no art packs.
+
 The wildlife, joint animations for animals, equipment, props, sky birds, kite, town, forests, bridges, terrain, water, field maps, effects and all story and quest material were authored for Bellward. No assets, names, characters, maps, scripts or audio from the inspiration game are used. All review images are captures of the local study.

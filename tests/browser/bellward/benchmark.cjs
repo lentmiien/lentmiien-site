@@ -1,4 +1,7 @@
 const { once } = require('node:events');
+const { mkdtempSync } = require('node:fs');
+const { join } = require('node:path');
+const { tmpdir } = require('node:os');
 const { launch } = require('./launch.cjs');
 const assert = require('node:assert/strict');
 const { visitor } = require('./principal.cjs');
@@ -68,6 +71,21 @@ async function run() {
   });
   let total = 0;
   const packets = [];
+  const opts = process.argv.slice(2);
+  const company = opts.includes('--frontier') && opts.includes('--party');
+  const captures = opts.includes('--capture') ? mkdtempSync(join(tmpdir(), 'bellward-views-')) : null;
+  if (captures) log('Screenshots in', captures);
+  let position;
+  if (opts.includes('--frontier')) {
+    page.on('response', async (response) => {
+      if (!response.ok() || !response.url().endsWith('/play')) return;
+      try {
+        position = (await response.json()).me;
+      } catch (error) {
+        if (!page.isClosed()) errors.push(error.message);
+      }
+    });
+  }
   page.on('response', (r) => {
     if (!r.ok()) errors.push(r.status() + ' ' + r.url());
     const bytes = Number(r.headers()['content-length'] || 0);
@@ -92,7 +110,6 @@ async function run() {
       return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'WebGL 2';
     })
   );
-  const opts = process.argv.slice(2);
   if (opts.includes('--low') || opts.includes('--native')) {
     await page.keyboard.press('k');
     if (opts.includes('--low')) await page.locator('#lightweight').check();
@@ -100,6 +117,31 @@ async function run() {
     await page.keyboard.press('Escape');
   }
   const buffer = () => page.locator('#world').evaluate((node) => node.width + '×' + node.height);
+  async function checkNames(resident) {
+    const names = await page
+      .locator('#labels .marker:visible')
+      .evaluateAll((tags) =>
+        tags.map((tag) => ({ name: tag.textContent, ...tag.getBoundingClientRect().toJSON() }))
+      );
+    assert.ok(
+      names.some((tag) => tag.name === resident),
+      resident
+    );
+    const friends = names.filter((tag) => tag.name.startsWith('#'));
+    assert.equal(
+      friends.length,
+      7,
+      'Visible beside ' + resident + ': ' + friends.map((tag) => tag.name).join(', ')
+    );
+    for (const [i, a] of names.entries()) {
+      for (const b of names.slice(i + 1)) {
+        assert.ok(
+          a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+          'Overlapping labels: ' + a.name + ' and ' + b.name
+        );
+      }
+    }
+  }
   const sample = async (name) => {
     await wait(3200);
     const startSize = await buffer();
@@ -136,12 +178,50 @@ async function run() {
       'Hz',
       packets.length / 4
     );
+    if (captures) await page.screenshot({ path: join(captures, name + '.png') });
+    if (company && name === 'stair') await checkNames('Iven');
+    if (company && name === 'mere') await checkNames('Una');
   };
-  const travel = async (name) => {
+  // With both flags, keep the seven HTTP couriers on the same route as
+  // the browser. Issue normal, paced movements and wait at each waypoint.
+  const friends = Array(7).fill(null);
+  let course;
+  function direct(axis, to, walk = false) {
+    if (!company) return;
+    course = (me, i) => {
+      const remaining = (typeof to === 'function' ? to(i) : to) - me[axis];
+      if (Math.abs(remaining) > 0.1)
+        return { [axis]: Math.max(-1, Math.min(1, remaining / (walk ? 0.28 : 0.93))), walk };
+    };
+  }
+  async function regroup() {
+    if (!course) return;
+    const deadline = Date.now() + 12000;
+    while (friends.some((me, i) => !me || course(me, i))) {
+      assert.deepEqual(errors, []);
+      assert.ok(Date.now() < deadline, 'Company could not regroup in ' + position.zone);
+      await wait(40);
+    }
+    course = undefined;
+    assert.ok(friends.every((me) => me.zone === position.zone && me.hp === me.maxHp));
+  }
+  async function formation(axis, near) {
+    // Stagger two rows ahead of the camera so all eight rigs are visible.
+    direct(axis, (i) => near - (i < 4 ? 1.5 : 0));
+    await regroup();
+    direct(axis === 'x' ? 'z' : 'x', (i) => (i < 4 ? i - 1.5 : i - 5) * 1.4);
+    await regroup();
+  }
+  const travel = async (name, key = 'w') => {
+    if (company) {
+      const from = position.zone;
+      const motion = { w: { z: -1 }, a: { x: -1 }, d: { x: 1 } }[key];
+      course = (me) => (me.zone === from ? motion : undefined);
+    }
     const start = await page.evaluate(() => window.bellwardTest.samples.length);
-    await page.keyboard.down('w');
+    await page.keyboard.down(key);
     await page.locator('#place').filter({ hasText: name }).waitFor({ timeout: 42000 });
-    await page.keyboard.up('w');
+    await page.keyboard.up(key);
     await wait(180);
     const times = await page.evaluate((i) => window.bellwardTest.samples.slice(i).map((d) => d.ms), start);
     assert.ok(times.length);
@@ -157,28 +237,88 @@ async function run() {
       'worst',
       times.at(-1).toFixed(1)
     );
+    await regroup();
   };
+  // Measure actual crossings with the usual adjacent landscape preparation.
+  // Take the same quiet approaches as journey.cjs, without editing world state.
+  async function walkTo(axis, to, quiet = false) {
+    direct(axis, to, quiet);
+    const sign = Math.sign(to - position[axis]);
+    const key = axis === 'x' ? (sign > 0 ? 'd' : 'a') : sign > 0 ? 's' : 'w';
+    const deadline = Date.now() + 18000;
+    if (quiet) await page.keyboard.down('Shift');
+    await page.keyboard.down(key);
+    try {
+      while ((to - position[axis]) * sign > 0.53) {
+        assert.ok(Date.now() < deadline, 'Could not reach ' + axis + ' = ' + to);
+        await wait(25);
+      }
+    } finally {
+      await page.keyboard.up(key);
+      if (quiet) await page.keyboard.up('Shift');
+    }
+    await wait(180);
+    await regroup();
+  }
   await sample('city');
   if (opts.includes('--party')) {
-    async function player() {
+    async function player(i) {
       const update = await visitor(url);
       while (!stop) {
-        await update();
+        const input = friends[i] && course?.(friends[i], i);
+        friends[i] = (await update(input || {})).me;
         await wait(130);
       }
     }
-    for (let i = 0; i < 7; i++) peers.push(player().catch((e) => errors.push(e.message)));
+    for (let i = 0; i < friends.length; i++) peers.push(player(i).catch((e) => errors.push(e.message)));
     await page.locator('#party').filter({ hasText: '8/8' }).waitFor({ timeout: 10000 });
     const ninth = await visitor(url);
     await ninth({}, 409);
     await sample('eight');
-    stop = true;
-    await Promise.all(peers);
+    if (company) {
+      direct('x', 0);
+      await regroup();
+    } else {
+      stop = true;
+      await Promise.all(peers);
+    }
   }
   await travel('Downs');
   await sample('downs');
+  if (opts.includes('--frontier')) {
+    await walkTo('z', 13);
+    await walkTo('x', -60);
+    await walkTo('z', 0);
+    await travel('Salt Stair', 'a');
+    await page.mouse.move(780, 420);
+    await page.mouse.down();
+    await page.mouse.move(466, 420);
+    await page.mouse.up();
+    await formation('x', 51.5);
+    await sample('stair');
+    direct('z', 0);
+    await regroup();
+    await page.keyboard.press('c');
+    await travel('Downs', 'd');
+    await walkTo('x', -60);
+    await walkTo('z', 13);
+    await walkTo('x', 0);
+  }
   await travel('Stillwood');
   await sample('wood');
+  if (opts.includes('--frontier')) {
+    await walkTo('z', -2.5);
+    await walkTo('z', -12, true);
+    await walkTo('z', -25.5);
+    await walkTo('x', 9.2);
+    await walkTo('z', -42.6);
+    await walkTo('x', 0);
+    await travel('Glassmere');
+    await formation('z', 46.5);
+    await sample('mere');
+    assert.equal(position.hp, position.maxHp);
+    log('final static response bytes', total);
+  }
 }
 run()
   .catch((error) => {

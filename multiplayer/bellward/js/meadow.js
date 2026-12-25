@@ -3,7 +3,7 @@ import { Cards, randomSequence } from './geometry.js';
 import { foliageMaterial } from './foliage.js';
 import './field.js';
 
-const { pathX, clamp } = globalThis.BellwardField;
+const { trackDistance, clamp } = globalThis.BellwardField;
 
 // Four different tufts share an atlas. Individual curved blades run from a dark base to a sunlit tip.
 export function grassAtlas() {
@@ -99,9 +99,7 @@ function growthMap({ surface, id }) {
       const k = v * (n + 1) + u,
         h = heights[k];
       const elevation = Math.round((h + 40) * 512);
-      let distance = Math.abs(x - pathX(id, z));
-      if (id === 'downs' && x < -51)
-        distance = Math.min(distance, Math.abs(z + Math.sin(x * 0.23)) + Math.max(0, x + 59) * 0.18);
+      const distance = trackDistance(id, x, z);
       const border = 0.92 + 0.19 * Math.cos(z * 0.35) + 0.23 * Math.sin(z * 0.54);
       const slope = Math.max(Math.abs(heights[k + 1] - h), Math.abs(heights[k + n + 1] - h));
       const growth = clamp((distance - border + 0.21) * 1.3, 0, 1) * clamp(2.5 - slope * 5, 0, 1);
@@ -113,7 +111,13 @@ function growthMap({ surface, id }) {
       const a = (v * n + u) * 4;
       field[a] = elevation >> 8;
       field[a + 1] = elevation & 255;
-      field[a + 2] = growth * 255;
+      const density =
+        id === 'stair'
+          ? clamp((growthFactor - 0.58) * 2.7, 0, 0.76)
+          : id === 'mere'
+            ? clamp((h - 0.05) * 3, 0, 1)
+            : 1;
+      field[a + 2] = growth * density * 255;
       field[a + 3] = growthFactor * 255;
     }
   const map = new T.DataTexture(field, n, n);
@@ -166,14 +170,18 @@ export function meadow(group, relief, maps) {
     cards.append([0, 0, 0], [0, 1, 0], [x, 0, z], 0x9a9d88, 0xffffff, [0, 1, 0]);
   }
   const tuft = new T.InstancedBufferGeometry().copy(cards.build());
+  // The salt crust and the shallows have little distant grass. Shorten
+  // the patch there, keeping the same number of seeds per square metre.
+  const span = relief.id === 'stair' ? 27 : relief.id === 'mere' ? 32 : 36;
+  const count = Math.round(12300 * (span / 36) ** 2);
   const seeds = [];
-  for (let i = 0; i < 12300; i++) seeds.push(random(), random(), random(), random() * (i % 3 ? -1 : 1));
+  for (let i = 0; i < count; i++) seeds.push(random(), random(), random(), random() * (i % 3 ? -1 : 1));
   tuft.setAttribute('seed', new T.InstancedBufferAttribute(new Float32Array(seeds), 4));
-  tuft.instanceCount = seeds.length / 4;
+  tuft.instanceCount = count;
   const mat = foliageMaterial(maps.blades, 0.313);
   const wind = { value: 0 },
     focus = { value: new T.Vector2(1000, 1000) },
-    extent = { value: 36 };
+    extent = { value: span };
   const light = mat.onBeforeCompile;
   mat.onBeforeCompile = (program) => {
     light(program);
@@ -225,6 +233,10 @@ export function meadow(group, relief, maps) {
       vColor.rgb *= mix(tint,vec3(1.),variety==3.?0.56:0.)*variation;
     `
       );
+    if (relief.id === 'stair')
+      program.vertexShader = program.vertexShader.replace('0.376,0.506,0.159', '0.66,0.39,0.12');
+    if (relief.id === 'mere')
+      program.vertexShader = program.vertexShader.replace('0.376,0.506,0.159', '0.18,0.36,0.32');
     if (relief.wood)
       program.vertexShader = program.vertexShader
         .replace('0.89,0.651,0.205', '0.54,0.35,0.11')
@@ -241,8 +253,8 @@ export function meadow(group, relief, maps) {
       focus.value.set(target?.x ?? 1000, target?.z ?? 1000);
     },
     quality(reduced) {
-      tuft.instanceCount = reduced ? 5100 : seeds.length / 4;
-      extent.value = reduced ? 24 : 36;
+      tuft.instanceCount = reduced ? 5100 : count;
+      extent.value = reduced ? 24 : span;
     },
     dispose() {
       growth.dispose();

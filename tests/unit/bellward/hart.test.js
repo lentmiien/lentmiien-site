@@ -1,6 +1,6 @@
 const { World } = require('../../../services/bellward/world');
 const { build } = require('../../../services/bellward/inventory');
-const { creatures } = require('../../../services/bellward/catalog');
+const { creatures, levels } = require('../../../services/bellward/catalog');
 
 const start = 10000;
 const idle = { x: 0, z: 0, action: '' };
@@ -103,7 +103,7 @@ test('eight simultaneous attacks cannot skip either note or create an early drop
   // note per threshold. A friend who evaded both still shares the actual kill.
   for (const p of team) {
     p.job = 'Kestrel';
-    p.xp.Kestrel = 2400;
+    p.xp.Kestrel = levels.at(-1);
     build(p).outfit.weapon = 'Bow';
     p.bag.Bow = 1;
   }
@@ -132,5 +132,5 @@ test('eight simultaneous attacks cannot skip either note or create an early drop
   const state = world.snapshot(team[7], start + t);
   expect(state.loot.open).toMatchObject([{ source: 'Hollow Hart', item: 'antler', seconds: 60 }]);
   expect(state.loot.open[0].choices).toHaveLength(8);
-  for (const p of team) expect(p).toMatchObject({ stage: 4, xp: { Kestrel: 2400 } });
+  for (const p of team) expect(p).toMatchObject({ stage: 4, xp: { Kestrel: levels.at(-1) } });
 });

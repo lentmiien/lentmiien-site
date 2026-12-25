@@ -1,7 +1,21 @@
 const { inside, touches, pathX, distance } = require('../../multiplayer/bellward/js/field');
 
 const npc = (name, x, z, line, route) => ({ name, x, z, line, kind: 'npc', route });
-const trail = (name, z, to, arrivalZ) => ({ name, x: 0, z, to, arrivalZ, halfWidth: 6, kind: 'trail' });
+// Straight roads preserve compass heading. The normal points out of this field.
+const road = (name, x, z, to, arrivalX, arrivalZ, halfWidth = 6) => ({
+  name,
+  x,
+  z,
+  to,
+  arrivalX,
+  arrivalZ,
+  halfWidth,
+  nx: Math.sign(x),
+  nz: Math.sign(z),
+  kind: 'trail'
+});
+const trail = (name, z, to, arrivalZ) => road(name, 0, z, to, 0, arrivalZ);
+const span = (deckLength, ...args) => ({ ...road(...args), deckLength });
 const closed = (name, x, z, reason) => ({ name, x, z, reason, kind: 'trail' });
 const node = (id, name, x, z) => ({ id, name, x, z, kind: 'node' });
 const spawn = (name, x, z, angle = 0) => ({ name, x, z, angle });
@@ -138,7 +152,7 @@ const downs = {
   sites: [
     trail('Larkspire', 74, 'city', -28),
     trail('Stillwood', -76, 'wood', 53),
-    closed('Salt Stair', -70, 0, 'The western cut has washed out.'),
+    span(38, 'Salt Stair', -71, 0, 'stair', 54, 0, 2.8),
     npc('Pell', -5, 63, 'The hares tore the bell rope to line their nests. Take two hides to Vey.', [
       [-5, 63],
       [-7, 60],
@@ -219,7 +233,7 @@ const wood = {
   ],
   sites: [
     trail('Linnet Downs', 59, 'downs', -70),
-    closed('Glassmere', 0, -59, 'Floodwater covers the wetland trail.'),
+    span(42, 'Glassmere', 0, -60, 'mere', 0, 49, 3.8),
     npc(
       'Anet',
       5,
@@ -265,6 +279,148 @@ const wood = {
   ]
 };
 
+const mechanism = (id, name, x, z) => ({ kind: 'mechanism', id, name, x, z });
+
+const stair = {
+  name: 'Salt Stair',
+  description: 'The return wind · Lv. 4–6',
+  outline: [
+    [-56, -24],
+    [-33, -37],
+    [-8, -33],
+    [8, -39],
+    [32, -30],
+    [45, -14],
+    [60, -4],
+    [60, 4],
+    [48, 13],
+    [41, 29],
+    [18, 36],
+    [-5, 32],
+    [-22, 40],
+    [-46, 31],
+    [-59, 12]
+  ],
+  sites: [
+    span(38, 'Linnet Downs', 60, 0, 'downs', -65, 0, 2.8),
+    { ...npc('Iven', 46, -3, 'A gust blew my empty cradle uphill.'), id: 'rigger' },
+    npc('Fen', 17, 22, 'Iven blames the wind. Stand by the weight. The draft comes out of the stone.'),
+    mechanism('weight', 'Counterweight', 10, 24),
+    mechanism('lift', 'Cradle lift', -48, -12),
+    node('pan', 'ore', 27, -17),
+    node('seam', 'ore', -34, 19),
+    node('catchment', 'reed', -22, -24)
+  ],
+  spawns: [
+    spawn('Salt hen', 32, 5, -1),
+    spawn('Salt hen', 24, 17, 2),
+    spawn('Salt hen', 12, -16),
+    spawn('Salt hen', -11, 23),
+    spawn('Salt hen', -36, -18),
+    spawn('Mill kite', 9, -2, 1.6),
+    spawn('Mill kite', -16, 5, 1),
+    spawn('Mill kite', -32, -6, 2),
+    spawn('Mill kite', -30, 16, 0.2)
+  ],
+  solids: [
+    box('pan', 30, -7, 6, 8, 0.9),
+    box('pan', 15, 13, 6, 8, 0.9),
+    box('pan', -11, -16, 7, 7, 0.9),
+    box('pan', -20, 11, 6, 5, 0.9),
+    box('pan', -36, 5, 5, 8, 0.9),
+    round('mill', 22, -8, 4, 12.7),
+    round('mill', -2, 14, 4, 12.7),
+    round('mill', -21, -14, 4, 12.7),
+    { ...box('winch', 10, 25.6, 2.6, 1.3, 3.4), id: 'weight' },
+    { ...box('cradle', -50, -12, 2.4, 3.6, 4.8), id: 'lift' },
+    box('rail', 1, 22, 0.24, 7, 1.12),
+    box('rail', -41, 8, 0.24, 10, 1.12),
+    round('rock', 40, -8, 1.7, 2.2),
+    round('rock', 34, 13, 1.4, 1.7),
+    round('rock', 15, 6, 2, 2.1),
+    round('rock', 4, -19, 1.6, 2),
+    round('rock', -9, -7, 2.1, 2.6),
+    round('rock', -17, 17, 1.6, 1.9),
+    round('rock', -25, 2, 1.8, 2.3),
+    round('rock', -40, -12, 1.5, 2),
+    round('oak', -46, 16, 0.38, 7),
+    round('oak', 20, 26, 0.42, 8)
+  ]
+};
+
+const mere = {
+  name: 'Glassmere',
+  description: 'The lamp shore · Lv. 7',
+  outline: [
+    [-8, -57],
+    [12, -57],
+    [28, -44],
+    [23, -29],
+    [36, -15],
+    [28, 6],
+    [36, 17],
+    [27, 37],
+    [14, 43],
+    [6, 55],
+    [-6, 55],
+    [-18, 43],
+    [-34, 35],
+    [-29, 15],
+    [-41, -6],
+    [-32, -24],
+    [-36, -36],
+    [-19, -44]
+  ],
+  sites: [
+    span(42, 'Stillwood', 0, 55, 'wood', 0, -54, 3.8),
+    { ...npc('Una', -4, 42, 'Father’s lamps have drifted from the river mouth.'), id: 'keeper' },
+    npc(
+      'Rill',
+      -22,
+      -28,
+      'Una says the lamps drifted. I drove those piles myself. Look where the river runs now.'
+    ),
+    mechanism('east', 'East lamp', 28, 17),
+    mechanism('north', 'North lamp', 3, -49),
+    node('raft', 'reed', -23, 31),
+    node('sound', 'reed', 26, -12),
+    node('mouth', 'ore', 16, -35),
+    node('bend-bank', 'reed', -31, -7)
+  ],
+  spawns: [
+    spawn('Wax eel', 6, 25, 2.5),
+    spawn('Wax eel', 19, 13, -1),
+    spawn('Wax eel', -12, 6, 0.3),
+    spawn('Wax eel', 7, -9),
+    spawn('Wax eel', -6, -27, 1.1),
+    spawn('Wax eel', 12, -40, -1.4),
+    spawn('Hush moth', -20, 23),
+    spawn('Hush moth', -26, -10)
+  ],
+  solids: [
+    { ...round('beacon', 29.2, 17, 0.44, 3.95), id: 'east' },
+    { ...round('beacon', 3, -50.3, 0.44, 3.95), id: 'north' },
+    round('pine', -9, 43, 0.44, 11),
+    round('pine', 9, 38, 0.46, 12),
+    round('pine', -14, 36, 0.39, 9),
+    round('pine', -25, 20, 0.48, 14),
+    round('pine', -21, 9, 0.4, 12),
+    round('pine', -31, 0, 0.36, 10),
+    round('pine', -25, -23, 0.46, 12),
+    round('pine', -27, -32, 0.39, 11),
+    round('pine', -14, -39, 0.4, 11),
+    round('pine', -10, -44, 0.4, 9),
+    round('rock', 13, 29, 1.7, 1.9),
+    round('rock', -9, 17, 1.4, 2),
+    round('rock', 11, 4, 1.9, 2.4),
+    round('rock', -8, -12, 1.8, 2),
+    round('rock', 12, -20, 1.5, 2.3),
+    round('rock', 17, -23, 1.2, 1.4),
+    round('rock', -15, -31, 2, 2.4),
+    round('rock', 9, -50, 1.5, 2)
+  ]
+};
+
 // Seeded solid cover is generated once. Leave the central path, patrols and interactions clear.
 function populate(zone, id, count, seed) {
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -292,6 +448,10 @@ function populate(zone, id, count, seed) {
 populate(downs, 'downs', 71, 843);
 populate(wood, 'wood', 192, 346);
 
+// The low end is for unloading. Keep the vane and the western road clear.
+downs.sites.push(mechanism('landing', 'Cradle landing', -59, 5));
+downs.solids.push({ ...box('landing', -56.7, 5.6, 2.4, 3.6, 4.8), id: 'landing' });
+
 // Keep the interaction spot immediately in front of the solid brass post.
 // These sites were surveyed after the seeded tree and boulder layout.
 function vane(zone, id, name, x, z, dx, dz, clue, line) {
@@ -306,7 +466,7 @@ vane(
   7,
   -1.2,
   -0.4,
-  'West in the Downs, just south of the broken bridge.',
+  'West in the Downs, just south of the rope bridge.',
   'A high whistle. The sails across Salt Stair turn into the wind.'
 );
 vane(
@@ -328,7 +488,7 @@ vane(
   -49,
   0.5,
   -1.25,
-  'Beyond the Hart, west of the flooded trail to Glassmere.',
+  'Beyond the Hart, west of the causeway to Glassmere.',
   'A low echo. It sounds before the hammer touches brass.'
 );
 
@@ -363,4 +523,4 @@ const room = {
   spawns: []
 };
 
-module.exports = { city, downs, wood, room };
+module.exports = { city, downs, wood, stair, mere, room };

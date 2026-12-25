@@ -220,9 +220,10 @@ export async function makeScene(canvas, catalog) {
         !['splash', 'heal', 'brace', 'toll', 'wave'].includes(event.action) && a.model.play(event.action);
       const target =
         recipient?.data ||
-        (event.action === 'listen' ? area.field.zone.solids : area.field.zone.sites).find(
-          (s) => s.id === event.target && s.id
-        );
+        (event.action === 'listen' || event.action === 'operate'
+          ? area.field.zone.solids
+          : area.field.zone.sites
+        ).find((s) => s.id === event.target && s.id);
       if (target && event.target !== event.source && !['heal', 'splash'].includes(event.action)) {
         a.looking = target;
         a.gesture = 1.1;

@@ -409,6 +409,10 @@ body.travelling {
   transform: rotate(45deg);
   box-shadow: 0 1px 2px var(--bg);
 }
+#resonance {
+  color: var(--accent);
+  font-size: 0.84em;
+}
 #foe strong {
   font-size: 1.16em;
 }
@@ -678,6 +682,10 @@ body.travelling {
   content: '◇';
   color: var(--accent);
 }
+#legend #works-key::before {
+  content: '◆';
+  color: var(--accent);
+}
 #survey-notes {
   list-style: none;
   padding-left: 0;
@@ -714,6 +722,11 @@ body.travelling {
 }
 #history {
   padding-left: 1.25em;
+}
+@media (min-width: 1311px) {
+  #location {
+    max-width: calc(32vw - 80px);
+  }
 }
 @media (max-width: 1310px) {
   #notices {
