@@ -1,9 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1776" height="1060" viewBox="0 0 1776 1060" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2306" height="1060" viewBox="0 0 2306 1060" role="img" aria-labelledby="title desc">
 <title id="title">The Foundry March, from Larkspire to Stillwood</title>
-<desc id="desc">Three fields at the same scale. Walk north through the Downs to Stillwood. Two example hare kills in the south have overlapping 12 metre reward circles. In the north, walking quietly and going east of the Hart lets a scout reach the Fen vane.</desc>
+<desc id="desc">Four fields at the same scale. Walk north across the Downs and Oakfold Rise to Stillwood. Two example hare kills in the south have overlapping 12 metre reward circles. In the north, walking quietly and going east of the Hart lets a scout reach the Fen vane.</desc>
 <defs>
 <pattern id="grid" width="45" height="45" patternUnits="userSpaceOnUse"><path d="M0 45V0H45" fill="none" stroke="#899e9f" stroke-width="1.6" opacity=".38"/></pattern>
 <linearGradient id="pasture" x2=".3" y2="1"><stop stop-color="#304040"/><stop offset="1" stop-color="#464637"/></linearGradient>
+<linearGradient id="rise" x2="0" y2="1"><stop stop-color="#253740"/><stop offset="1" stop-color="#464637"/></linearGradient>
 <linearGradient id="forest" x2="0" y2="1"><stop stop-color="#253740"/><stop offset="1" stop-color="#2b4039"/></linearGradient>
 <g id="person"><circle r="8" fill="#f8c66c" stroke="#141e24" stroke-width="2"/><circle r="2.5" fill="#141e24"/></g>
 <g id="ore"><path d="M0 -8L8 0 0 8 -8 0Z" fill="#96dab2" stroke="#141e24" stroke-width="2"/></g>
@@ -19,16 +20,16 @@
 <g id="territory"><path d="M0 8V0L-9 -5V-11 M0 0L9 -5V-11M-4 -3V-9M4 -3V-9" stroke="#ff9876" stroke-width="3" fill="none"/></g>
 <g id="tree"><circle r="5.8" fill="#182e29" stroke="#729c83"/><circle r="2.6" fill="#567960"/></g>
 </defs>
-<rect width="1776" height="1060" fill="#141e24"/>
+<rect width="100%" height="1060" fill="#141e24"/>
 <g font-family="DejaVu Sans,sans-serif" stroke-linecap="round" stroke-linejoin="round">
-<path d="M36 85H1740 M435 106V1024 M1150 106V1024" stroke="#536067"/>
-<path d="M1393 54V64H1438V54" fill="none" stroke="#f4f0df" stroke-width="2"/>
-<path d="M1714 19L1726 63 1714 55 1702 63Z" fill="#f8c66c"/>
+<path d="M36 85H2270 M435 106V1024 M1150 106V1024 M1680 106V1024" stroke="#536067"/>
+<g transform="translate(530 0)"><path d="M1393 54V64H1438V54" fill="none" stroke="#f4f0df" stroke-width="2"/>
+<path d="M1714 19L1726 63 1714 55 1702 63Z" fill="#f8c66c"/></g>
 <text x="36" y="58" text-anchor="start" font-size="44" fill="#f4f0df" font-family="Georgia,serif">The Foundry March</text>
 <text x="518" y="55" text-anchor="start" font-size="20" fill="#f8c66c">FIELD STUDY    /    ROADS, SENSES AND REWARDS</text>
-<text x="1415" y="42" text-anchor="middle" font-size="18" fill="#f4f0df">10 m</text>
-<text x="1472" y="55" text-anchor="start" font-size="18" fill="#afbfbe">PER SQUARE</text>
-<text x="1678" y="54" text-anchor="start" font-size="22" fill="#f8c66c">N</text>
+<text x="1945" y="42" text-anchor="middle" font-size="18" fill="#f4f0df">10 m</text>
+<text x="2002" y="55" text-anchor="start" font-size="18" fill="#afbfbe">PER SQUARE</text>
+<text x="2208" y="54" text-anchor="start" font-size="22" fill="#f8c66c">N</text>
 <text x="38" y="137" text-anchor="start" font-size="21" fill="#f8c66c">01</text>
 <text x="82" y="138" text-anchor="start" font-size="33" fill="#f4f0df" font-family="Georgia,serif">Larkspire</text>
 <text x="38" y="169" text-anchor="start" font-size="18" fill="#afbfbe">The foundry court and north road</text>
@@ -36,8 +37,11 @@
 <text x="510" y="138" text-anchor="start" font-size="33" fill="#f4f0df" font-family="Georgia,serif">Linnet Downs</text>
 <text x="466" y="169" text-anchor="start" font-size="18" fill="#afbfbe">Look for the ore above the lake.</text>
 <text x="1182" y="137" text-anchor="start" font-size="21" fill="#f8c66c">03</text>
-<text x="1226" y="138" text-anchor="start" font-size="33" fill="#f4f0df" font-family="Georgia,serif">Stillwood</text>
-<text x="1182" y="169" text-anchor="start" font-size="18" fill="#afbfbe">Walk quietly past the wings.</text>
+<text x="1226" y="138" text-anchor="start" font-size="33" fill="#f4f0df" font-family="Georgia,serif">Oakfold Rise</text>
+<text x="1182" y="169" text-anchor="start" font-size="18" fill="#afbfbe">Watch the first pines beyond the fold.</text>
+<text x="1712" y="137" text-anchor="start" font-size="21" fill="#f8c66c">04</text>
+<text x="1756" y="138" text-anchor="start" font-size="33" fill="#f4f0df" font-family="Georgia,serif">Stillwood</text>
+<text x="1712" y="169" text-anchor="start" font-size="18" fill="#afbfbe">Walk quietly past the wings.</text>
 <g transform="translate(213 384)">
 <polygon points="-27,-153 27,-153 54,-130.5 99,-126 126,-99 130.5,-45 148.5,-22.5 148.5,22.5 108,49.5 99,94.5 54,117 -54,117 -108,85.5 -135,27 -135,-67.5 -112.5,-112.5 -58.5,-126" stroke="#8c9c92" stroke-width="2" fill="#423d37"/>
 <polygon points="-27,-153 27,-153 54,-130.5 99,-126 126,-99 130.5,-45 148.5,-22.5 148.5,22.5 108,49.5 99,94.5 54,117 -54,117 -108,85.5 -135,27 -135,-67.5 -112.5,-112.5 -58.5,-126" fill="url(#grid)"/>
@@ -213,6 +217,10 @@
 <circle cx="-220.5" cy="-220.5" r="5" fill="#233039" stroke="#849494"/>
 <circle cx="-220.5" cy="117" r="8" fill="#233039" stroke="#849494"/>
 <circle cx="-270" cy="-198" r="7.4" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-38.2,-306)"/>
+<use xlink:href="#tree" transform="translate(45.9,-310.5)"/>
+<use xlink:href="#tree" transform="translate(-77.9,-288.9)"/>
+<use xlink:href="#tree" transform="translate(-90,-280.8)"/>
 <rect x="-260.5" y="17.1" width="10.8" height="16.2" fill="#202930" stroke="#998c77"/>
 <polyline points="0,-342 0,-337.5 -0.1,-333 -0.5,-328.5 -0.9,-324 -1.5,-319.5 -2.2,-315 -3.1,-310.5 -4.1,-306 -5.2,-301.5 -6.3,-297 -7.6,-292.5 -8.9,-288 -10.2,-283.5 -11.5,-279 -12.9,-274.5 -14.2,-270 -15.5,-265.5 -16.7,-261 -17.9,-256.5 -18.9,-252 -19.9,-247.5 -20.7,-243 -21.4,-238.5 -22,-234 -22.4,-229.5 -22.6,-225 -22.7,-220.5 -22.6,-216 -22.3,-211.5 -21.8,-207 -21.2,-202.5 -20.4,-198 -19.4,-193.5 -18.3,-189 -17,-184.5 -15.7,-180 -14.2,-175.5 -12.6,-171 -10.9,-166.5 -9.1,-162 -7.3,-157.5 -5.5,-153 -3.7,-148.5 -1.8,-144 0,-139.5 1.7,-135 3.4,-130.5 5,-126 6.5,-121.5 7.9,-117 9.1,-112.5 10.2,-108 11.2,-103.5 12,-99 12.7,-94.5 13.2,-90 13.5,-85.5 13.6,-81 13.6,-76.5 13.5,-72 13.1,-67.5 12.7,-63 12.1,-58.5 11.3,-54 10.5,-49.5 9.6,-45 8.6,-40.5 7.5,-36 6.4,-31.5 5.3,-27 4.2,-22.5 3.1,-18 2,-13.5 1,-9 0,-4.5 -0.9,0 -1.7,4.5 -2.3,9 -2.9,13.5 -3.3,18 -3.5,22.5 -3.6,27 -3.6,31.5 -3.4,36 -3,40.5 -2.5,45 -1.8,49.5 -1,54 0,58.5 1.1,63 2.3,67.5 3.6,72 5,76.5 6.5,81 8,85.5 9.6,90 11.2,94.5 12.8,99 14.4,103.5 16,108 17.5,112.5 18.9,117 20.2,121.5 21.5,126 22.6,130.5 23.6,135 24.4,139.5 25.1,144 25.6,148.5 25.9,153 26,157.5 26,162 25.8,166.5 25.5,171 24.9,175.5 24.2,180 23.3,184.5 22.3,189 21.1,193.5 19.9,198 18.5,202.5 17,207 15.5,211.5 13.8,216 12.2,220.5 10.5,225 8.8,229.5 7,234 5.2,238.5 3.4,243 1.5,247.5 -0.5,252 -2.6,256.5 -4.8,261 -7,265.5 -9.3,270 -11.4,274.5 -13.2,279 -14.7,283.5 -15.7,288 -16,292.5 -15.7,297 -14.8,301.5 -13.4,306 -11.7,310.5 -9.7,315 -7.6,319.5 -5.6,324 -3.6,328.5 -1.8,333" stroke="#f1d299" stroke-opacity=".28" stroke-width="10" fill="none"/>
 <polyline points="0,-342 0,-337.5 -0.1,-333 -0.5,-328.5 -0.9,-324 -1.5,-319.5 -2.2,-315 -3.1,-310.5 -4.1,-306 -5.2,-301.5 -6.3,-297 -7.6,-292.5 -8.9,-288 -10.2,-283.5 -11.5,-279 -12.9,-274.5 -14.2,-270 -15.5,-265.5 -16.7,-261 -17.9,-256.5 -18.9,-252 -19.9,-247.5 -20.7,-243 -21.4,-238.5 -22,-234 -22.4,-229.5 -22.6,-225 -22.7,-220.5 -22.6,-216 -22.3,-211.5 -21.8,-207 -21.2,-202.5 -20.4,-198 -19.4,-193.5 -18.3,-189 -17,-184.5 -15.7,-180 -14.2,-175.5 -12.6,-171 -10.9,-166.5 -9.1,-162 -7.3,-157.5 -5.5,-153 -3.7,-148.5 -1.8,-144 0,-139.5 1.7,-135 3.4,-130.5 5,-126 6.5,-121.5 7.9,-117 9.1,-112.5 10.2,-108 11.2,-103.5 12,-99 12.7,-94.5 13.2,-90 13.5,-85.5 13.6,-81 13.6,-76.5 13.5,-72 13.1,-67.5 12.7,-63 12.1,-58.5 11.3,-54 10.5,-49.5 9.6,-45 8.6,-40.5 7.5,-36 6.4,-31.5 5.3,-27 4.2,-22.5 3.1,-18 2,-13.5 1,-9 0,-4.5 -0.9,0 -1.7,4.5 -2.3,9 -2.9,13.5 -3.3,18 -3.5,22.5 -3.6,27 -3.6,31.5 -3.4,36 -3,40.5 -2.5,45 -1.8,49.5 -1,54 0,58.5 1.1,63 2.3,67.5 3.6,72 5,76.5 6.5,81 8,85.5 9.6,90 11.2,94.5 12.8,99 14.4,103.5 16,108 17.5,112.5 18.9,117 20.2,121.5 21.5,126 22.6,130.5 23.6,135 24.4,139.5 25.1,144 25.6,148.5 25.9,153 26,157.5 26,162 25.8,166.5 25.5,171 24.9,175.5 24.2,180 23.3,184.5 22.3,189 21.1,193.5 19.9,198 18.5,202.5 17,207 15.5,211.5 13.8,216 12.2,220.5 10.5,225 8.8,229.5 7,234 5.2,238.5 3.4,243 1.5,247.5 -0.5,252 -2.6,256.5 -4.8,261 -7,265.5 -9.3,270 -11.4,274.5 -13.2,279 -14.7,283.5 -15.7,288 -16,292.5 -15.7,297 -14.8,301.5 -13.4,306 -11.7,310.5 -9.7,315 -7.6,319.5 -5.6,324 -3.6,328.5 -1.8,333" stroke="#f6dfac" stroke-width="2.5" fill="none"/>
@@ -273,7 +281,171 @@
 <text x="215.5" y="-3.5" text-anchor="start" font-size="18" fill="#f8c66c">Weir vane</text>
 <use xlink:href="#vane" transform="translate(184.5,-31.5)"/>
 </g>
-<g transform="translate(1454 529)">
+<g transform="translate(1415 516)">
+<polygon points="-27,-297 27,-297 94.5,-256.5 130.5,-198 180,-157.5 198,-81 171,-9 207,76.5 148.5,189 76.5,243 27,297 -27,297 -85.5,256.5 -162,220.5 -193.5,126 -166.5,54 -189,-36 -157.5,-81 -171,-144 -130.5,-220.5 -72,-252" stroke="#8c9c92" stroke-width="2" fill="url(#rise)"/>
+<polygon points="-27,-297 27,-297 94.5,-256.5 130.5,-198 180,-157.5 198,-81 171,-9 207,76.5 148.5,189 76.5,243 27,297 -27,297 -85.5,256.5 -162,220.5 -193.5,126 -166.5,54 -189,-36 -157.5,-81 -171,-144 -130.5,-220.5 -72,-252" fill="url(#grid)"/>
+<rect x="36.4" y="186.3" width="1.1" height="41.4" fill="#202930" stroke="#998c77"/>
+<rect x="36.9" y="227.2" width="45" height="1.1" fill="#202930" stroke="#998c77"/>
+<rect x="-80.1" y="43.5" width="45.9" height="3" fill="#202930" stroke="#998c77"/>
+<rect x="-80.1" y="93" width="45.9" height="3" fill="#202930" stroke="#998c77"/>
+<rect x="-80.2" y="46.4" width="3" height="46.8" fill="#202930" stroke="#998c77"/>
+<rect x="-37" y="46.3" width="3" height="16.2" fill="#202930" stroke="#998c77"/>
+<rect x="-37" y="75.6" width="3" height="17.6" fill="#202930" stroke="#998c77"/>
+<circle cx="-35.6" cy="76.3" r="0.9" fill="#233039" stroke="#849494"/>
+<rect x="-69.8" y="52.7" width="9.5" height="4.3" fill="#202930" stroke="#998c77"/>
+<use xlink:href="#tree" transform="translate(-38.2,252)"/>
+<use xlink:href="#tree" transform="translate(40.5,258.8)"/>
+<use xlink:href="#tree" transform="translate(85.5,211.5)"/>
+<use xlink:href="#tree" transform="translate(-51.7,144)"/>
+<use xlink:href="#tree" transform="translate(-66.6,81)"/>
+<use xlink:href="#tree" transform="translate(31.5,49.5)"/>
+<circle cx="27" cy="40.5" r="5.4" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-39.6,-18)"/>
+<use xlink:href="#tree" transform="translate(45,-40.5)"/>
+<use xlink:href="#tree" transform="translate(35.1,-54)"/>
+<use xlink:href="#tree" transform="translate(-27.4,-126)"/>
+<use xlink:href="#tree" transform="translate(27,-162)"/>
+<use xlink:href="#tree" transform="translate(-27.9,-220.5)"/>
+<use xlink:href="#tree" transform="translate(36.9,-243)"/>
+<use xlink:href="#tree" transform="translate(-38.7,-265.5)"/>
+<use xlink:href="#tree" transform="translate(45.9,-270)"/>
+<circle cx="94.5" cy="103.5" r="5.1" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-67.5,-166.5)"/>
+<use xlink:href="#tree" transform="translate(-148.5,211.5)"/>
+<use xlink:href="#tree" transform="translate(36,-139.5)"/>
+<use xlink:href="#tree" transform="translate(-166.5,67.5)"/>
+<use xlink:href="#tree" transform="translate(-103.5,-18)"/>
+<use xlink:href="#tree" transform="translate(67.5,27)"/>
+<circle cx="99" cy="-108" r="3.9" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(139.5,-18)"/>
+<use xlink:href="#tree" transform="translate(-58.5,-207)"/>
+<use xlink:href="#tree" transform="translate(180,-135)"/>
+<circle cx="166.5" cy="40.5" r="4.6" fill="#233039" stroke="#849494"/>
+<circle cx="72" cy="-121.5" r="8.3" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-139.5,-175.5)"/>
+<use xlink:href="#tree" transform="translate(-99,-207)"/>
+<use xlink:href="#tree" transform="translate(99,-180)"/>
+<circle cx="-175.5" cy="-22.5" r="4.7" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(157.5,162)"/>
+<circle cx="175.5" cy="103.5" r="3.9" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(63,-99)"/>
+<circle cx="-94.5" cy="-139.5" r="5.9" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(139.5,-45)"/>
+<circle cx="-144" cy="-112.5" r="9.2" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-45,-175.5)"/>
+<use xlink:href="#tree" transform="translate(-90,22.5)"/>
+<circle cx="148.5" cy="-153" r="7.5" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-157.5,-45)"/>
+<circle cx="72" cy="-9" r="3.6" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(99,58.5)"/>
+<circle cx="76.5" cy="-234" r="5.7" fill="#233039" stroke="#849494"/>
+<circle cx="162" cy="-135" r="7.1" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-117,229.5)"/>
+<circle cx="-72" cy="-27" r="3.5" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(27,-229.5)"/>
+<use xlink:href="#tree" transform="translate(-45,-279)"/>
+<circle cx="-162" cy="-63" r="6.7" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(126,-63)"/>
+<use xlink:href="#tree" transform="translate(121.5,27)"/>
+<use xlink:href="#tree" transform="translate(-54,18)"/>
+<circle cx="-81" cy="193.5" r="5.1" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(67.5,-216)"/>
+<circle cx="180" cy="-103.5" r="3.6" fill="#233039" stroke="#849494"/>
+<circle cx="-76.5" cy="9" r="8.3" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-54,117)"/>
+<circle cx="-58.5" cy="-139.5" r="8.1" fill="#233039" stroke="#849494"/>
+<circle cx="54" cy="13.5" r="5" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-67.5,-256.5)"/>
+<circle cx="-22.5" cy="180" r="5.6" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-130.5,-157.5)"/>
+<use xlink:href="#tree" transform="translate(-45,-229.5)"/>
+<use xlink:href="#tree" transform="translate(40.5,-202.5)"/>
+<use xlink:href="#tree" transform="translate(22.5,81)"/>
+<use xlink:href="#tree" transform="translate(-27,-90)"/>
+<use xlink:href="#tree" transform="translate(-148.5,-153)"/>
+<use xlink:href="#tree" transform="translate(-130.5,-72)"/>
+<circle cx="130.5" cy="184.5" r="4.3" fill="#233039" stroke="#849494"/>
+<circle cx="45" cy="-166.5" r="5.2" fill="#233039" stroke="#849494"/>
+<circle cx="166.5" cy="9" r="5.6" fill="#233039" stroke="#849494"/>
+<circle cx="157.5" cy="-36" r="8.4" fill="#233039" stroke="#849494"/>
+<circle cx="162" cy="-90" r="5.3" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(90,-85.5)"/>
+<use xlink:href="#tree" transform="translate(54,76.5)"/>
+<use xlink:href="#tree" transform="translate(67.5,-45)"/>
+<use xlink:href="#tree" transform="translate(-85.5,-54)"/>
+<circle cx="-180" cy="162" r="6.8" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(27,-211.5)"/>
+<use xlink:href="#tree" transform="translate(112.5,-216)"/>
+<circle cx="-117" cy="-202.5" r="7.9" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(103.5,-54)"/>
+<use xlink:href="#tree" transform="translate(-139.5,63)"/>
+<circle cx="-54" cy="-31.5" r="6.2" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(130.5,126)"/>
+<use xlink:href="#tree" transform="translate(-85.5,-117)"/>
+<use xlink:href="#tree" transform="translate(112.5,-76.5)"/>
+<use xlink:href="#tree" transform="translate(-58.5,-67.5)"/>
+<circle cx="-112.5" cy="-229.5" r="3.2" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-94.5,-238.5)"/>
+<use xlink:href="#tree" transform="translate(-31.5,-292.5)"/>
+<use xlink:href="#tree" transform="translate(54,139.5)"/>
+<use xlink:href="#tree" transform="translate(54,-252)"/>
+<circle cx="-139.5" cy="-27" r="6" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(85.5,-252)"/>
+<use xlink:href="#tree" transform="translate(-130.5,193.5)"/>
+<use xlink:href="#tree" transform="translate(-130.5,-54)"/>
+<circle cx="126" cy="-85.5" r="4.1" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-103.5,-121.5)"/>
+<use xlink:href="#tree" transform="translate(-112.5,-103.5)"/>
+<use xlink:href="#tree" transform="translate(139.5,-130.5)"/>
+<use xlink:href="#tree" transform="translate(54,-216)"/>
+<use xlink:href="#tree" transform="translate(180,-153)"/>
+<circle cx="-135" cy="162" r="4.5" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(193.5,63)"/>
+<use xlink:href="#tree" transform="translate(-58.5,-234)"/>
+<use xlink:href="#tree" transform="translate(49.5,-126)"/>
+<use xlink:href="#tree" transform="translate(-45,-121.5)"/>
+<use xlink:href="#tree" transform="translate(-166.5,-135)"/>
+<circle cx="99" cy="-27" r="3.6" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(72,-166.5)"/>
+<circle cx="117" cy="-135" r="7.5" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-36,-139.5)"/>
+<circle cx="36" cy="-90" r="6.5" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-157.5,13.5)"/>
+<use xlink:href="#tree" transform="translate(108,162)"/>
+<use xlink:href="#tree" transform="translate(-31.5,4.5)"/>
+<use xlink:href="#tree" transform="translate(-121.5,-121.5)"/>
+<polyline points="0,-297 -0.8,-292.5 -1.6,-288 -2.5,-283.5 -3.3,-279 -4.1,-274.5 -4.8,-270 -5.5,-265.5 -6,-261 -6.4,-256.5 -6.7,-252 -7,-247.5 -7.2,-243 -7.3,-238.5 -7.4,-234 -7.5,-229.5 -7.6,-225 -7.7,-220.5 -7.8,-216 -7.9,-211.5 -8,-207 -8,-202.5 -8,-198 -7.8,-193.5 -7.3,-189 -6.6,-184.5 -5.7,-180 -4.7,-175.5 -3.7,-171 -2.6,-166.5 -1.6,-162 -0.5,-157.5 0.6,-153 1.7,-148.5 2.7,-144 3.8,-139.5 4.8,-135 5.8,-130.5 6.7,-126 7.6,-121.5 8.4,-117 9.1,-112.5 9.8,-108 10.3,-103.5 10.8,-99 11.2,-94.5 11.6,-90 11.8,-85.5 11.9,-81 11.9,-76.5 11.8,-72 11.7,-67.5 11.4,-63 11,-58.5 10.6,-54 10,-49.5 9.4,-45 8.7,-40.5 7.9,-36 7.1,-31.5 6.2,-27 5.2,-22.5 4.2,-18 3.2,-13.5 2.2,-9 1.1,-4.5 0,0 -1.1,4.5 -2.2,9 -3.2,13.5 -4.2,18 -5.2,22.5 -6.2,27 -7.1,31.5 -7.9,36 -8.7,40.5 -9.4,45 -10,49.5 -10.6,54 -11,58.5 -11.4,63 -11.7,67.5 -11.8,72 -11.9,76.5 -11.9,81 -11.8,85.5 -11.6,90 -11.2,94.5 -10.8,99 -10.3,103.5 -9.8,108 -9.1,112.5 -8.4,117 -7.6,121.5 -6.7,126 -5.8,130.5 -4.8,135 -3.8,139.5 -2.7,144 -1.7,148.5 -0.6,153 0.5,157.5 1.6,162 2.6,166.5 3.7,171 4.7,175.5 5.7,180 6.6,184.5 7.2,189 7.2,193.5 6.6,198 5.5,202.5 4.1,207 2.4,211.5 0.6,216 -1.2,220.5 -2.9,225 -4.4,229.5 -5.7,234 -6.5,238.5 -7,243 -7.1,247.5 -6.8,252 -6.1,256.5 -5.2,261 -4.1,265.5 -3.1,270 -2.3,274.5 -1.5,279 -0.9,283.5 -0.5,288 -0.2,292.5 0,297" stroke="#f1d299" stroke-opacity=".28" stroke-width="10" fill="none"/>
+<polyline points="0,-297 -0.8,-292.5 -1.6,-288 -2.5,-283.5 -3.3,-279 -4.1,-274.5 -4.8,-270 -5.5,-265.5 -6,-261 -6.4,-256.5 -6.7,-252 -7,-247.5 -7.2,-243 -7.3,-238.5 -7.4,-234 -7.5,-229.5 -7.6,-225 -7.7,-220.5 -7.8,-216 -7.9,-211.5 -8,-207 -8,-202.5 -8,-198 -7.8,-193.5 -7.3,-189 -6.6,-184.5 -5.7,-180 -4.7,-175.5 -3.7,-171 -2.6,-166.5 -1.6,-162 -0.5,-157.5 0.6,-153 1.7,-148.5 2.7,-144 3.8,-139.5 4.8,-135 5.8,-130.5 6.7,-126 7.6,-121.5 8.4,-117 9.1,-112.5 9.8,-108 10.3,-103.5 10.8,-99 11.2,-94.5 11.6,-90 11.8,-85.5 11.9,-81 11.9,-76.5 11.8,-72 11.7,-67.5 11.4,-63 11,-58.5 10.6,-54 10,-49.5 9.4,-45 8.7,-40.5 7.9,-36 7.1,-31.5 6.2,-27 5.2,-22.5 4.2,-18 3.2,-13.5 2.2,-9 1.1,-4.5 0,0 -1.1,4.5 -2.2,9 -3.2,13.5 -4.2,18 -5.2,22.5 -6.2,27 -7.1,31.5 -7.9,36 -8.7,40.5 -9.4,45 -10,49.5 -10.6,54 -11,58.5 -11.4,63 -11.7,67.5 -11.8,72 -11.9,76.5 -11.9,81 -11.8,85.5 -11.6,90 -11.2,94.5 -10.8,99 -10.3,103.5 -9.8,108 -9.1,112.5 -8.4,117 -7.6,121.5 -6.7,126 -5.8,130.5 -4.8,135 -3.8,139.5 -2.7,144 -1.7,148.5 -0.6,153 0.5,157.5 1.6,162 2.6,166.5 3.7,171 4.7,175.5 5.7,180 6.6,184.5 7.2,189 7.2,193.5 6.6,198 5.5,202.5 4.1,207 2.4,211.5 0.6,216 -1.2,220.5 -2.9,225 -4.4,229.5 -5.7,234 -6.5,238.5 -7,243 -7.1,247.5 -6.8,252 -6.1,256.5 -5.2,261 -4.1,265.5 -3.1,270 -2.3,274.5 -1.5,279 -0.9,283.5 -0.5,288 -0.2,292.5 0,297" stroke="#f6dfac" stroke-width="2.5" fill="none"/>
+<path d="M-27,297H27" stroke="#f4f0df" stroke-width="4"/>
+<path d="M-27,-297H27" stroke="#f4f0df" stroke-width="4"/>
+<polygon points="-27,72 -27.4,92.3 -23.4,81 -27.9,63" stroke="#f8c66c" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+<path d="M94.5,139.5L95.5,175.5 A36 36 0 0 0 129.8,132.3Z" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
+<path d="M-117,18L-152.8,14.3 A36 36 0 0 0 -114.4,53.9Z" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
+<path d="M121.5,4.5L155.4,16.6 A36 36 0 0 0 127.6,-31Z" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
+<circle cx="81" cy="-63" r="27" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="-76.5" cy="-94.5" r="27" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="-99" cy="-166.5" r="27" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="72" cy="-193.5" r="27" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<use xlink:href="#passive" transform="translate(-27,207)"/>
+<use xlink:href="#passive" transform="translate(40.5,99)"/>
+<use xlink:href="#passive" transform="translate(-99,135)"/>
+<use xlink:href="#sight" transform="translate(94.5,139.5) rotate(128)"/>
+<use xlink:href="#sight" transform="translate(-117,18) rotate(226)"/>
+<use xlink:href="#sight" transform="translate(121.5,4.5) rotate(60)"/>
+<use xlink:href="#sound" transform="translate(81,-63)"/>
+<use xlink:href="#sound" transform="translate(-76.5,-94.5)"/>
+<use xlink:href="#sound" transform="translate(-99,-166.5)"/>
+<use xlink:href="#sound" transform="translate(72,-193.5)"/>
+<path d="M-27,72 L35,51 h5" stroke="#afbfbe" fill="none"/>
+<text x="46" y="57" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Orla</text>
+<text x="46" y="57" text-anchor="start" font-size="18" fill="#f8c66c">Orla</text>
+<use xlink:href="#person" transform="translate(-27,72)"/>
+<use xlink:href="#ore" transform="translate(58.5,180)"/>
+<use xlink:href="#reed" transform="translate(-57.1,55.4)"/>
+<use xlink:href="#ore" transform="translate(-108,-58.5)"/>
+<use xlink:href="#reed" transform="translate(94.5,-139.5)"/>
+</g>
+<g transform="translate(1984 529)">
 <polygon points="-40.5,-270 40.5,-270 90,-238.5 171,-225 202.5,-144 229.5,-112.5 189,-45 220.5,40.5 162,139.5 103.5,166.5 72,229.5 27,265.5 -27,265.5 -76.5,207 -162,180 -207,121.5 -193.5,36 -243,-13.5 -207,-90 -216,-175.5 -117,-220.5" stroke="#8c9c92" stroke-width="2" fill="url(#forest)"/>
 <polygon points="-40.5,-270 40.5,-270 90,-238.5 171,-225 202.5,-144 229.5,-112.5 189,-45 220.5,40.5 162,139.5 103.5,166.5 72,229.5 27,265.5 -27,265.5 -76.5,207 -162,180 -207,121.5 -193.5,36 -243,-13.5 -207,-90 -216,-175.5 -117,-220.5" fill="url(#grid)"/>
 <use xlink:href="#tree" transform="translate(-27,207)"/>
@@ -415,8 +587,8 @@
 <use xlink:href="#tree" transform="translate(36,-234)"/>
 <use xlink:href="#tree" transform="translate(144,54)"/>
 <use xlink:href="#tree" transform="translate(-63,22.5)"/>
-<use xlink:href="#tree" transform="translate(-153,-67.5)"/>
-<use xlink:href="#tree" transform="translate(-76.5,166.5)"/>
+<use xlink:href="#tree" transform="translate(166.5,121.5)"/>
+<use xlink:href="#tree" transform="translate(-157.5,-94.5)"/>
 <use xlink:href="#tree" transform="translate(-22.5,-207)"/>
 <use xlink:href="#tree" transform="translate(-117,94.5)"/>
 <use xlink:href="#tree" transform="translate(-99,-117)"/>
@@ -542,23 +714,33 @@
 <text x="76" y="925" text-anchor="start" font-size="18" fill="#f4f0df">Unfinished crossing</text>
 <text x="38" y="959" text-anchor="start" font-size="18" fill="#f4f0df">One square measures ten metres.</text>
 <text x="38" y="988" text-anchor="start" font-size="18" fill="#f4f0df">White bars mark open crossings.</text>
-<text x="38" y="1017" text-anchor="start" font-size="18" fill="#f4f0df">All three plans share one scale.</text>
+<text x="38" y="1017" text-anchor="start" font-size="18" fill="#f4f0df">All four plans share one scale.</text>
 <text x="258" y="224" text-anchor="start" font-size="18" fill="#f4f0df">To the Downs</text>
 <text x="457" y="510" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Salt Stair</text>
 <text x="457" y="510" text-anchor="start" font-size="18" fill="#f4f0df">Salt Stair</text>
-<text x="1497" y="254" text-anchor="start" font-size="18" fill="#f4f0df">To Glassmere</text>
-<text x="835" y="213" text-anchor="start" font-size="18" fill="#f4f0df">To Stillwood</text>
+<text x="1454" y="229" text-anchor="start" font-size="18" fill="#f4f0df">To Stillwood</text>
+<text x="1454" y="820" text-anchor="start" font-size="18" fill="#f4f0df">To the Downs</text>
+<text x="1182" y="864" text-anchor="start" font-size="18" fill="#83daf1">THE LAST SHEEPFOLD</text>
+<text x="1182" y="895" text-anchor="start" font-size="18" fill="#f4f0df">Go through the gap by the bell for reeds.</text>
+<text x="1182" y="922" text-anchor="start" font-size="18" fill="#f4f0df">Hunt moths among the pines for Pell.</text>
+<text x="1182" y="962" text-anchor="start" font-size="18" fill="#f4f0df">Miri needs fresh cuts in Linnet Downs.</text>
+<text x="1182" y="989" text-anchor="start" font-size="18" fill="#f4f0df">Anet listens for wings in Stillwood.</text>
+<text x="1182" y="1016" text-anchor="start" font-size="18" fill="#f4f0df">Both offer work on return visits.</text>
+<text x="2027" y="254" text-anchor="start" font-size="18" fill="#f4f0df">To Glassmere</text>
+<text x="835" y="213" text-anchor="start" font-size="18" fill="#f4f0df">To Oakfold Rise</text>
 <text x="835" y="889" text-anchor="start" font-size="18" fill="#f4f0df">To Larkspire</text>
-<text x="1497" y="803" text-anchor="start" font-size="18" fill="#f4f0df">To the Downs</text>
+<text x="2027" y="803" text-anchor="start" font-size="18" fill="#f4f0df">To Oakfold Rise</text>
 <text x="466" y="919" text-anchor="start" font-size="18" fill="#83daf1">TWO DEFEATS     /     ONE MINUTE EACH</text>
 <text x="466" y="950" text-anchor="start" font-size="18" fill="#f4f0df">A and B show possible hare defeats at their nests.</text>
 <text x="466" y="979" text-anchor="start" font-size="18" fill="#f4f0df">Each dashed circle reaches 12 m from one defeat.</text>
 <text x="466" y="1008" text-anchor="start" font-size="18" fill="#f4f0df">Check the party again for the second hide.</text>
+<g transform="translate(530 0)">
 <text x="1182" y="864" text-anchor="start" font-size="18" fill="#83daf1">EASTERN DETOUR</text>
 <text x="1182" y="895" text-anchor="start" font-size="18" fill="#f4f0df">The dotted line skirts the Hart on the way</text>
 <text x="1182" y="922" text-anchor="start" font-size="18" fill="#f4f0df">to the Fen vane. Check both directions.</text>
-<text x="1182" y="962" text-anchor="start" font-size="18" fill="#f4f0df">The shapes show reach at home. Animals turn</text>
-<text x="1182" y="989" text-anchor="start" font-size="18" fill="#f4f0df">and move. Cover can cut a sight line. The</text>
-<text x="1182" y="1016" text-anchor="start" font-size="18" fill="#f4f0df">Hart always defends the same clearing.</text>
+<text x="1182" y="962" text-anchor="start" font-size="18" fill="#f4f0df">Watch the patrols and check your level.</text>
+<text x="1182" y="989" text-anchor="start" font-size="18" fill="#f4f0df">Four levels up, even a sentry lets you pass.</text>
+<text x="1182" y="1016" text-anchor="start" font-size="18" fill="#f4f0df">Shapes show the usual reach at each nest.</text>
+</g>
 </g>
 </svg>

@@ -36,9 +36,13 @@ test.each([
     return result.state;
   };
   const keeper = { zone: 'city', x: -8, z: -12 };
-  // An unprompted player can find a vane while a friend works on the same route.
+  // Sounding an instrument before meeting Toll gives a lead but earns no credit.
   const first = sites.find((s) => s.id === order[0]);
   Object.assign(b, { zone: first.zone, x: first.x, z: first.z });
+  const hint = visit(a, first).me;
+  expect(hint.survey).toBeUndefined();
+  expect(hint.message).toMatch(/Toll/);
+  expect(visit(a, keeper).me.survey).toEqual({ heard: [], returned: false });
   expect(visit(a, first).me.survey).toEqual({ heard: [first.id], returned: false });
   expect(visit(a, first).me.survey.heard).toHaveLength(1);
   expect(world.events.filter((e) => e.action === 'listen')).toHaveLength(1);

@@ -4,6 +4,18 @@ export function roomMenu(catalog, rules, command) {
   const { equipment, capacity } = catalog;
   const leave = () => command('leave');
   el('leave-room').onclick = el('exit-room').onclick = leave;
+  const input = el('character-name');
+  input.oninput = () => input.setCustomValidity('');
+  el('name-form').onsubmit = (event) => {
+    event.preventDefault();
+    const name = rules.characterName(input.value.trim());
+    if (!name) {
+      input.setCustomValidity('Start with a letter. Use up to 16 characters and one separator between words.');
+      input.reportValidity();
+      return;
+    }
+    command('rename', { name });
+  };
 
   function update(p) {
     const { extra } = p;
@@ -26,6 +38,11 @@ export function roomMenu(catalog, rules, command) {
     const stored = home ? rules.count(p.storage) : 0;
     el('exit-room').hidden = !home;
     el('storage-side').hidden = !home;
+    el('name-form').hidden = !home;
+    if (!home || input.dataset.saved !== (p.alias || '')) {
+      input.dataset.saved = input.value = home ? p.alias || '' : '';
+      input.setCustomValidity('');
+    }
     text('bag-header', 'Pack · ' + used + ' / ' + packLimit);
     text('room-header', 'Room · ' + stored + ' / ' + capacity.room);
     text(
@@ -34,7 +51,7 @@ export function roomMenu(catalog, rules, command) {
         ? 'Only you can enter this room. Put away equipped gear before storing it.'
         : 'In Larkspire, follow the road south from Sela to the blue door of the Bell & Reed. Use E at the door to access your ' +
             capacity.room +
-            ' storage spaces.'
+            ' storage spaces and change your name.'
     );
     text(
       'storage-note',

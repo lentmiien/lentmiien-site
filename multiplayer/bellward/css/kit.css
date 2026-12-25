@@ -9,7 +9,7 @@
     radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--accent) 4%, transparent), transparent 55%),
     var(--surface-1);
 }
-#kit:has(#loot-page:not([hidden]), #guide:not([hidden]), #journal:not([hidden])) {
+#kit:has(#loot-page:not([hidden]), #guide:not([hidden])) {
   width: min(43rem, 94vw);
 }
 #kit #pages {
@@ -529,4 +529,44 @@
   #kit .order button {
     min-width: 2.75em;
   }
+}
+#active-quests article,
+#name-form {
+  margin-block: 0.65rem;
+  padding: 0.82rem 1rem;
+  background: var(--surface-2);
+  border-left: 2px solid var(--accent);
+  border-radius: 4px;
+}
+#kit #active-quests p {
+  margin: 0.3em 0 0;
+}
+#name-form .name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.55rem;
+}
+#character-name {
+  background: var(--surface-1);
+  border: 1px solid var(--trim);
+  border-radius: 4px;
+  font: inherit;
+  color: var(--text);
+  min-width: 0;
+  padding: 0.6em;
+  max-width: 100%;
+}
+#character-name:focus {
+  outline: 2px solid var(--focus);
+}
+#kit #name-form button {
+  background: var(--brand);
+  color: var(--text-inverse);
+}
+#kit #items button {
+  font-size: 0.9em;
+  padding: 0.35em 0.65em;
+  color: var(--accent);
 }

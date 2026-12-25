@@ -1,4 +1,4 @@
-const { inside, touches, pathX, distance } = require('../../multiplayer/bellward/js/field');
+const { inside, touches, pathX, distance, woodland } = require('../../multiplayer/bellward/js/field');
 
 const npc = (name, x, z, line, route) => ({ name, x, z, line, kind: 'npc', route });
 // Straight roads preserve compass heading. The normal points out of this field.
@@ -48,8 +48,13 @@ const city = {
     npc('Sela', 0.95, 2.65, 'The dawn bell has lost its voice.'),
     npc('Orrin', -6, 2, 'Choose a calling in your field kit. Each remembers your training.'),
     npc('Vey', 6, 2, 'Bring hides, ore and reeds. Open your field kit here to use my forge.'),
-    npc('Nim', -2.4, -3, 'A tonic for the road? Vey will brew one for two reeds if you’d rather gather your own.'),
-    npc('Daro', 2.95, -4, 'I weigh ore and hides. For silk, follow the moths into Stillwood. Quietly.'),
+    npc(
+      'Nim',
+      -2.4,
+      -3,
+      'Tonic for your wounds, Ether for your MP. Vey can brew both if you bring the ingredients.'
+    ),
+    npc('Daro', 2.95, -4, 'I weigh ore and hides. For silk, look under the pines on Oakfold Rise. Quietly.'),
     npc('Kes', -5.4, 7.5, 'Good boots will get you home. I’ll buy your handiwork if you’ve outgrown it.'),
     npc(
       'Miri',
@@ -151,7 +156,7 @@ const downs = {
   ],
   sites: [
     trail('Larkspire', 74, 'city', -28),
-    trail('Stillwood', -76, 'wood', 53),
+    trail('Oakfold Rise', -76, 'rise', 60),
     span(38, 'Salt Stair', -71, 0, 'stair', 54, 0, 2.8),
     npc('Pell', -5, 63, 'The hares tore the bell rope to line their nests. Take two hides to Vey.', [
       [-5, 63],
@@ -232,7 +237,7 @@ const wood = {
     [-26, -49]
   ],
   sites: [
-    trail('Linnet Downs', 59, 'downs', -70),
+    trail('Oakfold Rise', 59, 'rise', -60),
     span(42, 'Glassmere', 0, -60, 'mere', 0, 49, 3.8),
     npc(
       'Anet',
@@ -276,6 +281,94 @@ const wood = {
     round('pine', 5, -15, 0.45, 10),
     round('rock', -10, -16, 1.7, 2),
     round('rock', -8, -38, 1.6, 2.5)
+  ]
+};
+
+// The last sheep pasture. The old fold opens east, onto the north road.
+const rise = {
+  name: 'Oakfold Rise',
+  description: 'The last sheepfold',
+  outline: [
+    [-6, -66],
+    [6, -66],
+    [21, -57],
+    [29, -44],
+    [40, -35],
+    [44, -18],
+    [38, -2],
+    [46, 17],
+    [33, 42],
+    [17, 54],
+    [6, 66],
+    [-6, 66],
+    [-19, 57],
+    [-36, 49],
+    [-43, 28],
+    [-37, 12],
+    [-42, -8],
+    [-35, -18],
+    [-38, -32],
+    [-29, -49],
+    [-16, -56]
+  ],
+  sites: [
+    trail('Linnet Downs', 66, 'downs', -70),
+    trail('Stillwood', -66, 'wood', 53),
+    npc(
+      'Orla',
+      -6,
+      16,
+      'I tied up the clapper when the moths came down from Stillwood. Walk under the pines and they’ll let you pass. Run and you’ll wake the lot.',
+      [
+        [-6, 16],
+        [-6.1, 20.5],
+        [-5.2, 18],
+        [-6.2, 14]
+      ]
+    ),
+    node('windfall', 'ore', 13, 40),
+    node('cistern', 'reed', -12.7, 12.3),
+    node('comb', 'ore', -24, -13),
+    node('pine-spring', 'reed', 21, -31)
+  ],
+  spawns: [
+    spawn('Tuft hare', -6, 46),
+    spawn('Tuft hare', 9, 22),
+    spawn('Tuft hare', -22, 30),
+    spawn('Copperback', 21, 31, 0.9),
+    spawn('Copperback', -26, 4, -0.8),
+    spawn('Copperback', 27, 1, 2.1),
+    spawn('Hush moth', 18, -14),
+    spawn('Hush moth', -17, -21),
+    spawn('Hush moth', -22, -37),
+    spawn('Hush moth', 16, -43)
+  ],
+  solids: [
+    box('rail', 8.2, 46, 0.24, 9.2, 1.12),
+    box('rail', 13.2, 50.6, 10, 0.24, 1.12),
+    box('fold', -12.7, 10, 10.2, 0.66, 1.11),
+    box('fold', -12.7, 21, 10.2, 0.66, 1.11),
+    box('fold', -17.5, 15.5, 0.66, 10.4, 1.11),
+    box('fold', -7.9, 12.1, 0.66, 3.6, 1.11),
+    box('fold', -7.9, 18.75, 0.66, 3.9, 1.11),
+    round('bellpost', -7.9, 16.95, 0.2, 3.42),
+    box('trough', -14.45, 12.2, 2.12, 0.96, 0.69),
+    round('oak', -8.5, 56, 0.4, 8.7),
+    round('oak', 9, 57.5, 0.42, 9.2),
+    round('oak', 19, 47, 0.36, 7.5),
+    round('oak', -11.5, 32, 0.47, 9.7),
+    round('oak', -14.8, 18, 0.59, 12.2),
+    round('oak', 7, 11, 0.49, 10.3),
+    round('rock', 6, 9, 1.2, 1.3),
+    round('oak', -8.8, -4, 0.46, 9.4),
+    round('pine', 10, -9, 0.32, 9.7),
+    round('oak', 7.8, -12, 0.4, 8.6),
+    round('pine', -6.1, -28, 0.45, 11.7),
+    round('oak', 6, -36, 0.38, 8),
+    round('pine', -6.2, -49, 0.42, 13.2),
+    round('pine', 8.2, -54, 0.43, 12.4),
+    round('pine', -8.6, -59, 0.51, 13.7),
+    round('oak', 10.2, -60, 0.39, 8.1)
   ]
 };
 
@@ -434,19 +527,30 @@ function populate(zone, id, count, seed) {
     if (!forest && z > 44 && Math.abs(x) < 18) continue;
     if (Math.abs(x) < 8 && Math.abs(z) > (forest ? 49 : 65)) continue;
     if (reserved.some((s) => distance(s, { x, z }) < (s.name === 'Hollow Hart' ? 10 : 4.6))) continue;
-    if (zone.solids.some((o) => touches(o, x, z, forest ? 2.6 : 4.4))) continue;
+    const cover = id === 'rise' ? woodland(z) : forest ? 1 : 0;
+    if (zone.solids.some((o) => touches(o, x, z, 4.4 - 1.8 * cover))) continue;
+    if (id === 'rise' && (random() > 0.19 + 0.81 * cover || (x > -20 && x < -4 && z > 6 && z < 25))) continue;
     const type = random();
-    const tree = type > (forest ? 0.19 : 0.52);
+    const tree = type > 0.52 - 0.33 * cover;
     const r = tree ? 0.25 + random() * 0.28 : 0.7 + random() * 1.37;
-    const h = tree ? (forest ? 9 : 5) + random() * 5 : r * (0.72 + random() * 0.7);
+    const h = tree ? 5 + 4 * cover + random() * 5 : r * (0.72 + random() * 0.7);
     zone.solids.push(
-      round(tree ? (forest && type < 0.93 ? 'pine' : 'oak') : 'rock', x, z, +r.toFixed(2), +h.toFixed(2))
+      round(tree ? (type < 0.93 * cover ? 'pine' : 'oak') : 'rock', x, z, +r.toFixed(2), +h.toFixed(2))
     );
     count--;
   }
 }
 populate(downs, 'downs', 71, 843);
 populate(wood, 'wood', 192, 346);
+populate(rise, 'rise', 105, 9321);
+// Keep the established patrols and sightlines. A few trees beyond the last
+// outcrop frame the continuation of the lane through the next pasture.
+downs.solids.push(
+  round('oak', -8.5, -68, 0.41, 8.3),
+  round('oak', 10.2, -69, 0.48, 10.1),
+  round('oak', -17.3, -64.2, 0.46, 9.6),
+  round('pine', -20, -62.4, 0.34, 10.8)
+);
 
 // The low end is for unloading. Keep the vane and the western road clear.
 downs.sites.push(mechanism('landing', 'Cradle landing', -59, 5));
@@ -523,4 +627,4 @@ const room = {
   spawns: []
 };
 
-module.exports = { city, downs, wood, stair, mere, room };
+module.exports = { city, downs, wood, rise, stair, mere, room };

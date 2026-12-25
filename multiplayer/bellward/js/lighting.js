@@ -1,5 +1,11 @@
 import * as T from '../vendor/three.module.min.js';
+import './field.js';
 import { heavens, mountains } from './horizon.js';
+
+const openGround = new T.Color(0xb7aaa1);
+const forestGround = new T.Color(0x99856b);
+const openAir = new T.Color(0xb1c4db);
+const forestAir = new T.Color(0x97afb2);
 
 export function lightWorld(renderer, scene, maps) {
   const sun = new T.DirectionalLight(0xffe9ca, 2.95);
@@ -15,12 +21,21 @@ export function lightWorld(renderer, scene, maps) {
   renderer.shadowMap.autoUpdate = false;
   let last = -Infinity;
   scene.background = new T.Color(0xcccfdc);
-  let indoor = false;
+  let indoor = false,
+    rise = false;
+  function canopy(t) {
+    sun.intensity = T.MathUtils.lerp(3.04, 2.31, t);
+    light.intensity = T.MathUtils.lerp(1.52, 1.44, t);
+    light.groundColor.lerpColors(openGround, forestGround, t);
+    scene.fog.color.lerpColors(openAir, forestAir, t);
+    scene.fog.density = T.MathUtils.lerp(0.00272, 0.0112, t);
+  }
   scene.add(sun, sun.target, light, heavens(maps.sky), mountains(maps));
   return {
     setField(id) {
       last = -Infinity;
       indoor = id === 'room';
+      rise = id === 'rise';
       if (indoor) {
         sun.intensity = 2.65;
         light.intensity = 1.34;
@@ -36,13 +51,11 @@ export function lightWorld(renderer, scene, maps) {
         scene.fog = new T.FogExp2(cold ? 0xb1c8d3 : 0xdac5b0, cold ? 0.006 : 0.004);
         return;
       }
-      const forest = id === 'wood';
-      sun.intensity = forest ? 2.31 : 3.04;
-      light.intensity = forest ? 1.44 : 1.52;
-      light.groundColor.setHex(forest ? 0x99856b : 0xb7aaa1);
-      scene.fog = new T.FogExp2(forest ? 0x97afb2 : 0xb1c4db, forest ? 0.0112 : 0.00272);
+      scene.fog = new T.FogExp2();
+      canopy(id === 'wood' ? 1 : 0);
     },
     follow(x, y, z, now = performance.now(), active = false) {
+      if (rise) canopy(globalThis.BellwardField.woodland(z));
       if (!renderer.shadowMap.enabled) return;
       // Keep the sun aligned through running and combat. A stationary
       // observer can update the shadows of idle characters at about 20 Hz.

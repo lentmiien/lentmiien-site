@@ -16,7 +16,7 @@ The [script](../../../multiplayer/bellward/scripts/measure-combat.cjs) uses the 
 - **Prepared** means job level 3 with the first passive of the default path, the matching tempered weapon and either a hide coat or a silk robe for Cantor and Cinder. No feet, off hand or charm. Use the signature only so a newly learned second action is an extra option in real play.
 - **Stand** means remaining in place. Use the ability as soon as available. Wait to sing until an engaged friend or the singer has lost at least 24 HP. Use a tonic after losing 35 HP or coming within one unmitigated hit of defeat.
 - **Move** uses the same rules, stepping radially beyond the four-metre ring when the Hart braces. Stop outside it. Re-engage once back in reach. This simple script can lose time waiting for the animal to come back.
-- The last solo column in the command output also tries starting 35 cm inside each weapon's reach. All results use a fixed action order, with no random accuracy, reaction time or connection jitter.
+- The last solo column in the command output also tries starting 35 cm inside each weapon's reach. All results use a fixed action order, with no random accuracy, reaction time or connection jitter. Each fighter starts with their job’s MP pool. All casts check the normal MP and recast rules. The scripted trials use no Ether.
 
 ## One courier
 
@@ -66,16 +66,16 @@ The Cinder fell to the eel in 12.1 seconds at melee distance. In the [browser hu
 
 Run `node multiplayer/bellward/scripts/measure-journey.cjs` or add `--trace` to see each transaction and hunt. This [itinerary](../../../multiplayer/bellward/scripts/measure-journey.cjs) starts a new world and feeds one Bulwark normal movements and actions at 125 ms intervals. The simulation clock advances faster than real time. All experience, equipment, marks and clues come from play. The route knows the geography, waits for health and Hold Fast before each frontier pull, and camps by a single kite and a single eel.
 
-On 25 December the courier prepared a coat and sabre, then reached levels two and three on the lower pans at 3:25 and 5:48. Kites took the job to four at 10:40 and five at 18:00. After the lift the courier made gaiters, sold spare down and quills, bought four tonics and hunted the Hart. The lamp shore brought six at 26:48 and seven at 36:31. The courier returned with five requests complete, 344 marks and both new crafts equipped at 40:07.
+With the level-based [EXP rule](battle.md#sharing-a-field), the courier reached level two in the Downs at 0:33 and three on the lower pans at 2:12. Levels four and five followed at 4:28 and 11:48. Eels supplied levels six and seven at 22:14 and 35:52. By **39:49** the courier had returned through Oakfold Rise, completed all five one-time requests and equipped both frontier crafts, with 308 marks left. This is a repeatable route for comparison. A first visit includes exploration and time reading.
 
 | Part of the itinerary | Simulated seconds |
 | --- | ---: |
-| Waiting for full health and a ready signature | 1,089 |
-| Waiting for the chosen prey after recovery | 259 |
-| Combat after reaching attack range | 398 |
-| Walking, approaching prey, errands and other actions | 661 |
+| Waiting for full health and a ready signature | 1,079 |
+| Waiting for the chosen prey after recovery | 237 |
+| Combat after reaching attack range | 345 |
+| Walking, approaching prey, errands and other actions | 728 |
 
-The 38 defeats included eight hens, ten kites and twelve eels. Most of the waiting comes from this particular cautious strategy. Compare a pair moving between patrols before retuning the pace. In early attempts, resting on the direct road put the player within sight when the kite returned. The Hart was back on the return from the lamps. Both hazards have safe alternatives.
+The 34 defeats included two hens, eight kites and sixteen eels. Equal-level hares now give 100 EXP instead of 12. An eel at six pays 150 instead of 240. The opening levels come sooner while the last stretch takes longer. Most of the waiting comes from this particular cautious strategy. Compare a pair moving between patrols before retuning the pace. In early attempts, resting on the direct road put the player within sight when the kite returned. The Hart was back on the return from the lamps. Both hazards have safe alternatives.
 
 ## Materials change the result
 
@@ -83,12 +83,12 @@ Eight leather users making hide coats plus one tempered weapon apiece need **24 
 
 | Route for eight | Hides produced | Hare EXP per player | Timing consequence |
 | --- | ---: | ---: | --- |
-| Stay within reward distance for 24 hares | 24 | 72 | Still level one. Crafting a weapon can matter before the first passive unlocks. |
-| Four pairs each take six hares far enough apart | 24 | 42 | Level one. Each pair can alternate the claim and gather ore during the last minute |
-| Split up for three solo hares each | 24 | 36 | Level one. Immediate drops. The next ordinary fight matters |
+| Stay within reward distance for 24 hares | 24 | 480 | Level two after eight victories. The next sixteen each pay half as much. |
+| Four pairs each take six hares far enough apart | 24 | 300 | Level two after four shared wins. Alternate the claim and gather ore during the last minute. |
+| Split up for three solo hares each | 24 | 300 | Level two. Immediate drops. No waiting for rolls. |
 
-Running the [vane survey](story.md#a-beat-ahead--optional-opening) as a detour earns one hide per courier. Eight personal hand-ins reduce the **remaining** hide bill to sixteen. If all eight share sixteen hare defeats, that gives 48 EXP each at level one. Split up for two solo hares each and the party earns the same materials with 24 EXP per person. The detour trades hunting time for careful navigation past a level-five defender. It leaves the eight reeds and sixteen ore unchanged.
+Running the [vane survey](story.md#a-beat-ahead--optional-opening) as a detour earns one hide per courier. Eight personal hand-ins reduce the **remaining** hide bill to sixteen. If all eight share sixteen hare defeats, that gives 360 EXP each from a fresh start. Split up for two solo hares each and the party earns the same materials with 200 EXP per person. The detour trades hunting time for careful navigation past a level-five defender. It leaves the eight reeds and sixteen ore unchanged.
 
-There are ten hare nests in the Downs and two in the wood. Even an organised group needs respawns to outfit everyone. Random rolls alone can also leave one person short. Friends can agree on the next recipient and let that person roll while others pass. The latest drop still needs its own full minute. Gathering ore directly avoids another contested drop.
+There are ten hare nests in the Downs, three on the Rise and two in the wood. Even an organised group needs respawns to outfit everyone. Random rolls alone can also leave one person short. Friends can agree on the next recipient and let that person roll while others pass. The latest drop still needs its own full minute. Gathering ore directly avoids another contested drop.
 
 **For the first friends' test**, log the last player's time to a coat, time spent watching the loot panel, level on reaching the Hart and any missed departure caused by a pending roll. Compare one group travelling together with four independent pairs. Ask each player to predict the winner rules before the first expiry. Compare a hunting party with a group that chose the survey. If the full company still spends most of the trip hunting easy hares, test an alternative fibre recipe at Vey’s forge. Preserve one winner per dropped item, the whole minute and the benefit of a nearby friend.

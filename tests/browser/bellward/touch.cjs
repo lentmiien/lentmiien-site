@@ -2,16 +2,34 @@
 // viewport. The name over a stationary speaker gives us a visible zoom check.
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
+const { mkdtempSync } = require('node:fs');
+const { join } = require('node:path');
+const { tmpdir } = require('node:os');
 const { launch } = require('./launch.cjs');
 const app = require('./preview.cjs');
 
 async function crowdedControls(page) {
+  const captures = process.argv.includes('--capture') ? mkdtempSync(join(tmpdir(), 'bellward-touch-')) : null;
+  if (captures) process.stdout.write('Screenshots in ' + captures + '\n');
   // Simulate pending awards on the test client while keeping the real
   // target, touch controls and field rendering active.
   await page.route('**/bellward/play', async (route) => {
     const response = await route.fetch();
     if (!response.ok()) return route.fulfill({ response });
     const state = await response.json();
+    state.me.alias = 'Wren Underhill';
+    for (let i = 2; i <= 8; i++) {
+      state.party.push({
+        ...state.party[0],
+        id: i,
+        x: i * 3 - 15,
+        z: 51,
+        hp: i === 4 ? 15 : 78,
+        mp: (i - 2) * 5,
+        alias: ['Fenn', 'Rosalind', '星のミラ', 'Sable', 'Nell', 'Rowan', 'Wilhelmina Marsh'][i - 2]
+      });
+      state.looks.push({ ...state.looks[0], id: i });
+    }
     state.me.extra = { total: 1, seconds: 86400 };
     state.loot.open = [
       {
@@ -32,19 +50,40 @@ async function crowdedControls(page) {
   await page.locator('#pace').waitFor();
   await page.locator('#overflow-warning').waitFor();
   await page.locator('#loot-jump').waitFor();
+  await page.locator('#companions .wounded').waitFor();
+  assert.equal(await page.locator('#companions .companion').count(), 7);
+  assert.equal(await page.locator('#companions .wounded').innerText(), 'HP 15');
   for (const [width, height] of [
+    [320, 568],
     [320, 640],
+    [360, 740],
     [390, 844],
+    [414, 896],
     [568, 320],
+    [640, 360],
+    [667, 375],
     [844, 390],
-    [768, 1024]
+    [768, 1024],
+    [1024, 768]
   ]) {
     await page.setViewportSize({ width, height });
     const conflicts = await page.evaluate(async () => {
       await new Promise((resolve) => {
         requestAnimationFrame(() => requestAnimationFrame(resolve));
       });
-      const ids = ['stick', 'hotbar', 'touch', 'commands', 'overflow-warning', 'character', 'foe', 'pace'];
+      const ids = [
+        'stick',
+        'hotbar',
+        'touch',
+        'commands',
+        'overflow-warning',
+        'character',
+        'foe',
+        'pace',
+        'companions',
+        'location',
+        'tools'
+      ];
       const boxes = ids.map((id) => document.getElementById(id).getBoundingClientRect());
       const errors = [];
       for (const [i, rect] of boxes.entries()) {
@@ -69,6 +108,7 @@ async function crowdedControls(page) {
       }
       return errors;
     });
+    if (captures) await page.screenshot({ path: join(captures, width + 'x' + height + '.png') });
     assert.deepEqual(conflicts, [], 'Controls clipped or covered at ' + width + '×' + height + ': ' + conflicts);
   }
   await page.locator('#overflow-warning').tap();

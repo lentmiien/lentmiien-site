@@ -314,12 +314,59 @@ body.travelling {
 #results {
   padding-left: 1.3em;
 }
-#character {
+#vitals {
   position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
   right: max(var(--gutter), env(safe-area-inset-right));
   bottom: var(--bottom);
   width: 17.4em;
+}
+#character {
   padding: 9px 14px 6px;
+}
+#alias {
+  font-size: 0.9em;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#level {
+  flex-shrink: 0;
+}
+#companions {
+  padding: 0.3em 0.7em;
+}
+.companion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.2em 4.2em;
+  align-items: center;
+  font-size: 0.85em;
+  line-height: 1.5;
+  gap: 0.54em;
+  padding: 0.25em 0;
+}
+.companion bdi {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.companion span {
+  --ink: var(--success);
+  text-align: center;
+  font-size: 0.94em;
+  background: linear-gradient(to right, var(--ink) var(--filled), var(--divider) var(--filled)) no-repeat left bottom / 100% 2px;
+  padding-bottom: 2px;
+}
+.companion .wounded {
+  --ink: var(--danger);
+  color: var(--coral);
+  font-weight: bold;
+}
+.companion .companion-mp {
+  --ink: var(--info);
 }
 #character .row,
 #foe .row {
@@ -350,6 +397,9 @@ body.travelling {
 }
 #health {
   --gauge: var(--success);
+}
+#magic {
+  --gauge: var(--info);
 }
 #experience {
   --gauge: var(--accent);
@@ -430,6 +480,7 @@ body.travelling {
   color: var(--accent);
 }
 #range {
+  text-wrap: balance;
   color: var(--text-secondary);
   font-size: 0.8em;
 }
@@ -468,6 +519,7 @@ body.travelling {
   color: var(--info);
 }
 .number {
+  z-index: 1;
   font:
     700 1.35rem Georgia,
     serif;
@@ -475,11 +527,14 @@ body.travelling {
 .number.hurt {
   color: var(--coral);
 }
+.number.mana {
+  color: var(--info);
+}
 .number.heal {
   color: var(--success);
 }
 #pace {
-  position: absolute;
+  position: fixed;
   bottom: var(--bottom);
   left: 50%;
   transform: translateX(-50%);
@@ -744,8 +799,19 @@ body.travelling {
   #hud #commands button {
     padding-block: 0.22em;
   }
-  #character {
+  #vitals {
     width: 14em;
+    gap: 0.28rem;
+  }
+  #companions {
+    padding: 0.15em 0.45em;
+  }
+  .companion {
+    line-height: 1.32;
+    gap: 0.3em;
+    padding-block: 0.15em;
+  }
+  #character {
     padding: 6px 8px;
   }
   #hud strong,
@@ -855,9 +921,6 @@ body.travelling {
   #notices {
     top: calc(max(10px, env(safe-area-inset-top)) + 93px);
   }
-  #pace {
-    bottom: 144px;
-  }
   #hud #commands {
     width: 10.5em;
   }
@@ -896,11 +959,9 @@ body.travelling {
     border: 1px solid var(--trim);
   }
   #touch {
-    position: absolute;
     display: flex;
     gap: 4px;
-    right: var(--gutter);
-    bottom: calc(var(--bottom) + 10.3em);
+    align-self: flex-end;
   }
   #touch button {
     font-size: 11px;

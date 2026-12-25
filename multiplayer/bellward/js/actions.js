@@ -26,6 +26,7 @@ const strokes = {
   updraft: 'M3 19Q13 21 12 4M5 10l7-7 7 7M17 21q4-2 4-7M3 15q4 1 5-3',
   lampguard: 'M3 6l9-4 9 4v6q0 6-9 10-9-4-9-10zM12 6q8 11 0 11T12 6z',
   tonic: 'M8 2h8v3H8zM9 5v4a7 7 0 1 0 6 0V5M6 13q3-2 6 0t6 0M12 15v4m-2-2h4',
+  ether: 'M8 2h8v3H8zM9 5v4l-5 9q-1 3 2 3h12q3 0 2-3l-5-9V5M7 14q3-2 5 0t5 0M12 16l-1 2h2',
   target: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0 M11 12h2',
   lock: 'M5 10h14v11H5z M8 10V6a4 4 0 0 1 8 0v4 M12 14v3',
   assess: 'M2 12Q12-3 22 12 12 27 2 12z M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
@@ -50,6 +51,17 @@ export function glyph(key) {
   return svg;
 }
 
+export function artInfo(art) {
+  return [
+    art.mp + ' MP',
+    art.damage && art.damage + ' ' + (art.element || 'neutral') + ' damage',
+    art.effect,
+    art.seconds + 's recast'
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 export function actionsFor(catalog, rules, p) {
   const entries = rules.abilities(p.job, p.kit.first).map((a) => [
     a.id,
@@ -58,11 +70,12 @@ export function actionsFor(catalog, rules, p) {
       icon: a.id === 'skill' ? p.job : a.id,
       locked: a.at > p.level,
       at: a.at,
-      help: [a.damage && a.damage + ' damage', a.effect, a.seconds + 's recast'].filter(Boolean).join(' · ')
+      mp: a.mp,
+      help: artInfo(a)
     }
   ]);
   for (const [id, name] of Object.entries(catalog.shortcuts)) {
-    entries.push([id, { name, icon: id, help: id === 'tonic' ? 'Restore 35 HP plus healing' : name }]);
+    entries.push([id, { name, icon: id, help: catalog.medicines[id]?.effect || name }]);
   }
   return Object.fromEntries(entries);
 }
@@ -92,7 +105,17 @@ export function hotbar(catalog, shortcut, switchSet) {
   return (p, locked) => {
     const { kit, cooldowns } = p;
     const selected = kit.sets[kit.index];
-    const token = JSON.stringify([p.job, kit.index, selected, p.level, p.bag.Tonic, cooldowns, locked]);
+    const token = JSON.stringify([
+      p.job,
+      kit.index,
+      selected,
+      p.level,
+      p.mp,
+      p.bag.Tonic,
+      p.bag.Ether,
+      cooldowns,
+      locked
+    ]);
     if (token === previous) return;
     previous = token;
     const choices = actionsFor(catalog, rules, p);
@@ -103,7 +126,9 @@ export function hotbar(catalog, shortcut, switchSet) {
       const title = choice?.name ?? 'Assign';
       const cooldown = cooldowns[id] || 0;
       button.title = choice ? title + (choice.help !== title ? ' · ' + choice.help : '') : 'Assign key ' + digit;
-      button.setAttribute('aria-label', digit + ' · ' + title + (cooldown ? ' · ' + cooldown + 's' : ''));
+      const low = !!choice?.mp && p.mp < choice.mp;
+      const cost = choice?.mp ? ' · ' + choice.mp + ' MP' + (low ? ' · Not enough MP' : '') : '';
+      button.setAttribute('aria-label', digit + ' · ' + title + cost + (cooldown ? ' · ' + cooldown + 's' : ''));
       if (button.dataset.binding !== id || button.dataset.icon !== choice?.icon) {
         button.dataset.binding = id;
         button.dataset.icon = choice?.icon || '';
@@ -111,9 +136,11 @@ export function hotbar(catalog, shortcut, switchSet) {
         label.textContent = choice?.name ?? '';
       }
       button.classList.toggle('ability', !!choice?.at);
+      button.classList.toggle('low-mp', low);
       button.classList.toggle('recharging', !!cooldown);
       button.classList.toggle('locked', id === 'lock' && locked);
-      count.textContent = cooldown ? cooldown + 's' : id === 'tonic' ? p.bag.Tonic || 0 : '';
+      const medicine = catalog.medicines[id];
+      count.textContent = cooldown ? cooldown + 's' : medicine ? p.bag[medicine.item] || 0 : choice?.mp || '';
     }
   };
 }

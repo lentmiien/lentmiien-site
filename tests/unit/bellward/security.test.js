@@ -25,7 +25,10 @@ beforeAll(async () => {
     next();
   });
   const roleModel = {
-    findOne: async (query) => (query.type === 'user' && grant ? { permissions: ['bellward.world.play'] } : null)
+    findOne: async (query) =>
+      query.type === 'user' && grant
+        ? { permissions: Array.isArray(grant) ? grant : ['bellward.world.play'] }
+        : null
   };
   app.use('/closed', createBellwardRouter({ roleModel, maintenance: true }));
   app.use('/bellward', createBellwardRouter({ roleModel }));
@@ -58,6 +61,9 @@ test.each(['user', 'family', 'admin'])(
     expect(html).not.toContain(token);
     for (const asset of [
       'catalog',
+      'admin',
+      'admin/players',
+      'admin/panel.js',
       'js/play.js',
       'css/world.css',
       'assets/courier.glb',
@@ -68,6 +74,7 @@ test.each(['user', 'family', 'admin'])(
       await result.text();
     }
     expect((await fetch(closed + '/play', { method: 'POST' })).status).toBe(503);
+    expect((await fetch(closed + '/admin/level', { method: 'POST' })).status).toBe(503);
   }
 );
 test('a game in maintenance keeps its listing without a play invitation', () => {
@@ -190,7 +197,13 @@ test('loadouts and storage enforce CSRF and private character scope even on the 
   user._id = 'kit-owner';
   const command = { ...body, action: 'equip', slot: 'weapon', item: 'Knife' };
   const recover = { ...body, action: 'recoverRoom', item: 'ore', amount: 1 };
-  for (const input of [command, recover, { ...body, action: 'bind', set: 1, slot: 3, key: 'skill' }]) {
+  for (const input of [
+    command,
+    recover,
+    { ...body, action: 'rename', name: 'Moss' },
+    { ...body, action: 'ether' },
+    { ...body, action: 'bind', set: 1, slot: 3, key: 'skill' }
+  ]) {
     expect((await post(input, { 'X-CSRF-Token': '' })).status).toBe(403);
     expect((await post({ ...input, userId: 'kit-owner' })).status).toBe(400);
   }
@@ -203,4 +216,123 @@ test('loadouts and storage enforce CSRF and private character scope even on the 
   expect(other.party.find((a) => a.id === owner.me.id)).not.toHaveProperty('kit');
   expect(other.looks.find((a) => a.id === owner.me.id).weapon).toBe('Dirk');
   expect(JSON.stringify(other)).not.toContain('kit-owner');
+});
+
+function promote(change, headers = {}) {
+  return fetch(origin + '/admin/level', {
+    method: 'POST',
+    body: JSON.stringify(change),
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token, ...headers }
+  });
+}
+
+test.each(['family', 'user'])(
+  'a %s play grant alone cannot list, inspect or manage the playtest',
+  async (type) => {
+    const { listing } = require('../../../services/bellward/policy');
+    user.type_user = type;
+    const game = await listing({ isAuthenticated: () => true, user }, {});
+    expect(pug.renderFile('views/games.pug', { games: [game] })).not.toContain('/bellward/admin');
+    for (const suffix of ['', '/players', '/panel.js', '/panel.css']) {
+      const response = await fetch(origin + '/admin' + suffix);
+      expect(response.status).toBe(403);
+      expect(response.headers.get('cache-control')).toContain('private, no-store');
+      expect(await response.text()).not.toContain(token);
+    }
+    expect((await promote({ payload: '*'.repeat(2048) })).status).toBe(403);
+    session = null;
+    expect((await fetch(origin + '/admin/players')).status).toBe(401);
+    expect((await promote({})).status).toBe(401);
+  }
+);
+
+test('the private admin desk can raise an active courier but cannot join, forge stats or bypass revocation', async () => {
+  const { listing } = require('../../../services/bellward/policy');
+  user._id = 'hidden-playtester-key';
+  const { me } = await (await post()).json();
+  expect(me).not.toHaveProperty('visit');
+  user = { _id: 'admin-key', name: 'Manager', type_user: 'admin' };
+  const game = await listing({ isAuthenticated: () => true, user }, {});
+  expect(pug.renderFile('views/games.pug', { games: [game] })).toContain('href="/bellward/admin"');
+  const desk = await fetch(origin + '/admin');
+  expect(desk.headers.get('cache-control')).toContain('no-store');
+  const html = await desk.text();
+  expect(html).toContain(token);
+  expect(html).toContain('Active couriers');
+  expect(html).not.toContain('canvas');
+  expect(html).not.toContain('googletagmanager');
+  const read = async () => {
+    const res = await fetch(origin + '/admin/players');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toContain('no-store');
+    const state = await res.json();
+    expect(JSON.stringify(state)).not.toContain('hidden-playtester-key');
+    return state.players.find((p) => p.id === me.id);
+  };
+  const p = await read();
+  expect(p).toMatchObject({ job: 'Bulwark', level: 1, xp: 0, next: 240, hp: 78, mp: 30, power: 7 });
+  for (const field of ['bag', 'marks', 'kit', 'x', 'z', 'survey', 'stage', 'returnTo', 'storage'])
+    expect(p).not.toHaveProperty(field);
+  const request = { visit: p.visit, job: p.job, from: p.level, to: 7 };
+  expect((await fetch(origin + '/admin/level')).status).toBe(404);
+  for (const headers of [{ 'X-CSRF-Token': '' }, { Origin: 'https://example.invalid' }]) {
+    expect((await promote(request, headers)).status).toBe(403);
+  }
+  expect((await promote({ ...request, data: 'x'.repeat(1100) })).status).toBe(413);
+  expect((await promote(request, { 'Content-Type': 'text/plain' })).status).toBe(400);
+  for (const bad of [
+    [],
+    {},
+    { ...request, xp: 17 },
+    { ...request, userId: 'hidden-playtester-key' },
+    { ...request, visit: 1 },
+    { ...request, visit: undefined },
+    { ...request, job: '__proto__' },
+    { ...request, from: '1' },
+    { ...request, to: 8 },
+    { ...request, to: 0 },
+    { ...request, to: 1 },
+    { ...request, to: true },
+    { ...request, to: 3.1 },
+    { ...request, to: '7' }
+  ])
+    expect((await promote(bad)).status).toBe(400);
+  expect((await promote({ ...request, visit: '00000000-0000-4000-8000-000000000001' })).status).toBe(404);
+  expect((await promote({ ...request, job: 'Cinder' })).status).toBe(409);
+  expect(await read()).toEqual(p);
+  const response = await promote(request);
+  expect(response.status).toBe(200);
+  const state = await response.json();
+  expect(state.cap).toBe(7);
+  expect(state.players.find((player) => player.visit === p.visit)).toMatchObject({
+    xp: 5300,
+    level: 7,
+    maxHp: 138,
+    hp: 138,
+    mp: 54,
+    power: 13,
+    defense: 1
+  });
+  expect((await promote(request)).status).toBe(409);
+  user.type_user = 'user';
+  expect((await promote(request)).status).toBe(403);
+  expect((await fetch(origin + '/admin/players')).status).toBe(403);
+  user._id = 'hidden-playtester-key';
+  const active = await (await post()).json();
+  expect(active.me).toMatchObject({ level: 7, stage: 0, marks: 0, cooldowns: { lampguard: 0 } });
+  expect(active.party.some((other) => other.id > me.id)).toBe(false);
+});
+
+test('both semantic grants are required and assignments are rechecked on each request', async () => {
+  const { PLAY, MANAGE } = require('../../../services/bellward/policy');
+  user.type_user = 'visitor';
+  for (const [permissions, status] of [
+    [[MANAGE], 403],
+    [[PLAY], 403],
+    [[PLAY, MANAGE], 200],
+    [[], 403]
+  ]) {
+    grant = permissions;
+    expect((await fetch(origin + '/admin/players')).status).toBe(status);
+  }
 });

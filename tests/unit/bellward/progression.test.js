@@ -20,10 +20,10 @@ function strikeHare(now = start) {
 }
 
 test.each([
-  [1, 12],
-  [2, 8],
-  [3, 3],
-  [4, 0],
+  [1, 100],
+  [2, 50],
+  [3, 25],
+  [4, 13],
   [5, 0]
 ])('job level %i earns %i EXP solo from a hare, with evidence and loot at any level', (lv, xp) => {
   p.stage = 1;
@@ -36,12 +36,12 @@ test.each([
 });
 
 test.each([
-  ['downs', 12, 1, 7, 7],
-  ['downs', 12, 2, 5, 5],
-  ['downs', 12, 3, 2, 2],
-  ['downs', 12, 4, 0, 0],
-  ['downs', 12.001, 5, 12, 0],
-  ['wood', 1, 5, 12, 0]
+  ['downs', 12, 1, 60, 60],
+  ['downs', 12, 2, 30, 30],
+  ['downs', 12, 3, 15, 15],
+  ['downs', 12, 4, 8, 8],
+  ['downs', 12.001, 5, 100, 0],
+  ['wood', 1, 5, 100, 0]
 ])('highest active job in %s within %i m at level %i sets the shares', (zone, radius, lv, mine, theirs) => {
   const hare = world.foes.downs[0];
   friend.job = 'Cantor';
@@ -56,6 +56,19 @@ test.each([
   expect(world.snapshot(friend, start).loot.open.length).toBe(included ? 1 : 0);
 });
 
+test('two level five jobs earn 60 EXP each from the level five Hart, including nearby support', () => {
+  const hart = world.foes.wood[3];
+  hart.hp = 1;
+  friend.job = 'Cantor';
+  for (const a of [p, friend]) {
+    a.xp[a.job] = levels[4];
+    Object.assign(a, { zone: 'wood', x: hart.x, z: hart.z });
+  }
+  world.hit(p, hart, 8, start, 'attack');
+  expect(p.xp.Bulwark).toBe(2460);
+  expect(friend.xp.Cantor).toBe(2460);
+});
+
 test('eight friends split an equal-level award with a modest party bonus and a hard cap', () => {
   for (const id of 'cdefgh') world.play(id, idle, start);
   const moth = world.foes.wood[0];
@@ -64,7 +77,7 @@ test('eight friends split an equal-level award with a modest party bonus and a h
     a.xp.Bulwark = 640;
   }
   world.hit(p, moth, 70, start, 'attack');
-  for (const a of world.party) expect(a.xp.Bulwark).toBe(648);
+  for (const a of world.party) expect(a.xp.Bulwark).toBe(670);
   expect(world.snapshot(p, start).loot.open[0].choices).toHaveLength(8);
   p.xp.Bulwark = levels.at(-1) - 1;
   const hart = world.foes.wood[3];
@@ -78,13 +91,15 @@ test('eight friends split an equal-level award with a modest party bonus and a h
 
 test('crossing a level activates a passive, increases HP by the difference and keeps injuries', () => {
   p.hp = 50;
+  p.mp = 9;
   p.xp.Bulwark = 239;
   expect(stats(p).defense).toBe(0);
   strikeHare();
   expect(level(p)).toBe(2);
   expect(p.hp).toBe(58);
+  expect(p.mp).toBe(13);
   expect(stats(p).defense).toBe(1);
-  expect(rules.progress(p.xp.Bulwark)).toEqual({ level: 2, earned: 11, needed: 400 });
+  expect(rules.progress(p.xp.Bulwark)).toEqual({ level: 2, earned: 99, needed: 400 });
   expect(p.message).toContain('Lv. 2');
 });
 
@@ -134,14 +149,19 @@ test.each(choices)('%s action %s applies its own effects and cooldown once', (jo
   Object.assign(p, { zone: 'wood', x: target.x, z: target.z + 1.8, hp: 10 });
   Object.assign(friend, { zone: 'wood', x: p.x + 1, z: p.z, hp: 10 });
   if (art.refrain) target.focus = friend.id;
+  // This Ice target is weak to Fire. The rest of these arts are neutral here.
+  const adjusted = (amount) => Math.round((amount + stats(p).potency) * (art.element === 'Fire' ? 1.08 : 1));
   const command = { action: id, target: target.key };
+  const initial = p.mp;
   world.engage(p, command, start);
+  expect(art.mp).toBeGreaterThan(0);
+  expect(p.mp).toBe(initial - art.mp);
   const me = world.snapshot(p, start).me;
   expect(me.cooldowns[id]).toBe(art.seconds);
   expect(me.message).toBe(art.name);
-  expect(target.hp).toBe(art.support ? 70 : 70 - art.damage - stats(p).potency);
+  expect(target.hp).toBe(art.support ? 70 : 70 - adjusted(art.damage));
   expect(target.focus).toBe(art.support ? null : art.refrain ? friend.id : p.id);
-  expect(second.hp).toBe(art.splash ? 70 - art.splash - stats(p).potency : 70);
+  expect(second.hp).toBe(art.splash ? 70 - adjusted(art.splash) : 70);
   expect(target.root).toBe(art.root ? start + art.root * 1000 : 0);
   expect(me.effects).toEqual({ guard: art.guard || 0, haste: !!art.haste });
   const recovery = art.heal
@@ -153,7 +173,8 @@ test.each(choices)('%s action %s applies its own effects and cooldown once', (jo
   expect(friend.hp).toBe(10 + (art.heal ? art.heal + stats(p).healing : 0));
   world.engage(p, command, start + 2000);
   expect(p.message).toMatch(/recharging/);
-  expect(target.hp).toBe(art.support ? 70 : 70 - art.damage - stats(p).potency);
+  expect(p.mp).toBe(initial - art.mp);
+  expect(target.hp).toBe(art.support ? 70 : 70 - adjusted(art.damage));
   expect(world.snapshot(p, start + art.seconds * 1000).me.cooldowns[id]).toBe(0);
   expect(world.snapshot(p, start + art.seconds * 1000).me.effects).toEqual({ guard: 0, haste: false });
 });
@@ -212,4 +233,22 @@ test('daily and longer timers survive an empty world without short tick or timer
   } finally {
     spec.respawnSeconds = original;
   }
+});
+
+test('level advantage is halved before the group bonus and a stronger foe pays at most 500 base', () => {
+  expect([1, 2, 3, 4, 5, 6, 7].map((n) => rules.baseExp(1, n))).toEqual([100, 50, 25, 12.5, 0, 0, 0]);
+  expect([1, 2, 3, 8, 9, 10, 80].map((n) => rules.baseExp(n, 1))).toEqual([100, 150, 200, 450, 500, 500, 500]);
+  expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => rules.share(5, 5, n))).toEqual([
+    0, 100, 60, 47, 40, 36, 33, 31, 30
+  ]);
+  expect(rules.share(2, 6, 8)).toBe(0);
+  expect(rules.share(2, 5, 8)).toBe(4);
+  expect(rules.share(99, 1, 2)).toBe(300);
+});
+
+test('a later cap preserves the seven opening levels and grows the cost of each new level', () => {
+  const { thresholds } = require('../../../services/bellward/progression');
+  expect(levels).toEqual([0, 240, 640, 1300, 2400, 3700, 5300]);
+  expect(thresholds(10)).toEqual([...levels, 7500, 10300, 13700]);
+  expect(levels).toHaveLength(7);
 });

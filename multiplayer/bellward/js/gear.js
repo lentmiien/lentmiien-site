@@ -1,12 +1,12 @@
 import { el, text, node, choice, names, signed, describe } from './menu.js';
-import { glyph } from './actions.js';
+import { glyph, artInfo } from './actions.js';
 
 export function gearMenu(catalog, rules, command) {
-  const { jobs, equipment, portraits, recipes, slots, capacity } = catalog;
+  const { jobs, equipment, portraits, recipes, slots, capacity, medicines } = catalog;
   const label = (id) => equipment[id]?.name ?? id;
   const info = (id) => {
     const item = equipment[id];
-    if (!item) return 'Restores 35 HP plus healing';
+    if (!item) return medicines[id.toLowerCase()].effect;
     return [
       item.category,
       item.reach && item.reach + ' m',
@@ -104,7 +104,14 @@ export function gearMenu(catalog, rules, command) {
     text('pack-total', 'Pack · ' + rules.count(p.bag) + ' / ' + rules.packLimit(p));
     const items = Object.entries(p.bag)
       .filter(([, count]) => count > 0)
-      .map(([id, count]) => node('span', '', count + ' × ' + label(id)));
+      .map(([id, count]) => {
+        const key = id.toLowerCase();
+        const stack = count + ' × ' + label(id);
+        if (!Object.hasOwn(medicines, key)) return node('span', '', stack);
+        const drink = choice('drink-' + id, true, () => command(key), stack + ' · Drink');
+        drink.title = medicines[key].effect;
+        return drink;
+      });
     el('items').replaceChildren(...(items.length ? items : ['Empty']));
     const upgrades = [
       !p.survey?.returned && 'Toll in Larkspire',
@@ -129,7 +136,10 @@ export function gearMenu(catalog, rules, command) {
 
   function stats(p) {
     const { base, gear: equipmentStats, traits, total } = rules.breakdown(p.job, p.level, p.kit);
-    text('stats-title', p.job + ' · Level ' + p.level + ' · ' + label(p.kit.outfit.weapon));
+    text(
+      'stats-title',
+      (p.alias ? p.alias + ' · ' : '') + p.job + ' · Level ' + p.level + ' · ' + label(p.kit.outfit.weapon)
+    );
     const { earned, needed } = rules.progress(p.xp[p.job]);
     text(
       'stats-progress',
@@ -140,7 +150,11 @@ export function gearMenu(catalog, rules, command) {
         p.hp +
         ' / ' +
         p.maxHp +
-        ' HP'
+        ' HP · ' +
+        p.mp +
+        ' / ' +
+        p.maxMp +
+        ' MP'
     );
     el('stat-lines').replaceChildren(
       ...Object.entries(names).map(([stat, name]) => {
@@ -191,6 +205,7 @@ export function gearMenu(catalog, rules, command) {
       ...Object.entries(jobs).map(([key, j]) => {
         const { level } = rules.progress(p.xp[key]);
         const active = p.job === key;
+        const { mp } = rules.baseStats(key, level);
         const button = choice(
           key,
           allowed && !active,
@@ -199,9 +214,11 @@ export function gearMenu(catalog, rules, command) {
           node(
             'small',
             '',
-            j.weapon + ' · ' + j.range + ' m · ' + p.xp[key] + ' EXP' + (active ? ' · Current' : '')
+            [j.weapon, j.range + ' m', mp + ' MP', p.xp[key] + ' EXP', active && 'Current']
+              .filter(Boolean)
+              .join(' · ')
           ),
-          node('small', '', j.signature.name + ' — ' + j.signature.effect),
+          node('small', '', j.signature.name + ' · ' + artInfo(j.signature)),
           node('small', 'categories', j.categories.join(' · '))
         );
         if (active) button.className = 'selected';
@@ -241,7 +258,7 @@ export function gearMenu(catalog, rules, command) {
       })
       .sort((a, b) => {
         const rank = (id) =>
-          id === 'Tonic' ? 0 : id === jobs[p.job].weapon ? 1 : rules.restriction(p.job, p.kit.outfit, id) ? 3 : 2;
+          !equipment[id] ? 0 : id === jobs[p.job].weapon ? 1 : rules.restriction(p.job, p.kit.outfit, id) ? 3 : 2;
         return rank(a) - rank(b);
       });
     text(
@@ -255,7 +272,7 @@ export function gearMenu(catalog, rules, command) {
         const costs = Object.entries(recipes[key]);
         const enough = costs.every(([name, n]) => p.bag[name] >= n);
         const stored = p.storedGear?.includes(key);
-        const own = key !== 'Tonic' && (stored || !!p.bag[key]);
+        const own = equipment[key] && (stored || !!p.bag[key]);
         const restricted = equipment[key] && rules.restriction(p.job, p.kit.outfit, key);
         const button = choice(
           key,

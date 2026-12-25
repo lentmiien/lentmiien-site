@@ -2,7 +2,9 @@ import * as T from '../vendor/three.module.min.js';
 import './field.js';
 import { sheet, patches } from './geometry.js';
 
-const { clamp, ground, trackDistance, inside, perimeter } = globalThis.BellwardField;
+const { clamp, ground, trackDistance, inside, perimeter, woodland } = globalThis.BellwardField;
+// GLSL equivalent of woodland(z) for the two ground layers.
+export const woodlandBlend = 'smoothstep(-58.,58.,-p.y)';
 const textures = ['sky', 'grass', 'forest', 'moss', 'rock', 'trail', 'roof', 'stone', 'bark', 'wood'];
 
 export async function loadSurfaces(renderer) {
@@ -44,26 +46,67 @@ function edge(outline, x, z) {
   return Math.sqrt(d);
 }
 
-export function makeRelief(id, zone) {
+// Along the two open lanes through Oakfold, borrow a strip of static
+// scenery from the next field. There is still just one playable polygon.
+function approaches(id, zones) {
+  return zones[id].sites
+    .filter((s) => s.to && (s.to === 'rise' || id === 'rise'))
+    .map(({ to, z, nz }) => {
+      // From the open Downs keep the first pines behind the fold in view.
+      // The other approaches are already partly screened by trees.
+      const depth = id === 'downs' ? 92 : 62;
+      const next = zones[to];
+      const offset = next.sites.find((s) => s.to === id).z - z;
+      const along = (v) => (v - z) * nz;
+      return {
+        to,
+        offset,
+        next,
+        along,
+        depth,
+        includes: (x, v) => Math.abs(x) <= 28 && along(v) >= 0 && along(v) <= depth
+      };
+    });
+}
+
+export function makeRelief(id, zones) {
+  const zone = zones[id];
+  const lanes = approaches(id, zones);
+  const continuation = (z) => lanes.find((road) => road.along(z) > 0 && road.along(z) < road.depth + 20);
+  function trailDistance(x, z) {
+    const road = lanes.length && continuation(z);
+    return road ? trackDistance(road.to, x, z + road.offset) : trackDistance(id, x, z);
+  }
   const city = id === 'city',
     wood = id === 'wood';
   const rim = perimeter(zone);
   const water = id === 'mere' ? 0 : id === 'stair' ? -3 : city ? -1.9 : wood ? -5.45 : -8.6;
-  const keep =
-    id === 'mere'
-      ? [181, -36]
-      : id === 'stair'
-        ? [228, -153]
-        : city
-          ? [124, -257]
-          : wood
-            ? [159, -65]
-            : [108, -168];
+  // The spires and the Seven Arches stay on the same eastern shore on
+  // either side of the Downs / Rise boundary (142 m between field origins).
+  const keep = {
+    city: [124, -257],
+    downs: [136, -224],
+    rise: [136, -82],
+    wood: [159, -65],
+    stair: [228, -153],
+    mere: [181, -36]
+  }[id];
   const outside = (x, z) => edge(zone.outline, x, z);
   const bridge = zone.sites.find((s) => s.deckLength);
   const lip = bridge && ground(id, bridge.x, bridge.z);
   function height(x, z, d = outside(x, z)) {
     const y = bankHeight(x, z, d);
+    if (d && lanes.length && Math.abs(x) < 40) {
+      const road = continuation(z);
+      if (road) {
+        const along = road.along(z);
+        const blend =
+          (1 - smooth(24, 40, Math.abs(x))) *
+          (1 - smooth(road.depth, road.depth + 20, along)) *
+          (1 - smooth(7, 18, Math.abs(x)) * (1 - smooth(0, 11, along)));
+        return mix(y, ground(road.to, x, z + road.offset), blend);
+      }
+    }
     if (!d || !bridge) return y;
     // Leave the deck clear across the cut. Grade the far abutment and a
     // stretch of the next field's lane before returning to the skyline.
@@ -104,7 +147,7 @@ export function makeRelief(id, zone) {
       5 * Math.cos(z * 0.017 - x * 0.023) * smooth(67, 167, radius);
     let far = mix(upland, water - 7 + ridge * 0.52, basin);
     far = mix(far, 20 + ridge * 0.32, 1 - smooth(0.66, 1.13, shoulder));
-    if (id === 'mere' || id === 'stair' || id === 'downs') {
+    if (id === 'mere' || id === 'stair' || id === 'downs' || id === 'rise') {
       // Bed the watchtower and the first arch on a high rock island.
       const pier = Math.hypot((x - kx + 103) / 19, (z - kz - 9) / 16);
       far = mix(far, 11 + ridge * 0.27, 1 - smooth(0.44, 1.53, pier));
@@ -121,7 +164,7 @@ export function makeRelief(id, zone) {
       const cliffs = mix(clay, water - 4, cut * (1 - smooth(20, 37, d)));
       return mix(y, mix(cliffs, far, smooth(23, 65, d)), smooth(0, 9, d));
     }
-    if (!city && !wood) {
+    if (id === 'downs') {
       const cut = Math.abs(z + Math.sin(x * 0.28) * 1.8);
       far = mix(far, water - 4 + ridge * 0.5, (1 - smooth(5, 22, cut)) * (1 - smooth(6, 24, Math.abs(x + 84))));
       // Put the town on the same shelf as the approach from the pastures.
@@ -161,7 +204,7 @@ export function makeRelief(id, zone) {
       (1 - smooth(9, 30, d)) *
       (2 + Math.sin(x * 0.29 + z * 0.1) + Math.cos(z * 0.35 - x * 0.17));
     const flooded = 1 - smooth(water - 3, water + 1.6, far);
-    const washedOut = x < -70 && !city && !wood ? 1 - smooth(6, 18, Math.abs(z)) : 0;
+    const washedOut = x < -70 && id === 'downs' ? 1 - smooth(6, 18, Math.abs(z)) : 0;
     const width = mix(mix(city ? 33 : 46, city ? 4 : wood ? 10 : 19, flooded), 9, washedOut);
     return mix(y, far, smooth(flooded, width, d)) + bank * (1 - washedOut);
   }
@@ -191,7 +234,26 @@ export function makeRelief(id, zone) {
     return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (b - d) * (1 - v) + (c - d) * (1 - u);
   }
   const shade = groundShade();
-  return { id, zone, city, wood, water, keep, height, outside, surface, shade, ticks, grid, margin, rim, bridge };
+  return {
+    id,
+    zone,
+    city,
+    wood,
+    water,
+    keep,
+    height,
+    outside,
+    surface,
+    shade,
+    ticks,
+    grid,
+    margin,
+    rim,
+    bridge,
+    lanes,
+    continuation,
+    trailDistance
+  };
 }
 
 // A single precomputed contact map supplements moving, close-range shadows.
@@ -255,6 +317,8 @@ const foundryMark = `
 
 export function land(relief, maps) {
   const { id, city, wood, water, margin } = relief;
+  const rise = id === 'rise';
+  const pineFloor = new T.Color(0xd0cac3);
   const { ticks, grid, shade } = relief;
   const lookup = ticks.length - 1;
   const mask = new Float32Array(3 * ticks.length ** 2);
@@ -270,14 +334,16 @@ export function land(relief, maps) {
       0.14 * Math.sin(x * 0.33 + z * 0.18) +
       0.08 * Math.sin(z * 0.54 - x * 0.34) +
       0.08 * Math.cos(z * 0.124 - x * 0.23);
-    tone.copy(colour).multiplyScalar(patch);
-    const fade = 1 - smooth(4, 20, d);
-    const width = city ? 2.5 : wood ? 1.04 : 1.25;
+    const cover = rise ? woodland(z) : wood ? 1 : 0;
+    tone.copy(colour).lerp(pineFloor, cover).multiplyScalar(patch);
+    const road = d && relief.lanes.length && relief.continuation(z);
+    const fade = road ? 1 - smooth(road.depth - 9, road.depth + 9, road.along(z)) : 1 - smooth(4, 20, d);
+    const width = city ? 2.5 : mix(1.25, 1.04, cover);
     const roadWidth = width * (0.93 + 0.15 * Math.sin(0.54 * z) + 0.17 * Math.cos(z * 0.35));
     const trackFade = id === 'stair' ? smooth(-51, -48, x) : 1;
     const path = city
       ? 1 - smooth(0, 3, d)
-      : fade * trackFade * (1 - smooth(0.3, roadWidth + 0.96, trackDistance(id, x, z)));
+      : fade * trackFade * (1 - smooth(0.3, roadWidth + 0.96, relief.trailDistance(x, z)));
     const shore = 1 - smooth(water, water + 2.5, y);
     const k = (j * ticks.length + i) * 3;
     mask[k] = path;
@@ -300,6 +366,7 @@ export function land(relief, maps) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.road = { value: city ? maps.stone : maps.trail };
     if (city) shader.uniforms.trail = { value: maps.trail };
+    if (rise) shader.uniforms.pineFloor = { value: maps.forest };
     shader.uniforms.moss = { value: maps.moss };
     shader.uniforms.cliff = { value: maps.rock };
     shader.uniforms.shadowing = { value: shade.texture };
@@ -320,6 +387,7 @@ export function land(relief, maps) {
     varying float vCliff;
     uniform sampler2D road;
     ${city ? 'uniform sampler2D trail;' : ''}
+    ${rise ? 'uniform sampler2D pineFloor;' : ''}
     uniform sampler2D moss;
     uniform sampler2D cliff;
     uniform sampler2D shadowing;
@@ -329,6 +397,7 @@ export function land(relief, maps) {
         `
       vec2 p = vGround.xz;
       vec3 turf = texture2D(map,p*0.182).rgb;
+      ${rise ? `float wood = ${woodlandBlend}; turf = mix(turf, texture2D(pineFloor,p*0.182).rgb,wood);` : ''}
       vec3 shade = texture2D(moss,p*0.043).rgb;
       vec3 loam = texture2D(road,p*${city ? '0.293' : '0.241'}).rgb;
       vec3 rock = texture2D(cliff,vec2((p.x+p.y*0.48)*0.097,-vGround.y*0.124)).rgb;
@@ -337,7 +406,7 @@ export function land(relief, maps) {
       float grain = dot(turf,vec3(0.3,0.6,0.1));
       float fleck = dot(shade,vec3(0.27,0.6,0.13));
       float path = smoothstep(0.18,0.75,vBlend.x+(grain-0.2)*0.94+(fleck-0.07)*1.09);
-      vec3 grass = turf * ${wood ? 'vec3(0.75,0.73,0.68)' : 'vec3(0.778,1.14,0.84)'};
+      vec3 grass = turf * mix(vec3(0.778,1.14,0.84),vec3(0.75,0.73,0.68),${rise ? 'wood' : wood ? '1.' : '0.'});
       grass = mix(grass,shade*vec3(1.66,1.945,1.74),0.32+0.2*fleck);
       grass *= 0.80 + smoothstep(0.026,0.24,fleck)*0.45;
       vec3 field = mix(grass,loam*${city ? 'vec3(1.13,1.06,1.0)' : 'vec3(1.29,1.53,1.87)'},path);

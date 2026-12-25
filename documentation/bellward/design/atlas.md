@@ -2,9 +2,9 @@
 
 [Design book](README.md) · [Field design](fields.md) · [People and story](story.md)
 
-This is the geography to design toward. The playtest includes Larkspire, Linnet Downs, Stillwood, the lower pans of Salt Stair and the lamp shore of Glassmere. The rest of this atlas gives artists, writers and future implementers shared directions and destinations. Numbers are recommended **job** levels, never checks at a field line.
+This is the geography to design toward. The playtest includes Larkspire, Linnet Downs, Oakfold Rise, Stillwood, the lower pans of Salt Stair and the lamp shore of Glassmere. The rest of this atlas gives artists, writers and future implementers shared directions and destinations. Numbers are recommended **job** levels, never checks at a field line.
 
-![The Sea of Hours. Amber roads lead north from Larkspire through Stillwood to Glassmere and west from Linnet Downs to Salt Stair.](sea-of-hours.svg)
+![The Sea of Hours. Amber roads lead north from Larkspire over Oakfold Rise through Stillwood to Glassmere and west from Linnet Downs to Salt Stair.](sea-of-hours.svg)
 
 [Open the full survey](sea-of-hours.svg) · [Starter field layouts](fields.md#starter-layouts)
 
@@ -19,7 +19,8 @@ flowchart TB
   GM --- RF[Rookfast · 16–22]
   NK[Nine Kilns · 23–31] --- SS[Salt Stair · 4–6 pans · 6–11 upper]
   SS --- LD[Linnet Downs · 1–4]
-  SW --- LD
+  SW --- OAK[Oakfold Rise · 1–3]
+  OAK --- LD
   LD --- LS[Larkspire · safe]
   LD -.-|repair the weir| RF
   LS -.-|ferry| OS[Ossa · safe port / 13–19 flats]
@@ -49,7 +50,7 @@ Keep these as geographic promises. Store a landmark's bearing, silhouette, colou
 
 ### 1. The Foundry March
 
-**Larkspire, Linnet Downs, Stillwood.** The entire starter loop fits in this region. A paved court gives way to farm fences, a wind-scoured sheep track and a pine hollow. The first silhouettes are a tower, a kite and antlers. The only compulsory fight beyond the hares is a named beast. An unprepared player can return to the foundry with the materials for a better attempt. See [starter layouts](fields.md#starter-layouts).
+**Larkspire, Linnet Downs, Oakfold Rise, Stillwood.** The entire starter loop fits in this region. A paved court gives way to farm fences, a wind-scoured sheep track and a pine hollow. The first silhouettes are a tower, a kite and antlers. The only compulsory fight beyond the hares is a named beast. An unprepared player can return to the foundry with the materials for a better attempt. See [starter layouts](fields.md#starter-layouts). The sheepfold on Oakfold Rise marks the last open pasture. Oaks thin out past the wall as pines take their place. Keep room for more stretches of the same country before a new region.
 
 **Later revisit.** An upper gallery in the foundry becomes the map room. A tower keeper can point out a route someone else has surveyed without conferring personal credit. At dawn the hill above Pell's patch of grass is the best place to see the repaired causeway.
 
@@ -117,7 +118,7 @@ After resolution the company chooses a road to maintain first. The rest remain e
 
 | Journey | First attempt | Prepared return | Long-term convenience |
 | --- | --- | --- | --- |
-| Larkspire to Rookfast | Downs → Stillwood → Glassmere → ridge. Turn back at the nesting ledge. | Approach from Ossa with a light that interrupts the call, or bring partners from the ridge. | Repaired weir lift after personal survey |
+| Larkspire to Rookfast | Downs → Oakfold Rise → Stillwood → Glassmere → ridge. Turn back at the nesting ledge. | Approach from Ossa with a light that interrupts the call, or bring partners from the ridge. | Repaired weir lift after personal survey |
 | Salt Stair to Ossa | Descend the terraces and return via the foundry quay. | Follow the dry sluice from the kilns for specialist materials on the way. | Mail boat and tram |
 | Foundry to Rime Library | Bring cold provisions and travel with the convoy. | Scout the high route during a clear spell and survive the patrols. | Heated track between the two known shelters |
 

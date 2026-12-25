@@ -3,7 +3,8 @@ const path = require('node:path');
 const { createRequireCapabilities, PRIVATE_NO_STORE } = require('../middleware/requireCapabilities');
 const { createSessionCsrf } = require('../middleware/sessionCsrf');
 const logger = require('../utils/logger');
-const { PLAY, BUNDLES, MAINTENANCE } = require('../services/bellward/policy');
+const { PLAY, MANAGE, BUNDLES, MAINTENANCE } = require('../services/bellward/policy');
+const { roster, raise } = require('../services/bellward/playtest');
 const { World } = require('../services/bellward/world');
 const catalog = require('../services/bellward/catalog');
 
@@ -29,9 +30,21 @@ function createBellwardRouter({ maintenance = MAINTENANCE, roleModel = require('
   }
   const world = new World();
   const csrf = createSessionCsrf();
+  const command = express.json({ limit: '1kb', inflate: false });
+  router.use(
+    '/admin',
+    createRequireCapabilities({ capabilities: [MANAGE], roleCapabilityBundles: BUNDLES, roleModel })
+  );
+  router.get('/admin', csrf.issueToken, (_req, res) => res.render('bellwardAdmin'));
+  router.get('/admin/players', (_req, res) => res.json(roster(world)));
+  router.post('/admin/level', csrf.requireToken, command, (req, res) => {
+    const status = raise(world, req.body);
+    if (status !== 200) return res.sendStatus(status);
+    res.json(roster(world));
+  });
   router.get('/', csrf.issueToken, (_req, res) => res.render('bellward', { maintenance: false }));
   router.get('/catalog', (_req, res) => res.json(catalog));
-  for (const folder of ['js', 'css', 'assets', 'vendor']) {
+  for (const folder of ['js', 'css', 'assets', 'vendor', 'admin']) {
     const game = folder === 'vendor' ? 'emberwake' : 'bellward';
     router.use(
       '/' + folder,
@@ -42,7 +55,7 @@ function createBellwardRouter({ maintenance = MAINTENANCE, roleModel = require('
       })
     );
   }
-  router.post('/play', csrf.requireToken, express.json({ limit: '1kb', inflate: false }), (req, res) => {
+  router.post('/play', csrf.requireToken, command, (req, res) => {
     const { status, state } = world.play(String(req.user._id), req.body);
     if (!state) return res.sendStatus(status);
     res.json(state);

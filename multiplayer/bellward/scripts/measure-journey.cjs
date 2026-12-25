@@ -2,7 +2,9 @@
 const assert = require('node:assert/strict');
 const { World } = require('../../../services/bellward/world');
 const { distance, clearLine } = require('../js/field');
-const { zones, levels } = require('../../../services/bellward/catalog');
+const catalog = require('../../../services/bellward/catalog');
+const { zones, levels } = catalog;
+const rules = require('../js/training')(catalog);
 const world = new World();
 // Deliberately conservative. Camp near a single nest, rest between pulls,
 // take both notes on the chin and walk quietly on the exposed shore.
@@ -19,6 +21,7 @@ const log = (...args) =>
       p.x.toFixed(1),
       p.z.toFixed(1),
       p.hp + 'HP',
+      p.mp + 'MP',
       p.xp[p.job] + 'xp',
       p.marks + ' marks',
       ...args
@@ -60,7 +63,7 @@ const cross = (zone, dir = -1, axis = 'z') =>
 const use = () => tick('use');
 function rest() {
   const start = t;
-  until(() => p.hp === p.maxHp && !p.cooldowns.skill, undefined, 100);
+  until(() => p.hp === p.maxHp && p.mp >= 26 && !p.cooldowns.skill, undefined, 100);
   timings.recovery += t - start;
 }
 function waitForPrey(rule) {
@@ -80,6 +83,7 @@ const trade = (action, item, amount) => {
 function hunt(species) {
   const near = () => foes.filter((e) => e.name === species).sort((a, b) => distance(a, p) - distance(b, p))[0];
   const enemy = near();
+  const arts = rules.abilities(p.job, p.kit.first);
   const { key: target } = enemy;
   const alive = () => foes.find((e) => e.key === target);
   const approach = () => {
@@ -96,7 +100,9 @@ function hunt(species) {
       if (p.hp < 31 && p.bag.Tonic) return tick('tonic');
       if (e.pulse) return tick();
       if (distance(e, p) > p.reach) return approach();
-      const art = ['skill', 'updraft', 'bellRush'].find((id) => p.cooldowns[id] === 0);
+      const art = ['skill', 'updraft', 'bellRush'].find(
+        (id) => p.cooldowns[id] === 0 && p.mp >= arts.find((a) => a.id === id).mp
+      );
       if (art) tick(art, { target });
       else if (p.target === null) tick('attack', { target });
       else tick();
@@ -240,7 +246,7 @@ function saltStair() {
   x(0);
   z(-3);
   x(-2.4);
-  trade('sell', 'down', p.bag.down);
+  if (p.bag.down) trade('sell', 'down', p.bag.down);
   trade('sell', 'quill', p.bag.quill - 1);
   trade('buy', 'Tonic', 4);
   x(0);
@@ -248,6 +254,7 @@ function saltStair() {
 
 function glassmere() {
   cross('downs');
+  cross('rise');
   cross('wood');
   z(21);
   x(-9, true);
@@ -280,7 +287,7 @@ function glassmere() {
     x(6);
   }
   tick('bind', { slot: 9, set: 0, key: 'lampguard' });
-  until(() => !p.cooldowns.lampguard);
+  until(() => !p.cooldowns.lampguard && p.mp >= catalog.techniques.find((a) => a.id === 'lampguard').mp);
   tick('lampguard');
   assert.equal(p.effects.guard, 5);
   z(18, true);
@@ -306,6 +313,7 @@ function backToVey() {
   x(0);
   z(-12);
   z(-2, true);
+  cross('rise', 1);
   cross('downs', 1);
   pell();
   cross('city', 1);

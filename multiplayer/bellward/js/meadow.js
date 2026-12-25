@@ -1,9 +1,10 @@
 import * as T from '../vendor/three.module.min.js';
 import { Cards, randomSequence } from './geometry.js';
 import { foliageMaterial } from './foliage.js';
+import { woodlandBlend } from './terrain.js';
 import './field.js';
 
-const { trackDistance, clamp } = globalThis.BellwardField;
+const { clamp } = globalThis.BellwardField;
 
 // Four different tufts share an atlas. Individual curved blades run from a dark base to a sunlit tip.
 export function grassAtlas() {
@@ -84,7 +85,7 @@ export function grassAtlas() {
 }
 
 // RG packs height in 1/512 metre steps. BA describe path clearance and patches.
-function growthMap({ surface, id }) {
+function growthMap({ surface, id, trailDistance }) {
   const n = 320;
   const field = new Uint8Array(n * n * 4);
   const heights = new Float32Array((n + 1) ** 2);
@@ -99,7 +100,7 @@ function growthMap({ surface, id }) {
       const k = v * (n + 1) + u,
         h = heights[k];
       const elevation = Math.round((h + 40) * 512);
-      const distance = trackDistance(id, x, z);
+      const distance = trailDistance(x, z);
       const border = 0.92 + 0.19 * Math.cos(z * 0.35) + 0.23 * Math.sin(z * 0.54);
       const slope = Math.max(Math.abs(heights[k + 1] - h), Math.abs(heights[k + n + 1] - h));
       const growth = clamp((distance - border + 0.21) * 1.3, 0, 1) * clamp(2.5 - slope * 5, 0, 1);
@@ -226,8 +227,9 @@ export function meadow(group, relief, maps) {
       vec3 transformed=vec3(p.x+foot.x+position.y*bend,y-0.048+position.y*height,p.y+foot.y);
       float variety=abs(seed.w)>0.967&&growthFactor>0.58?3.:abs(seed.w)>0.921?2.:floor(abs(seed.w)*2.);
       vMapUv.x=(variety+uv.x)*0.25;
-      vec3 golden=vec3(0.89,0.651,0.205);
-      vec3 green=vec3(0.376,0.506,0.159);
+      float wood=${relief.id === 'rise' ? woodlandBlend : relief.wood ? '1.' : '0.'};
+      vec3 golden=mix(vec3(0.89,0.651,0.205),vec3(0.54,0.35,0.11),wood);
+      vec3 green=mix(vec3(0.376,0.506,0.159),vec3(0.21,0.4,0.14),wood);
       vec3 tint=mix(golden,green,min(1.,growthFactor*0.82+seed.z*0.29));
       float variation=(0.48+growthFactor*0.36+seed.z*0.41)*max(0.31,texture2D(contact,p/512.+0.5).r);
       vColor.rgb *= mix(tint,vec3(1.),variety==3.?0.56:0.)*variation;
@@ -237,10 +239,6 @@ export function meadow(group, relief, maps) {
       program.vertexShader = program.vertexShader.replace('0.376,0.506,0.159', '0.66,0.39,0.12');
     if (relief.id === 'mere')
       program.vertexShader = program.vertexShader.replace('0.376,0.506,0.159', '0.18,0.36,0.32');
-    if (relief.wood)
-      program.vertexShader = program.vertexShader
-        .replace('0.89,0.651,0.205', '0.54,0.35,0.11')
-        .replace('0.376,0.506,0.159', '0.21,0.4,0.14');
   };
   mat.customProgramCacheKey = () => relief.id + '-grass';
   const mesh = new T.Mesh(tuft, mat);

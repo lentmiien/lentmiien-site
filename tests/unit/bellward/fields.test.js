@@ -8,6 +8,8 @@ const {
   free,
   walk,
   ground,
+  pathX,
+  woodland,
   perimeter,
   inside
 } = require('../../../multiplayer/bellward/js/field');
@@ -23,7 +25,7 @@ const court = {
 };
 const trunk = { x: 0, z: 2, radius: 0.35, height: 4 };
 const withCover = { ...court, solids: [trunk] };
-const visitor = { id: 1, x: 0, z: 4, loudUntil: 0, safeUntil: 0 };
+const visitor = { id: 1, job: 'Bulwark', xp: { Bulwark: 0 }, x: 0, z: 4, loudUntil: 0, safeUntil: 0 };
 function stationary(field = 'downs', id = 3) {
   const e = createEnemy(field, id);
   return Object.assign(e, { x: 0, z: 0, angle: 0, home: { ...e.home, x: 0, z: 0, angle: 0 }, wait: Infinity });
@@ -54,6 +56,43 @@ test('the orbit rotates and normalizes only the horizontal input', () => {
     expect(Math.hypot(v.x, v.z)).toBeCloseTo(1);
   }
   expect(Math.hypot(...Object.values(direction(0, 0, 2)))).toBe(0);
+});
+
+test('Oakfold Rise continues the road and ground through both trail mouths', () => {
+  const rise = zones.rise;
+  expect(
+    rise.sites
+      .filter((s) => s.to)
+      .map((s) => s.to)
+      .sort()
+  ).toEqual(['downs', 'wood']);
+  for (const road of rise.sites.filter((s) => s.to)) {
+    const other = zones[road.to].sites.find((s) => s.to === 'rise');
+    expect(road.nz).toBe(-other.nz);
+    for (const offset of [-6, -3, 0, 3, 6]) {
+      expect(pathX('rise', road.z + offset)).toBeCloseTo(pathX(road.to, other.z + offset), 6);
+      for (let x = -5; x <= 5; x++) {
+        expect(ground('rise', x, road.z + offset)).toBeCloseTo(ground(road.to, x, other.z + offset), 6);
+      }
+    }
+  }
+});
+
+test('pasture gives way to mixed cover then a pine wood, with a continuous change in light', () => {
+  const trees = zones.rise.solids.filter((s) => s.kind === 'pine' || s.kind === 'oak');
+  const parts = [1, 0, -1].map((i) => trees.filter((s) => Math.floor((s.z + 22) / 44) === i));
+  const [south, middle, north] = parts;
+  expect(south.length).toBeGreaterThan(0);
+  expect(middle.length).toBeGreaterThan(south.length);
+  expect(north.length).toBeGreaterThan(middle.length);
+  expect(south.every((s) => s.kind === 'oak')).toBe(true);
+  expect(new Set(middle.map((s) => s.kind)).size).toBe(2);
+  expect(north.filter((s) => s.kind === 'pine').length).toBeGreaterThan(north.length / 2);
+  expect([66, 58, 0, -58, -66].map(woodland)).toEqual([0, 0, 0.5, 1, 1]);
+  for (let z = 66; z > -66; z--) {
+    expect(woodland(z - 1) - woodland(z)).toBeGreaterThanOrEqual(0);
+    expect(woodland(z - 1) - woodland(z)).toBeLessThan(0.014);
+  }
 });
 
 test('corner movement slides along a thin rail without tunnelling', () => {

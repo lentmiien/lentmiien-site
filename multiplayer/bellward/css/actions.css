@@ -104,6 +104,18 @@
 #hud #slots button[data-binding='tonic'] {
   --tone: var(--success);
 }
+#hud #slots button[data-binding='ether'] {
+  --tone: var(--info);
+}
+#slots .ability:not(.recharging) .count {
+  color: var(--info);
+}
+#slots .low-mp:not(.recharging) .count {
+  color: var(--coral);
+}
+#slots .low-mp .slot-icon {
+  opacity: 0.4;
+}
 #hud #slots button[data-binding=''] {
   --tone: var(--text-muted);
   border-style: dashed;
@@ -157,22 +169,20 @@
     serif;
 }
 #pace,
-#overflow-warning,
-#leave-room {
+#overflow-warning {
   bottom: calc(var(--bottom) + 7.4rem);
 }
 #hud :is(#overflow-warning, #leave-room) {
   color: var(--warning);
-  position: absolute;
   padding: 0.4rem 0.66rem;
   font-size: 0.82rem;
 }
 #hud #leave-room {
-  right: var(--gutter);
   color: var(--text);
-  bottom: calc(var(--bottom) + 8.4rem);
+  align-self: flex-end;
 }
 #overflow-warning {
+  position: fixed;
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
@@ -245,9 +255,6 @@
     height: 1.12rem;
     margin: 0.42rem 0 0;
   }
-  #hud #leave-room {
-    bottom: calc(var(--bottom) + 6.2rem);
-  }
   #pace,
   #overflow-warning {
     bottom: calc(var(--bottom) + 5.4rem);
@@ -292,7 +299,7 @@
     padding: 0 0.3rem;
   }
   #commands,
-  #character {
+  #vitals {
     bottom: calc(var(--bottom) + 6.04rem);
   }
   #tools {
@@ -312,15 +319,41 @@
   #notices {
     top: calc(max(10px, env(safe-area-inset-top)) + 106px);
   }
-  #hud #leave-room {
-    bottom: calc(var(--bottom) + 14.7rem);
+  #hud #vitals :is(#pace, #overflow-warning) {
+    position: static;
+    transform: none;
+    align-self: flex-end;
+    font-size: 0.73rem;
+    padding: 0.43rem;
+    white-space: normal;
   }
-  #pace,
-  #overflow-warning {
-    bottom: calc(var(--bottom) + 14.6rem);
+  #hud:has(#overflow-warning:not([hidden])) #vitals #pace {
+    margin-bottom: 0;
   }
-  #hud:has(#leave-room:not([hidden])) #overflow-warning {
-    margin-bottom: 2.38rem;
+}
+@media (max-width: 530px) and (max-height: 760px) {
+  #hud:has(#companions:not([hidden])) #foe {
+    width: min(14.8em, calc(100vw - 11.65rem));
+    padding-inline: 6px;
+  }
+  #hud #foe strong {
+    font-size: 1.09em;
+  }
+}
+@media (max-height: 420px), (max-width: 530px) and (max-height: 710px) {
+  #hud #message.arrival {
+    display: none;
+  }
+  #companions .companion {
+    padding-block: 0;
+    line-height: 1.18;
+  }
+  #foe {
+    padding-block: 4px;
+  }
+  #foe #turn:not([hidden]) {
+    margin-top: 2px;
+    padding-top: 2px;
   }
 }
 @media (pointer: coarse) {
@@ -330,44 +363,11 @@
   #hud:has(#loot-jump:not([hidden])) #stick {
     bottom: calc(var(--bottom) + 12.5em);
   }
-  #hud #touch {
-    bottom: calc(var(--bottom) + 8.85em);
-  }
-  #hud #leave-room {
-    bottom: calc(var(--bottom) + 11.8rem);
-  }
-}
-@media (pointer: coarse) and (max-height: 570px) {
-  #hud #leave-room {
-    bottom: calc(var(--bottom) + 9rem);
-  }
 }
 @media (pointer: coarse) and (max-width: 530px) {
-  #hud #stick {
-    bottom: calc(var(--bottom) + 15.2rem);
-  }
+  #hud #stick,
   #hud:has(#loot-jump:not([hidden])) #stick {
     bottom: calc(var(--bottom) + 15.2rem);
-  }
-  #hud #touch {
-    bottom: calc(var(--bottom) + 12.68rem);
-  }
-  #hud #leave-room {
-    bottom: calc(var(--bottom) + 15rem);
-  }
-  #hud :is(#overflow-warning, #pace) {
-    left: auto;
-    right: var(--gutter);
-    transform: none;
-    font-size: 0.73rem;
-    padding: 0.43rem;
-    bottom: calc(var(--bottom) + 15rem);
-  }
-  #hud:has(#leave-room:not([hidden])):has(#overflow-warning:not([hidden])) #pace {
-    margin-bottom: 4.75rem;
-  }
-  #hud:has(#leave-room:not([hidden])) #pace {
-    margin-bottom: 2.35rem;
   }
 }
 @media (max-width: 390px) {
@@ -381,7 +381,7 @@
   #hud #commands {
     width: calc(100vw - 12.4rem);
   }
-  #character {
+  #vitals {
     width: 10rem;
   }
   #hud #company {
@@ -395,12 +395,17 @@
   }
 }
 @media (min-width: 531px) and (max-height: 380px) {
-  #hud:has(#overflow-warning:not([hidden])) #pace {
+  #hud:has(#overflow-warning:not([hidden])) #pace,
+  #hud #pace {
     margin-bottom: 0;
-    left: auto;
-    right: var(--gutter);
+    bottom: calc(var(--bottom) + 7.25rem);
+    left: var(--gutter);
     transform: none;
-    bottom: calc(var(--bottom) + 9rem);
+  }
+  #hud #overflow-warning {
+    padding: 4px 6px;
+    font-size: 0.91em;
+    left: calc(50% - 2rem);
   }
   #hud:has(#leave-room:not([hidden])) #pace {
     display: none;

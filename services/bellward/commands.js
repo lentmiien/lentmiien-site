@@ -9,8 +9,10 @@ const {
   actionSets,
   capacity,
   merchants,
+  medicines,
   salePrices
 } = require('./catalog');
+const { characterName } = require('./inventory').rules;
 
 const isVote = (action) => action === 'roll' || action === 'pass';
 const uuid = (id) =>
@@ -25,7 +27,7 @@ const arts = new Set([
 const standard = new Set([
   '',
   'use',
-  'tonic',
+  ...Object.keys(medicines),
   'leave',
   ...Object.keys(jobs),
   ...Object.keys(recipes),
@@ -63,6 +65,7 @@ const schema = new Map([
     }
   ],
   ['branch', { first: index(2) }],
+  ['rename', { name: characterName }],
   ['selectSet', { set }],
   ['resetSet', { set }],
   [
@@ -77,7 +80,7 @@ const schema = new Map([
   ['withdraw', storable],
   ['recoverPack', storable],
   ['recoverRoom', storable],
-  ['discard', { item: (id) => materials.has(id) || id === 'Tonic' }]
+  ['discard', { item: (id) => materials.has(id) || Object.values(medicines).some((m) => m.item === id) }]
 ]);
 const common = new Set(['x', 'z', 'action', 'walk']);
 
@@ -92,4 +95,4 @@ function validInput(body) {
   );
 }
 
-module.exports = { isVote, arts, validInput };
+module.exports = { isVote, arts, validInput, uuid };

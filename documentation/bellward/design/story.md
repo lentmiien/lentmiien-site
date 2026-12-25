@@ -2,7 +2,7 @@
 
 [Design book](README.md) · [Atlas](atlas.md) · [Craft](craft.md)
 
-**Writer's outline.** This contains spoilers and future decisions. The playtest covers Sela’s investigation, Pell’s torn kite, Toll’s three brass vanes and the two field requests below. The final chapters are a direction to protect early clues, subject to playtesting.
+**Writer's outline.** This contains spoilers and future decisions. The playtest covers Sela’s investigation, Pell’s torn kite, Toll’s three brass vanes, the two frontier requests and two small errands. The final chapters are a direction to protect early clues, subject to playtesting.
 
 ## The work of a courier
 
@@ -39,6 +39,7 @@ Say what people do, give them a stake in the answer and let them be wrong for a 
 | Miri | Mail sorter, walks between two dry patches in the yard holding paper to the light. | Learn why her sister's letters are blank. | Opens correspondence between the two towns. |
 | Toll | Tower keeper, counts shadows and makes chalk marks. | Prove the tower is early and his clock is right. | Points out the shadow cast by a second clapper. |
 | Pell | Kite maker, moves with the wind along a fence. Uses what a child would notice. | Save a kite made from the last cloth woven by his father. | Charts a safe gust for the first trip up Salt Stair. |
+| Orla | Shepherd, walks the wall at Oakfold Rise. Listens for a sound before saying what made it. | Keep the flock quiet with moths coming down into the pasture. | Ties the clapper of her bell before telling the courier why. |
 | Anet | Trail listener, walks a short circuit near the clearing. Answers questions by pointing. | Keep impatient hunters out of a nesting hollow. | Becomes the first person to notice the Hart is recovering. |
 
 Add ordinary residents before another famous hero. The first-release reserve includes a glazier with an unsent receipt, a cooper who lends a cart, an apprentice who imitates a watcher, two night bakers, a reed cutter, a carter, a keeper of lost gear and a retired ferryman. Each should know a different road or useful local detail. Avoid giving every citizen a task icon.
@@ -48,20 +49,24 @@ Add ordinary residents before another famous hero. The first-release reserve inc
 ### The Missing Note · opening
 
 1. **At the court.** Speak to Sela. She first rules out a broken clapper, then gives the useful observation about humming nests. Accepting records the first evidence state on the character.
-2. **In the Downs.** Two nearby hare defeats in Linnet Downs reveal fibres. Stillwood hares yield the same hide and EXP but have no trace of the bell rope. The discovery is a quest fact. A hide can be used for a coat at once. A friend arriving after the first kill can earn the next two independently.
+2. **In the Downs.** Two nearby hare defeats in Linnet Downs reveal fibres. Hares on the Rise and in Stillwood yield the same hide and EXP but have no trace of the bell rope. The discovery is a quest fact. A hide can be used for a coat at once. A friend arriving after the first kill can earn the next two independently.
 3. **Back at the bell.** Sela identifies the tune and sends the courier north. Give a short line about why the creature matters. Vey can advise on a coat. No job lock or paid ferry.
 4. **In Stillwood.** Follow the interval into the glade. Defeating the Hollow Hart releases the trapped note. Treat the encounter as breaking a binding. In the finished scene the animal stands, sheds the wire and disappears between the pines. A later visitor can still encounter the recurring echo.
 5. **At home.** Reward a bell pin once. Show the eight-HP benefit when equipped as a charm. Let the player hear one sound and see the response on the water before the next line. The eastern ferry stays unavailable until its content exists. An unfinished chapter should have a satisfying stop.
 
 ### A Tail in the Wind · optional opening
 
-Pell wants silk for the tail of a kite. One moth yields a strand. With friends, roll or pass for the strand in the [loot box](loot.md). Each participant needs their own strand for this optional hand-in. Turn it in for two tonics and four more pack spaces. The repaired red kite flies above the fence for the courier who turned it in. In a later scene let Pell read the wind for the next expedition. Someone passing through on the way to the Hart can finish on the way home. The reward gives useful provisions without locking the story behind a side request.
+Pell wants silk for the tail of a kite. One moth yields a strand. With friends, roll or pass for the strand in the [loot box](loot.md). Each participant needs their own strand for this optional hand-in. Turn it in for two tonics and four more pack spaces. The repaired red kite flies above the fence for the courier who turned it in. In a later scene let Pell read the wind for the next expedition. Someone passing through on the way to the Hart can finish on the way home. The reward gives useful provisions without locking the story behind a side request. The first moths now stray as far as Oakfold Rise.
 
 ### A beat ahead · optional opening
 
 Toll knows the weir carried a sound all the way to Rookfast. He also saw a shadow move before the bell swung. The courier can test his account. Put the western vane where its reading makes the player look up at the mill sails. The eastern one gives two notes in air and another underwater. Save the strangest reading for the far end of the wood. The sound comes before the hammer touches brass. Leave a way around the Hart. A cautious observer can discover the problem before meeting it in battle.
 
-The first conversation or the first vane opens a personal page. Record each reading once in any order. Allow a repeat performance. The line in the journal matters just as much as the chime. Other couriers can witness it, then try it for themselves. Toll gives an old leather dispatch case worth four pack spaces and one hide to each courier who brings back all three readings. He stays to watch the water. Save the reason for the early echo for the return from the Rime Library.
+Talking to Toll opens a personal page. Examining a vane earlier points to him without awarding a reading. Record each reading once in any order. Allow a repeat performance. The line in the journal matters just as much as the chime. Other couriers can witness it, then try it for themselves. Toll gives an old leather dispatch case worth four pack spaces and one hide to each courier who brings back all three readings. He stays to watch the water. Save the reason for the early echo for the return from the Rime Library.
+
+### Paper windows and The quiet trail · repeatable errands
+
+Miri holds Ossa’s blank letters up to the light. Bring two newly cut Downs reeds to press into paper for her answer. She pays four marks. Anet can hear the little birds again after a courier helps defeat one moth in Stillwood. She pays three marks. Both ask for fresh help only on the next conversation. No story gate or EXP payout is attached. This leaves room for Miri’s later correspondence and keeps the moth’s silk available for Pell.
 
 ### The return wind · Salt Stair
 
@@ -87,6 +92,7 @@ The company learns that the original order deliberately closed one route for a s
 
 ## Quest production rules
 
+- Show a title and next step in the Journal only after the starter conversation and until the last hand-in. A map landmark can point to a resident before that. Keep the completion fact after the page disappears. A repeatable job needs explicit fresh acceptance and evidence.
 - Use stable quest, step, evidence and receipt IDs. Separate private evidence, company construction and temporary fight state. Display names may change without a migration to the meaning of a save.
 - Store the person who accepted a quest, the facts they have witnessed and the gifts they collected. Company membership alone never marks an investigation finished.
 - Define eligibility at the time of each action. On a kill, evaluate living nearby players in the same field. On delivery, recheck the speaker, distance, inventory and unfinished step. Commit payment and receipt together. A duplicate command after reconnect must return the same outcome once.

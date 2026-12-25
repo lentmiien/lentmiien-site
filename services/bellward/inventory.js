@@ -10,6 +10,18 @@ const maxHp = (p) => stats(p).hp;
 const full = (p) => rules.count(p.bag) >= rules.packLimit(p);
 const name = (item) => equipment[item]?.name || item;
 
+// Both combat and the playtest panel advance the current job. Only the
+// increase in each maximum is restored, including newly unlocked traits.
+function gainExperience(p, amount) {
+  const before = stats(p);
+  const gained = Math.min(amount, catalog.levels.at(-1) - p.xp[p.job]);
+  p.xp[p.job] += gained;
+  const after = stats(p);
+  p.hp += after.hp - before.hp;
+  p.mp += after.mp - before.mp;
+  return gained;
+}
+
 function award(p, item, now) {
   const sendHome = full(p);
   const bag = sendHome ? p.storage : p.bag;
@@ -22,7 +34,7 @@ function award(p, item, now) {
 }
 
 function craft(p, action) {
-  if (action !== 'Tonic' && (p.bag[action] || p.storage[action]))
+  if (equipment[action] && (p.bag[action] || p.storage[action]))
     return 'Already crafted. Check your pack and room.';
   const costs = Object.entries(recipes[action]);
   if (costs.some(([key, count]) => !(p.bag[key] >= count))) return 'Missing materials.';
@@ -104,4 +116,18 @@ function customize(p, { action, set, slot, key }) {
   return p.job + ' · Set ' + (set + 1) + (action === 'bind' ? ' · Key ' + ((slot + 1) % 10) + ' updated' : '');
 }
 
-module.exports = { rules, build, level, stats, maxHp, full, award, craft, equip, transfer, selectPath, customize };
+module.exports = {
+  rules,
+  build,
+  level,
+  stats,
+  maxHp,
+  gainExperience,
+  full,
+  award,
+  craft,
+  equip,
+  transfer,
+  selectPath,
+  customize
+};

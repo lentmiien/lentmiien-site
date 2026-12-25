@@ -13,9 +13,48 @@
     return { level, earned: xp - start, needed: (levels[level] ?? start) - start };
   }
 
-  function share(base, enemyLevel, highest, count) {
-    const rate = [1, 0.65, 0.25][Math.max(0, highest - enemyLevel)] || 0;
-    return count && rate ? Math.round((base * rate * (1 + 0.16 * (count - 1))) / count) : 0;
+  function baseExp(enemyLevel, highest) {
+    const gap = enemyLevel - highest;
+    const base = gap >= 0 ? Math.min(500, 100 + 50 * gap) : 100 * 2 ** gap;
+    return base < 10 ? 0 : base;
+  }
+
+  // Keep fractional EXP through the group calculation. Round once per share.
+  function share(enemyLevel, highest, count) {
+    if (!count) return 0;
+    return Math.round((baseExp(enemyLevel, highest) * (100 + 20 * (count - 1))) / (100 * count));
+  }
+
+  function peaceful(foe, level) {
+    return foe.sense === 'passive' || !baseExp(foe.level, level);
+  }
+
+  function matchup(foe) {
+    const wheel = catalog.elements;
+    return {
+      weak: Object.keys(wheel).find((element) => wheel[element] === foe.element),
+      resists: wheel[foe.element]
+    };
+  }
+
+  function modifier(element, foe) {
+    if (!element || !foe?.affinity) return 0;
+    const { weak, resists } = matchup(foe);
+    return element === weak ? foe.affinity : element === resists ? -foe.affinity : 0;
+  }
+
+  function damage(amount, element, foe) {
+    const percent = modifier(element, foe);
+    return percent ? Math.max(1, Math.round((amount * (100 + percent)) / 100)) : amount;
+  }
+
+  // A field alias is visible to friends. Keep the number for unambiguous
+  // references even when two couriers pick the same name.
+  function characterName(value) {
+    if (typeof value !== 'string' || value.length > 48) return '';
+    const name = value.normalize('NFC');
+    if (Array.from(name).length > 16 || /\p{Default_Ignorable_Code_Point}/u.test(name)) return '';
+    return /^\p{L}[\p{L}\p{M}\p{Nd}]*(?:[ '’・-][\p{L}\p{Nd}][\p{L}\p{M}\p{Nd}]*)*$/u.test(name) ? name : '';
   }
 
   function tree(job, first) {
@@ -36,9 +75,9 @@
 
   function freshSet(job, index) {
     const base = [
-      ['skill', 'tonic', 'target', 'lock', 'assess', 'loot', 'map', 'journal', '', ''],
-      ['skill', 'tonic', 'attack', 'lock', 'target', 'assess', '', '', '', 'loot'],
-      ['map', 'journal', 'gear', 'stats', 'loot', 'use', 'tonic', 'skill', '', '']
+      ['skill', 'tonic', 'target', 'lock', 'assess', 'loot', 'map', 'journal', 'ether', ''],
+      ['skill', 'tonic', 'attack', 'lock', 'target', 'assess', '', '', 'ether', 'loot'],
+      ['map', 'journal', 'gear', 'stats', 'loot', 'use', 'tonic', 'skill', 'ether', '']
     ];
     return base[index].map((key) => (key === 'skill' ? jobs[job].signature.id : key));
   }
@@ -91,10 +130,11 @@
     return total;
   }
 
-  function breakdown(job, level, { outfit, first }) {
+  function baseStats(job, level) {
     const calling = jobs[job];
-    const base = {
+    return {
       hp: calling.hp + 8 * (level - 1),
+      mp: calling.mp + 4 * (level - 1),
       power: calling.power + level - 1,
       defense: 0,
       range: calling.range,
@@ -102,6 +142,10 @@
       potency: 0,
       regen: 2
     };
+  }
+
+  function breakdown(job, level, { outfit, first }) {
+    const base = baseStats(job, level);
     const gear = sum(
       Object.keys(slots)
         .filter((slot) => outfit[slot])
@@ -123,7 +167,13 @@
 
   return {
     progress,
+    baseExp,
     share,
+    peaceful,
+    matchup,
+    modifier,
+    damage,
+    characterName,
     tree,
     abilities,
     freshSet,
@@ -131,6 +181,7 @@
     bindingAllowed,
     restriction,
     change,
+    baseStats,
     breakdown,
     count,
     packLimit,

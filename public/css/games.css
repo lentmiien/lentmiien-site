@@ -67,6 +67,18 @@
   line-height: 1.7;
 }
 
+.games-hero__admin {
+  display: inline-block;
+  margin-top: 14px;
+  color: var(--accent);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.games-hero__admin:hover {
+  color: var(--accent-hover);
+}
+
 .games-hero__count {
   display: grid;
   min-width: 148px;

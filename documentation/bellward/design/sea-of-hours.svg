@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1540 1090" width="1540" height="1090" role="img" aria-labelledby="title desc">
 <title id="title">Bellward, the western shore of the Sea of Hours</title>
-<desc id="desc">Design atlas with north up. Open roads lead north from Larkspire through Linnet Downs and Stillwood to Glassmere and west from the Downs to Salt Stair. Planned branches head east to Rookfast and Ossa. Routes from the Nine Kilns, the Rime Library and the Low Choir converge at the Hinge of Noon.</desc>
+<desc id="desc">Design atlas with north up. Open roads lead north from Larkspire through Linnet Downs, Oakfold Rise and Stillwood to Glassmere and west from the Downs to Salt Stair. Planned branches head east to Rookfast and Ossa. Routes from the Nine Kilns, the Rime Library and the Low Choir converge at the Hinge of Noon.</desc>
 <defs>
   <linearGradient id="sea" x2="0.2" y2="1">
     <stop stop-color="#13282f"/><stop offset="1" stop-color="#102129"/>
@@ -204,6 +204,7 @@
   <use xlink:href="#post" x="1080" y="725"/>
   <use xlink:href="#post" x="1274" y="830"/>
   <use xlink:href="#current" x="677" y="457"/>
+  <use xlink:href="#current" x="665" y="536"/>
   <use xlink:href="#current" x="650" y="614"/>
   <use xlink:href="#current" x="673" y="791"/>
 </g>
@@ -217,8 +218,9 @@
     <text x="1173" y="498">Rookfast</text>
     <text x="1031" y="795">Ossa</text>
     <text x="1371" y="863">Low Choir</text>
-    <text class="live" x="550" y="496">Stillwood</text>
-    <text class="live" x="492" y="583">Linnet Downs</text>
+    <text class="live" x="548" y="451">Stillwood</text>
+    <text class="live" x="521" y="529">Oakfold Rise</text>
+    <text class="live" x="488" y="592">Linnet Downs</text>
     <text class="live" x="673" y="845">Larkspire</text>
   </g>
   <g class="band">
@@ -230,8 +232,9 @@
     <text x="1173" y="526">16–22</text>
     <text x="1031" y="823">Safe port · Flats 13–19</text>
     <text x="1371" y="891">18–26</text>
-    <text x="550" y="524">3–6</text>
-    <text x="492" y="610">1–4</text>
+    <text x="548" y="479">3–6</text>
+    <text x="521" y="557">2–3</text>
+    <text x="488" y="619">1–4</text>
     <text x="673" y="871">Safe city</text>
   </g>
   <g class="note">

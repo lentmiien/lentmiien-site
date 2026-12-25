@@ -4,7 +4,9 @@
 
 ## Order of work
 
-**Current milestone · signed-in playtest.** The Games listing opens a single temporary company. The Journey, loot rules, skill trees, action sets, gear and room are available before persistence. The [lower salt pans and lamp shore](frontier.md) bring forward part of milestones 5 and 6 to test expanding the temporary world. Five fields, five requests and seven job levels are playable. A restart still clears all of them. [Run the checks](../verification.md) while iterating with friends. The durable release below adds stable saves, explicit membership and recovery.
+**Current milestone · signed-in playtest.** The Games listing opens a single temporary company. The Journey, loot rules, skill trees, action sets, gear and room are available before persistence. The [lower salt pans and lamp shore](frontier.md) bring forward part of milestones 5 and 6 to test expanding the temporary world. Six outdoor fields, five one-time requests, two repeatable errands and seven job levels are playable. A restart still clears all of them. [Run the checks](../verification.md) while iterating with friends. The durable release below adds stable saves, explicit membership and recovery.
+
+For a fresh playtest follow one new courier from an empty Journal through acceptance, return and closure. Ask the other to change their name at the inn and try a support job. Use the [playtest desk](../README.md#playtest-admin) to raise that job while observing the ordinary player view. Watch whether both can read a friend’s MP, predict a kill share and explain why a much weaker creature let the veteran through. Resume balance testing from an unraised job or a fresh instance.
 
 | Milestone | Deliverable | Evidence to keep |
 | --- | --- | --- |
@@ -58,7 +60,7 @@ Time finding friends, waiting, repeating a known route, learning a new one, choo
 
 **Prompt.** The tower keeper has heard a strange report. Investigate it and bring him an answer. See how much you can find without drawing your weapon.
 
-Begin at level one with no previous story progress. Have the second player start late. See whether they discover the vane locations, find the journal and understand why one person's reading does not complete the other’s page. Check whether a player can recognize the mill terrace and the northern causeway from the map. After the return, ask which place they most want to visit next.
+Begin at level one with no previous story progress. Have the second player start late. See whether they discover Toll before or after seeing a vane, find the Journal and understand why one person's reading does not complete the other’s page. Check whether a player can recognize the mill terrace and the northern causeway from the map. After the return, ask which place they most want to visit next.
 
 ### G. Two hides
 
@@ -72,15 +74,33 @@ Let two hares fall before the first result. Ask the third person which item they
 
 Let one friend talk to Una after the first hunt. Check whether the others understand that they have oil even with the wax still in the box. Observe how they pass a second eel, explain the lamps to the newcomer and choose a way back. Repeat at the mills with one courier who has already repaired the lift.
 
+### I. Paper windows
+
+**Prompt.** Help someone send a letter. Finish one other piece of work along the way. Find out which neighbour still needs help.
+
+Watch the first visit to the Journal. Do players know how to find work when the page is blank? After a delivery, ask which task is still active. Check whether the player can start a second letter, distinguish gathering from shopping and explain what happened to the two reeds. Time the extra walk and ask if four marks feel worthwhile on a first trip.
+
+### J. The last pasture
+
+**Prompt.** Lead a friend to the forest without a map. Choose a meeting place you could describe on the way back.
+
+Ask where the forest begins. Record which trees, sounds or buildings gave it away, and any abrupt change at a field line. Repeat the walk with one job at level seven using the [playtest panel](../README.md#playtest-admin). Take the same route past the same copperback and moth. Ask both friends who they think is in danger before they try running.
+
+### K. A reserve for the way home
+
+**Prompt.** Take two friends to the lamp shore. Agree on a way to tell when to stop hunting. Bring everyone home together.
+
+Have everyone choose a name in their room. Bring at least two different jobs. Watch whether a friend spots a low gauge, changes position or saves MP for a heal. Can the group tell which move works well against an eel and which one it resists? Check how long they wait between fights and when they use Ether. Compare the expected EXP split with the result of a fight as one friend crosses the edge of sharing range.
+
 ## Measurement sheet
 
 | Run detail | Record |
 | --- | --- |
 | Build | Content revision, graphics setting, device, renderer, viewport, controller and network conditions |
-| Character | Job, level, weapon, protection, food, experience with route. No account names. |
+| Character | Job, level, natural or raised for this run, weapon, protection, food, experience with route. No account or character names. |
 | Company | Present, within range, local roles and voluntary trial size |
 | Journey | Seconds to first interaction, first useful upgrade, first danger, first retreat and safe return |
-| Battle | Cause of engagement, warning seen, time to contact, damage taken, skill timing, effective heal, kill time, outcome |
+| Battle | Cause of engagement, warning seen, time to contact, damage taken, skill timing, element, MP spent, effective heal, kill time, personal EXP and outcome |
 | Frame | Median and p95 frame time, draw calls, rendered triangles, cold asset transfer, first playable frame and crossing stall |
 | Perception | What the player thought would happen, what actually happened and the first thing they would change |
 | Decision | Keep, adjust or remove one variable. Repeat the same route and record the effect. |

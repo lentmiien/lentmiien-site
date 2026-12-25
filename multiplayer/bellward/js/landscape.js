@@ -13,20 +13,22 @@ import { pasture } from './pasture.js';
 import { frontier } from './frontier.js';
 import { surveyPosts } from './survey.js';
 import { grove } from './grove.js';
+import { sheepfold } from './fold.js';
 import { makeRoom } from './room.js';
 import { animalTemplate } from './wildlife.js';
 
 class Landscape {
   root = new T.Group();
 
-  constructor(id, zone, maps) {
+  constructor(id, zones, maps) {
     this.id = id;
-    this.species = [...new Set(zone.spawns.map((s) => s.name))];
-    this.steps = this.build(zone, maps);
+    this.species = [...new Set(zones[id].spawns.map((s) => s.name))];
+    this.steps = this.build(zones, maps);
   }
 
-  *build(zone, maps) {
+  *build(zones, maps) {
     const { id, root } = this;
+    const zone = zones[id];
     if (zone.private) {
       this.field = {
         id,
@@ -37,7 +39,7 @@ class Landscape {
       this.story = makeRoom(root, this.field, maps);
       return;
     }
-    const field = (this.field = makeRelief(id, zone));
+    const field = (this.field = makeRelief(id, zones));
     yield;
     root.add(land(field, maps));
     yield;
@@ -50,7 +52,8 @@ class Landscape {
     yield;
     crossings(root, field, maps);
     if (field.city) this.story = yield* larkspire(root, field, maps);
-    if (field.wood) this.ferns = grove(root, field, maps);
+    if (field.wood || id === 'rise') this.ferns = grove(root, field, maps);
+    if (id === 'rise') sheepfold(root, field, maps);
     if (zone.sites.some((s) => s.kind === 'mechanism')) this.works = frontier(root, field, maps);
     if (id === 'downs') {
       distantTown(root, field, maps);
@@ -105,7 +108,7 @@ export function landscapes(zones, maps, renderer, scene, camera) {
   let current,
     neighbour,
     nextWork = 0;
-  const create = (id) => new Landscape(id, zones[id], maps);
+  const create = (id) => new Landscape(id, zones, maps);
   return {
     enter(id) {
       if (neighbour?.id !== id) {

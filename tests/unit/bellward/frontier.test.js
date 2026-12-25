@@ -237,6 +237,7 @@ test.each(['Gaiters', 'Wick'])('%s consumes the right materials at Vey and works
 test.each([
   ['stair', -48, 60],
   ['mere', -56, 55],
+  ['rise', -66, 66],
   ['downs', -71, 0]
 ])('%s cart track or causeway stays clear through bends, including generated cover', (zone, start, end) => {
   const blocked = [];
@@ -380,5 +381,5 @@ test('the field population places a finite upper bound on simultaneous one-minut
     (sum, { respawnSeconds, loot }) => sum + loot.length * Math.ceil(60 / respawnSeconds),
     0
   );
-  expect(lots).toBe(83);
+  expect(lots).toBe(103);
 });

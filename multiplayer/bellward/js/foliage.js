@@ -423,24 +423,38 @@ function scrub(group, relief, map) {
   instances(group, foliage.build(), foliageMaterial(map), plants);
 }
 
-export function forest(group, relief, maps) {
-  const { zone, wood, city, height, outside, water } = relief;
-  const random = randomSequence(wood ? 423 : city ? 990 : 2317);
-  const close = { pine: [], oak: [] },
-    far = { pine: [], oak: [] };
+// Project the neighbour's first trees beyond the boundary with their own
+// orientation and tint. Only static trees cross over. The trunks are outside
+// the playable polygon and the server still owns the actual crossing.
+function groveTrees(close, far, relief, id, zone, road) {
+  const random = randomSequence(id === 'wood' ? 423 : id === 'city' ? 990 : 2317);
   for (const s of zone.solids) {
     if (!close[s.kind]) continue;
+    const angle = random() * tau;
+    const tint = new T.Color().setHSL(0.14 + random() * 0.05, 0.25, 0.73 + random() * 0.21);
+    const z = road ? s.z - road.offset : s.z;
+    if (road && !road.includes(s.x, z)) continue;
     const scale = s.kind === 'pine' ? 0.035 : 0.048;
-    close[s.kind].push({
+    const stand = road && road.along(z) > 34 ? far : close;
+    stand[s.kind].push({
       x: s.x,
-      y: height(s.x, s.z),
-      z: s.z,
+      y: relief.surface(s.x, z),
+      z,
       h: s.height,
       w: Math.min(s.height * 1.3, Math.max(s.height * 0.73, s.radius / scale)),
-      angle: random() * tau,
-      tint: new T.Color().setHSL(0.14 + random() * 0.05, 0.25, 0.73 + random() * 0.21)
+      angle,
+      tint
     });
   }
+  return random;
+}
+
+export function forest(group, relief, maps) {
+  const { zone, wood, city, outside, water, lanes } = relief;
+  const close = { pine: [], oak: [] },
+    far = { pine: [], oak: [] };
+  const random = groveTrees(close, far, relief, relief.id, zone);
+  for (const road of lanes) groveTrees(close, far, relief, road.to, road.next, road);
 
   for (let i = 0; i < 6500; i++) {
     const a = random() * tau,
@@ -450,6 +464,7 @@ export function forest(group, relief, maps) {
     const d = outside(x, z);
     if (relief.id === 'stair' && (d < 30 || Math.abs(z) < 9)) continue;
     if (d < 2 || (Math.abs(x) < 7 && d < 33)) continue;
+    if (lanes.some((road) => road.includes(x, z))) continue;
     if (
       city &&
       ((x > 28 && Math.abs(z) < 8) ||

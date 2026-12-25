@@ -7,6 +7,21 @@
 
   const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  function smooth(t) {
+    t = clamp(t, 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  // The last pasture runs from the Downs in the south to the pines in the north.
+  // The same gradient drives cover, turf, sunlight, mist and the sound of the wind.
+  const woodland = (z) => smooth((58 - z) / 116);
+
+  // Continue each neighbour's exact grade and road for the first few steps.
+  function blendRise(x, z, center, sample) {
+    if (Math.abs(z) < 41) return center;
+    const edge = z > 0 ? sample('downs', x, z - 66 - 76) : sample('wood', x, z + 66 + 59);
+    return center + smooth((Math.abs(z) - 41) / 17) * (edge - center);
+  }
 
   function ground(id, x, z) {
     const y = relief(id, x, z);
@@ -24,6 +39,11 @@
 
   function relief(id, x, z) {
     if (id === 'city' || id === 'room') return 0;
+    if (id === 'rise') {
+      const knoll = 2.8 - 0.022 * z + 1.17 * Math.cos(x / 13 + z / 16) + 0.51 * Math.sin(z / 7 - x / 12);
+      const fold = 1 - smooth((Math.hypot(x + 12, z - 15) - 6) / 12);
+      return blendRise(x, z, knoll + fold * (3.51 - knoll), relief);
+    }
     if (id === 'stair') {
       // Three low shelves lifted out of the brine. Keep the ramps walkable.
       const rise = (edge) => Math.tanh((edge - x + 1.4 * Math.sin(z * 0.13)) / 7);
@@ -59,6 +79,7 @@
 
   function pathX(id, z) {
     if (id === 'city' || id === 'room') return 0;
+    if (id === 'rise') return blendRise(0, z, -2.65 * Math.sin(z / 11), (field, x, v) => pathX(field, v));
     if (id === 'mere') return 6 * Math.sin((z - 55) * 0.059) - 2.1 * Math.cos(z / 7);
     if (id === 'wood') return 3.5 * Math.sin((z * Math.PI) / 59) * Math.cos(z / 10);
     return (
@@ -200,6 +221,7 @@
     lockedDirection,
     distance,
     clamp,
+    woodland,
     ground,
     pathX,
     trackPoint,

@@ -37,6 +37,7 @@ function trial(names, species, { level = 1, equipped = false, tonics = 1, ranged
     p.xp[job] = levels[level - 1];
     const full = world.snapshot(p, 0).me.maxHp;
     p.hp = full;
+    p.mp = stats(p).mp;
     return { id, p, full };
   });
   let lastSeq = 0,
@@ -51,6 +52,7 @@ function trial(names, species, { level = 1, equipped = false, tonics = 1, ranged
       const inReach = d <= stats(p).range;
       const tolling = target.phase === 'toll';
       const ability =
+        p.mp >= jobs[p.job].signature.mp &&
         (p.cooldowns[p.job + '/skill'] || 0) <= time &&
         (p.job === 'Cantor' ? target.focus && heal : !tolling && inReach);
       const tonic = p.bag.Tonic && (p.hp <= full - 35 || p.hp <= power);

@@ -107,7 +107,7 @@ test('two kills have independent deadlines, memberships and outcomes, even acros
   expect(vote('c', two, 'pass', start + 16000).status).toBe(200);
   expect(a.hares).toBe(2);
   expect(a.stage).toBe(2);
-  expect(a.xp.Bulwark).toBe(14);
+  expect(a.xp.Bulwark).toBe(120);
   expect(a.bag.hide).toBeUndefined();
   expect(vote('a', one, 'roll', expire).status).toBe(404);
   expect(b.bag.hide).toBe(1);
@@ -231,7 +231,7 @@ test('a killing hit processes each item once, even when two attacks complete in 
     expect(state.loot.open.map((e) => e.item)).toEqual(hare.loot);
     expect(new Set(state.loot.open.map((e) => e.id)).size).toBe(3);
     expect(state.me.hares).toBe(1);
-    expect(state.me.xp.Bulwark).toBe(7);
+    expect(state.me.xp.Bulwark).toBe(60);
     expect(state.events).toHaveLength(1);
   } finally {
     hare.loot = original;

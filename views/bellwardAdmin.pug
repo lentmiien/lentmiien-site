@@ -1,0 +1,49 @@
+doctype html
+html(lang='en')
+  head
+    meta(charset='utf-8')
+    meta(name='viewport', content='width=device-width, initial-scale=1')
+    title Bellward · Playtest admin
+    link(rel='stylesheet', href='/css/color-theme.css')
+    include includes/navigation_assets
+    link(rel='stylesheet', href='/bellward/admin/panel.css')
+    meta(name='csrf-token', content=csrfToken)
+    script(type='module', src='/bellward/admin/panel.js')
+  body
+    include includes/navigation
+    main.desk
+      nav(aria-label='Playtest links')
+        a(href='/games') ← Games
+        a#open-game(href='/bellward/', target='_blank', rel='noopener') Open Bellward in a window ↗
+      header
+        .eyebrow Bellward · Playtest admin
+        h1 Active couriers
+        p Keep the game visible in a separate window to manage your own courier. A player leaves this list after eight seconds without a game update.
+        p Raising a level affects the current job only. Quests and equipment stay as they are. A server restart clears all progress.
+      .toolbar
+        strong#count Connecting…
+        span#updated
+        button#refresh(type='button') Refresh
+      p#status(role='status', hidden)
+      p#empty(hidden) No couriers are playing. Open Bellward to join the current world.
+      #players
+      template#player
+        article
+          .identity
+            h2
+              bdi.alias
+              small.number
+            .location
+          .training
+            strong.job
+            .experience
+          .vitals
+            span.health
+            span.magic
+          form
+            label
+              span Raise to
+              select(name='to', required)
+            button(type='submit') Raise level
+          strong.cap(hidden) At level cap
+          .details

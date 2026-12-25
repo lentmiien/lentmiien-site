@@ -7,7 +7,7 @@ const { mkdtempSync } = require('node:fs');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { World } = require('../../../services/bellward/world');
-const { build, maxHp } = require('../../../services/bellward/inventory');
+const { build, maxHp, stats } = require('../../../services/bellward/inventory');
 const { levels } = require('../../../services/bellward/catalog');
 const { launch } = require('./launch.cjs');
 const app = require('./preview.cjs');
@@ -33,7 +33,7 @@ async function run() {
     world.play('courier', { action: '', x: 0, z: 0 }, now);
     const p = world.characters.get('courier');
     p.job = 'Cinder';
-    p.xp.Cinder = 4838;
+    p.xp.Cinder = 5000;
     Object.assign(p.bag, { Wand: 1, Robe: 1, hide: 1, silk: 1 });
     build(p).outfit = { weapon: 'Wand', body: 'Robe' };
     p.hp = maxHp(p);
@@ -77,6 +77,7 @@ async function run() {
       // Allow time to recover and hold a clear line for appraisal.
       now += 33000;
       p.hp = maxHp(p);
+      p.mp = stats(p).mp;
       Object.assign(p, { zone, x: enemy.home.x, z: enemy.home.z + 5.7 });
       Object.assign(enemy, { ...enemy.home, wait: now + 6000 });
       await page.locator('#foe[data-target="' + enemy.key + '"]').waitFor();
@@ -87,6 +88,10 @@ async function run() {
       for (const key of ['9', '7', '6', '1']) {
         if (!enemy.hp) break;
         await press(key);
+        if (name === 'eel' && key === '6') {
+          await page.locator('#labels .number').filter({ hasText: '↓' }).first().waitFor({ timeout: 2500 });
+          await shoot('resistance');
+        }
         await wait(1430);
       }
       await until(() => enemy.hp === 0);
@@ -163,18 +168,21 @@ async function run() {
     // Finish the shore first. Only the full set of personal observations
     // leads back to Toll. A return visit must not pay for the survey twice.
     await press('8');
-    await page.locator('#mere-note').waitFor();
-    assert.doesNotMatch(await page.locator('#mere-note').innerText(), /Toll/);
+    await page.locator('#journal-empty').waitFor();
+    assert.equal(await page.locator('#active-quests article').count(), 0);
     await press('Escape');
     for (const id of ['rigger', 'weight', 'lift']) await visit('stair', id);
     assert.equal(p.stair, 'done');
+    await visit('city', 'Toll');
     await visit('downs', 'salt');
     await visit('downs', 'weir');
     await visit('wood', 'fen');
     await visit('city', 'Toll');
     assert.ok(p.survey.returned);
     await press('8');
-    await page.locator('#mere-note').filter({ hasText: 'Ask Toll' }).waitFor();
+    await page.locator('#journal-empty').waitFor();
+    assert.equal(await page.locator('#active-quests article').count(), 0);
+    assert.doesNotMatch(await page.locator('#journal').innerText(), /Toll|Glassmere|Salt Stair/);
     await shoot('clues');
     await press('Escape');
     await visit('city', 'Toll');
@@ -189,8 +197,8 @@ async function run() {
     const kite = world.foes.stair.find((e) => e.name === 'Mill kite' && e.id !== 5);
     Object.assign(kite, { ...kite.home, wait: now + 7000 });
     const position = { zone: 'stair', x: kite.x, z: kite.z + 6.8 };
-    Object.assign(p, position);
-    Object.assign(friend, position, { job: 'Kestrel', x: kite.x + 1.2, hp: 46 });
+    Object.assign(p, position, { alias: 'Tansy' });
+    Object.assign(friend, position, { job: 'Kestrel', alias: 'Rowan', x: kite.x + 1.2, hp: 23 });
     friend.xp.Kestrel = levels[5];
     await page.locator('#foe[data-target="' + kite.key + '"]').waitFor();
     await press('r');
@@ -198,9 +206,17 @@ async function run() {
     const result = world.play('friend', { action: 'updraft', target: kite.key, x: 0, z: 0 }, opened);
     assert.equal(result.status, 200);
     await page.locator('#resonance').waitFor();
+    const bar = page.locator('#companions .companion').filter({ hasText: 'Rowan' });
+    await bar.locator('.wounded').waitFor();
+    const before = result.state.me;
+    assert.equal(await bar.locator('.companion-hp').innerText(), 'HP ' + before.hp);
+    assert.equal(await bar.locator('.companion-mp').innerText(), 'MP ' + before.mp);
+    await shoot('wounded');
     await press('0');
     await until(() => friend.guards[5] > now);
-    assert.ok(friend.hp > 46);
+    assert.ok(friend.hp > before.hp);
+    await bar.locator('.wounded').waitFor({ state: 'detached' });
+    assert.equal(await bar.locator('.companion-hp').innerText(), 'HP ' + friend.hp);
     await shoot('resonance');
     await until(() => now - opened > 3600);
     await press('9');

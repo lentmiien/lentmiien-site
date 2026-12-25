@@ -42,13 +42,15 @@ function splash(world, p, enemy, damage, now, skill) {
       clearLine(zones[p.zone], enemy, other)
     ) {
       if (!other.focus) pursue(other, p.id);
-      world.hit(p, other, damage, now, 'splash', skill, enemy.key);
+      const dealt = rules.damage(damage, skill.element, creatures[other.name]);
+      world.hit(p, other, dealt, now, 'splash', skill, enemy.key);
     }
   }
 }
 
 function cast(world, p, enemy, art, now) {
   const { potency, healing } = stats(p);
+  p.mp -= art.mp;
   p.cooldowns[p.job + '/' + art.id] = now + art.seconds * 1000;
   p.recast = now + 1250;
   p.message = art.name;
@@ -60,17 +62,18 @@ function cast(world, p, enemy, art, now) {
     if (art.haste) ally.haste = Math.max(ally.haste, end);
   }
   if (!enemy) {
-    world.event(p.zone, p.id, art.cue, now, undefined, undefined, art.id);
+    world.event(p.zone, p.id, art.cue, now, undefined, undefined, { skill: art.id });
     return;
   }
   if (art.taunt) pursue(enemy, p.id);
   if (art.root) enemy.root = Math.max(enemy.root, now + art.root * 1000);
-  if (art.splash) splash(world, p, enemy, art.splash + potency, now, art.id);
+  if (art.splash) splash(world, p, enemy, art.splash + potency, now, art);
   const combo = enemy.chain?.until > now && enemy.chain.id !== p.id;
   if (combo) p.message += ' · Resonance +12';
   enemy.chain = { id: p.id, until: now + (art.chainSeconds ?? 3) * 1000 };
   const before = enemy.hp;
-  world.hit(p, enemy, art.damage + potency + (combo ? 12 : 0), now, art.cue, art.id);
+  const dealt = rules.damage(art.damage + potency, art.element, creatures[enemy.name]);
+  world.hit(p, enemy, dealt + (combo ? 12 : 0), now, art.cue, art);
   // Overkill and the Hart's braced thresholds cannot supply extra health.
   if (art.drain) restore(world, p, p, Math.min(art.drain + healing, before - enemy.hp), now);
 }
@@ -90,6 +93,10 @@ function engage(world, p, input, now) {
   }
   if (art && readyAt(p, art.id) > now) {
     p.message = 'Ability recharging';
+    return;
+  }
+  if (art && p.mp < art.mp) {
+    p.message = art.name + ' needs ' + art.mp + ' MP. Rest outside combat or drink Ether.';
     return;
   }
   if (art?.support) return cast(world, p, null, art, now);

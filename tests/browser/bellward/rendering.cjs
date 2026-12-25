@@ -12,8 +12,8 @@ function fixtures() {
   const world = new World();
   const keys = Object.keys(catalog.jobs);
   for (const name of 'abcdefgh') world.play(name, { x: 0, z: 0, action: '' }, 0);
-  return ['city', 'downs', 'wood', 'room', 'stair', 'mere'].map((zone, index) => {
-    const z = [4, 61, -30, 1, 5, 28][index];
+  return ['city', 'downs', 'wood', 'room', 'stair', 'mere', 'rise'].map((zone, index) => {
+    const z = [4, 61, -30, 1, 5, 28, 19][index];
     const enemy = world.foes[zone][index === 2 ? 3 : 0];
     world.party.forEach((p, i) => {
       p.job = keys[i % keys.length];
@@ -68,7 +68,7 @@ async function exercise(states) {
     now = performance.now();
   const cue = (_event, _source, motion) => actions.add(motion);
   for (let lap = 1; lap <= 4; lap++) {
-    for (const index of [1, 4, 1, 2, 5, 2, 1, 0, 3, 0]) {
+    for (const index of [1, 4, 1, 6, 2, 5, 2, 6, 1, 0, 3, 0]) {
       const s = states[index];
       const foe = s.enemies.find((e) => e.key === s.foe);
       s.events = foe

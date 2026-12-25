@@ -107,11 +107,15 @@ async function check() {
     await runTo(fighter, 'd', (p) => p.x >= 0.85);
     await runTo(fighter, 'w', (p) => p.z <= 60.7);
     await fighter.locator('#attack').filter({ hasText: 'Strike' }).waitFor({ timeout: 4000 });
+    assert.match(report, /Your share now · 60 EXP/);
     await fighter.keyboard.press('1');
+    // Each client sees the other courier's bars, including MP spent mid-fight.
+    await gatherer.locator('.companion-mp').filter({ hasText: 'MP 24' }).waitFor({ timeout: 4000 });
+    assert.equal(await fighter.locator('.companion-mp').innerText(), 'MP 30');
     for (const page of pages) {
       await page.locator('#quest').filter({ hasText: '1/2' }).waitFor({ timeout: 8000 });
       await page.locator('#lot-count').filter({ hasText: 'Loot ×1' }).waitFor({ timeout: 4000 });
-      assert.match(await page.locator('#message').innerText(), /7 EXP · hide in loot box/);
+      assert.match(await page.locator('#message').innerText(), /60 EXP · hide in loot box/);
     }
     await fighter.keyboard.press('b');
     await gatherer.locator('#loot-jump').click();
@@ -197,6 +201,8 @@ async function check() {
       // Go back to town. Leave Gear open while the first clock expires.
       await gatherer.keyboard.press('Escape');
       await runTo(gatherer, 's', (p) => p.zone === 'city');
+      await fighter.locator('#companions').waitFor({ state: 'hidden' });
+      await gatherer.locator('#companions').waitFor({ state: 'hidden' });
       await gatherer.keyboard.press('i');
       await gatherer.locator('#items').filter({ hasText: '1 × hide' }).waitFor({ timeout: 65000 });
       await gatherer.locator('#loot-tab').click();

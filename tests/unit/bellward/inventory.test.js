@@ -1,5 +1,5 @@
 const { World } = require('../../../services/bellward/world');
-const { equipment, jobs, recipes, zones } = require('../../../services/bellward/catalog');
+const { equipment, jobs, recipes, zones, medicines } = require('../../../services/bellward/catalog');
 const { stats, full, rules, award } = require('../../../services/bellward/inventory');
 
 let world, p, friend, now;
@@ -37,7 +37,7 @@ beforeEach(() => {
   [p, friend] = world.characters.values();
 });
 
-test.each(['down', 'quill', 'wax'])('a full pack can recover, store and withdraw %s at home', (item) => {
+test.each(['down', 'quill', 'wax', 'Ether'])('a full pack can recover, store and withdraw %s at home', (item) => {
   p.bag = { hide: 20 };
   p.storage = { ore: 240 };
   expect(award(p, item, now)).toBe('extra');
@@ -58,7 +58,7 @@ test.each(['down', 'quill', 'wax'])('a full pack can recover, store and withdraw
 test('all recipes yield a named piece or consumable, all jobs have legal training kit and baseline options', () => {
   for (const [id, cost] of Object.entries(recipes)) {
     expect(Object.values(cost).every((n) => Number.isInteger(n) && n > 0)).toBe(true);
-    if (id !== 'Tonic') expect(equipment[id]).toHaveProperty('category');
+    if (!Object.values(medicines).some((m) => m.item === id)) expect(equipment[id]).toHaveProperty('category');
   }
   for (const job of Object.keys(jobs)) {
     const { outfit } = rules.training(job);

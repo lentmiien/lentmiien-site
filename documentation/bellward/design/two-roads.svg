@@ -4,6 +4,7 @@
 <defs>
 <pattern id="grid" width="45" height="45" patternUnits="userSpaceOnUse"><path d="M0 45V0H45" fill="none" stroke="#899e9f" stroke-width="1.6" opacity=".38"/></pattern>
 <linearGradient id="pasture" x2=".3" y2="1"><stop stop-color="#304040"/><stop offset="1" stop-color="#464637"/></linearGradient>
+<linearGradient id="rise" x2="0" y2="1"><stop stop-color="#253740"/><stop offset="1" stop-color="#464637"/></linearGradient>
 <linearGradient id="forest" x2="0" y2="1"><stop stop-color="#253740"/><stop offset="1" stop-color="#2b4039"/></linearGradient>
 <g id="person"><circle r="8" fill="#f8c66c" stroke="#141e24" stroke-width="2"/><circle r="2.5" fill="#141e24"/></g>
 <g id="ore"><path d="M0 -8L8 0 0 8 -8 0Z" fill="#96dab2" stroke="#141e24" stroke-width="2"/></g>
@@ -19,11 +20,11 @@
 <g id="territory"><path d="M0 8V0L-9 -5V-11 M0 0L9 -5V-11M-4 -3V-9M4 -3V-9" stroke="#ff9876" stroke-width="3" fill="none"/></g>
 <g id="tree"><circle r="5.8" fill="#182e29" stroke="#729c83"/><circle r="2.6" fill="#567960"/></g>
 </defs>
-<rect width="1776" height="1060" fill="#141e24"/>
+<rect width="100%" height="1060" fill="#141e24"/>
 <g font-family="DejaVu Sans,sans-serif" stroke-linecap="round" stroke-linejoin="round">
 <path d="M36 85H1740 M435 106V1024 M1150 106V1024" stroke="#536067"/>
-<path d="M1393 54V64H1438V54" fill="none" stroke="#f4f0df" stroke-width="2"/>
-<path d="M1714 19L1726 63 1714 55 1702 63Z" fill="#f8c66c"/>
+<g transform="translate(0 0)"><path d="M1393 54V64H1438V54" fill="none" stroke="#f4f0df" stroke-width="2"/>
+<path d="M1714 19L1726 63 1714 55 1702 63Z" fill="#f8c66c"/></g>
 <text x="36" y="58" text-anchor="start" font-size="44" fill="#f4f0df" font-family="Georgia,serif">Two roads out</text>
 <text x="518" y="55" text-anchor="start" font-size="20" fill="#f8c66c">FIELD STUDY    /    ROADS, SENSES AND REWARDS</text>
 <text x="1415" y="42" text-anchor="middle" font-size="18" fill="#f4f0df">10 m</text>
@@ -32,10 +33,10 @@
 <text x="38" y="137" text-anchor="start" font-size="21" fill="#f8c66c">→</text>
 <text x="82" y="138" text-anchor="start" font-size="33" fill="#f4f0df" font-family="Georgia,serif">Field notes</text>
 <text x="38" y="169" text-anchor="start" font-size="18" fill="#afbfbe">Follow the roads out of the March.</text>
-<text x="466" y="137" text-anchor="start" font-size="21" fill="#f8c66c">04</text>
+<text x="466" y="137" text-anchor="start" font-size="21" fill="#f8c66c">05</text>
 <text x="510" y="138" text-anchor="start" font-size="33" fill="#f4f0df" font-family="Georgia,serif">Salt Stair</text>
 <text x="466" y="169" text-anchor="start" font-size="18" fill="#afbfbe">The return wind · Lv. 4–6</text>
-<text x="1182" y="137" text-anchor="start" font-size="21" fill="#f8c66c">05</text>
+<text x="1182" y="137" text-anchor="start" font-size="21" fill="#f8c66c">06</text>
 <text x="1226" y="138" text-anchor="start" font-size="33" fill="#f4f0df" font-family="Georgia,serif">Glassmere</text>
 <text x="1182" y="169" text-anchor="start" font-size="18" fill="#afbfbe">The lamp shore · Lv. 7</text>
 <g transform="translate(807 520)">

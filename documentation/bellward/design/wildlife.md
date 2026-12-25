@@ -22,6 +22,8 @@ The first four belong in the starter study. Reserve assistance, charge and wound
 
 The values are starter tuning points. Measure with the actual walk speed and time to contact. Keep a clear path between hostile territories.
 
+Assess the individual courier before applying sight, sound or territory. At four or more levels above the animal, a job earns no solo EXP and can pass in peace. Drop a pending notice if that visitor is now out of band. A weaker friend may still attract attention. A direct attack, a damaging ability or even a stray splash starts the usual retaliation. A fight already underway still needs an escape. Keep **G**, the map and the target card consistent with the [shared rule](battle.md#sharing-a-field). The [field guide](starter-guide.md) lists each species’ element, weakness and resistance.
+
 | Creature | Ecology and read | Proposed engagement | Teaching purpose |
 | --- | --- | --- | --- |
 | Tuft hare · 1 | Sunlit tussocks. Hops a short way and stops. Ears lead a turn. | Indifferent. Kicks when struck. | Choose the first fight, see an auto-attack and learn the loot rules. |

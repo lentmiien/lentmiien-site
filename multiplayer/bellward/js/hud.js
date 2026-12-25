@@ -8,6 +8,8 @@ import { trainingMenu } from './skills.js';
 import { roomMenu } from './storage.js';
 import { marketMenu } from './trade.js';
 import { el, text } from './menu.js';
+import { journal } from './journal.js';
+import { companyPanel, courier } from './company.js';
 
 const { distance, clamp } = globalThis.BellwardField;
 const senses = { passive: 'Peaceful', sight: 'Sight', sound: 'Sound', territory: 'Territorial' };
@@ -18,17 +20,31 @@ function assessment(target, { me, party }, { creatures, rewardRadius, levels }, 
   const gap = definition.level - level;
   const threat = gap >= 3 ? 'Overwhelming' : gap > 0 ? 'Dangerous' : gap <= -3 ? 'Familiar' : 'Even';
   const range = definition.notice + ' m';
-  const cue = {
-    passive: 'Fights only if attacked.',
-    sight: 'Sees ahead for ' + range + '. Approach from behind or use cover.',
-    sound: 'Hears running within ' + range + '. Walk quietly.',
-    territory: 'Defends its glade within ' + range + '. When it rears, move beyond the gold ring.'
-  }[definition.sense];
-  const report = name + ' · ' + threat + ' for your level. ' + cue + ' Drops ' + definition.loot.join(', ') + '.';
+  const cue = rules.peaceful(definition, level)
+    ? 'Fights only if attacked.'
+    : {
+        sight: 'Sees ahead for ' + range + '. Approach from behind or use cover.',
+        sound: 'Hears running within ' + range + '. Walk quietly.',
+        territory: 'Defends its glade within ' + range + '. When it rears, move beyond the gold ring.'
+      }[definition.sense];
+  const { weak, resists } = rules.matchup(definition);
+  const affinity =
+    definition.element +
+    ' · ' +
+    weak +
+    ' +' +
+    definition.affinity +
+    '%, ' +
+    resists +
+    ' −' +
+    definition.affinity +
+    '%.';
+  const report =
+    name + ' · ' + threat + '. ' + cue + ' ' + affinity + ' Drops ' + definition.loot.join(', ') + '.';
   // This is a preview. Actual membership is measured again at the kill.
   const local = party.filter((p) => p.zone === me.zone && distance(p, target) <= rewardRadius);
   const highest = Math.max(0, ...local.map((p) => p.level));
-  const share = rules.share(definition.xp, definition.level, highest, local.length);
+  const share = rules.share(definition.level, highest, local.length);
   const names = local.map((p) => (p.id === me.id ? 'you' : '#' + p.id));
   const inside = local.some((p) => p.id === me.id);
   const amount = inside ? Math.min(share, levels.at(-1) - me.xp[me.job]) : 0;
@@ -62,6 +78,7 @@ const roles = {
   Fen: 'Salt cutter',
   Una: 'Lamp keeper',
   Rill: 'Pile driver',
+  Orla: 'Shepherd',
   Anet: 'Trail listener'
 };
 const setting = (id) => el(id).checked;
@@ -75,34 +92,6 @@ function line(id, value) {
   const label = el(id).firstElementChild;
   if (label.textContent !== value) label.textContent = value;
 }
-function stairNote(p) {
-  return (
-    {
-      started: 'Pin the counterweight by Fen in the south.',
-      secured: 'Test the cradle lift in the northwest.',
-      done: 'Complete · Ride the northwest lift to the Salt vane in the Downs.'
-    }[p.stair] ||
-    (p.zone === 'stair' ? 'Meet Iven by the east bridge.' : 'Cross the west bridge in Linnet Downs. Meet Iven.')
-  );
-}
-
-function mereNote(p) {
-  if (!p.mere)
-    return p.zone === 'mere' ? 'Meet Una by the south road.' : 'Follow the road north out of Stillwood. Meet Una.';
-  if (p.mere.done && p.stair === 'done' && p.survey?.returned)
-    return 'Complete · The river runs uphill. Ask Toll how this fits with the wind at Salt Stair.';
-  if (p.mere.done) return 'Complete · Both lamps show the river running uphill.';
-  if (!p.mere.oil) return 'Help defeat a Wax eel in Glassmere. Stay within 12 m for oil.';
-  if (p.mere.east && p.mere.north) return 'Return to Una by the south road.';
-  if (p.mere.east) return 'Light the north lamp.';
-  if (p.mere.north) return 'Light the east lamp.';
-  return 'Light the east and north lamps in either order.';
-}
-
-function objective(catalog, p) {
-  return catalog.story[p.stage][0] + (p.stage === 1 ? ' · ' + p.hares + '/2' : '');
-}
-
 export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
   const rules = globalThis.BellwardTraining(catalog);
   const bar = hotbar(catalog, shortcut, switchSet);
@@ -118,8 +107,20 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
   fullScreen(notify);
   const dialog = el('kit');
   const loot = lootBox(command, notify, pendingVote);
-  const survey = fieldMap(el('map'), catalog);
-  const vanes = Object.values(catalog.zones).flatMap((z) => z.sites.filter((s) => s.kind === 'vane'));
+  const survey = fieldMap(el('map'), catalog, rules);
+  const company = companyPanel(catalog);
+  text(
+    'element-guide',
+    'Each element is strong against the next. ' +
+      Object.entries(catalog.elements)
+        .map(([a, b]) => a + ' → ' + b)
+        .join(' · ') +
+      '.'
+  );
+  const vanes = Object.entries(catalog.zones).flatMap(([zone, field]) =>
+    field.sites.filter((s) => s.kind === 'vane').map((s) => ({ ...s, zone }))
+  );
+  const nextStep = journal(catalog, vanes);
   const history = [],
     labels = new Map(),
     numbers = [];
@@ -175,12 +176,13 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
     refreshMenu();
+    if (page === 'company-page') company(state);
     if (page === 'loot-page') loot.review();
   }
 
   function refreshMenu() {
     if (!dialog.open) return;
-    const { me: p, party } = state;
+    const { me: p } = state;
     text('purse', p.marks + ' marks · Market');
     el('purse').setAttribute('aria-pressed', String(menu === 'market'));
     if (pages[menu]) {
@@ -193,6 +195,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
         p.job,
         p.xp,
         p.look,
+        p.alias,
         p.kit,
         p.pin,
         p.zone,
@@ -205,7 +208,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
         p.survey?.returned,
         p.thread,
         p.fighting,
-        menu === 'stats-page' && [p.hp, p.effects]
+        menu === 'stats-page' && [p.hp, p.mp, p.effects]
       ]);
       if (key === inventoryKey) return;
       inventoryKey = key;
@@ -245,76 +248,18 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
         );
       }
       survey(state, camera.yaw);
-    } else if (menu === 'journal') {
-      text(
-        'objective',
-        objective(catalog, p) +
-          (p.thread === 'active'
-            ? p.bag.silk
-              ? ' · Bring silk to Pell'
-              : ' · Find a strand of moth silk for Pell'
-            : p.thread === 'done'
-              ? ' · Pell’s kite repaired'
-              : '')
-      );
-      text('stair-note', stairNote(p));
-      text('mere-note', mereNote(p));
-      const journalKey = JSON.stringify(p.survey ?? null);
-      if (inventoryKey !== journalKey) {
-        inventoryKey = journalKey;
-        const record = p.survey;
-        const done = record?.heard.length === vanes.length;
-        text(
-          'survey-status',
-          !record
-            ? 'Ask Toll about the bell’s shadow near Larkspire’s tower.'
-            : record.returned
-              ? 'Complete · Toll gave you leather and a larger pack.'
-              : done
-                ? 'Return to Toll by the tower in Larkspire.'
-                : 'Use the brass vanes marked on the map. ' + record.heard.length + '/' + vanes.length + ' heard.'
-        );
-        const notes = record
-          ? vanes.map((s) => {
-              const item = document.createElement('li');
-              const heard = record.heard.includes(s.id);
-              const name = document.createElement('strong');
-              name.textContent = (heard ? '✓ ' : '') + s.name;
-              item.append(name, ' · ' + (heard ? s.line : s.clue));
-              return item;
-            })
-          : [];
-        el('survey-notes').replaceChildren(...notes);
-      }
-      text(
-        'roster',
-        party
-          .map(
-            (a) =>
-              (a.id === p.id ? 'You · ' : '') +
-              '#' +
-              a.id +
-              ' · ' +
-              a.job +
-              ' Lv. ' +
-              a.level +
-              ' · ' +
-              a.hp +
-              ' HP · ' +
-              catalog.zones[a.zone].name
-          )
-          .join('\n')
-      );
     }
   }
 
-  function notify(message) {
+  function notify(message, arrival) {
     if (!message) return;
     text('message', message);
     if (dialog.open) {
       text('kit-status', message);
       el('kit-status').hidden = false;
     }
+    // The location strip already shows the field name on small screens.
+    el('message').classList.toggle('arrival', message === arrival);
     el('message').hidden = false;
     expires = performance.now() + Math.max(4700, Math.min(11000, message.length * 94));
     if (history[0] === message) return;
@@ -330,7 +275,8 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
   }
 
   function update(next, near, target, inRange, replay, locked) {
-    if (!state || next.me.message !== state.me.message || replay) notify(next.me.message);
+    if (!state || next.me.message !== state.me.message || replay)
+      notify(next.me.message, catalog.zones[next.me.zone].name);
     loot.update(next);
     state = next;
     considered = target;
@@ -370,23 +316,20 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
       );
     }
     text('place', zone.name);
-    let task = objective(catalog, p);
-    if (p.zone === 'stair') task = p.stair === 'done' ? 'Cradle lift running · Northwest' : stairNote(p);
-    if (p.zone === 'mere')
-      task = p.mere?.done
-        ? 'Both shore lamps lit'
-        : p.mere && !p.mere.oil
-          ? 'Defeat a Wax eel for lamp oil'
-          : mereNote(p);
-    text('quest', task);
+    text('quest', nextStep(p));
+    company(state);
+    el('alias').hidden = !p.alias;
+    text('alias', p.alias || '');
     text('job', p.job);
     text('level', 'Lv. ' + p.level);
     text('weapon', catalog.equipment[p.kit.outfit.weapon].name);
     text('party', 'Company ' + party.length + '/8');
     text('stats', p.hp + ' / ' + p.maxHp);
+    text('mp', p.mp + ' / ' + p.maxMp);
     const { earned, needed } = rules.progress(p.xp[p.job]);
     text('xp', needed ? earned + ' / ' + needed : 'Max');
     meter('health', p.hp, p.maxHp);
+    meter('magic', p.mp, p.maxMp);
     meter('experience', needed ? earned : 1, needed || 1);
     line(
       'interact',
@@ -431,13 +374,15 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
           ? 'Alert'
           : target.focus
             ? 'Fighting ' + (target.focus === p.id ? 'you' : '#' + target.focus)
-            : senses[def.sense];
+            : rules.peaceful(def, p.level)
+              ? 'Peaceful'
+              : senses[def.sense];
       text('enemy-name', target.name);
       text('resonance', target.opening ? 'Resonance · ' + target.opening + 's' : '');
       el('resonance').hidden = !target.opening;
       text('enemy-level', 'Lv. ' + def.level);
       meter('enemy-health', target.hp, def.hp);
-      const metres = distance(p, target).toFixed(1) + ' m';
+      const metres = distance(p, target).toFixed(1) + '\u00a0m';
       text(
         'range',
         target.pulse
@@ -447,8 +392,8 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
               metres +
               ' · ring ' +
               target.pulse.radius +
-              ' m'
-          : mood + ' · ' + metres + (inRange ? ' · in reach' : ' · reach ' + p.reach + ' m')
+              '\u00a0m'
+          : mood + ' · ' + metres + (inRange ? ' · in reach' : ' · reach ' + p.reach + '\u00a0m')
       );
       el('foe').classList.toggle('alert', !!target.watch || !!target.focus);
     }
@@ -459,8 +404,12 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
     if (setting('still') || numbers.length > 10) return;
     const node = document.createElement('span');
     const heal = event.action === 'drink' || event.action === 'heal';
-    node.textContent = (heal ? '+' : '−') + event.amount;
-    node.className = 'number' + (heal ? ' heal' : typeof event.source === 'string' ? ' hurt' : '');
+    const ether = event.skill === 'ether';
+    const affinity = rules.modifier(event.element, catalog.creatures[data.name]);
+    const suffix = ether ? ' MP' : affinity > 0 ? ' ↑' : affinity < 0 ? ' ↓' : '';
+    node.textContent = (heal ? '+' : '−') + event.amount + suffix;
+    node.className =
+      'number' + (ether ? ' mana' : heal ? ' heal' : typeof event.source === 'string' ? ' hurt' : '');
     el('labels').append(node);
     const overlap = numbers.filter((n) => n.data.key === data.key && n.data.id === data.id).length;
     numbers.push({
@@ -515,11 +464,28 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
         x = point.x + (point.x + offset + w < innerWidth - 6 ? offset : -offset);
       }
       x = clamp(x, w + 6, innerWidth - w - 6);
+      // Make room beside the vitals when seven gauges can fill the edge.
+      const narrow = innerWidth <= 530 && innerHeight <= 760;
+      if ((innerHeight <= 480 || narrow) && !el('companions').hidden) {
+        const left = narrow ? 6 : Math.max(6, el('stick').getBoundingClientRect().right + 6);
+        const right = el('companions').getBoundingClientRect().left - 6;
+        if (right - left >= 2 * w) x = clamp(x, left + w, right - w);
+      }
       const below = x + w > notices.left && x - w < notices.right && notices.height ? notices.bottom + 8 : 0;
       // Leave the field commands reachable even with loot and storage
       // warnings open, especially with a two-row bar and touch input.
       let bottom = innerHeight - 12;
-      for (const id of ['hotbar', 'overflow-warning', 'pace', 'stick', 'touch', 'character', 'commands']) {
+      for (const id of [
+        'hotbar',
+        'overflow-warning',
+        'pace',
+        'stick',
+        'touch',
+        'companions',
+        'leave-room',
+        'character',
+        'commands'
+      ]) {
         const rect = el(id).getBoundingClientRect();
         if (rect.height && x + w >= rect.left && x - w <= rect.right) bottom = Math.min(bottom, rect.top - 8);
       }
@@ -553,6 +519,8 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
       }
       card.style.transform = coordinates(x, y);
     }
+    const companions = el('companions').hidden ? null : el('companions').getBoundingClientRect();
+    const foe = companions && target ? el('foe').getBoundingClientRect() : null;
     for (const label of labels.values()) label.hidden = true;
     const placed = [];
     function mark(o, caption, height, kind) {
@@ -560,17 +528,37 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
       if (!point || point.y < 89 || point.y > innerHeight - 40) return;
       // In a short landscape viewport the dialogue can cover the speaker's
       // nameplate. Suppress the duplicate label while that line is visible.
-      const halfWidth = caption.length * 4.5 + 3;
+      const key = o.name || o.id;
+      if (!labels.has(key)) {
+        const span = document.createElement('span');
+        labels.set(key, span);
+        el('labels').append(span);
+      }
+      const label = labels.get(key);
+      label.className = 'marker ' + kind;
+      // Measure once per name change. A permitted name can include wide
+      // characters or combining marks, so a fixed width per letter fails.
+      if (label.textContent !== caption) {
+        label.textContent = caption;
+        label.hidden = false;
+        label.halfWidth = label.offsetWidth / 2 + 3;
+        label.hidden = true;
+      }
+      const halfWidth = label.halfWidth;
       let y = point.y;
       // Residents and fittings take priority. Stack from the previous
       // label's top edge so a sloping bank doesn't waste a whole row.
       if (kind === 'friend') {
+        if (point.x < halfWidth || point.x + halfWidth > innerWidth) return;
+        const covered = (r) =>
+          r && point.x + halfWidth > r.left && point.x - halfWidth < r.right && y > r.top && y - 20 < r.bottom;
         const overlaps = (tag) =>
           Math.abs(point.x - tag.x) < halfWidth + tag.halfWidth && Math.abs(y - tag.y) < 23;
         for (let hit = placed.find(overlaps); hit; hit = placed.find(overlaps)) {
           y = hit.y - 24;
           if (y < 89 || point.y - y > 72) return;
         }
+        if (covered(companions) || covered(foe)) return;
       }
       if (
         notices.height &&
@@ -580,16 +568,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
         point.x - halfWidth < notices.right
       )
         return;
-      const key = o.name || o.id;
-      if (!labels.has(key)) {
-        const span = document.createElement('span');
-        labels.set(key, span);
-        el('labels').append(span);
-      }
-      const label = labels.get(key);
-      label.className = 'marker ' + kind;
       label.hidden = false;
-      if (label.textContent !== caption) label.textContent = caption;
       placed.push({ x: point.x, y, halfWidth });
       label.style.transform = coordinates(point.x, y);
     }
@@ -615,14 +594,14 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
       mark(s, s.name, s.kind === 'trail' ? 2.1 : 3.1, site === s ? 'active' : '');
     }
     for (const vane of vanes) {
-      if (!catalog.zones[me.zone].sites.includes(vane) || distance(me, vane) > 9) continue;
+      if (vane.zone !== me.zone || distance(me, vane) > 9) continue;
       const heard = me.survey?.heard.includes(vane.id);
       const post = catalog.zones[me.zone].solids.find((s) => s.id === vane.id);
       mark(post, (heard ? '✓ ' : '') + vane.name, 2.41, site?.id === vane.id ? 'active' : '');
     }
     for (const member of party)
       if (member.id !== me.id && member.x !== undefined && me.zone === member.zone && distance(me, member) < 18) {
-        mark(member, '#' + member.id + ' ' + member.job, 2.01, 'friend');
+        mark(member, courier(member), 2.01, 'friend');
       }
     for (let i = numbers.length - 1; i >= 0; i--) {
       const { node, data, height, side, birth } = numbers[i];
@@ -633,9 +612,19 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
         continue;
       }
       const point = scene.project(data, height * 0.49);
-      node.hidden = age < 0 || !point;
+      // At close range the camera may clip the courier or their target.
+      // Keep their feedback visible on the matching gauge.
+      const self = !data.key && data.id === me.id;
+      const selected = data.key && data.key === target?.key;
+      node.hidden = age < 0 || (!point && !self && !selected);
       if (node.hidden) continue;
-      node.style.transform = coordinates(point.x + (48 + age * 20) * side, point.y - age * 29);
+      if (point) node.style.transform = coordinates(point.x + (48 + age * 20) * side, point.y - age * 29);
+      else {
+        const bar = el(
+          selected ? 'enemy-health' : node.classList.contains('mana') ? 'magic' : 'health'
+        ).getBoundingClientRect();
+        node.style.transform = coordinates(bar.left + bar.width / 2, bar.top - age * 29);
+      }
       node.style.opacity = String(Math.min(1, (1 - age) * 3));
     }
   }

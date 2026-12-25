@@ -48,7 +48,14 @@ test.each([
   { action: 'equip', slot: 'charm', item: 'Horn', owner: 'a' },
   { action: 'shelter', cooldown: 0 },
   { action: 'skill', damage: 1000 },
-  { action: 'skill', level: 5 }
+  { action: 'skill', level: 5 },
+  { action: 'skill', mp: 0 },
+  { action: 'skill', element: 'Fire' },
+  { action: 'ether', amount: 99 },
+  { action: 'rename', name: 'Iris', owner: 'a' },
+  { action: 'rename', name: 'Iris', visit: 'a' },
+  { action: 'use', errands: { reeds: 2 } },
+  { action: 'raise', level: 7 }
 ])('rejects invalid command %j before joining or changing any character', (data) => {
   expect(world.play('other', { ...idle, ...data }, time + 125)).toEqual({ status: 400 });
   expect(world.characters.size).toBe(1);

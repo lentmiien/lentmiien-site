@@ -2,13 +2,14 @@
 
 [Player guide](README.md) · [Design decisions](design/README.md) · [Security contract](security.md) · [Current checks and limits](verification.md)
 
-The signed-in Games listing opens a temporary company for one to eight players. The [two frontier routes](design/frontier.md) bring the playable area to five outdoor fields plus an instanced room. The cap is seven per job. Use one server process. A second worker would create a separate world. Use the [isolated preview](README.md#try-the-local-demo) for development. A future release needs an explicit friends roster, durable characters and a tested recovery path. Read the site [security framework](../security-framework.md) before adding an operation or changing an access boundary.
+The signed-in Games listing opens a temporary company for one to eight players. Oakfold Rise and the [two frontier routes](design/frontier.md) bring the playable area to six outdoor fields plus an instanced room. The cap is seven per job. Use one server process. A second worker would create a separate world. Use the [isolated preview](README.md#try-the-local-demo) for development. A future release needs an explicit friends roster, durable characters and a tested recovery path. Read the site [security framework](../security-framework.md) before adding an operation or changing an access boundary.
 
 ## Source map
 
 | Concern | Start here |
 | --- | --- |
 | Games listing, capability and maintenance | [Application](../../app.js), [Games view](../../views/games.pug), [policy](../../services/bellward/policy.js), [router](../../routes/bellward.js) |
+| Live level changes | [Playtest service](../../services/bellward/playtest.js), [desk](../../views/bellwardAdmin.pug), [client](../../multiplayer/bellward/admin/panel.js), [browser exercise](../../tests/browser/bellward/management.cjs) |
 | Jobs, creature definitions, appearances, recipes and story | [Catalog](../../services/bellward/catalog.js) |
 | Level, stats, trees, powers and equipment | [Job definitions](../../services/bellward/jobs.js), [gear](../../services/bellward/equipment.js), [shared calculations](../../multiplayer/bellward/js/training.js), [combat](../../services/bellward/combat.js) |
 | Allowed actions and private inventory | [Command schemas](../../services/bellward/commands.js), [inventory](../../services/bellward/inventory.js), [per-unit deadlines](../../services/bellward/overflow.js) |
@@ -24,7 +25,9 @@ The signed-in Games listing opens a temporary company for one to eight players. 
 | Transport, prediction and display | [Play loop](../../multiplayer/bellward/js/play.js), [scene](../../multiplayer/bellward/js/scene.js), [camera](../../multiplayer/bellward/js/camera.js), [resolution](../../multiplayer/bellward/js/detail.js) |
 | Characters and combat cues | [Couriers](../../multiplayer/bellward/js/couriers.js), [equipment](../../multiplayer/bellward/js/equipment.js), [wildlife](../../multiplayer/bellward/js/wildlife.js), [effects](../../multiplayer/bellward/js/effects.js), [sound](../../multiplayer/bellward/js/sound.js) |
 | Landscape construction and disposal | [Landscape](../../multiplayer/bellward/js/landscape.js), [terrain](../../multiplayer/bellward/js/terrain.js), [horizon](../../multiplayer/bellward/js/horizon.js), [lighting](../../multiplayer/bellward/js/lighting.js) |
-| Vane models and animation | [Survey](../../multiplayer/bellward/js/survey.js), [sites and clues](../../services/bellward/fields.js), [journal](../../multiplayer/bellward/js/hud.js) |
+| Vane models and animation | [Survey](../../multiplayer/bellward/js/survey.js), [sites and clues](../../services/bellward/fields.js), [journal](../../multiplayer/bellward/js/journal.js) |
+| Accepted requests and neighbours | [Journal](../../multiplayer/bellward/js/journal.js), [company](../../multiplayer/bellward/js/company.js), [examples](../../tests/browser/bellward/errands.cjs) |
+| Oakfold Rise | [Sheepfold](../../multiplayer/bellward/js/fold.js), [cover](../../multiplayer/bellward/js/grove.js), [terrain and edges](../../multiplayer/bellward/js/terrain.js) |
 | Repeated field scenery | [Geometry](../../multiplayer/bellward/js/geometry.js), [trees](../../multiplayer/bellward/js/foliage.js), [grass](../../multiplayer/bellward/js/meadow.js), [stone and resources](../../multiplayer/bellward/js/country.js), [crossings](../../multiplayer/bellward/js/crossings.js) |
 | Local identity | [Larkspire](../../multiplayer/bellward/js/larkspire.js), [market](../../multiplayer/bellward/js/market.js), [windows and standards](../../multiplayer/bellward/js/facades.js), [Downs](../../multiplayer/bellward/js/pasture.js), [Stillwood](../../multiplayer/bellward/js/grove.js), [freight rigs, salt pans and lamp shore](../../multiplayer/bellward/js/frontier.js) |
 | Source packs, conversions, runtime dependencies and licences | [Asset register](../../multiplayer/bellward/ASSETS.md), [Three.js shared with Emberwake](../../multiplayer/emberwake/vendor/README.md) |
@@ -36,7 +39,7 @@ The signed-in Games listing opens a temporary company for one to eight players. 
 3. The server validates the complete shape, derives the owner from the principal and paces at 100 ms per character. Expired loot is resolved against absolute deadlines. At most eight characters with activity during the preceding eight seconds enter the active party. At most 64 characters may be retained. These are in-memory limits on one process.
 4. An unrecognized or ineligible drop cannot move or reactivate the caller. Each valid choice can change an entry exactly once. A synchronous world update advances occupied fields in 250 ms steps, with at most one second of catch-up. An arriving player enters after that catch-up. Movement takes at most 250 ms of credit per intent, normalized to 6 m/s or 1.65 m/s while walking. Crossing takes precedence over ordinary actions.
 5. An action sees the current authoritative field. Every damaging hit records a visual cue. Death captures the eligible company once, clears targets and awards personal EXP and evidence. One entry is created per item in the creature's `loot` array. Repeated names are separate copies. A single eligible courier gets the items directly. A shared entry uses a server UUID and the [one-minute rules](design/loot.md).
-6. The reply contains the owner, a limited company roster, field appearances, living creatures, residents, recent local events and the owner's loot view. Across fields the [roster](design/online.md#what-can-cross-the-wire) omits coordinates and shows only an alias, job, level, health and area. Apply the same separation to separate owners in the private room. Party numbers are local aliases. Do not persist them as owner identifiers.
+6. The reply contains the owner, a limited company roster, field appearances, living creatures, residents, recent local events and the owner's loot view. Across fields the [roster](design/online.md#what-can-cross-the-wire) shows a number, optional name, job, level, HP and area. Only couriers sharing a public field can see each other’s coordinates, HP limit, MP and MP limit. Keep separate owners in the inn isolated. Party numbers and names never identify an account.
 7. The browser extrapolates its own move for up to 120 ms, reuses collision checks and eases toward the next confirmed transform. It interpolates remote actors. Confirmed cues have increasing sequence numbers. Up to 48 cues from the last 1.25 seconds are retained, then filtered by field. Repetition across snapshots is intentional. Animation timing and effects do not apply a second hit.
 
 ### Allowed intent
@@ -44,15 +47,16 @@ The signed-in Games listing opens a temporary company for one to eight players. 
 | Key | Meaning |
 | --- | --- |
 | `x`, `z` | Required finite components in the closed interval −1 to 1. The camera projects player input into world space. |
-| `action` | Required empty string for movement only, or `use`, `attack`, an ability ID, `tonic`, `roll`, `pass`, `leave`, a job, a recipe, an appearance key or a command below. Keys are case sensitive. |
+| `action` | Required empty string for movement only, or `use`, `attack`, an ability ID, `tonic`, `ether`, `roll`, `pass`, `leave`, a job, a recipe, an appearance key or a command below. Keys are case sensitive. |
 | `walk` | Optional boolean. The server derives speed and noise. |
 | `target` | Optional on attack or any ability only. A bounded field, spawn index and life reference, for example `downs-0-1`. A stale reference cannot select a fresh spawn. |
 | `drop` | Required UUID on roll or pass only. The item, eligibility, score and deadline all belong to the server. |
 | `equip` | Supply a slot and owned item ID, or the empty string to remove. The weapon slot falls back to issued training gear. |
 | `branch` | Supply `first` of 0 or 1 while standing at Orrin. |
 | `selectSet`, `resetSet`, `bind` | Supply `set` from 0 through 2. Binding also needs a slot from 0 through 9 and a permitted action key or empty string. |
+| `rename` | Supply only `name` beyond the movement and action keys. Validate using `characterName` in the shared training module. The server accepts a change in the owner’s room only. |
 | `store`, `withdraw`, `recoverPack`, `recoverRoom` | Supply `item` and positive integer `amount` up to room capacity. Verify ownership, location, availability and room for the whole transfer. |
-| `discard` | One carried material or tonic at a time. Only the item ID is accepted. Room only. |
+| `discard` | One carried material, tonic or Ether at a time. Only the item ID is accepted. Room only. |
 | `buy`, `sell` | Supply `merchant`, `item`, `amount` (1–28) and the current owner’s `ticket` UUID. The nearest merchant must match. The server owns all prices, quantities and ownership checks. A successful order rotates the ticket. |
 
 A client can queue at most four actions. A field change or hidden tab discards unsent local actions. Keep eligible loot choices queued and disable both buttons until the server responds. While hidden the client can finish sending these choices with zero movement, then stops polling. The browser may still suspend the tab. The client may retry an explicit pacing refusal. It never automatically repeats a command whose outcome is unknown. A network retry protocol for durable rewards needs operation IDs and persisted receipts.
@@ -70,6 +74,10 @@ Use **K → Connection** to read the last sampled round trip, recovery count and
 
 The old loop ended on the first failed fetch or decode. The current client gives a play request four seconds and the initial catalog ten. After a transient failure, clear local commands and held input, suspend prediction, back off from 250 ms to five seconds with jitter, then ask for a neutral snapshot. Respect a server retry delay up to one minute. The server still enforces authentication and the normal eight-second seat timeout. It may have completed the last action and combat may continue. Check the next authoritative state before acting again. If someone filled a vacated seat, the returning member may need to wait. Recovery cannot restore a world discarded by a server restart.
 
+## Playtesting in the active process
+
+Use [Games → Bellward playtest admin](README.md#playtest-admin) in a second window with the game still visible. The [desk contract](security.md) has its own capability, routes and CSRF check. It reads the router’s live world without advancing time or keeping a seat open. A stale job, level or visit cannot raise another character. Reuse `gainExperience` when changing a job’s level so the HP and MP differences, injury, progress cap and skills agree with a normal fight. Keep test powers out of `/play`. Run `management.cjs` and the playtest policy tests after changes.
+
 ## Add a job, item or opponent
 
 1. **Jobs.** Extend the [job catalog](../../services/bellward/jobs.js). Define accepted categories, base values, a signature and two paths. Give each new active effect a unique command ID outside the standard action keys. Wire the effect to the authoritative combat code, an animation cue, an icon and the skill preview. Preserve the signature key shared across jobs. Keep cooldowns per job and the brief shared recast independent of the selected action set. Courier techniques and thresholds live in the [catalog](../../services/bellward/catalog.js). The command schema and skill list read that table. Keep one ID per technique and teach it separately on each job. Extending the cap must leave earlier thresholds intact.
@@ -78,7 +86,17 @@ The old loop ended on the first failed fetch or decode. The current client gives
 4. **Opponents.** Author a positive `respawnSeconds` and a home circuit radius `roam` on the species and a stable spawn location. The world checks absolute deadlines on its tick. Long waits need no JavaScript timer. Set 86,400 for a future daily rare encounter. Avoid making such a creature mandatory for an early quest. Revisit maximum simultaneous drops, enemy reach, the shared EXP curve and private room exclusions.
 5. **Verification.** Regenerate [the starter tables](design/starter-guide.md) with `node multiplayer/bellward/scripts/starter-guide.cjs`. Use `--check` to detect drift. Review the [combat comparison](design/calibration.md) after effect, enemy or gear changes and test the keyboard and touch routes from the [verification guide](verification.md).
 
+Keep the current cap and the shape of future costs separate in [progression](../../services/bellward/progression.js). Reaching level eight will require 2,200 EXP from level seven, or 7,500 total. Each subsequent step costs 600 more than the preceding step. [Shared calculations](../../multiplayer/bellward/js/training.js) supply the kill pool, shares, peaceful cutoff, elemental counters, damage and MP limits on both sides. Do not restore species-specific EXP. Each art needs a positive MP cost. Give elemental damage an entry on the six-element circle. Omit the element for neutral damage. Test mixed splash targets, support, recasts and failed casts. The server charges the caster once and attaches the element to confirmed hit cues.
+
+## Add a request
+
+Start a request when the owner uses its starter NPC. Before that, a landmark may give directions. Emit a [Journal entry](../../multiplayer/bellward/js/journal.js) only between acceptance and completion. Include the next concrete step, its field and any counts. Preserve the final server state for one-time work. A repeatable errand instead clears its active counter on payment. Require another conversation and fresh work before paying again. Test each phase, credit in a different field with the same species, late helpers and changing jobs.
+
 ## Add one field
+
+### Smoothing the north road
+
+Oakfold Rise is an entire pasture between the Downs and Stillwood. `woodland(z)` in `field.js` carries one smooth gradient from the south oaks into the north pines. Terrain, undergrowth, light, fog and wind share it. Trees near each boundary appear from the far side using the neighbour’s static coordinates. Continue the ground grade, path, skyline and landmarks on both sides of the line. Keep live actors, collision and audio emitters local. Check `journey.cjs --rise --sound --capture` in both directions. Prefer several related fields where the countryside changes gradually. Reserve abrupt shifts for a visible cause such as an escarpment or a crossing.
 
 ### Worked example · Salt Stair and Glassmere
 
@@ -96,7 +114,7 @@ Run `node multiplayer/bellward/scripts/map-march.cjs` to regenerate [the March](
 
 ### Personal observations
 
-Toll's survey shows how to teach a route without a kill requirement. In `fields.js` pair a unique vane ID and text with a solid post. Leave an interaction point on the walkable side, within three metres. The server looks up the nearest usable site on **E**. A browser cannot submit an ID to check off a reading. The first observation creates a private record. The server emits a nearby animation and sound cue at most once per 1.8 seconds per observer. Other couriers get no discovery from the cue. On completion Toll marks the hand-in, adds four pack spaces and grants one hide. This state follows the character across jobs and shares the lifetime of the process.
+Toll's survey shows how to teach a route without a kill requirement. In `fields.js` pair a unique vane ID and text with a solid post. Leave an interaction point on the walkable side, within three metres. The server looks up the nearest usable site on **E**. A browser cannot submit an ID to check off a reading. Only speaking with Toll creates the record. A vane used earlier points back to him. The server emits a nearby animation and sound cue at most once per 1.8 seconds per observer. Other couriers get no discovery from the cue. On completion Toll marks the hand-in, adds four pack spaces and grants one hide. This state follows the character across jobs and shares the lifetime of the process.
 
 Keep IDs stable. The current three vanes form one set computed across the fields. Before adding an unrelated survey, group sites by quest and define how returning saves retain completed sets. Walk each route from spawn, with and without the UI open at the last reading. Check the field map, journal, repeated activation, silent mode and a second observer.
 

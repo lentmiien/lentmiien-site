@@ -5,7 +5,7 @@ import { aimHeight } from './wildlife.js';
 import { particles } from './particles.js';
 
 const tau = Math.PI * 2;
-const fire = { edge: 0xff5214, core: 0xffe083, size: 0.68 };
+const wand = { edge: 0xf5af63, core: 0xffedc2, size: 0.68 };
 const flash = { edge: 0xff370d, core: 0xffed91, size: 1.18, spell: true };
 const coal = { edge: 0xff9a34, core: 0xfffbe2, size: 1, spell: true };
 const frost = { edge: 0x55acff, core: 0xd7fcff, size: 1, spell: true };
@@ -26,15 +26,16 @@ const claws = {
 function style(event, source, pose) {
   if (event.action === 'wave') return coal;
   if (source.kind === 'animal') return claws[source.data.name] || steel;
+  if (event.skill === 'ether') return { ...mend, edge: 0x47afff, core: 0xdff8ff };
   if (event.action === 'drink' || event.action === 'heal' || !event.amount) return mend;
-  if (event.skill === 'updraft') return { ...steel, edge: 0xa3e7eb, cuts: 2 };
-  if (source.data.job === 'Cinder' && event.skill) {
-    if (event.skill === 'whiteCoal') return coal;
-    if (event.skill === 'coldAsh') return frost;
-    return flash;
-  }
+  if (event.element === 'Wind') return { ...steel, edge: 0xa3e7eb, cuts: 2 };
+  if (event.element === 'Fire') return event.skill === 'whiteCoal' ? coal : flash;
+  if (event.element === 'Ice') return frost;
+  if (event.element === 'Water') return { ...song, edge: 0x2385d4, size: 0.95, spell: true };
+  if (event.element === 'Earth') return { ...steel, edge: 0xb87540, core: 0xffdf94, cuts: 2 };
+  if (event.element === 'Lightning') return { ...steel, edge: 0xc09bff, core: 0xffface, size: 1 };
   if (pose === 'shoot') return feather;
-  if (pose === 'cast') return source.model.item?.name === 'Wand' ? fire : song;
+  if (pose === 'cast') return source.model.item?.name === 'Wand' ? wand : song;
   return steel;
 }
 

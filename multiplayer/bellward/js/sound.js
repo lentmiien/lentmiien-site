@@ -1,6 +1,6 @@
 import './field.js';
 
-const { distance, clamp, trackDistance } = globalThis.BellwardField;
+const { distance, clamp, trackDistance, woodland } = globalThis.BellwardField;
 const el = (id) => document.getElementById(id);
 const buses = ['world', 'cues', 'music'];
 const mixLevel = (name) => Number(el('mix-' + name).value) / 100;
@@ -45,7 +45,7 @@ class FieldMix {
     if (filter) source.connect(filter).connect(volume);
     else source.connect(volume);
     volume.connect(stereo).connect(this.lanes[bus]);
-    const voice = { source, volume };
+    const voice = { source, volume, filter };
     this.sources.add(voice);
     source.onended = () => {
       this.sources.delete(voice);
@@ -96,7 +96,7 @@ class FieldMix {
     this.beat = null;
     this.next = this.time + 1.2;
     this.airChange = 0;
-    const wind = { stair: 830, mere: 310, wood: 385, downs: 620 };
+    const wind = { stair: 830, mere: 310, wood: 385, rise: 510, downs: 620 };
     this.wind = this.noise('world', wind[id] ?? 252, 0.53, 0.046, 0, 0, 0, 0.6);
     this.high = this.noise('world', id === 'city' ? 1040 : 2180, 1.32, 0.016, 0, 0.16, 0, 0.58);
   }
@@ -176,7 +176,9 @@ class FieldMix {
     }
     const forge = me.zone === 'city' ? 1 - clamp(distance(me, { x: 6.9, z: -1.7 }) / 11, 0, 1) : 0;
     this.wind.volume.gain.setTargetAtTime(0.063 * breeze + forge * 0.16, t, 0.26);
-    this.high.volume.gain.setTargetAtTime((me.zone === 'wood' ? 0.019 : 0.013) * breeze + forge * 0.041, t, 0.28);
+    const cover = me.zone === 'rise' ? woodland(me.z) : me.zone === 'wood' ? 1 : 0;
+    if (me.zone === 'rise') this.wind.filter.frequency.setTargetAtTime(620 - cover * 235, t, 0.3);
+    this.high.volume.gain.setTargetAtTime((0.013 + cover * 0.006) * breeze + forge * 0.041, t, 0.28);
     if (t < this.next || this.sources.size > 23) return;
     this.next = t + 5 + Math.random() * 9;
     if (me.zone === 'city') {
@@ -184,7 +186,7 @@ class FieldMix {
         this.tone('world', hz, hz * 0.97, 0.014 + forge * 0.033, 0.41, 0.42, i * 0.45);
         this.noise('world', 2861, 0.8, 0.053, 0.13, 0.42, i * 0.45);
       }
-    } else if (me.zone === 'downs') {
+    } else if (me.zone === 'downs' || (me.zone === 'rise' && Math.random() > cover)) {
       const side = Math.random() * 1.4 - 0.7;
       const pitch = 1430 + Math.random() * 510;
       for (const [a, b, t] of [

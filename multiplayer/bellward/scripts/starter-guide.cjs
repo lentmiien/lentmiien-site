@@ -22,6 +22,7 @@ function table(columns, rows) {
 
 const attributes = {
   hp: 'HP',
+  mp: 'MP',
   power: 'attack',
   defense: 'defense',
   range: 'm reach',
@@ -39,18 +40,26 @@ const all = Object.entries(jobs);
 lines.push(
   '## Jobs and equipment categories',
   '',
-  'Values are for level one with the issued weapon. Each level adds 8 HP and 1 attack. Other weapons replace the starting reach. Equipment bonuses and learned traits then add to these values.',
+  'Values are for level one with the issued weapon. Each level adds 8 HP, 4 MP and 1 attack. Other weapons replace the starting reach. Equipment bonuses and learned traits then add to these values.',
   ''
 );
 table(
-  ['Job', 'Starts with', 'HP', 'Attack', 'Reach', 'Allowed categories'],
-  all.map(([name, job]) => [name, job.weapon, job.hp, job.power, job.range + ' m', job.categories.join(', ')])
+  ['Job', 'Starts with', 'HP', 'MP', 'Attack', 'Reach', 'Allowed categories'],
+  all.map(([name, job]) => [
+    name,
+    job.weapon,
+    job.hp,
+    job.mp,
+    job.power,
+    job.range + ' m',
+    job.categories.join(', ')
+  ])
 );
 
 lines.push(
   '## Skills',
   '',
-  'Each job has its own levels and three calling abilities plus two courier techniques. Branches are shown in the default order. Train the other one first at Orrin to switch the levels at which they unlock.',
+  'Basic attacks are free. A successful ability spends MP once per use, even when several friends or enemies are affected. Outside combat, recover 2 MP every two seconds, or 8 in town or at home. Each job has its own levels and three calling abilities plus two courier techniques. Branches are shown in the default order. Train the other one first at Orrin to switch the levels at which they unlock.',
   ''
 );
 table(
@@ -73,14 +82,15 @@ for (const [name] of all) {
   const path = rules.tree(name, 0);
   lines.push('### ' + name, '');
   table(
-    ['Path', 'Passive', 'Action', 'Base damage', 'Recast', 'Effect'],
+    ['Path', 'Passive', 'Action', 'MP', 'Base damage', 'Recast', 'Effect'],
     rules.abilities(name, 0).map((a, i) => {
       const b = path[i - 1];
       return [
         b?.name || (a.at === 1 ? 'Signature' : 'Courier'),
         b ? b.trait + ' (' + stats(b.stats) + ')' : '—',
         a.name,
-        a.damage || '—',
+        a.mp,
+        a.damage ? a.damage + ' ' + (a.element || 'neutral') : '—',
         a.seconds + ' s',
         a.effect
       ];
@@ -133,26 +143,58 @@ for (const [slot, title] of Object.entries(slots)) {
       ])
   );
 }
+lines.push('### Drinks', '');
+table(
+  ['Item', 'At Vey', 'Nim charges', 'Sell for', 'Use'],
+  Object.values(catalog.medicines).map(({ item, effect }) => [
+    item,
+    ingredients(item),
+    catalog.merchants.Nim.stock[item] + ' marks',
+    catalog.salePrices[item] + ' marks',
+    effect
+  ])
+);
+
 lines.push(
-  '**Tonic** · ' + ingredients('Tonic') + ' at Vey. Restore up to 35 HP plus healing.',
-  '',
   '## Field rewards',
   '',
-  'Each EXP column is the share per character at full rate for that group size. The [level penalty](battle.md#sharing-a-field) uses the highest job level within ' +
-    catalog.rewardRadius +
-    ' m of the defeat.',
+  'Use G before a pull. Each creature takes extra damage from the element to its left in the cycle and resists the next. All other damage, including regular attacks, stays neutral. A gap of four levels in your favour stops unprovoked attacks.',
+  '',
+  Object.keys(catalog.elements).concat(Object.keys(catalog.elements)[0]).join(' → '),
   ''
 );
 table(
-  ['Enemy', 'Level', 'HP', 'Sense', 'Drops', 'Respawn', 'Solo', 'Pair', 'Four', 'Eight'],
-  Object.entries(creatures).map(([name, foe]) => [
-    name,
-    foe.level,
-    foe.hp,
-    foe.sense,
-    foe.loot.join(', '),
-    foe.respawnSeconds + ' s',
-    ...[1, 2, 4, 8].map((n) => rules.share(foe.xp, foe.level, foe.level, n))
+  ['Enemy', 'Level', 'HP', 'Sense', 'Affinity', 'Weak to', 'Resists', 'Drops', 'Respawn'],
+  Object.entries(creatures).map(([name, foe]) => {
+    const { weak, resists } = rules.matchup(foe);
+    return [
+      name,
+      foe.level,
+      foe.hp,
+      foe.sense,
+      foe.element,
+      weak + ' +' + foe.affinity + '%',
+      resists + ' −' + foe.affinity + '%',
+      foe.loot.join(', '),
+      foe.respawnSeconds + ' s'
+    ];
+  })
+);
+
+lines.push(
+  '## EXP per courier',
+  '',
+  'Compare the enemy to the highest active job in the [reward circle](battle.md#sharing-a-field) of ' +
+    catalog.rewardRadius +
+    ' m at defeat. Each extra member adds 20% of the base before division. Round each share once. The table includes future level differences.',
+  ''
+);
+table(
+  ['Enemy relative to company', 'Base', 'Solo', 'Pair', 'Four', 'Eight'],
+  [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8].map((gap) => [
+    gap === -4 ? '−4 or lower' : gap === 8 ? '+8 or higher' : gap > 0 ? '+' + gap : gap || 'Even',
+    rules.baseExp(5 + gap, 5),
+    ...[1, 2, 4, 8].map((n) => rules.share(5 + gap, 5, n))
   ])
 );
 

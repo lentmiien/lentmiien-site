@@ -43,6 +43,7 @@ const equipment = {
 
 const recipes = {
   Tonic: { reed: 2 },
+  Ether: { reed: 1, ore: 1 },
   Coat: { hide: 2, reed: 1 },
   Robe: { silk: 2, reed: 1 },
   Buckler: { ore: 2, reed: 1 },

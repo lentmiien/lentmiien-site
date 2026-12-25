@@ -9,7 +9,7 @@ Most of the time the player should see a route and the person taking it. Reserve
 | Situation | Information to show without a click | What can wait |
 | --- | --- | --- |
 | Entering | Place name, orientation, current objective and a single next control | Complete controls and quest log |
-| Exploring | Small direction cue, current job and health, nearest useful action | Full roster, recipes, descriptions of inactive quests |
+| Exploring | Small direction cue, current job, HP and MP, nearest useful action | Full roster, recipes, descriptions of inactive quests |
 | Near a person | Name, short role and conversation key. The speaker's words remain long enough to read. | Other names around the plaza |
 | Near wildlife | One considered creature, its condition, reach and likely behaviour | Other health bars unless they join or notice |
 | In battle | Lower left actions, lower right health and job, target health, recast, danger direction and who is targeted | Navigation legend and long encouragement |
@@ -18,7 +18,11 @@ Most of the time the player should see a route and the person taking it. Reserve
 
 Use the corners for short-lived information. Do not lay a large panel over the crosshair, the player's feet or the route. The centre must remain clear even with eight friends in the field. Use a simple active-character marker on the map. Show the other members’ field names and health in an expandable company view. Players in another area should be easy to count but hard to mistake for nearby help.
 
-In a crowded view, keep resident and interaction labels in place first. When a friend’s name would overlap an existing label, stack it just above that label. Keep it within three lines of the courier’s head. A tag with no clear space returns as the camera or party moves. The journal still shows everyone. Compare [the crowded landing](../GlassmereCompany.webp) with [the measurements](../verification.md#views-on-arrival) at both road ends.
+**Company.** Up to seven [compact rows](../Companions.webp) sit above the local gauges. Show number, name or current job and the HP and MP amounts over proportional bars. Highlight HP at a third or less. Hide empty rows and everyone across a field line. Company opens the wider roster and recent messages. Keep a full name available if the compact row needs an ellipsis.
+
+**Journal.** Show [active work](../Journal.webp) only. Give each accepted job a next step. Show the survey clues after speaking to Toll. A hand-in clears the row. Discovery and closure belong in conversation. A quiet Journal has a short invitation to talk to residents.
+
+In a crowded view, keep resident and interaction labels in place first. When a friend’s name would overlap an existing label, stack it just above that label. Keep it within three lines of the courier’s head. A tag with no clear space returns as the camera or party moves. Company still shows everyone. Compare [the crowded landing](../GlassmereCompany.webp) with [the measurements](../verification.md#views-on-arrival) at both road ends.
 
 ## Desktop controls
 
@@ -32,11 +36,11 @@ Current key assignments belong in the [player guide](../README.md). The intent f
 
 ## Combat interaction study
 
-Use compact real-time commands with a clear distinction between a toggle, a recast and an item count. Leave E, F and I available alongside the [ten customizable keys](starter-guide.md#action-sets). Choose a set with the bracket keys or arrows above the bar. Use P for numeric stats and Z for full screen. Select a target before spending the expensive action. A chosen target that is out of range should yield a range message. When the creature dies, remove its bar and use a short receipt for the result. Avoid a screen of permanent floating numbers.
+Use compact real-time commands with a clear distinction between a toggle, a recast and an item count. Leave E, F and I available alongside the [ten customizable keys](starter-guide.md#action-sets). Choose a set with the bracket keys or arrows above the bar. Use P for numeric stats and Z for full screen. Select a target before spending the expensive action. A chosen target that is out of range should yield a range message. When the creature dies, remove its bar and use a short receipt for the result. Avoid a screen of permanent floating numbers. Put MP cost on each learned ability and distinguish low MP from a running timer or an empty slot. **G** previews weaknesses, resistance, the EXP radius and the caller’s current share. Brief ↑ and ↓ signs beside damage show a favourable or unfavourable matchup. An Ether receipt names MP explicitly. Keep these facts available without motion.
 
 **Lock-on.** R keeps the view on the selected creature, including while the character strafes or the animal moves. Forward aims from the player to the target and stops at contact. T and Shift+T cycle through unobstructed creatures within 24 m using stable spawn order. Clicking the scene selects directly. R releases continuous tracking. Escape also clears an explicit choice. Neither starts or ends an attack. A lost or replaced creature releases its lock. Use F to engage, retarget or disengage.
 
-**Storage.** The shortest extra-space timer stays in the field and opens Storage on click. Clear room around it for the target panel, stick, set selector and quiet-walk indicator. The room page can recover the oldest units first to either destination. See [delivery and expiry](loot.md#when-both-inventories-are-full).
+**Storage.** The shortest extra-space timer stays in the field and opens Storage on click. Clear room around it for the target panel, stick, set selector and quiet-walk indicator. The room page can recover the oldest units first to either destination. See [delivery and expiry](loot.md#when-both-inventories-are-full). Show the name field only inside the room. Keep editing keys in the form. Saving a new name leaves the courier number intact.
 
 For shared drops show one small countdown command. Open the [loot box](loot.md) on request. Keep each row and its controls attached to the original drop through changing timers. Announce a result once.
 
@@ -58,6 +62,7 @@ An entry for a creature should answer four questions. Will it approach first? Ho
 
 - **Larkspire.** Shoes on stone, a furnace draft and two different hammer timbres. Leave the expected dawn strike absent until the story earns it. The returning note has a faint second onset from downstream.
 - **Linnet Downs.** A steady wind, isolated fence creaks and skylarks. Let the grass and the wind move together. A close hare is audible only nearby. The copperback has a short scrape against grit before it advances.
+- **Oakfold Rise.** Let the wind narrow gradually as open grass gives way to shelter. Orla tied the bell at the fold. Leave the clapper quiet.
 - **Stillwood.** Low wind in the upper canopy, leaf litter and occasional rope creaks. Wings flutter in groups of three. An approaching Hart breaks a twig followed by a beat of silence. Make its warning distinct from ambient calls.
 - **Music.** Original melodic material. Reserve a short five-note motif with a deliberate gap for story events, then reharmonize locally. Exchange instrumentation when crossing into new country. Avoid restarting battle music on every hare. Let a quiet pulse join when a serious foe commits, then dissolve after danger passes.
 

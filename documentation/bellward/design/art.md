@@ -41,6 +41,8 @@ For a side-by-side review, use the linked stills at their native resolution. Rec
 
 ### On the roads beyond the March
 
+On the road north, reveal the first trees from the Downs. On [Oakfold Rise](../OakfoldRise.webp) keep the southern slope bright enough to see the shepherd’s wall, trough and the bell above them. A few pines among the oaks beyond the wall point toward [the mixed wood](../FirstPines.webp). Darken the ground and soften the skyline with distance along the track. Compare the view before a crossing and after turning back. A road line alone cannot explain a change in the whole countryside.
+
 Follow the rope rail into the [lower pans](../ReturnWind.webp). Round towers and pale sails should stay recognizable from the Downs. In the [kite encounter](../MillKite.webp), the wings cross a strip of bare orange clay. Keep that gap between the low salt trays and the turning sails. Watch [two couriers using Lampguard](../Lampguard.webp) at contact. The brief light must clear in time to see the next attack.
 
 On [the shore](../LampShore.webp), a pale stripe along the eel’s back separates it from the reeds. Keep the full width of the causeway landing dry. The shore beyond can cover the tops of boots in places. Light the [north lamp](../NorthLight.webp) and look back over the water. Broken bands of light move toward the post. With motion reduced the flame, map mark and journal still give the clue.
@@ -89,6 +91,7 @@ Use seeded variation so that a useful landmark stays where a player remembers it
 | --- | --- | --- | --- |
 | Larkspire | Warm dressed stone, limewash, slates and dark beams. Clear reflected light. | Pitched eaves, curved struts, bell lips | Furnace, tools, cloth awnings, brass marks |
 | Linnet Downs | Olive grass lit gold at the tips, dusty tracks and grey outcrops. Clear blue afternoon. | Shallow shelves, leaning posts, scattered broadleaf crowns | Kite, split rails, grazing trails |
+| Oakfold Rise | Sunlit southern pasture, then mixed woods, cooler shade and pine litter. | Low stone walls, a tied bell and a winding sheep track | Sheep country giving way to moths |
 | Stillwood | Rust needles, damp moss, dark bark. Cool air and shafts of warm light. | Vertical trunks, layered boughs, pale wings | Shed antler, listener’s shelter, frayed rope |
 | Ossa | Wet wood, oxidized green fasteners and bright hanging sheets | Long horizontal piers changing height | Print racks, tide floats, mooring lines |
 | Salt Stair | Warm clay steps, glare off pale salt, striking shadows | Vanes, ropes, terraced angles | Kites and working cradles |

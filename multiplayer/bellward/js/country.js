@@ -244,6 +244,35 @@ export function timber(map) {
   return mat;
 }
 
+// Keep the far landmarks on the same ground as their detailed models.
+// Batch just the major shapes with the fences until the player crosses.
+function distantLandmark(parts, relief, o, z) {
+  const { x, kind, width, height, depth } = o;
+  const y = relief.surface(x, z);
+  if (kind === 'fold') {
+    parts.box(0x928977, x, y + 0.35, z, width, height + 0.45, depth);
+    const across = width > depth;
+    const n = Math.ceil(Math.max(width, depth) / 0.75);
+    for (let i = 0; i < n; i++) {
+      const offset = ((i + 0.5) / n - 0.5) * Math.max(width, depth);
+      const h = 0.18 + (i % 3) * 0.053;
+      parts.box(
+        i % 3 === 0 ? 0x7c8053 : 0xb6ae93,
+        x + (across ? offset : 0),
+        y + 1.04,
+        z + (across ? 0 : offset),
+        0.74,
+        h,
+        0.74
+      );
+    }
+  } else if (kind === 'bellpost') {
+    parts.box(0x886348, x, y + 1.61, z, 0.29, 3.65, 0.31);
+    parts.box(0xb88c57, x, y + 3.17, z - 0.54, 0.25, 0.21, 1.83);
+    parts.beam(0xbb8446, [x, y + 2.07, z - 1.06], [x, y + 2.93, z - 1.06], 0.44, 0.17, 7);
+  }
+}
+
 function rails(group, relief, maps, random) {
   const p = new Parts();
   if (relief.id === 'downs') {
@@ -265,7 +294,17 @@ function rails(group, relief, maps, random) {
       relief.shade.blot(x, z, 1.32, 1.32, 0.49);
     }
   }
-  for (const o of relief.zone.solids.filter((o) => o.kind === 'rail')) {
+  // Continue the next pasture's fences to the foot of the slope.
+  const rails = relief.zone.solids.filter((o) => o.kind === 'rail');
+  for (const road of relief.lanes) {
+    for (const o of road.next.solids) {
+      const z = o.z - road.offset;
+      if (!road.includes(o.x, z)) continue;
+      if (o.kind === 'rail') rails.push({ ...o, z });
+      else if (o.kind === 'fold' || o.kind === 'bellpost') distantLandmark(p, relief, o, z);
+    }
+  }
+  for (const o of rails) {
     const along = o.width > o.depth;
     const length = Math.max(o.width, o.depth);
     const sections = Math.ceil(length / 2.9);

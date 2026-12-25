@@ -84,30 +84,37 @@ html(lang='en')
             button#set-name(type='button', data-panel='actions-page', title='Edit quick actions') Set 1
             button#next-set(type='button', aria-label='Next action set', title='Next set ( ] )') ›
           #slots.panel
-        button#overflow-warning.panel(type='button', hidden, data-panel='storage-page')
-        button#leave-room.panel(type='button', hidden) Leave room
-        section#character.panel(aria-label='Your courier')
-          .row
-            button#job(type='button', data-panel='stats-page', title='Player stats (P)')
-            span#level
-          .bar
-            span HP
-            progress#health(value=0, max=1, aria-label='Your health')
-            span#stats
-          .bar
-            span EXP
-            progress#experience(value=0, max=1, aria-label='Experience to next level')
-            span#xp
-          button#company(data-panel='journal')
-            span#weapon
-            span#party
-        #pace(hidden) Quiet walk
+        #vitals
+          #pace(hidden) Quiet walk
+          button#overflow-warning.panel(type='button', hidden, data-panel='storage-page')
+          section#companions.panel(aria-label='Companions in this area', hidden)
+          button#leave-room.panel(type='button', hidden) Leave room
+          #touch
+            button.panel#quiet(aria-pressed='false') Walk
+            button.panel#next Target
+            button.panel#reset Camera
+          section#character.panel(aria-label='Your courier')
+            .row
+              button#job(type='button', data-panel='stats-page', title='Player stats (P)')
+              bdi#alias(hidden)
+              span#level
+            .bar
+              span HP
+              progress#health(value=0, max=1, aria-label='Your health')
+              span#stats
+            .bar
+              span MP
+              progress#magic(value=0, max=1, aria-label='Your MP')
+              span#mp
+            .bar
+              span EXP
+              progress#experience(value=0, max=1, aria-label='Experience to next level')
+              span#xp
+            button#company(data-panel='company-page', title='Company and recent messages')
+              span#weapon
+              span#party
         #stick(aria-label='Drag to move')
           span
-        #touch
-          button.panel#quiet(aria-pressed='false') Walk
-          button.panel#next Target
-          button.panel#reset Camera
       section#loading
         .panel
           small BELLWARD
@@ -168,7 +175,7 @@ html(lang='en')
             tbody#stat-lines
           p#combat-stats
           p#active-effects
-          p Recovery applies every two seconds outside combat. In town and at home you recover 12 HP. Healing adds to tonics and your healing skills. Potency adds to your offensive skills.
+          p Outside combat you recover HP and 2 MP every two seconds. In town or at home you recover 12 HP and 8 MP instead. Healing improves tonics and healing skills. Potency adds to skill damage before elemental effects.
           button(data-panel='kit-page') Change gear
         section#skills-page(hidden)
           h3#tree-heading
@@ -196,6 +203,12 @@ html(lang='en')
             h3 Your room
             button#exit-room(hidden) Return outside
           p#storage-help
+          form#name-form(method='post', hidden)
+            label(for='character-name') Character name
+            .name-row
+              input#character-name(type='text', required, maxlength='48', autocomplete='off', spellcheck='false', aria-describedby='name-help', dir='auto')
+              button(type='submit') Save name
+            small#name-help Choose up to 16 characters starting with a letter. You can use numbers, spaces, apostrophes, hyphens and ・. Your company can see this name. Change it here any time.
           #extra-space(hidden)
             h4 Room extra space
             p Each item expires 24 hours after it arrives. Recover the oldest first. The clock keeps running while you are away.
@@ -262,16 +275,15 @@ html(lang='en')
           h3#results-title Recent results
           ul#results(aria-live='polite')
         section#journal(hidden)
-          h3 The missing note
-          p#objective
-          h3 A beat ahead
-          p#survey-status
-          ul#survey-notes
-          h3 The return wind · Salt Stair
-          p#stair-note
-          h3 Two lights upstream · Glassmere
-          p#mere-note
-          h3 Company
+          .section-title
+            h3 Active quests
+            button(type='button', data-panel='company-page') Company & messages
+          p#journal-empty No active quests. Talk to people you meet on the road.
+          #active-quests
+        section#company-page(hidden)
+          .section-title
+            h3 Company
+            button(type='button', data-panel='journal') Active quests
           #roster
           h3 Recent messages
           ol#history
@@ -310,13 +322,13 @@ html(lang='en')
             dt Shift
             dd Walk quietly past moths. Walk behind a copperback to stay out of sight.
             dt E
-            dd Speak, trade, gather, sound a vane, light a lamp or work a lift. At the blue inn door south of Sela, enter your room. Use E inside for storage or at the door to leave.
+            dd Speak, trade, gather, sound a vane, light a lamp or work a lift. At the blue inn door south of Sela, enter your room. Use E inside to change your name or manage storage. Use E at the door to leave.
             dt Click or T
             dd Choose a creature within 24 m. T cycles and Shift + T cycles back. Escape clears a choice and releases lock-on.
             dt R
             dd Toggle lock-on. Follow a moving foe and stay locked as you change targets. Zoom still works.
             dt G
-            dd Assess a creature’s danger, behaviour and drop without attacking. You can also tap the distance under its health bar.
+            dd Assess a creature’s danger, elements, drops and EXP without attacking. You can also tap the distance under its health bar.
             dt F
             dd Start or stop attacking. Move away to break pursuit.
             dt 1–9 and 0
@@ -338,7 +350,11 @@ html(lang='en')
           p On touch screens, use the left stick to move, drag the world to orbit and pinch to zoom.
           h3#fighting(tabindex='-1') Fighting together
           p Everyone joins one company. At each defeat, the friends within 12 m of the enemy in that field share EXP and loot. Press G for a preview.
-          p The highest job level in the circle sets the reward. Foes one level below give 65% EXP, two below give 25% and three or more below give none. Each extra friend adds 16% to the pool before it is split. You can still earn drops and quest credit without EXP.
+          p An even foe gives 100 EXP against the highest job in the circle. Each level above that adds 50, up to 500. Each level below halves the pool. Below 10 it drops to zero. Each extra friend adds 20% before the split.
+          p Enemies four or more levels below your current job leave you alone until attacked. You can still earn their drops and quest credit.
+          p Normal attacks are free. Blue numbers on abilities show MP costs. Rest outside combat or use Ether (key 9 by default) to restore MP. Buy it from Nim or bring a reed and an ore to Vey.
+          p#element-guide
+          p Press G to see a foe’s weakness and resistance. An ↑ beside damage means a weakness and ↓ marks resistance. Other elements and plain attacks do normal damage. Your companions’ HP and MP appear above your own while you share an area.
           p Two friends landing offensive abilities on the same foe within three seconds trigger Resonance for 12 bonus damage. Watch for the countdown on your target. Updraft gives a friend six seconds to answer.
           p Each job learns a signature at level 1. Visit Orrin to choose your first skill path. Check Skills after a level and assign learned actions to your bar.
           h3#view-settings(tabindex='-1') View

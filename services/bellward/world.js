@@ -1,3 +1,4 @@
+const { randomUUID } = require('node:crypto');
 const {
   jobs,
   recipes,
@@ -6,7 +7,7 @@ const {
   story,
   portraits,
   rewardRadius,
-  levels,
+  medicines,
   equipment,
   capacity
 } = require('./catalog');
@@ -22,6 +23,7 @@ const {
   level,
   stats,
   maxHp,
+  gainExperience,
   award,
   craft,
   equip,
@@ -41,6 +43,7 @@ function character(id) {
     x: [0, -1.2, 1.2, -2.4, 0.6, -0.6, 1.8, -1.8][lane],
     z: lane < 4 ? 4.6 : 5.8,
     hp: jobs.Bulwark.hp,
+    mp: jobs.Bulwark.mp,
     bag: { Tonic: 1 },
     marks: 0,
     training: {},
@@ -109,7 +112,7 @@ function lodge(p, site) {
   if (site?.kind === 'inn') {
     p.returnTo = { zone: p.zone, x: site.x, z: site.z };
     Object.assign(p, { zone: 'room', x: 0, z: 0.95, target: null, loudUntil: 0 });
-    return 'Your room · Use the chest or open Storage in your field kit.';
+    return 'Your room · Open Storage to change your name or use the chest.';
   }
   if (p.zone !== 'room' || !p.returnTo) return 'Visit the inn behind Sela to enter your room.';
   Object.assign(p, p.returnTo);
@@ -130,6 +133,8 @@ function pay(p, amount) {
 }
 
 function survey(p, site, now) {
+  if (site.kind === 'vane' && !p.survey)
+    return site.name + ' · A tower seal on the brass. Ask Toll in Larkspire how to read it.';
   const record = (p.survey ??= { heard: [], returned: false });
   if (site.kind === 'vane') {
     if (!record.heard.includes(site.id)) record.heard.push(site.id);
@@ -216,12 +221,41 @@ function frontier(p, site, now, fighting) {
   }
 }
 
+// A return visit settles the errand. Only another conversation can start
+// the next one. Neither past kills nor reeds bought at the market count.
+function errand(p, site) {
+  const errands = (p.errands ??= {});
+  if (site.name === 'Miri') {
+    if (errands.reeds === undefined) {
+      errands.reeds = 0;
+      return (
+        'Miri — ' + site.line + ' Gather two fresh reeds in Linnet Downs for my next letter. I can pay four marks.'
+      );
+    }
+    if (errands.reeds < 2) return 'Miri — Cut two reeds in the Downs. Try the pond just past the gate.';
+    if (!(p.bag.reed >= 2)) return 'Miri — Bring two reeds in your pack so I can press the paper.';
+    p.bag.reed -= 2;
+    delete errands.reeds;
+    return (
+      'Miri — The paper dries clear as glass. She’ll see our rooftops when she holds it up to the sun.' + pay(p, 4)
+    );
+  }
+  if (!errands.moth) {
+    errands.moth = 'hunting';
+    return 'Anet — ' + site.line + ' Help bring down one Hush moth in Stillwood for three marks.';
+  }
+  if (errands.moth === 'hunting') return 'Anet — Listen for the wings by the brook to the northwest.';
+  delete errands.moth;
+  return 'Anet — The trail is quiet again. I can hear the little birds coming back.' + pay(p, 3);
+}
+
 function talk(p, site, now) {
+  if (site.name === 'Miri' || site.name === 'Anet') return errand(p, site);
   if (site.name === 'Toll') return survey(p, site, now);
   if (site.name === 'Pell') {
     if (!p.thread) {
       p.thread = 'active';
-      return 'Pell — A wing tore my kite. Bring me one strand of silk from a Hush moth in Stillwood.';
+      return 'Pell — A wing tore my kite. Bring me one strand of silk from a Hush moth on Oakfold Rise or in Stillwood.';
     }
     if (p.thread === 'active' && p.bag.silk) {
       p.thread = 'done';
@@ -264,8 +298,19 @@ class World {
     }
   }
 
-  event(zone, source, action, now, target, amount, skill, primary) {
-    this.events.push({ seq: ++this.sequence, zone, source, action, at: now, target, amount, skill, primary });
+  event(zone, source, action, now, target, amount, { skill, primary, element } = {}) {
+    this.events.push({
+      seq: ++this.sequence,
+      zone,
+      source,
+      action,
+      at: now,
+      target,
+      amount,
+      skill,
+      primary,
+      element
+    });
     if (this.events.length > 48) this.events.shift();
   }
 
@@ -273,8 +318,17 @@ class World {
     return p.target !== null || this.foes[p.zone].some((enemy) => alive(enemy) && enemy.focus === p.id);
   }
 
+  active(now) {
+    return [...this.characters.values()].filter((a) => now - a.last < 8000);
+  }
+
   use(p, input, now) {
     const { action } = input;
+    if (action === 'rename') {
+      if (p.zone !== 'room') return 'Visit your room in Larkspire to change your name.';
+      p.alias = rules.characterName(input.name);
+      return 'Courier #' + p.id + ' · ' + p.alias;
+    }
     if (action === 'equip') {
       if (this.inCombat(p)) return 'Leave combat to change equipment.';
       return equip(p, input);
@@ -289,13 +343,16 @@ class World {
       p.restyle = now + 1000;
       return 'Appearance · ' + portraits[action];
     }
-    if (action === 'tonic') {
-      if (!p.bag.Tonic || p.hp === maxHp(p)) return 'No tonic needed or available.';
-      p.bag.Tonic--;
-      const gain = Math.min(maxHp(p) - p.hp, 35 + stats(p).healing);
-      p.hp += gain;
-      this.event(p.zone, p.id, 'drink', now, p.id, gain);
-      return 'Tonic · restored ' + gain + ' HP';
+    if (Object.hasOwn(medicines, action)) {
+      const { item, stat, amount } = medicines[action];
+      const current = stats(p);
+      if (!p.bag[item]) return 'No ' + item + ' in your pack. Visit Nim or Vey in Larkspire.';
+      if (p[stat] >= current[stat]) return stat.toUpperCase() + ' already full.';
+      const gain = Math.min(current[stat] - p[stat], amount + (stat === 'hp' ? current.healing : 0));
+      p.bag[item]--;
+      p[stat] += gain;
+      this.event(p.zone, p.id, 'drink', now, p.id, gain, { skill: action });
+      return item + ' · restored ' + gain + ' ' + stat.toUpperCase();
     }
     const site = interaction(p, this.sites[p.zone]);
     if (action === 'buy' || action === 'sell') return trade(p, site, input);
@@ -311,6 +368,7 @@ class World {
       p.guards = {};
       p.haste = 0;
       p.hp = maxHp(p);
+      p.mp = Math.min(p.mp, stats(p).mp);
       return action + ' · ' + jobs[action].signature.name;
     }
     if (Object.hasOwn(recipes, action)) {
@@ -335,6 +393,7 @@ class World {
       if (p.harvest[key] > now) return 'Regrowing · wait a moment.';
       p.harvest[key] = now + 12000;
       this.event(p.zone, p.id, 'gather', now, site.id);
+      if (p.zone === 'downs' && site.name === 'reed' && p.errands?.reeds < 2) p.errands.reeds++;
       return receipt(site.name, award(p, site.name, now));
     }
     if (site.kind === 'mechanism') {
@@ -348,11 +407,15 @@ class World {
     return talk(p, site, now);
   }
 
-  hit(p, enemy, damage, now, action, skill, primary) {
+  hit(p, enemy, damage, now, action, art, primary) {
     if (!alive(enemy) || enemy.phase === 'toll') return;
     const spec = creatures[enemy.name];
     const result = applyHit(enemy, damage);
-    this.event(p.zone, p.id, action, now, enemy.key, result.damage, skill, primary);
+    this.event(p.zone, p.id, action, now, enemy.key, result.damage, {
+      skill: art?.id,
+      element: art?.element,
+      primary
+    });
     if (enemy.hp > 0) {
       // The two notes belong to the encounter. Reaching a threshold freezes
       // the Hart even if a second friend is ready to strike in this same tick.
@@ -370,15 +433,12 @@ class World {
     for (const ally of this.party) if (ally.zone === p.zone && ally.target === enemy.id) ally.target = null;
     if (!group.length) return;
     const highest = Math.max(...group.map(level));
-    const xp = rules.share(spec.xp, spec.level, highest, group.length);
+    const xp = rules.share(spec.level, highest, group.length);
     const drops = spec.loot.map((item) => receipt(item, this.loot.add(item, enemy.name, group, now)));
     const reward = group.length === 1 ? drops.join(' · ') : spec.loot.join(', ') + ' in loot box';
     for (const ally of group) {
-      const before = maxHp(ally);
       const prior = level(ally);
-      const gained = Math.min(xp, levels.at(-1) - ally.xp[ally.job]);
-      ally.xp[ally.job] += gained;
-      ally.hp += maxHp(ally) - before;
+      const gained = gainExperience(ally, xp);
       // Loot and EXP follow the fight. Sela's evidence is tied to the
       // particular fields in her request, even if a species occurs elsewhere.
       if (ally.stage === 1 && ally.zone === 'downs' && enemy.name === 'Tuft hare') {
@@ -386,6 +446,8 @@ class World {
         if (ally.hares === 2) ally.stage = 2;
       }
       if (ally.stage === 3 && ally.zone === 'wood' && enemy.name === 'Hollow Hart') ally.stage = 4;
+      if (ally.errands?.moth === 'hunting' && ally.zone === 'wood' && enemy.name === 'Hush moth')
+        ally.errands.moth = 'return';
       const oil = ally.mere && !ally.mere.oil && ally.zone === 'mere' && enemy.name === 'Wax eel';
       if (oil) ally.mere.oil = true;
       const upgrade = level(ally) > prior ? ' · ' + ally.job + ' Lv. ' + level(ally) + ' · Check Skills' : '';
@@ -410,6 +472,7 @@ class World {
         x: spawn.x,
         z: spawn.z,
         hp: maxHp(p),
+        mp: stats(p).mp,
         target: null,
         loudUntil: 0,
         guards: {},
@@ -433,7 +496,9 @@ class World {
         // A killing swing may just have raised the job level and HP cap.
         const current = stats(p);
         p.regen = now + 2000;
-        p.hp = Math.min(current.hp, p.hp + (p.zone === 'city' || p.zone === 'room' ? 12 : current.regen));
+        const resting = p.zone === 'city' || p.zone === 'room';
+        p.hp = Math.min(current.hp, p.hp + (resting ? 12 : current.regen));
+        p.mp = Math.min(current.mp, p.mp + (resting ? 8 : 2));
       }
     }
     for (const [field, enemies] of Object.entries(this.foes)) {
@@ -463,7 +528,11 @@ class World {
     const party = this.party.map((a) => {
       const { id, job, zone, hp, x, z } = a;
       const member = { id, job, zone, hp, level: level(a) };
-      if (sameField(a, p)) Object.assign(member, { x, z });
+      if (a.alias) member.alias = a.alias;
+      if (sameField(a, p)) {
+        const current = stats(a);
+        Object.assign(member, { x, z, mp: a.mp, maxHp: current.hp, maxMp: current.mp });
+      }
       return member;
     });
     const looks = this.party
@@ -502,8 +571,10 @@ class World {
     // The owner's recipe book can flag a unique piece without opening the
     // chest or downloading storage quantities in every field.
     const storedGear = Object.keys(p.storage).filter((key) => p.storage[key] && equipment[key]);
+    const current = stats(p);
     const me = {
       id,
+      alias: p.alias,
       job,
       look,
       xp,
@@ -511,6 +582,7 @@ class World {
       x,
       z,
       hp,
+      mp: p.mp,
       bag,
       marks: p.marks,
       trade: offer(p, interaction(p, this.sites[zone])),
@@ -528,9 +600,11 @@ class World {
       survey: p.survey,
       stair: p.stair,
       mere: p.mere,
+      errands: p.errands,
       level: level(p),
-      maxHp: maxHp(p),
-      reach: stats(p).range,
+      maxHp: current.hp,
+      maxMp: current.mp,
+      reach: current.range,
       fighting: this.inCombat(p),
       effects: effects(p, now),
       cooldowns: cooldowns(p, now)
@@ -544,7 +618,7 @@ class World {
     if (!p && isVote(input.action)) return { status: 404 };
     if (p && now - p.attempt < 100) return { status: 429 };
     this.loot.settle(now);
-    this.party = [...this.characters.values()].filter((a) => now - a.last < 8000);
+    this.party = this.active(now);
     const joining = !this.party.includes(p);
     if (joining && this.party.length >= 8) return { status: 409 };
     if (!p) {
@@ -566,6 +640,7 @@ class World {
     // deadline, so a long sleep can never renew an expired claim.
     for (const member of this.characters.values()) overflow.expire(member, now);
     if (joining) {
+      p.visit = randomUUID();
       p.target = null;
       p.safeUntil = now + 2000;
       this.party.push(p);

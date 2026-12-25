@@ -23,6 +23,7 @@ const residents = {
   Fen: { female: true, mantle: 0x346567, hair: 0xe0c6a0, style: 'Buns' },
   Una: { female: true, mantle: 0x335674, hair: 0xc17446, style: 'Long', coat: true },
   Rill: { hood: true, beard: true, hair: 0x796259, pack: true },
+  Orla: { female: true, mantle: 0xbb7938, hair: 0xb9ada0, style: 'Buns', pack: true },
   Anet: { female: true, hood: true, coat: true, hair: 0x302825 }
 };
 const colourCache = new Map();

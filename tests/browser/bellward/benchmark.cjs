@@ -181,6 +181,9 @@ async function run() {
     if (captures) await page.screenshot({ path: join(captures, name + '.png') });
     if (company && name === 'stair') await checkNames('Iven');
     if (company && name === 'mere') await checkNames('Una');
+    const crowded = name === 'eight' || (company && name !== 'city');
+    assert.equal(await page.locator('#companions .companion').count(), crowded ? 7 : 0);
+    assert.equal(await page.locator('#companions .companion-mp').count(), crowded ? 7 : 0);
   };
   // With both flags, keep the seven HTTP couriers on the same route as
   // the browser. Issue normal, paced movements and wait at each waypoint.
@@ -304,6 +307,8 @@ async function run() {
     await walkTo('z', 13);
     await walkTo('x', 0);
   }
+  await travel('Oakfold Rise');
+  await sample('rise');
   await travel('Stillwood');
   await sample('wood');
   if (opts.includes('--frontier')) {

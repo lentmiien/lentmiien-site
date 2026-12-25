@@ -24,7 +24,7 @@ These are authoring categories. The HUD describes an actual threat. Avoid a cons
 
 The [field sheet](foundry-march.svg) uses the playable coordinates in [fields.js](../../../services/bellward/fields.js). All three panels have north at the top and ten metres to a square. The sketches below describe intended relationships. The details under **First release** extend the principal routes.
 
-[![Equal-scale plans of Larkspire, Linnet Downs and Stillwood with paths, sense ranges, two overlapping reward circles and an eastern detour](foundry-march.svg)](foundry-march.svg)
+[![Equal-scale plans of Larkspire, Linnet Downs, Oakfold Rise and Stillwood with paths, sense ranges, two overlapping reward circles and an eastern detour](foundry-march.svg)](foundry-march.svg)
 
 Read the red cones as a comparison at the authored home bearing. Copperbacks actually move and turn. Cover can hide part of a cone. The violet circles move with each moth. The red circle stays at the heart of the glade. The gold broken lines show residents’ rounds. Symbols for trees, resources and people are enlarged for legibility.
 
@@ -52,7 +52,7 @@ Read the red cones as a comparison at the authored home bearing. Copperbacks act
 ### Linnet Downs
 
 ```text
-                       track into the pines
+                       fence at Oakfold Rise
                                 │
                bluff      upper grazing     lookout above the lake
                  ore           bend                 ore
@@ -66,7 +66,16 @@ Read the red cones as a comparison at the authored home bearing. Copperbacks act
 - **Reveal.** Come over grass into a view of water, the high arches, the keep and mountains. A hare in the foreground establishes scale. The track and a few broken fence posts lead through it. Walk off the track and find a better angle on the water.
 - **Choice.** The direct path stays viable without a mandatory guardian. The ore shelves make a useful but optional detour. A player collecting enough ore and hide to make a sabre should learn a creature's approach or guarding behaviour.
 - **Survey today.** From the southern track walk across the open western slope. The Salt vane frames the rope bridge and the turning sails. The Weir vane looks back across the lake near the copperback’s circuit. A careful walker can use both. Follow the cart road west into the salt pans, or turn back here without crossing.
-- **First release.** Add a dilapidated shepherd's fold west of the central rise and a lower shore path. At the fold a dry trough frames the direction to a spring. The shore path is longer, has no sentries and yields reeds. Pell's kite changes once his request is complete. A player looking for equipment can follow that change home.
+- **Return.** Look for Pell's red kite after delivering silk. The planned lower shore path will offer a longer route with reeds and no sentries.
+
+### Oakfold Rise
+
+[![The last grazing country beyond the Downs](../OakfoldRise.webp)](../OakfoldRise.webp)
+
+- **South.** The Downs end with fence posts and a handful of oaks. Keep those shapes visible over the line. Reuse the grade of the neighbouring ground across both ends of this 132 m stretch. The sheep track bends while the view is still open.
+- **At the fold.** Orla has tied the clapper of a bronze bell at her wall. Walk around the trough toward her or continue quietly north. The story of moths coming down to the fold makes their first appearance here legible. A traveller can collect silk for Pell a field early.
+- **North.** The three successive thirds have 12, 32 and 41 trees. The last group includes 34 pines. The [first pines](../FirstPines.webp), darker turf, wind, softer light and fog prepare for the deep wood. Look back across both boundaries. The opening, trees, grade and road should still line up.
+- **Play.** Level 1–3 hares, copperbacks and moths share the outer turf. Keep the road open for surveyors. The hares carry ordinary hides. Only the Downs nests contain Sela’s evidence and only moths in Stillwood count for Anet.
 
 ### Stillwood
 
@@ -78,7 +87,7 @@ Read the red cones as a comparison at the authored home bearing. Copperbacks act
                    ore          trail          moth roost
                          dark hollow   pale birches
                                Anet
-                           downs trail
+                           Oakfold trail
 ```
 
 - **Change in scale.** Trade the horizon for layered trunks, narrow openings, cooler shadows and a bright gap ahead. Reserve a long lane to see the Hart before committing to melee. Place the first watcher far enough from the path that staying on it is a decision.
@@ -88,7 +97,7 @@ Read the red cones as a comparison at the authored home bearing. Copperbacks act
 
 ## Transition rules
 
-1. Build both sides of the same road. Carry the grade, surface, time of day, approximate width and a recognizable object across the cut. Keep a short harmless approach on both sides. No generic portal architecture.
+1. Build both sides of the same road. Carry the grade, surface, time of day, approximate width and a recognizable object across the cut. Keep a short harmless approach on both sides. No generic portal architecture. When the landscape changes slowly, spend more than one field on it. Move the first trees, reeds or stone shelves back along the approach, then carry some of the old landscape into the next view. Save sharper cuts for visible divides such as the river at Glassmere.
 2. Let the road cross a line. A subtle place name on approach and a brief arrival title are enough. Preserve yaw and zoom across a straight crossing. On a turning road rotate the arrival heading by the difference in road directions.
 3. Resolve the line, destination and arrival on the server. Put the traveller beyond the return trigger and clear local targets, interaction prompts, motion trails and camera collision history. Test held forward and held reverse. Never leave the player trapped in a bounce.
 4. A closed connection needs a believable interruption such as high water, a washed-out trail or a ferry under repair. Tell players explicitly that the next area is unavailable. Do not imply an undiscovered item or quest will open it.

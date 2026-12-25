@@ -34,7 +34,7 @@ app.use(
 );
 app.use((req, res, next) => {
   req.session.player ||= randomBytes(12).toString('hex');
-  req.user = { _id: req.session.player, name: 'Fixture', type_user: 'user' };
+  req.user = { _id: req.session.player, name: 'Fixture', type_user: app.locals.playtestAdmin ? 'admin' : 'user' };
   req.isAuthenticated = () => true;
   next();
 });
@@ -46,6 +46,7 @@ app.get('/games', async (req, res) => {
 });
 app.use('/bellward', createBellwardRouter({ roleModel: {} }));
 if (require.main === module) {
+  app.locals.playtestAdmin = process.argv.includes('--admin');
   const server = app.listen(0, '127.0.0.1', () => {
     process.stdout.write('http://127.0.0.1:' + server.address().port + '/bellward/\n');
   });

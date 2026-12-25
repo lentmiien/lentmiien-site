@@ -108,7 +108,7 @@ async function run() {
     await press('g');
     assert.match(
       await page.locator('#message').innerText(),
-      /Your share now · 3 EXP. Highest nearby job · Lv\. 3/
+      /Your share now · 25 EXP. Highest nearby job · Lv\. 3/
     );
     await press('9');
     await page.locator('#slots [data-key="9"].recharging').waitFor();

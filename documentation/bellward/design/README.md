@@ -4,6 +4,8 @@
 
 These are development decisions and testable proposals. The [player guide](../README.md) describes the signed-in test build. A feature belongs in that guide only after it can be played. The [release sequence](roadmap.md) separates the direction demo, first private release and later frontiers. The [implementation guide](../expansion-development.md) identifies files and current limits.
 
+The [north road](fields.md#oakfold-rise) now spends a second pasture moving from the open Downs into the pines. Use it as a reference for gradual changes across a region. The [current battle rules](battle.md) and [starter tables](starter-guide.md) cover MP, elemental matchups, job levels and nearby credit. Start work through residents and keep the Journal for the next steps the courier actually owes.
+
 [![Map of the western shore of the Sea of Hours with open and planned routes](sea-of-hours.svg)](atlas.md)
 
 ## The test for the game

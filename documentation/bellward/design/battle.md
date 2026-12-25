@@ -15,27 +15,37 @@ Direct a fighter in the same space you explore. Choose a target, positioning, al
 
 ## Baseline to measure
 
-These are the calibration values inherited from the first study. Keep the [catalog](../../../services/bellward/catalog.js) authoritative for the playable build. Later tables in this chapter are proposals.
+These values describe the playable [catalog](../../../services/bellward/catalog.js). The same enemy can have different EXP value on the next fight, as jobs advance or friends join the hunt.
 
-| Target | HP | Unmitigated strike | Base EXP | Level 1 Bulwark swings at 7 | At 11 with tempered weapon |
+| Target | HP | Unmitigated strike | Level | Level 1 Bulwark swings at 7 | At 11 with tempered weapon |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Tuft hare | 30 | 4 | 12 | 5 | 3 |
-| Copperback | 54 | 7 | 20 | 8 | 5 |
-| Hush moth | 70 | 10 | 30 | 10 | 7 |
-| Salt hen | 96 | 12 | 85 | 14 | 9 |
-| Hollow Hart | 145 | 16 | 60 | 21 | 14 |
-| Mill kite | 172 | 18 | 180 | 25 | 16 |
-| Wax eel | 212 | 21 | 240 | 31 | 20 |
+| Tuft hare | 30 | 4 | 1 | 5 | 3 |
+| Copperback | 54 | 7 | 2 | 8 | 5 |
+| Hush moth | 70 | 10 | 3 | 10 | 7 |
+| Salt hen | 96 | 12 | 4 | 14 | 9 |
+| Hollow Hart | 145 | 16 | 5 | 21 | 14 |
+| Mill kite | 172 | 18 | 6 | 25 | 16 |
+| Wax eel | 212 | 21 | 7 | 31 | 20 |
 
 A normal swing takes 1.5 seconds. A fresh fighter with an immediate first hit lands five unopposed swings over about six seconds. Existing recovery, movement, job abilities and a partially used timer change this. The swing counts exclude abilities and pauses. At the Hart's full attack rate, a stationary Bulwark could receive 15 returns at 16 damage apiece in 30 seconds. The two warning notes interrupt that exchange. At level two, the tempered sabre hits for 12. Two 18-point abilities leave 109 HP, or ten swings. A coat reduces each incoming strike by three, well-timed Hold Fast reduces it by another six while active, and a tonic covers a mistake. That is the type of change a first upgrade should make.
 
 For the first release aim for ordinary prey in 5–12 seconds, a fair solo fight in 12–30, a prepared small-group guard in 25–55 and a local boss in 45–120. These are **playtest targets**. The current Hart will die much faster against a coordinated party. Do not silently raise the HP of a familiar animal when a friend walks over.
 
+## MP and elemental damage
+
+Automatic attacks stay free and neutral. Each [active ability](starter-guide.md#skills) has an MP cost between 4 and 14. Pay once on a valid cast, even if it protects the whole company or catches several enemies. Rejected attempts spend nothing. A valid support cast still costs MP at full HP. Check Refrain separately. It can always be sung for healing when ready and funded, but its attack requires an engaged, unbraced target.
+
+The starting pool depends on the job. Gain four MP per level and recover two every two seconds outside combat, or eight inside town and the inn. A change of jobs clamps current MP to the new maximum. A level gain adds only the increase in capacity. Ether restores up to 24 MP without a healing bonus.
+
+Each element beats the next, in order **Fire → Ice → Wind → Earth → Lightning → Water → Fire**. Against a creature, the preceding element gains the listed percentage and the following element loses it. Other attacks, including neutral and the creature’s own element, deal ordinary damage. Each target takes its own rounded result after potency. Then add the flat Resonance bonus on the main target only. Damage-based drains use the actual loss of HP.
+
+Start with small differences. A Hush moth is Ice at 8%. Its Fire weakness brings an opening 18 damage to 19 before any gear or traits. A Wax eel is Water at 15%, so the same cast deals 15. Use Lightning for the edge or stay with neutral attacks. **G** shows the actual matchups, and floating ↑ and ↓ indicate the result. Tune later fights per species, preserving a viable physical approach. Avoid a compulsory job for ordinary travel.
+
 ## The two notes
 
 The playable Hollow Hart guards the missing sound. When damage first crosses 80 HP and again at 36 HP it plants its hind legs and raises its antlers. An amber circle follows the ground at a radius of four metres. A rising sound, text warning and three-second countdown tell people to move. The smaller ring moves outward toward the boundary unless reduced motion is enabled. The solid edge is the danger line.
 
-During the warning the animal is stationary and protected. Automatic strikes pause. A rejected offensive move keeps its cooldown available. Refrain and tonics still work. A previously opened Resonance opportunity closes. At the first server tick on or after three seconds, everyone within four metres inclusive in that field takes a single 12-point hit. A coat and Hold Fast still apply. Sound reaches behind cover. The note plays even if nobody is hit. The next physical strike waits at least 1.25 seconds.
+During the warning the animal is stationary and protected. Automatic strikes pause. A rejected offensive move keeps its MP and cooldown available. Refrain and tonics still work. A previously opened Resonance opportunity closes. At the first server tick on or after three seconds, everyone within four metres inclusive in that field takes a single 12-point hit. A coat and Hold Fast still apply. Sound reaches behind cover. The note plays even if nobody is hit. The next physical strike waits at least 1.25 seconds.
 
 Move beyond the boundary and watch the warning change. A healer or archer can stay in reach. Close fighters who leave reach need to resume attacks when the Hart closes. Keep the 12-metre sharing radius in mind. Losing pursuit entirely cancels the note, heals the Hart and resets the encounter. No loot or story credit is generated by either note.
 
@@ -49,24 +59,25 @@ Grant each eligible player the following whole amount of EXP for their active jo
 
 ```text
 N = number of eligible members
-gap = highest active job level among eligible members − enemy level
-rate = 100% if gap ≤ 0, 65% if gap = 1, 25% if gap = 2, otherwise 0%
-EXP each = round(base EXP × rate × (1 + 0.16 × (N − 1)) / N)
+gap = enemy level − highest active job level among eligible members
+base = min(500, 100 + 50 × gap) if gap ≥ 0, otherwise 100 × 2^gap
+if base < 10, set base to 0
+EXP each = round(base × (1 + 0.20 × (N − 1)) / N)
 ```
 
-If N is zero, award nothing. Do not divide by zero. Reevaluate separately on each kill in a multi-target attack. Check individual quest conditions after determining the group. Cap each share separately. Capped members count toward level and group size. Even a zero-EXP fight can award loot and advance a quest. The table assumes full rate.
+If N is zero, award nothing. Do not divide by zero. Reevaluate separately on each kill in a multi-target attack. Check individual quest conditions after determining the group. Cap each share separately. Capped members count toward level and group size. Even a zero-EXP fight can award loot and advance a quest. Apply the cutoff to the base before the bonus, then round the final shares once. Keep 12.5 in full until then.
 
-| Enemy | 1 | 2 | 4 | 8 |
+| Enemy relative to highest job | 1 | 2 | 4 | 8 |
 | --- | ---: | ---: | ---: | ---: |
-| Hare | 12 | 7 | 4 | 3 |
-| Copperback | 20 | 12 | 7 | 5 |
-| Moth | 30 | 17 | 11 | 8 |
-| Salt hen | 85 | 49 | 31 | 23 |
-| Hart | 60 | 35 | 22 | 16 |
-| Mill kite | 180 | 104 | 67 | 48 |
-| Wax eel | 240 | 139 | 89 | 64 |
+| 4 or more below | 0 | 0 | 0 | 0 |
+| 3 below | 13 | 8 | 5 | 4 |
+| 2 below | 25 | 15 | 10 | 8 |
+| 1 below | 50 | 30 | 20 | 15 |
+| Equal | 100 | 60 | 40 | 30 |
+| 1 above | 150 | 90 | 60 | 45 |
+| 8 or more above | 500 | 300 | 200 | 150 |
 
-Suppose two friends are at 2 m and 12 m, a third at 12.1 m, a fourth at the same coordinates in town. A defeated hare gives the first two 7 EXP each at level one. If one switches to a level-three job before the defeat, both get 2. A level-four job would reduce both shares to zero. They can roll or pass for a single hide. Only a friend on the relevant stage receives investigation credit. Walking across the line afterwards cannot alter the result.
+Suppose two level-five friends are at 2 m and 12 m, a third at 12.1 m, a fourth at the same coordinates in town. The Hart pays 60 EXP to each of the first two. They can roll or pass for a single antler. Only a friend on the relevant stage receives investigation credit. If a nearby job were already level seven, the award would be 15 each before the personal cap. Walking across the line afterwards cannot alter the result.
 
 ## Relative danger
 
@@ -89,7 +100,7 @@ Keep detection separate from battle priorities. Per-enemy, keep one entry per ne
 
 ### Resources
 
-First release can keep the prototype's recast-only abilities. Once each job has more than one choice, introduce **Resolve** and **Focus**. Resolve runs 0–100. A landed swing gives 15 and a damaging hit taken gives five, subject to a short cooldown against many attackers. Spend 60 on a weapon technique. Grant support jobs equivalent progress for effective assistance. Focus is a slowly restored reserve for magic. Start with 30, modest spells at six, a full group response at 12 and visible recovery outside battle. Avoid displaying a resource bar before it affects a choice.
+Keep [MP and cooldowns](#mp-and-elemental-damage) as the shared limits on active moves. Watch for long gaps in solo play and whether healers run dry sooner than attackers. If weapon techniques later need their own rhythm, prototype **Resolve** from 0–100. A landed swing gives 15 and a damaging hit taken gives five, subject to a short cooldown against many attackers. Spend 60 on a weapon technique. Grant support jobs equivalent progress for effective assistance. Measure the extra decisions before adding a second resource to the HUD.
 
 ### Resonance
 
@@ -99,7 +110,7 @@ Later test a two-step exchange. A weapon technique establishes a **high** or **l
 
 ### Recovery
 
-In the demo, defeat immediately returns a character to Larkspire with full HP. Later allow a short kneeling interval with a return-now option. A nearby friend can spend a dressing and a few uninterrupted seconds to assist. A solo traveller can always return to a surveyed refuge. Restore a basic kit, keep EXP, gear, materials and discoveries, and reset the encounter. Protect arrivals. Keep the usual recovery trip under three minutes. Loss of the current attempt provides the stakes.
+In the demo, defeat immediately returns a character to Larkspire with full HP and MP. Later allow a short kneeling interval with a return-now option. A nearby friend can spend a dressing and a few uninterrupted seconds to assist. A solo traveller can always return to a surveyed refuge. Restore a basic kit, keep EXP, gear, materials and discoveries, and reset the encounter. Protect arrivals. Keep the usual recovery trip under three minutes. Loss of the current attempt provides the stakes.
 
 ## Group calibration
 

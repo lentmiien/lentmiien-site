@@ -6,11 +6,13 @@ The signed-in playtest is open from Games. It runs in one process, uses bounded 
 
 ## The unit of play
 
-One friends' world, one automatically assembled company and at most eight concurrent characters. The server owns a character by immutable account ID. A short party number identifies the actor to others. A character may leave and return without depending on a leader, a host player's browser or any other particular member.
+One friends' world, one automatically assembled company and at most eight concurrent characters. The server owns a character by immutable account ID. A short party number identifies the actor to others. A character may leave and return without depending on a leader, a host player's browser or any other particular member. Characters may also choose the same name. A [room name](../README.md#pack-and-personal-room) is optional, bounded display text. Keep the number even when a name is present. Never use a name to identify a target, loot claim, permission or owner.
 
 The signed-in playtest admits all accounts with the play capability to one company. For the durable release choose a membership roster. The play capability lets a site account reach the feature. Roster membership grants entry to this world. Neither implies the other. If reducing the party limit or changing membership, preserve the excluded save privately until a documented retention decision. No implicit administrator read access to packs, diaries or play history. Separate any future operations capability from play.
 
-A personal room is a private field. Only the owner receives its contents, position and effects. Keep the owner on the company roster by alias, job, level, HP and area. Personal loadouts and action sets are visible only to their owner. Visible gear travels separately with appearances in shared fields.
+The signed-in [playtest desk](../security.md) additionally requires `bellward.playtest.manage` for its page, scripts and operations. It sees active public names, combat stats and a temporary visit reference from this process only. Only the current job’s level can be raised. A mismatched visit, job or starting level fails. The desk cannot join or pause a fight or refresh anyone’s seat. Remove or explicitly redesign level changes before adding durable characters.
+
+A personal room is a private field. Only the owner receives its contents, position and effects. Keep the owner on the company roster by number, optional name, job, level, HP and area. Personal loadouts and action sets are visible only to their owner. Visible gear travels separately with appearances in shared fields.
 
 Before persistence, plan absolute UTC times for [extra-space items](loot.md#when-both-inventories-are-full), pending lots and individual spawns. On recovery resolve outstanding lots in deadline order, expire each unit using its original award time, and issue a new life identifier for a ready spawn. A restore must never extend an old deadline or deliver the same drop twice.
 
@@ -19,8 +21,8 @@ Before persistence, plan absolute UTC times for [extra-space items](loot.md#when
 | Owner | Allowed input or projection | Keep private |
 | --- | --- | --- |
 | Own character | Movement intent, legal verb, bounded current target or site choice. Receive validated pose, stats, inventory, cooldowns, story and result. | Account ID, session credentials and storage internals never belong in a game packet |
-| Nearby player | Short alias, outward job and equipment appearance, health, pose, emote or action timing | Bag, evidence, currency, route book, rewards and preferences |
-| Other area | Alias, job, health and area for the company list | Detailed combat, enemies, messages and precise whereabouts unless intentionally shared |
+| Nearby player | Number, optional name, outward job and equipment appearance, HP and MP with maxima, pose, emote or action timing | Bag, evidence, currency, route book, rewards and preferences |
+| Other area | Number, optional name, job, level, HP and area for the company list | MP, stat limits, detailed combat, enemies, messages and precise whereabouts unless intentionally shared |
 | Residents and foes | Current local field, stable spawn key, motion, health, attention and observable cue | Future patrol plans, drop rolls and other players' quest outcomes |
 | One battle drop | Item, source, timer, recorded choices and result, only for the set present at that defeat | Other fights, account IDs and inventories |
 | Region | Public scenery and mechanics, accessible shared changes and visible local state | Unclaimed rewards, unpublished story state and private markers |

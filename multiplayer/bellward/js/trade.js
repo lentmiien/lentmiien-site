@@ -2,7 +2,6 @@ import { el, text, node, choice, describe } from './menu.js';
 
 const price = (value) => value + (value === 1 ? ' mark' : ' marks');
 const supplies = {
-  Tonic: 'Restores 35 HP plus healing',
   reed: 'Gather in the Downs',
   hide: 'Tuft hares',
   ore: 'Outcrops and copperbacks',
@@ -13,7 +12,7 @@ const supplies = {
   wax: 'Wax eels in Glassmere'
 };
 
-export function marketMenu({ merchants, salePrices, equipment }, rules, command) {
+export function marketMenu({ merchants, salePrices, equipment, medicines }, rules, command) {
   const label = (key) => equipment[key]?.name || key[0].toUpperCase() + key.slice(1);
   const stalls = Object.entries(merchants).map(([name, { role, location, stock }]) =>
     node(
@@ -73,7 +72,7 @@ export function marketMenu({ merchants, salePrices, equipment }, rules, command)
         ? [gear.category, describe(gear.stats), !selling && rules.restriction(p.job, p.kit.outfit, item)]
             .filter(Boolean)
             .join(' · ')
-        : supplies[item];
+        : supplies[item] || medicines[item.toLowerCase()]?.effect;
       const key = (selling ? 'sell-' : 'buy-') + item;
       const button = choice(
         key,

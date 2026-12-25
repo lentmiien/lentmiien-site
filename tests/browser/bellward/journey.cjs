@@ -173,8 +173,10 @@ async function tour() {
   await axis('x', 39.32);
   await axis('z', -5.72);
   await frameVane('weir', 0.39, true);
+  await page.locator('#quest').filter({ hasText: 'Fen vane in Stillwood · 2/3' }).waitFor();
   await axis('z', 1);
   await axis('x', 0);
+  await cross('w', 'rise');
   await cross('w', 'wood');
   await skirtHart();
   await axis('x', -9.12);
@@ -194,6 +196,7 @@ async function tour() {
   await hold('Shift');
   await axis('z', -2.19, 0.32, 1.5);
   await release('Shift');
+  await cross('s', 'rise');
   await cross('s', 'downs');
   await cross('s', 'city');
   await toll();
@@ -202,6 +205,13 @@ async function tour() {
   assert.equal(s.me.stage, 0);
   assert.equal(s.me.bag.hide, 1);
   await shoot('reward');
+  await clearedJournal();
+}
+async function clearedJournal() {
+  await press('8');
+  await page.locator('#journal-empty').waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('#active-quests article').count(), 0);
+  await press('Escape');
 }
 async function frameVane(id, yaw, quick = false) {
   await page.mouse.move(704, 401);
@@ -228,16 +238,64 @@ async function skirtHart() {
 }
 // No seeded levels, quest flags or inventory. Scout both branches in one
 // outing, walking back across each new boundary before trying the lift.
+async function view(name, yaw) {
+  await page.mouse.move(704, 401);
+  await page.mouse.down();
+  await page.mouse.move(704 + yaw * 200, 401);
+  await page.mouse.up();
+  await wait(320);
+  await shoot(name);
+  await press('c');
+}
+
+// Visit the fold on foot. Compare both sides of both entrances and make
+// sure a new courier can stay on the lane without starting a fight.
+async function rise() {
+  await cross('w', 'downs');
+  await axis('z', -55);
+  await shoot('last-oaks');
+  await axis('z', -71);
+  await shoot('rise-approach');
+  await cross('w', 'rise');
+  await shoot('first-meadow');
+  await view('downs-return', Math.PI);
+  await axis('z', 28);
+  await view('fold', -0.69);
+  await axis('z', 17);
+  await axis('x', -5.52);
+  await until((p, s) => s.people.some((o) => o.name === 'Orla' && Math.hypot(o.x - p.x, o.z - p.z) <= 2.9));
+  await press('e');
+  await until((p) => p.message.startsWith('Orla'));
+  await view('gate', -1.43);
+  await press('m');
+  await page.locator('#map-title').filter({ hasText: 'Oakfold Rise' }).waitFor();
+  assert.match(await page.locator('#routes').innerText(), /Stillwood/);
+  assert.match(await page.locator('#routes').innerText(), /Linnet Downs/);
+  await shoot('rise-map');
+  await press('Escape');
+  await axis('x', 0);
+  await axis('z', 1);
+  await shoot('mixed');
+  await axis('z', -35);
+  await shoot('first-pines');
+  await axis('z', -59);
+  await shoot('wood-approach');
+  await cross('w', 'wood');
+  await shoot('listening');
+  await view('rise-return', Math.PI);
+  await cross('s', 'rise');
+  await view('south', Math.PI);
+  await axis('z', 55);
+  await view('downs-approach', Math.PI);
+  await cross('s', 'downs');
+  await view('last-meadow', Math.PI);
+  assert.equal(s.me.stage, 0);
+  assert.equal(s.me.hp, 78);
+  assert.equal(s.me.mp, 30);
+  assert.equal(s.me.xp.Bulwark, 0);
+}
+
 async function scout() {
-  const view = async (name, yaw) => {
-    await page.mouse.move(704, 401);
-    await page.mouse.down();
-    await page.mouse.move(704 + yaw * 200, 401);
-    await page.mouse.up();
-    await wait(320);
-    await shoot(name);
-    await press('c');
-  };
   await cross('w', 'downs');
   await axis('z', 13.05);
   await axis('x', -60);
@@ -281,6 +339,7 @@ async function scout() {
   await view('landing', Math.PI / 2);
   await axis('z', 13.05);
   await axis('x', 0);
+  await cross('w', 'rise');
   await cross('w', 'wood');
   await skirtHart();
   await axis('x', 0);
@@ -331,6 +390,12 @@ async function run() {
   await until(() => true, 18);
   await page.locator('#hud').waitFor();
   if (process.argv.includes('--sound')) await press('v');
+  if (process.argv.includes('--rise')) {
+    await rise();
+    assert.deepEqual(errors, []);
+    log('pasture complete');
+    return;
+  }
   if (process.argv.includes('--scout')) {
     await scout();
     assert.deepEqual(errors, []);
@@ -398,6 +463,7 @@ async function run() {
   await shoot('equipped');
   await axis('x', 0);
   await cross('w', 'downs');
+  await cross('w', 'rise');
   await cross('w', 'wood');
   await shoot('grove');
   await axis('z', 21);
@@ -422,6 +488,7 @@ async function run() {
   assert.equal(s.me.stage, 4);
   await shoot('hart-done');
   await axis('x', 0);
+  await cross('s', 'rise');
   await cross('s', 'downs');
   await visitPell('done');
   await cross('s', 'city');
@@ -429,6 +496,7 @@ async function run() {
   await press('e');
   await until((p) => p.stage === 5 && p.pin);
   await shoot('done');
+  await clearedJournal();
   assert.deepEqual(errors, []);
   log('complete');
 }

@@ -11,7 +11,13 @@ const wood = 0x87644a,
 // A listening bench perched above the road. The hanging bronze tubes and
 // the frayed rope on the way to the glade connect the grove to the foundry.
 function shelter(root, field, maps) {
-  const { x, z } = field.zone.solids.find((o) => o.kind === 'shelter');
+  // The bench stands just inside the trees. Use the same roof and chimes
+  // as seen from the slope above it on Oakfold Rise.
+  const trail = field.lanes.find((road) => road.to === 'wood');
+  const post = (trail?.next || field.zone).solids.find((o) => o.kind === 'shelter');
+  if (!post) return;
+  const x = post.x,
+    z = post.z - (trail?.offset || 0);
   const y = field.surface(x, z);
   const frame = new Parts();
   const detail = new Parts();
@@ -60,6 +66,12 @@ function shelter(root, field, maps) {
     frame.beam(dark, [x - 1.05, y + 0.715, v], [x + 0.11, y + 0.715, v + 0.08], 0.126, 0.093, 6);
     detail.beam(worn, [x - 1.069, y + 0.715, v], [x - 1.047, y + 0.715, v], 0.084, 0.11, 6);
   }
+  if (field.wood) glade(frame, detail, field);
+  root.add(frame.finish(timber(maps.wood)), detail.finish(new T.MeshLambertMaterial({ vertexColors: true })));
+  field.shade.blot(x, z, 3.61, 3.26, 0.97);
+}
+
+function glade(frame, detail, field) {
   const split = field.surface(-6.91, -36.4);
   frame.beam(dark, [-6.91, split - 0.57, -36.4], [-6.91, split + 1.42, -36.4], 0.43, 0.263);
   frame.beam(wood, [-6.91, split + 1.29, -36.4], [-6.36, split + 3.5, -36.11], 0.271, 0.15);
@@ -97,8 +109,6 @@ function shelter(root, field, maps) {
       field.shade.blot(u, v, 0.34, 0.34, 0.55);
     }
   }
-  root.add(frame.finish(timber(maps.wood)), detail.finish(new T.MeshLambertMaterial({ vertexColors: true })));
-  field.shade.blot(x, z, 3.61, 3.26, 0.97);
 }
 
 // Low, pointed fronds sharing geometry across damp patches.
@@ -121,6 +131,7 @@ function ferns(root, field) {
   }
   const spots = [];
   for (const o of field.zone.solids) {
+    if (field.id === 'rise' && o.z > 0) continue;
     if (!o.radius || random() > 0.54) continue;
     const angle = random() * tau;
     for (let i = 0; i < 2; i++) {

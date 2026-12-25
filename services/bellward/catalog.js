@@ -1,4 +1,5 @@
 const jobs = require('./jobs');
+const { thresholds } = require('./progression');
 const { equipment, recipes, slots } = require('./equipment');
 
 const portraits = {
@@ -6,6 +7,17 @@ const portraits = {
   lookCopper: 'Copper buns',
   lookBeard: 'Sandy beard',
   lookNight: 'Long black hair'
+};
+
+// Each attack element has an advantage over the next. An enemy's affinity
+// sets the size of its strength and weakness, in percent.
+const elements = {
+  Fire: 'Ice',
+  Ice: 'Wind',
+  Wind: 'Earth',
+  Earth: 'Lightning',
+  Lightning: 'Water',
+  Water: 'Fire'
 };
 
 const creatures = {
@@ -19,7 +31,8 @@ const creatures = {
     speed: 2.8,
     hp: 30,
     power: 4,
-    xp: 12,
+    element: 'Earth',
+    affinity: 5,
     loot: ['hide']
   },
   Copperback: {
@@ -32,7 +45,8 @@ const creatures = {
     speed: 3.1,
     hp: 54,
     power: 7,
-    xp: 20,
+    element: 'Fire',
+    affinity: 6,
     loot: ['ore']
   },
   'Hush moth': {
@@ -45,7 +59,8 @@ const creatures = {
     speed: 3.6,
     hp: 70,
     power: 10,
-    xp: 30,
+    element: 'Ice',
+    affinity: 8,
     loot: ['silk']
   },
   'Salt hen': {
@@ -58,7 +73,8 @@ const creatures = {
     speed: 3.3,
     hp: 96,
     power: 12,
-    xp: 85,
+    element: 'Earth',
+    affinity: 8,
     loot: ['down']
   },
   'Mill kite': {
@@ -71,7 +87,8 @@ const creatures = {
     speed: 4.7,
     hp: 172,
     power: 18,
-    xp: 180,
+    element: 'Wind',
+    affinity: 12,
     loot: ['quill']
   },
   'Wax eel': {
@@ -84,7 +101,8 @@ const creatures = {
     speed: 4.1,
     hp: 212,
     power: 21,
-    xp: 240,
+    element: 'Water',
+    affinity: 15,
     loot: ['wax']
   },
   'Hollow Hart': {
@@ -97,7 +115,8 @@ const creatures = {
     speed: 4.4,
     hp: 145,
     power: 16,
-    xp: 60,
+    element: 'Lightning',
+    affinity: 10,
     loot: ['antler'],
     pulse: { at: [80, 36], radius: 4, duration: 3000, power: 12 }
   }
@@ -106,7 +125,7 @@ const zones = require('./fields');
 
 // Prices are per unit, from the courier's point of view. Common stock only.
 const merchants = {
-  Nim: { role: 'Apothecary', location: 'West stall, north of Orrin', stock: { Tonic: 6, reed: 3 } },
+  Nim: { role: 'Apothecary', location: 'West stall, north of Orrin', stock: { Tonic: 6, Ether: 8, reed: 3 } },
   Daro: { role: 'Materials', location: 'East stall, north of Vey', stock: { hide: 7, ore: 10 } },
   Kes: {
     role: 'Outfitter',
@@ -126,6 +145,7 @@ const salePrices = {
   Gaiters: 22,
   Wick: 39,
   Tonic: 3,
+  Ether: 6,
   Coat: 8,
   Robe: 21,
   Buckler: 13,
@@ -147,7 +167,7 @@ const story = [
   ['Defeat two tuft hares in Linnet Downs', 'Listen for the hum in their fur.'],
   [
     'Return to Sela',
-    'These fibres sing my mother’s lullaby. Follow the sound north through the Downs. Free the note from the Hollow Hart.'
+    'These fibres sing my mother’s lullaby. Follow the sound north across the Downs and Oakfold Rise. Free the note from the Hollow Hart.'
   ],
   ['Defeat the Hollow Hart in Stillwood', 'Take a coat and a friend. The wood is hungry.'],
   [
@@ -159,13 +179,15 @@ const story = [
 
 // EXP, evidence and every battle drop use the same circle at defeat.
 const rewardRadius = 12;
-const levels = [0, 240, 640, 1300, 2400, 3700, 5300];
+const levels = thresholds(7);
 // Each calling earns the courier techniques on its own EXP track.
 const techniques = [
   {
     id: 'updraft',
     name: 'Updraft',
     at: 6,
+    mp: 8,
+    element: 'Wind',
     seconds: 18,
     cue: 'attack',
     damage: 24,
@@ -176,6 +198,7 @@ const techniques = [
     id: 'lampguard',
     name: 'Lampguard',
     at: 7,
+    mp: 14,
     seconds: 32,
     cue: 'guard',
     support: true,
@@ -188,7 +211,12 @@ const techniques = [
 ];
 const capacity = { pack: 20, upgrade: 4, room: 240 };
 const actionSets = 3;
+const medicines = {
+  tonic: { item: 'Tonic', stat: 'hp', amount: 35, effect: 'Restores 35 HP plus healing' },
+  ether: { item: 'Ether', stat: 'mp', amount: 24, effect: 'Restores 24 MP' }
+};
 const shortcuts = {
+  ether: 'Ether',
   tonic: 'Tonic',
   attack: 'Attack',
   use: 'Interact',
@@ -210,6 +238,8 @@ module.exports = {
   slots,
   zones,
   creatures,
+  elements,
+  medicines,
   story,
   portraits,
   rewardRadius,

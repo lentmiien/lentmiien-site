@@ -22,7 +22,7 @@ test('eight simultaneous friends, no duplicate slots, stale departure and privat
   expect(world.play('a', idle, now).status).toBe(429);
   const { party } = step('a', 'use');
   expect(party).toHaveLength(8);
-  expect(Object.keys(party[0])).toEqual(['id', 'job', 'zone', 'hp', 'level', 'x', 'z']);
+  expect(Object.keys(party[0])).toEqual(['id', 'job', 'zone', 'hp', 'level', 'x', 'z', 'mp', 'maxHp', 'maxMp']);
   now += 8000;
   expect(play('ninth').party).toHaveLength(1);
   expect(play('a').me.stage).toBe(1);
@@ -104,7 +104,7 @@ test('shared kill credits only nearby characters, even when not attacking', () =
   step('a', 'skill');
   for (let i = 0; i < 8; i++) step();
   for (const id of ['a', 'b']) {
-    expect(actor(id)).toMatchObject({ hares: 1, xp: { Bulwark: 7 } });
+    expect(actor(id)).toMatchObject({ hares: 1, xp: { Bulwark: 60 } });
     expect(actor(id).bag).not.toHaveProperty('hide');
     expect(world.snapshot(actor(id), now).loot.open).toHaveLength(1);
   }
@@ -112,15 +112,18 @@ test('shared kill credits only nearby characters, even when not attacking', () =
   for (const id of ['c', 'd']) expect(actor(id)).toMatchObject({ hares: 0, xp: { Bulwark: 0 } });
 });
 
-test('Stillwood hares pay normal EXP and loot without advancing the Downs investigation', () => {
-  step('a', 'use');
-  const hare = world.foes.wood.find((enemy) => enemy.name === 'Tuft hare');
-  hare.wait = Infinity;
-  place('a', 'wood', hare.x, hare.z + 1.6);
-  step('a', 'skill');
-  for (let i = 0; i < 8; i++) step();
-  expect(actor('a')).toMatchObject({ stage: 1, hares: 0, xp: { Bulwark: 12 }, bag: { hide: 1 } });
-});
+test.each(['wood', 'rise'])(
+  '%s hares pay normal EXP and loot without advancing the Downs investigation',
+  (zone) => {
+    step('a', 'use');
+    const hare = world.foes[zone].find((enemy) => enemy.name === 'Tuft hare');
+    hare.wait = Infinity;
+    place('a', zone, hare.x, hare.z + 1.6);
+    step('a', 'skill');
+    for (let i = 0; i < 8; i++) step();
+    expect(actor('a')).toMatchObject({ stage: 1, hares: 0, xp: { Bulwark: 100 }, bag: { hide: 1 } });
+  }
+);
 
 test('different players can resonate, same ability cannot be spammed', () => {
   play('b');
@@ -228,10 +231,12 @@ test('a defeat returns the player home, and fallen enemies respawn', () => {
   ).toBeNull();
 });
 
-test('a clear north road leads to both field zones and back', () => {
+test('a clear north road leads to the pasture, rise and wood and back', () => {
   for (const [direction, destination] of [
     [-1, 'downs'],
+    [-1, 'rise'],
     [-1, 'wood'],
+    [1, 'rise'],
     [1, 'downs'],
     [1, 'city']
   ]) {
@@ -252,9 +257,9 @@ test('Pell accepts one moth silk once, and Flashfire hits clustered moths', () =
   const flash = events.find((e) => e.action === 'cast' && e.skill === 'skill');
   expect(flash).toBeDefined();
   expect(events).toContainEqual(
-    expect.objectContaining({ action: 'splash', skill: 'skill', primary: flash.target, amount: 14 })
+    expect.objectContaining({ action: 'splash', skill: 'skill', primary: flash.target, amount: 15 })
   );
-  expect(world.foes.wood[1].hp).toBe(56);
+  expect(world.foes.wood[1].hp).toBe(55);
   actor('a').bag.silk = 2;
   place('a', 'downs', -5, 63);
   expect(step('a', 'use').me.thread).toBe('done');

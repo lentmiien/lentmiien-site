@@ -42,14 +42,16 @@ const leader = (s, dx, dy) => {
   text(a, b + 6, s.name, 18, s.kind === 'trail' ? red : gold, dx < 0 ? 'end' : 'start', 'halo');
 };
 
-function begin(name, title, desc) {
+const riseWidth = 530;
+function begin(name, title, desc, extra = 0) {
   out.length = 0;
-  add(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1776" height="1060" viewBox="0 0 1776 1060" role="img" aria-labelledby="title desc">
+  add(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${1776 + extra}" height="1060" viewBox="0 0 ${1776 + extra} 1060" role="img" aria-labelledby="title desc">
 <title id="title">${title}</title>
 <desc id="desc">${desc}</desc>
 <defs>
 <pattern id="grid" width="45" height="45" patternUnits="userSpaceOnUse"><path d="M0 45V0H45" fill="none" stroke="#899e9f" stroke-width="1.6" opacity=".38"/></pattern>
 <linearGradient id="pasture" x2=".3" y2="1"><stop stop-color="#304040"/><stop offset="1" stop-color="#464637"/></linearGradient>
+<linearGradient id="rise" x2="0" y2="1"><stop stop-color="#253740"/><stop offset="1" stop-color="#464637"/></linearGradient>
 <linearGradient id="forest" x2="0" y2="1"><stop stop-color="#253740"/><stop offset="1" stop-color="#2b4039"/></linearGradient>
 <g id="person"><circle r="8" fill="${gold}" stroke="${black}" stroke-width="2"/><circle r="2.5" fill="${black}"/></g>
 <g id="ore"><path d="M0 -8L8 0 0 8 -8 0Z" fill="${green}" stroke="${black}" stroke-width="2"/></g>
@@ -65,31 +67,34 @@ function begin(name, title, desc) {
 <g id="territory"><path d="M0 8V0L-9 -5V-11 M0 0L9 -5V-11M-4 -3V-9M4 -3V-9" stroke="${red}" stroke-width="3" fill="none"/></g>
 <g id="tree"><circle r="5.8" fill="#182e29" stroke="#729c83"/><circle r="2.6" fill="#567960"/></g>
 </defs>
-<rect width="1776" height="1060" fill="${black}"/>
+<rect width="100%" height="1060" fill="${black}"/>
 <g font-family="DejaVu Sans,sans-serif" stroke-linecap="round" stroke-linejoin="round">
-<path d="M36 85H1740 M435 106V1024 M1150 106V1024" stroke="#536067"/>
-<path d="M1393 54V64H1438V54" fill="none" stroke="${white}" stroke-width="2"/>
-<path d="M1714 19L1726 63 1714 55 1702 63Z" fill="${gold}"/>`);
+<path d="M36 85H${1740 + extra} M435 106V1024 M1150 106V1024${extra ? ' M' + (1150 + extra) + ' 106V1024' : ''}" stroke="#536067"/>
+<g transform="translate(${extra} 0)"><path d="M1393 54V64H1438V54" fill="none" stroke="${white}" stroke-width="2"/>
+<path d="M1714 19L1726 63 1714 55 1702 63Z" fill="${gold}"/></g>`);
   text(36, 58, name, 44, white, 'start', 'title');
   text(518, 55, 'FIELD STUDY    /    ROADS, SENSES AND REWARDS', 20, gold);
-  text(1415, 42, '10 m', 18, white, 'middle');
-  text(1472, 55, 'PER SQUARE', 18, muted);
-  text(1678, 54, 'N', 22, gold);
+  text(1415 + extra, 42, '10 m', 18, white, 'middle');
+  text(1472 + extra, 55, 'PER SQUARE', 18, muted);
+  text(1678 + extra, 54, 'N', 22, gold);
 }
 
 begin(
   'The Foundry March',
   'The Foundry March, from Larkspire to Stillwood',
-  'Three fields at the same scale. Walk north through the Downs to Stillwood. Two example hare kills in the south have overlapping 12 metre reward circles. In the north, walking quietly and going east of the Hart lets a scout reach the Fen vane.'
+  'Four fields at the same scale. Walk north across the Downs and Oakfold Rise to Stillwood. Two example hare kills in the south have overlapping 12 metre reward circles. In the north, walking quietly and going east of the Hart lets a scout reach the Fen vane.',
+  riseWidth
 );
 header(38, '01', zones.city.name, 'The foundry court and north road');
 header(466, '02', zones.downs.name, 'Look for the ore above the lake.');
-header(1182, '03', zones.wood.name, 'Walk quietly past the wings.');
+header(1182, '03', zones.rise.name, 'Watch the first pines beyond the fold.');
+header(1182 + riseWidth, '04', zones.wood.name, 'Walk quietly past the wings.');
 
 function terrain(id, zone) {
   const fill = {
     city: '#423d37',
     downs: 'url(#pasture)',
+    rise: 'url(#rise)',
     wood: 'url(#forest)',
     stair: '#543f33',
     mere: '#273e47'
@@ -237,6 +242,7 @@ function field(id, x, y) {
       'Ossa ferry': [-12, 100],
       Pell: [-47, 19],
       Anet: [37, 26],
+      Orla: [73, -21],
       'Salt vane': [52, 16],
       'Weir vane': [31, 22],
       'Fen vane': [-36, -35]
@@ -253,7 +259,8 @@ function field(id, x, y) {
 }
 field('city', 213, 384);
 field('downs', 792, 548);
-field('wood', 1454, 529);
+field('rise', 1415, 516);
+field('wood', 1454 + riseWidth, 529);
 
 function list(x, y, entries) {
   for (const [i, [symbol, label]] of entries.entries()) {
@@ -276,24 +283,34 @@ list(50, 592, [
 ]);
 text(38, 959, 'One square measures ten metres.');
 text(38, 988, 'White bars mark open crossings.');
-text(38, 1017, 'All three plans share one scale.');
+text(38, 1017, 'All four plans share one scale.');
 
 text(258, 224, 'To the Downs', 18, white);
 text(457, 510, 'Salt Stair', 18, white, 'start', 'halo');
-text(1497, 254, 'To Glassmere', 18, white);
-text(835, 213, 'To Stillwood', 18, white);
+text(1454, 229, 'To Stillwood', 18, white);
+text(1454, 820, 'To the Downs', 18, white);
+text(1182, 864, 'THE LAST SHEEPFOLD', 18, blue);
+text(1182, 895, 'Go through the gap by the bell for reeds.');
+text(1182, 922, 'Hunt moths among the pines for Pell.');
+text(1182, 962, 'Miri needs fresh cuts in Linnet Downs.');
+text(1182, 989, 'Anet listens for wings in Stillwood.');
+text(1182, 1016, 'Both offer work on return visits.');
+text(1497 + riseWidth, 254, 'To Glassmere', 18, white);
+text(835, 213, 'To Oakfold Rise', 18, white);
 text(835, 889, 'To Larkspire', 18, white);
-text(1497, 803, 'To the Downs', 18, white);
+text(1497 + riseWidth, 803, 'To Oakfold Rise', 18, white);
 text(466, 919, 'TWO DEFEATS     /     ONE MINUTE EACH', 18, blue);
 text(466, 950, 'A and B show possible hare defeats at their nests.');
 text(466, 979, 'Each dashed circle reaches ' + rewardRadius + ' m from one defeat.');
 text(466, 1008, 'Check the party again for the second hide.');
+add(`<g transform="translate(${riseWidth} 0)">`);
 text(1182, 864, 'EASTERN DETOUR', 18, blue);
 text(1182, 895, 'The dotted line skirts the Hart on the way');
 text(1182, 922, 'to the Fen vane. Check both directions.');
-text(1182, 962, 'The shapes show reach at home. Animals turn');
-text(1182, 989, 'and move. Cover can cut a sight line. The');
-text(1182, 1016, 'Hart always defends the same clearing.');
+text(1182, 962, 'Watch the patrols and check your level.');
+text(1182, 989, 'Four levels up, even a sentry lets you pass.');
+text(1182, 1016, 'Shapes show the usual reach at each nest.');
+add('</g>');
 save('foundry-march');
 
 begin(
@@ -302,8 +319,8 @@ begin(
   'At the same scale as the Foundry March. Approach the lift from the south to avoid watching kites. In Glassmere walk quietly between the lamps. The dotted paths show two tested journeys.'
 );
 header(38, '→', 'Field notes', 'Follow the roads out of the March.');
-header(466, '04', zones.stair.name, zones.stair.description);
-header(1182, '05', zones.mere.name, zones.mere.description);
+header(466, '05', zones.stair.name, zones.stair.description);
+header(1182, '06', zones.mere.name, zones.mere.description);
 field('stair', 807, 520);
 field('mere', 1454, 522);
 text(1044, 554, 'To Downs', 18, white, 'start', 'halo');

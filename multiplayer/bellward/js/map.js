@@ -316,7 +316,7 @@ function labels(ctx, width, palette) {
   return { label, reserve };
 }
 
-export function fieldMap(canvas, catalog) {
+export function fieldMap(canvas, catalog, rules) {
   const ctx = canvas.getContext('2d');
   const palette = ink();
   const size = canvas.width;
@@ -421,7 +421,7 @@ export function fieldMap(canvas, catalog) {
         mark(f, '#' + f.id, palette.info, 'friend', true);
     const wildlife = new Set();
     for (const e of [...enemies].sort((a, b) => distance(me, a) - distance(me, b))) {
-      const passive = catalog.creatures[e.name].sense === 'passive';
+      const passive = rules.peaceful(catalog.creatures[e.name], me.level) && !e.focus;
       mark(
         e,
         wildlife.has(e.name) ? '' : e.name,

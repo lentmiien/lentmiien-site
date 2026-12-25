@@ -15,15 +15,16 @@ The Bellward are couriers who walk a route before a town trusts it with a carava
 | Larkspire · the foundry court | Sela by the brass mark, Orrin at the hall, Vey by the forge, Miri and Toll on their rounds | The bronze bell, the training weapons, a view between the stalls and the eastern pier |
 | Larkspire · the Bell & Reed | Your own room beyond the blue door south of Sela | The brass chest and the view of the tower between the shutters. Each courier has separate lodgings. |
 | Linnet Downs · the pastures | Pell, walking the fence line | Hares in the grass, copperbacks near ore, the Weir, the Seven Arches, the keep beyond them, two brass vanes, the sails of Salt Stair and the tower on the return walk |
+| Oakfold Rise · the last fold | Orla, following the wall | A tied bell, a trough, scattered oaks on the southern slope and pines on the high road. Look south for the fence you came through. |
 | Stillwood · the listening grove | Anet near the shelter | The change in air under the pines, wings over the undergrowth, shed antlers, the Fen vane and the causeway beyond the clearing |
 | Salt Stair · the lower pans | Iven by the bridge, Fen near the counterweight | Spinning sails, hens in the white salt and a cradle that goes uphill empty. Look above the pans before crossing. |
 | Glassmere · the lamp shore | Una just west of the causeway, Rill by the western pines | Reed beds, a wake of yellow wax on a quiet bank and two lamps that used to mark the river mouth. Try walking. |
 
-Toll’s [three readings](README.md#a-beat-ahead--optional-survey) lead out to both edges of the Downs and past the Hart. The test party may go separate ways. A successful courier can accompany a late friend on the same walk. Quest evidence belongs to the person who accepted the job. The two friends might [draw for one hide](design/loot.md) while both get credit for finding a hare.
+Take Toll’s request in Larkspire before trying the vanes. Toll’s [three readings](README.md#a-beat-ahead--optional-survey) lead out to both edges of the Downs and past the Hart. The test party may go separate ways. A successful courier can accompany a late friend on the same walk. Quest evidence belongs to the person who accepted the job. The two friends might [draw for one hide](design/loot.md) while both get credit for finding a hare.
 
 ## What a resident can talk about
 
-People know that these places exist. A reference in conversation or a silhouette on the skyline offers a lead for the future. The five fields above are open. [The new requests](README.md#two-roads-out-of-the-march) can be taken in either order. The roads below lie farther afield.
+People know that these places exist. A reference in conversation or a silhouette on the skyline offers a lead for the future. The six outdoor fields above are open. [The new requests](README.md#two-roads-out-of-the-march) can be taken in either order. The roads below lie farther afield.
 
 | Road | Local knowledge | A reason to remember it |
 | --- | --- | --- |

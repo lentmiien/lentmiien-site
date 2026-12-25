@@ -22,6 +22,7 @@ export function choice(key, enabled, run, ...children) {
 
 export const names = {
   hp: 'Max HP',
+  mp: 'Max MP',
   power: 'Attack',
   defense: 'Defense',
   range: 'Reach',

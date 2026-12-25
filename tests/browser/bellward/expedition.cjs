@@ -63,7 +63,7 @@ async function play(url) {
     // extra gear or taken Sela's request. The last friend skips Una.
     const walk = (axis, to) => align(axis, () => to, true);
     const use = () => ({ action: 'use' });
-    for (const next of ['wood', 'mere']) {
+    for (const next of ['rise', 'wood', 'mere']) {
       await until(
         () => states.every((s) => s.me.zone === next),
         (i, p) => (p.zone === next ? {} : { z: -1 }),
@@ -93,7 +93,7 @@ async function play(url) {
     const lot = states[0].loot.open[0];
     assert.equal(lot.item, 'wax');
     assert.deepEqual(participants(lot), ids().sort());
-    assert.ok(states.every(({ me }, i) => me.xp.Bulwark === 64 && !!me.mere?.oil === (i !== 7)));
+    assert.ok(states.every(({ me }, i) => me.xp.Bulwark === 120 && !!me.mere?.oil === (i !== 7)));
     // The courier without a quest takes the only wax. The other seven
     // should be able to light both lamps while settlement is pending.
     await step((i) => ({ action: i === 7 ? 'roll' : 'pass', drop: lot.id }));
@@ -143,7 +143,7 @@ async function play(url) {
   assert.ok(old.seconds < second.seconds && old.seconds > 0 && second.seconds <= 60);
   assert.deepEqual(
     states.map((s) => s.me.xp.Bulwark),
-    [4, 4, 4, 8, 4, 4, 4, 12]
+    [40, 40, 40, 80, 40, 40, 40, 100]
   );
   assert.deepEqual(
     states.map((s) => s.me.bag.hide || 0),

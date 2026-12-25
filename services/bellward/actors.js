@@ -1,4 +1,5 @@
 const { creatures, zones } = require('./catalog');
+const { level, rules } = require('./inventory');
 const { distance, free, clearLine } = require('../../multiplayer/bellward/js/field');
 
 const TICK_MS = 250;
@@ -35,7 +36,7 @@ function pursue(e, playerId) {
 
 function senses(zone, e, p, now) {
   const spec = creatures[e.name];
-  if (spec.sense === 'passive' || p.safeUntil > now || e.passiveUntil > now) return false;
+  if (p.safeUntil > now || e.passiveUntil > now || rules.peaceful(spec, level(p))) return false;
   if (spec.sense === 'territory') return distance(e.home, p) <= spec.notice;
   const d = distance(e, p);
   if (d > spec.notice) return false;

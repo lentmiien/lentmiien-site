@@ -30,14 +30,14 @@ The dotted paths come from the level-one [scout](../../../tests/browser/bellward
 
 The light and activity schedule is fixed. The lower pans hold five hens and four kites. The shore holds six eels and two Hush moths. Enemies patrol around home, warn for one second and pursue independently. Lose a lone pursuer by opening more than 14 m of separation or drawing it over 15 m from home. Attacking skips the warning. No transfers of pursuit between fields.
 
-| Species | Level | Home circuit | First notice | HP | Base EXP | One lot | Return |
-| --- | ---: | ---: | --- | ---: | ---: | --- | ---: |
-| Salt hen | 4 | 1.5 m | Peaceful | 96 | 85 | Down | 42 s |
-| Mill kite | 6 | 2.4 m | Sight, 10 m, 100° cone | 172 | 180 | Quill | 58 s |
-| Wax eel | 7 | 1.8 m | Running within 9 m | 212 | 240 | Wax | 65 s |
-| Hush moth | 3 | 1.1 m | Running within 6 m | 70 | 30 | Silk | 55 s |
+| Species | Level | Home circuit | First notice | HP | Element | One lot | Return |
+| --- | ---: | --- | --- | ---: | ---: | --- | ---: |
+| Salt hen | 4 | 1.5 m | Peaceful | 96 | Earth | Down | 42 s |
+| Mill kite | 6 | 2.4 m | Sight, 10 m, 100° cone | 172 | Wind | Quill | 58 s |
+| Wax eel | 7 | 1.8 m | Running within 9 m | 212 | Water | Wax | 65 s |
+| Hush moth | 3 | 1.1 m | Running within 6 m | 70 | Ice | Silk | 55 s |
 
-See [job levels and recipes](starter-guide.md), [one-winner lots](loot.md) and [fight comparisons](calibration.md#beyond-the-march). Level six opens Updraft and level seven opens Lampguard independently for each calling. A courier who finishes Toll’s survey and both requests can ask Toll about the connection. Each piece of evidence survives defeat, job changes and reconnects in this process. The lamps, lift and extra dialogue are personal, like Pell’s kite. A server restart still clears all progress.
+See [job levels and recipes](starter-guide.md), [one-winner lots](loot.md) and [fight comparisons](calibration.md#beyond-the-march). Level six opens Updraft and level seven opens Lampguard independently for each calling. A courier who finishes Toll’s survey and both requests can ask Toll about the connection. Each piece of evidence survives defeat, job changes and reconnects in this process. The lamps, lift and extra dialogue are personal, like Pell’s kite. A server restart still clears all progress. The [kill pool](battle.md#sharing-a-field) follows the highest eligible job at defeat. For the lamp shore, a Lightning attack gains 15% against an eel, a Fire attack loses 15%, and neutral weapons still work.
 
 ## Building and reviewing the fields
 
