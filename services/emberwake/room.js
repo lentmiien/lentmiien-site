@@ -1,6 +1,8 @@
 'use strict';
 const { randomUUID } = require('node:crypto');
-const { Simulation } = require('./simulation');
+const { Simulation, flag } = require('./simulation');
+const State = require('./state');
+const { archive, readArchive } = require('./backup');
 const { problem } = require('./repository');
 const { validAction, validInput } = require('./protocol');
 
@@ -252,6 +254,83 @@ class Room {
       }
     });
   }
+  adminStatus() {
+    return this.serial(async () => {
+      const saved = this.sea ? null : await this.repository.snapshot();
+      let records = this.sea ? [...this.sea.crew.values()] : [];
+      let unreadable = false;
+      if (saved) {
+        try {
+          records = State.decode(saved.payload, this.now()).crew;
+        } catch (error) {
+          // Keep restore available if the paused checkpoint itself was damaged.
+          if (!saved.paused || saved.writer) throw error;
+          unreadable = true;
+          this.log.error('Emberwake paused checkpoint is unreadable. Restore a validated backup.', {
+            category: 'emberwake.persistence', metadata: { revision: saved.revision }
+          });
+        }
+      }
+      return {
+        paused: this.sea ? this.pausing : !!saved?.paused,
+        blocked: this.blocked || this.stopping,
+        busy: !!saved?.writer,
+        unreadable,
+        revision: this.sea ? this.revision : saved?.revision || 0,
+        savedAt: this.sea ? this.savedAt : +saved?.savedAt || 0,
+        online: this.members.size,
+        crew: records.map(({ user, number, data }) => ({
+          user, callsign: flag(number).name, online: this.members.has(user),
+          difficulty: this.sea?.online.get(user)?.state.difficulty || data.difficulty
+        }))
+      };
+    });
+  }
+  setDifficulty(user, difficulty) {
+    return this.serial(async () => {
+      if (this.blocked || this.stopping) throw problem('SAVE_UNAVAILABLE');
+      if (!State.DIFFICULTIES.includes(difficulty)) throw problem('INVALID_INPUT');
+      const saved = this.sea ? null : await this.repository.snapshot();
+      const data = saved && State.decode(saved.payload, this.now());
+      const live = this.sea?.online.get(user);
+      const player = live?.state || this.sea?.crew.get(user)?.data || data?.crew.find(r => r.user === user)?.data;
+      if (!player) throw problem('UNKNOWN_SAILOR');
+      player.difficulty = difficulty;
+      if (difficulty === 'normal' && player.reviveUntil) {
+        player.reviveUntil = 0;
+        if (live) {
+          live.respawn();
+          this.sea.resetControls(live);
+        }
+      }
+      if (saved) return this.repository.saveIdle(State.encode(data), saved);
+      await this.flush(!this.members.size);
+      return { revision: this.revision, savedAt: this.savedAt };
+    });
+  }
+  async pausedSnapshot() {
+    if (this.blocked || this.stopping) throw problem('SAVE_UNAVAILABLE');
+    if (this.sea || this.members.size) throw problem('PAUSE_REQUIRED');
+    const saved = await this.repository.snapshot();
+    if (!saved?.paused || saved.writer) throw problem('PAUSE_REQUIRED');
+    return saved;
+  }
+  backup() {
+    return this.serial(async () => {
+      const saved = await this.pausedSnapshot();
+      return { zip: archive(State.encode(JSON.parse(saved.payload))), revision: saved.revision };
+    });
+  }
+  restore(zip, revision) {
+    return this.serial(async () => {
+      const saved = await this.pausedSnapshot();
+      if (saved.revision !== revision) throw problem('WORLD_BUSY');
+      const raw = readArchive(zip, this.now());
+      const result = await this.repository.saveIdle(raw, saved);
+      this.admissions.clear();
+      return result;
+    });
+  }
   maintenance(paused) {
     return this.serial(async () => {
       if (this.blocked || this.stopping) throw problem('SAVE_UNAVAILABLE');
@@ -262,7 +341,7 @@ class Room {
       this.log.notice(paused ? 'Emberwake maintenance pause saved' : 'Emberwake harbor reopened', {
         category: 'emberwake.maintenance'
       });
-      return { paused, savedAt: this.savedAt };
+      return { paused, savedAt: this.savedAt, revision: this.revision };
     });
   }
   shutdown() {

@@ -2,7 +2,7 @@
 const D = require('../../multiplayer/emberwake/js/data');
 const W = require('../../multiplayer/emberwake/js/world');
 const G = require('../../multiplayer/emberwake/js/game');
-const { Encounters, recoverCreature, recoveryWindow } = require('../../multiplayer/emberwake/js/actors');
+const { Encounters, castFor, recoverCreature, recoveryWindow } = require('../../multiplayer/emberwake/js/actors');
 const { baseRadius } = require('../../multiplayer/emberwake/js/soundings');
 const { Voyager } = require('./voyager');
 const { Camps, playMelody } = require('./homestead');
@@ -154,7 +154,7 @@ class Simulation {
     const g = new Voyager(state, this, crew);
     this.online.set(user, g);
     if (state.base) this.camps.read(crew);
-    if (state.status !== 'alive' || state.player.health <= 0) g.respawn();
+    if (state.status !== 'alive' || (state.player.health <= 0 && state.reviveUntil <= this.now())) g.respawn();
     this.resetControls(g);
     return g;
   }
@@ -193,6 +193,15 @@ class Simulation {
     if (g.state.status !== 'alive') return { ok: false, message: 'Wait until you are back on shore.' };
     const s = g.state,
       region = this.realms[s.realm];
+    if (s.reviveUntil) {
+      if (this.now() >= s.reviveUntil) return { ok: false, message: 'Your rescue time ran out.' };
+      if (a.op === 'eat' || (a.op === 'place' && D.items[g.selected()]?.food)) {
+        const item = a.op === 'eat' ? g.rescueFood() : g.selected();
+        return g.eat(item) ? { ok: true, message: g.message } : { ok: false, message: 'No healing food available.' };
+      }
+      if (!['select', 'assign', 'closeChest'].includes(a.op))
+        return { ok: false, message: 'Press F to eat and recover first.' };
+    }
     let ok = true, panel;
     switch (a.op) {
       case 'use': {
@@ -301,7 +310,7 @@ class Simulation {
     const active = new Set([...groups.keys()].map(i => i.id));
     for (const id of this.habitats.keys()) if (!active.has(id)) this.habitats.delete(id);
   }
-  tick(dt, now) {
+  tick(dt, now = this.now()) {
     this.refreshEvent();
     if (!this.online.size) return;
     this.time += dt;
@@ -316,10 +325,21 @@ class Simulation {
       // Mining has its own ordered phase after all movement for this tick.
       const progress = g.mineProgress;
       g.state.time = this.time - dt;
-      if (g.state.player.health <= 0) g.state.status = 'dead';
-      g.step(input, dt);
-      g.portalOrigin();
+      // A downed sailor cannot regenerate, mine, move or use a portal. The
+      // original wall-clock deadline survives more hits, takeovers and saves.
+      if (g.state.player.health > 0) {
+        g.step(input, dt);
+        g.portalOrigin();
+      }
       g.state.time = this.time;
+      if (g.state.player.health <= 0 && g.state.difficulty === 'easy') {
+        g.state.status = 'alive';
+        if (!g.state.reviveUntil) {
+          g.state.reviveUntil = now + State.RESCUE_MS;
+          g.resetMotion();
+        }
+        if (now < g.state.reviveUntil) continue;
+      }
       if (g.state.status === 'dead' || g.state.player.health <= 0) {
         g.respawn();
         this.resetControls(g);
@@ -429,6 +449,7 @@ class Simulation {
     g.openChest = chest;
     const self = {
       ...State.fields(s, [
+        'difficulty',
         'homestead',
         'eventProgress',
         'eventId',
@@ -468,6 +489,7 @@ class Simulation {
       time: this.time,
       player: s.player,
       status: s.status,
+      rescueMs: Math.max(0, s.reviveUntil - this.now()),
       disaster: s.disaster,
       buff: s.buff,
       mining: g.mineProgress,
@@ -481,7 +503,7 @@ class Simulation {
       bases: s.realm === 'home' ? this.bases() : [],
       boats: s.boats,
       actors: g.encounters.actors.filter(a => a.alive).map(a => [
-        a.id, a.island, a.x, a.y, a.z, !!a.winding || !!a.mark, a.cast || null, (a.exposedUntil || 0) > this.time
+        a.id, a.island, a.x, a.y, a.z, !!a.winding || !!a.mark, castFor(a, g) || null, (a.exposedUntil || 0) > this.time
       ]),
       delta: s.realm === 'home' ? State.fields(delta, ['blocks', 'crops', 'facings']) : delta[s.realm],
       savedAt

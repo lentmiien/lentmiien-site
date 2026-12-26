@@ -61,6 +61,7 @@ block harborContent
       small#encounter(hidden)
       small#bearing(hidden)
       small#checklist(hidden)
+    #rescue.rescue(hidden,role='alert')
     #boundary(hidden,role='alert')
     #crosshair(aria-hidden='true') +
     #targetLabel
@@ -80,6 +81,7 @@ block harborContent
       div
         span.eyebrow THE CREW’S FIELD NOTES
         h2#panelTitle Journal
+        span#panelRescue.rescue(hidden,role='alert')
       button#resume Return to play
     nav#tabs(aria-label='Field note pages')
     main#panelContent

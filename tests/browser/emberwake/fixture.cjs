@@ -26,7 +26,10 @@ async function fixture(repository) {
     server = http.createServer(app),
     store = new session.MemoryStore(),
     secret = crypto.randomUUID();
-  const userModel = { findOne: async ({ _id }) => Object.values(users).find(u => u._id === _id) };
+  const userModel = {
+    findOne: async ({ _id }) => Object.values(users).find(u => u._id === _id),
+    find: ({ _id }) => ({ lean: async () => Object.values(users).filter(u => _id.$in.includes(u._id)) })
+  };
   const roleModel = { findOne: async () => null };
   const sessions = session({
     secret: crypto.randomUUID(),
@@ -52,7 +55,7 @@ async function fixture(repository) {
   });
   app.use('/js', express.static(path.join(root, 'public/js')));
   app.use('/css', express.static(path.join(root, 'public/css')));
-  app.use('/emberwake-online', createEmberwakeRouter({ room, roleModel }));
+  app.use('/emberwake-online', createEmberwakeRouter({ room, roleModel, userModel }));
   const siteIO = new Server(server);
   siteIO.use((_s, next) => next(new Error('Fixture has no chat')));
   // Match the production coexistence of the default client script and dedicated game engine.

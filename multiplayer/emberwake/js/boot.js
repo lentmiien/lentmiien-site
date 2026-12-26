@@ -536,7 +536,9 @@ function guardianNotes(realm, expedition) {
     paragraph(realm === 'spire'
       ? 'When the Roc calls lightning, run into the turquoise beacon before impact to ground it. The beacon switches sides. Stand on the arena floor.'
       : 'Move into the turquoise ring around the Kraken. Shoot it from the ring before impact and keep someone inside when the waves break. Alternate between 10 and 17 metres from the centre.');
-    paragraph('Bring a ranged weapon. Only the orange glow after a successful counter lets you hurt the guardian. Fire immediately for 2.2 seconds of double damage. At half health the safe area shrinks and attacks speed up.');
+    paragraph(game.state.difficulty === 'easy'
+      ? 'Bring a ranged weapon. On Easy, even a shielded hit does half the damage of a hit during the orange glow. A successful counter opens the shield for the whole crew for 2.2 seconds.'
+      : 'Bring a ranged weapon. Only the orange glow after a successful counter lets you hurt the guardian. Fire immediately for 2.2 seconds of double damage. At half health the safe area shrinks and attacks speed up.');
     return;
   }
   if (realm === 'light') paragraph('The Stag leads a moving target. When the crown stops tracking, change course. Cross a row of three suns from front to back and keep clear of its hooves at impact.');
@@ -1450,9 +1452,13 @@ function helpPage() {
     p.append(el('strong', key + ' · '), document.createTextNode(action));
     a.append(p);
   }
+  if (game.state.difficulty === 'easy') {
+    b.append(el('h3', 'Easy difficulty'));
+    paragraph('Enemy hits cost half as much Life. You have more room and time to dodge guardian attacks. Hunger and cold are for practice. If you reach zero Life, press F within five seconds to eat the food in the rescue prompt.', b);
+  }
   b.append(el('h3', 'Life in the archipelago'));
   paragraph(
-    'No oxygen timer or tool durability. Honeycomb and each of the four Spectrum Shores host six weak local creatures. Hold left click to shoo them: three hits barehanded, one with a bamboo staff or copper sabre. They rest five minutes after defeat and leave regional materials. They cannot leave their island or kill you. Hunger and cold can lower health to 25, never to death. Rest restores health. Look for darters in the shallows and bonito offshore. Each expedition map has its own fish, and every fourth catch brings a pearl. World time advances while anyone is aboard. Your food and warmth advance only while you are connected.',
+    'No oxygen timer or tool durability. Honeycomb and each of the four Spectrum Shores host six weak local creatures. Hold left click to shoo them: three hits barehanded, one with a bamboo staff or copper sabre. They rest five minutes after defeat and leave regional materials. They cannot leave their island or kill you. On Normal, hunger and cold can lower health to 25 on the home chart. Rest restores health. Look for darters in the shallows and bonito offshore. Each expedition map has its own fish, and every fourth catch brings a pearl. World time advances while anyone is aboard. Your food and warmth advance only while you are connected.',
     b
   );
   b.append(el('h3', 'Kitchen garden'));
@@ -1559,6 +1565,10 @@ canvas.addEventListener(
 );
 addEventListener('keydown', event => {
   if (!started || event.target.matches('input,select,textarea')) return;
+  if (game.state.rescueMs && event.code === 'KeyF') {
+    if (!event.repeat) act({ op: 'eat' });
+    return;
+  }
   if (/^Digit[1-8]$/.test(event.code)) {
     if (!event.repeat) act({ op: 'select', slot: Number(event.code.slice(-1)) - 1 });
     return;
@@ -1664,7 +1674,15 @@ function hud(now) {
   $('coordinates').textContent =
     `${Math.round(p.x)}, ${Math.round(p.z)} · elevation ${Math.floor(p.y)} · day ${1 + Math.floor(s.time / 1200)}`;
   const stats = game.campStats();
-  $('health').textContent = `♥ ${Math.ceil(p.health)}/${stats.maxHealth} HP · Lv ${stats.level}`;
+  $('health').textContent = `♥ ${Math.ceil(p.health)}/${stats.maxHealth} HP · Lv ${stats.level}` + (s.difficulty === 'easy' ? ' · Easy' : '');
+  for (const message of [$('rescue'), $('panelRescue')]) {
+    message.hidden = !s.rescueMs;
+    if (!message.hidden) {
+      const food = D.items[game.rescueFood()];
+      message.textContent = `0 Life · ${Math.ceil(s.rescueMs / 1000)} s · ` +
+        (food ? `Press F to eat ${food.name} and recover` : 'No healing food in your pack');
+    }
+  }
   $('food').textContent = `◒ Food ${Math.ceil(p.food)}`;
   $('warmth').textContent = `☀ Warmth ${Math.ceil(p.warmth)}`;
   const point = waypoints.get(s.realm), bearing = $('bearing');
@@ -1934,7 +1952,7 @@ function applyFrame(f) {
   motion.receive(f.player, f.time, performance.now(), resetMotion || s.status !== f.status || s.player.boat !== f.player.boat);
   resetMotion = false;
   for (const key of ['health', 'food', 'warmth', 'boat']) s.player[key] = f.player[key];
-  Object.assign(s, { time: f.time, status: f.status, disaster: f.disaster, buff: f.buff, boats: f.boats });
+  Object.assign(s, { time: f.time, status: f.status, rescueMs: f.rescueMs, disaster: f.disaster, buff: f.buff, boats: f.boats });
   game.mineProgress = f.mining;
   game.fishing = f.fishing;
   game.resonance = f.resonance;
@@ -1995,6 +2013,7 @@ function applyFrame(f) {
     if (movingChart) lastChart = performance.now();
     const hunt = tab === 'Expedition' && Object.values(s.expedition.creatures).find(c => c.recoveryAt);
     const signature = JSON.stringify([
+      s.difficulty,
       s.eventPhase,
       s.eventProgress,
       s.inventory,

@@ -2,6 +2,8 @@ function beforeAfterglow(save) {
   delete save.spire;
   delete save.ink;
   for (const { data } of save.crew) {
+    delete data.difficulty;
+    delete data.reviveUntil;
     delete data.quest.godTide;
     delete data.quest.sunMantle;
     delete data.quest.eclipseRing;

@@ -8,10 +8,34 @@
   const sunfallRadius = 4.15, faultWidth = 2.7, guardRadius = 3.55;
   // A 3.2-block swing can still reach the near face of a guardian's hit box.
   const guardianSpacing = 4.25;
-  function anchored(form) { return form === 'roc' || form === 'kraken'; }
+  const dodgeSeconds = .5, dodgeMargin = .75, exposedMultiplier = 2;
+  // The actor and its clock belong to the whole party. Only the viewer's
+  // warning and their own outstanding dodge can get extra time.
+  function castFor(a, game) {
+    const cast = a.cast;
+    if (!cast || game.state.difficulty !== 'easy') return cast;
+    const pending = !cast.landed || a.pendingDodges?.has(game);
+    return { ...cast, easy: true, landed: !pending, impactAt: cast.impactAt + (pending ? dodgeSeconds : 0) };
+  }
   // Ground warnings and authoritative hits use the same horizontal footprints.
   // The point of impact stays fixed during the final dodge window.
   function castShapes(cast) {
+    const shapes = footprints(cast);
+    if (!cast.easy) return shapes;
+    for (const shape of shapes) {
+      if (shape.kind === 'disc') {
+        const margin = shape.safe ? dodgeMargin : -dodgeMargin;
+        shape.radius = Math.max(.1, shape.radius + margin);
+        if (shape.inner) shape.inner = Math.max(0, shape.inner - margin);
+        if (shape.clearance) shape.clearance *= .65;
+      } else {
+        shape.width = Math.max(.1, shape.width - 2 * dodgeMargin);
+        shape.length = Math.max(.1, shape.length - 2 * dodgeMargin);
+      }
+    }
+    return shapes;
+  }
+  function footprints(cast) {
     const [ox, oy, oz] = cast.origin, [x, y, z] = cast.aim;
     // Afterglow shows the refuge instead of flooding the entire arena with
     // warning geometry. Both the shot check and the impact use this footprint.
@@ -76,13 +100,15 @@
     return shapes;
   }
   function insideCast(actor, p) {
-    if (!actor.mark || !actor.cast) return false;
-    return castShapes(actor.cast).some(shape => {
+    return !!actor.mark && !!actor.cast && castHits(actor.cast, p);
+  }
+  function castHits(cast, p) {
+    return castShapes(cast).some(shape => {
       const dx = p.x - shape.x, dz = p.z - shape.z;
       if (shape.kind === 'disc') {
         if (shape.clearance && p.y >= shape.y + shape.clearance) return false;
         const r = Math.hypot(dx, dz);
-        if (shape.safe) return Math.abs(p.y - shape.y) > .6 || r < (shape.inner || 0) || r > shape.radius;
+        if (shape.safe) return Math.abs(p.y - shape.y) > (cast.easy ? 1 : .6) || r < (shape.inner || 0) || r > shape.radius;
         return r >= (shape.inner || 0) && r <= shape.radius;
       }
       const sin = Math.sin(shape.angle), cos = Math.cos(shape.angle);
@@ -104,7 +130,7 @@
     return cast.double ? 'Three suns! Cross the row of crowns.' : 'Sunfall! Break away from the crown.';
   }
   function tacticalHint(actor, p) {
-    if (!anchored(actor.species.form) || actor.exposed) return '';
+    if (!actor.species.timedShield || actor.exposed) return '';
     if (!actor.mark) return Math.hypot(p.x - actor.x, p.z - actor.z) > 25 ? 'Approach within 25 m to challenge' : 'Shielded · watch for turquoise';
     const cast = actor.cast, [zone] = castShapes(cast);
     const dx = zone.x - p.x, dz = zone.z - p.z, distance = Math.hypot(dx, dz);
@@ -112,7 +138,7 @@
       if (cast.form === 'roc') return 'Hold the beacon until impact!';
       return cast.primed ? 'Seal pierced · hold this ring!' : 'Shoot the Kraken now!';
     }
-    if (Math.abs(p.y - zone.y) > .6) return 'Return to the arena floor!';
+    if (Math.abs(p.y - zone.y) > (cast.easy ? 1 : .6)) return 'Return to the arena floor!';
     if (cast.form === 'kraken') {
       const direction = distance < zone.inner ? 'Move out' : 'Move in';
       return `${direction} to the turquoise ring · ${distance.toFixed(1)} m / ${zone.inner}–${zone.radius} m`;
@@ -140,30 +166,61 @@
     return d === 0 || !game.world.ray(eye, { x: x / d, y: y / d, z: z / d }, d);
   }
 
-  // Anchored guardians keep the whole court in play. A miss never drops the
-  // shield. The crew can share the work, but an observer outside the ward or
-  // a sailor who vanished during the wind-up cannot hold the refuge.
+  function strikeName(cast) {
+    return {
+      roc: 'Thunderbolt', kraken: 'Ink tide',
+      ram: cast.double ? 'Crossbar' : 'Hammerfall', owl: cast.double ? 'Midnight' : 'Falling stars',
+      phoenix: cast.double ? 'Rising tail' : 'Brushfire',
+      nautilus: cast.double ? 'Conch' : 'Undertow',
+      manta: 'The thunder warp', scarab: 'The fossil wake', bell: 'The rupture'
+    }[cast.form] || 'Sunfall';
+  }
+
+  // Resolve everyone at the normal impact. Easy sailors who still need
+  // to dodge (or fire from the ring) can finish during the next half second.
+  // Keep visitor references on the actor, never in the replicated cast.
+  function landCast(a, visitors, now) {
+    const cast = a.cast, shield = a.species.timedShield;
+    const first = !cast.landed;
+    if (first) {
+      a.pendingDodges = new Map();
+      a.exposedUntil = now + (shield ? 0 : cast.bell ? 1.15 : 1);
+      a.nextCast = a.exposedUntil + (shield ? .85 : .95);
+    }
+    const pending = a.pendingDodges, holders = [];
+    const deadline = cast.impactAt + dodgeSeconds;
+    const needsShot = cast.form === 'kraken' && !cast.primed;
+    for (const v of first ? visitors : [...pending.keys()]) {
+      const p = v.state.player, held = pending.get(v);
+      pending.delete(v);
+      if (!visitors.includes(v) || v.state.status !== 'alive' || p.health <= 0 ||
+          !v.canFightGuardian(a) || v.isSanctuary(p.x, p.z)) continue;
+      const easy = v.state.difficulty === 'easy';
+      // A sailor who already held the ring owes only the shot.
+      const safe = held || ((first || now <= deadline) && !castHits(castFor(a, v), p));
+      if (easy && now < deadline && (!safe || needsShot)) {
+        pending.set(v, safe);
+      } else if (!safe) {
+        const damage = v.creatureDamage(a.species.damage);
+        v.notify(`${strikeName(cast)} struck you (−${damage}).` + (shield ? '' : ' The guardian is exposed!'));
+      } else if (shield) holders.push(v);
+    }
+    if (holders.length) {
+      const success = !needsShot;
+      if (success && now >= a.exposedUntil) {
+        a.exposedUntil = now + 2.2;
+        a.nextCast = a.exposedUntil + .85;
+      }
+      for (const v of holders) v.notify(success ? 'Shield broken! Strike now!' : 'Shoot from the ring before impact to break the seal.');
+    }
+    cast.landed = true;
+    a.mark = a.castTarget = null;
+  }
+
   function challenge(a, target, visitors, now, health) {
     const form = a.species.form;
     if (a.mark) {
-      const cast = a.cast;
-      if (now < cast.impactAt) return;
-      const holders = [];
-      for (const visitor of visitors) {
-        const p = visitor.state.player;
-        if (visitor.state.status !== 'alive' || p.health <= 0 || !visitor.canFightGuardian(a) || visitor.isSanctuary(p.x, p.z)) continue;
-        if (!insideCast(a, p)) holders.push(visitor);
-        else {
-          const damage = visitor.creatureDamage(a.species.damage);
-          visitor.notify(`${form === 'roc' ? 'Thunderbolt' : 'Ink tide'} struck you (−${damage}).`);
-        }
-      }
-      const success = holders.length > 0 && (form === 'roc' || cast.primed);
-      for (const v of holders) v.notify(success ? 'Shield broken! Strike now!' : 'Shoot from the ring before impact to break the seal.');
-      cast.landed = true;
-      a.mark = a.castTarget = null;
-      a.exposedUntil = now + (success ? 2.2 : 0);
-      a.nextCast = a.exposedUntil + .85;
+      if (now >= a.cast.impactAt) landCast(a, visitors, now);
       return;
     }
     if (!target || now < a.nextCast) return;
@@ -335,7 +392,7 @@
         if (!a.alive && record.health) {
           Object.assign(a, { x: a.home.x, z: a.home.z, winding: false, nextBump: 0 });
           if (guardian) Object.assign(a, { mark: null, cast: null, sample: null, castTarget: null,
-            nextDouble: null, nextCast: 0, exposedUntil: 0 });
+            nextDouble: null, nextCast: 0, exposedUntil: 0, pendingDodges: null });
         }
         const floor = this.homeGround(a.x, a.z, island, a.home);
         a.alive = record.health > 0 && floor !== null;
@@ -381,7 +438,7 @@
           // Even a Reach predator cannot hit through a wall or floor.
           if (visibleTo(a, targetGame)) {
             const damage = targetGame.creatureDamage(a.species.damage || 2);
-            targetGame.notify(reach ? `${a.species.name} struck you (−${damage}). Step back or strike with a staff.` : `${a.species.name} nudged you (−2). Hold left click to shoo it.`);
+            targetGame.notify(reach ? `${a.species.name} struck you (−${damage}). Step back or strike with a staff.` : `${a.species.name} nudged you (−${damage}). Hold left click to shoo it.`);
           }
           a.winding = false;
           a.nextBump = s.time + (reach ? 1.45 : 2);
@@ -391,8 +448,9 @@
     guardianCast(a, target, visitors) {
       const now = this.game.state.time, form = a.species.form;
       const bell = form === 'bell' || form === 'manta' || form === 'nautilus' || form === 'owl';
+      if (a.pendingDodges?.size) landCast(a, visitors, now);
       if (a.cast?.landed && now - a.cast.impactAt > .75) a.cast = null;
-      if (anchored(form)) {
+      if (a.species.timedShield) {
         challenge(a, target, visitors, now, this.game.state.expedition.creatures[a.id].health);
         return true;
       }
@@ -414,26 +472,7 @@
           }
           cast.aim = a.mark = [p.x + leadX, p.y, p.z + leadZ];
         }
-        if (now >= cast.impactAt) {
-          for (const visitor of visitors) {
-            const sailor = visitor.state.player;
-            if (visitor.state.status !== 'alive' || sailor.health <= 0 || visitor.isSanctuary(sailor.x, sailor.z) || !insideCast(a, sailor)) continue;
-            if (!visitor.canFightGuardian(a)) continue;
-            const damage = visitor.creatureDamage(a.species.damage);
-            const strike = {
-              ram: cast.double ? 'Crossbar' : 'Hammerfall', owl: cast.double ? 'Midnight' : 'Falling stars',
-              phoenix: cast.double ? 'Rising tail' : 'Brushfire',
-              nautilus: cast.double ? 'Conch' : 'Undertow',
-              manta: 'The thunder warp', scarab: 'The fossil wake', bell: 'The rupture'
-            }[form] || 'Sunfall';
-            visitor.notify(`${strike} struck you (−${damage}). The guardian is exposed!`);
-          }
-          cast.landed = true;
-          a.mark = null;
-          a.castTarget = null;
-          a.exposedUntil = now + (bell ? 1.15 : 1);
-          a.nextCast = a.exposedUntil + .95;
-        }
+        if (now >= cast.impactAt) landCast(a, visitors, now);
         return true;
       }
       if (!target) return false;
@@ -484,16 +523,22 @@
       const record = s.expedition.creatures[a.id], held = g.selected();
       const weapon = s.inventory[held] && D.items[held];
       this.nextSwing = s.time + (weapon?.swing || .55);
-      if (anchored(a.species.form) && !(s.time < a.exposedUntil)) {
-        if (a.species.form === 'kraken' && a.mark && s.time < a.cast.impactAt && weapon?.weapon && !insideCast(a, s.player))
+      const exposed = s.time < a.exposedUntil;
+      if (a.species.timedShield && !exposed) {
+        const cast = castFor(a, g);
+        if (cast?.form === 'kraken' && !cast.landed && s.time < cast.impactAt && weapon?.weapon && !castHits(cast, s.player))
           a.cast.primed = true;
-        const hint = tacticalHint(a, s.player);
-        if (hint !== g.message) g.notify(hint);
-        return true;
+        if (s.difficulty !== 'easy') {
+          const hint = tacticalHint(a, s.player);
+          if (hint !== g.message) g.notify(hint);
+          return true;
+        }
       }
       const armored = a.species.guardian && ['glass', 'loom', 'bloom', 'deep', 'ash', 'frost', 'spire', 'ink'].includes(g.world.realm);
       const resisted = armored && weapon?.breach !== 'all' && weapon?.breach !== g.world.realm;
-      const power = (weapon?.weapon || 1) * (s.time < a.exposedUntil ? 2 : 1) / (resisted ? 3 : 1);
+      // An Easy hit through the shield never grants exposure to the party.
+      const multiplier = exposed ? exposedMultiplier : a.species.timedShield ? exposedMultiplier / 2 : 1;
+      const power = (weapon?.weapon || 1) * multiplier / (resisted ? 3 : 1);
       const strength = power * (1 + g.campStats().strength / 100) * (g.hasAccessory('attack') ? 1.1 : 1) * (g.hasAccessory('eclipse') ? 1.25 : 1);
       // Fractional strength gains grant a proportional chance at one extra point
       // so a new camp level benefits even a small weapon. Saved HP stays integral.
@@ -528,5 +573,5 @@
       return true;
     }
   }
-  return { Encounters, mite, insideCast, castShapes, castWarning, tacticalHint, guardianWindowMs, recoverCreature, recoveryWindow };
+  return { Encounters, mite, insideCast, castFor, castShapes, castWarning, tacticalHint, guardianWindowMs, recoverCreature, recoveryWindow };
 });

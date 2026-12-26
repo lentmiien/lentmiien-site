@@ -13,7 +13,9 @@ const MAX_CREW = 64;
 const MAX_ONLINE = 8;
 const LEGACY_SHARED = ['placed', 'crops', 'harvests', 'boats', 'expedition'];
 const SHARED = [...LEGACY_SHARED, 'facings'];
-const VERSION = 10;
+const VERSION = D.C.version;
+const DIFFICULTIES = ['normal', 'easy'];
+const RESCUE_MS = 5000;
 const HIGHWATER = Object.keys(W.realms.highwater);
 const FRONTIERS = Object.keys(W.realms.frontiers);
 const SOLSTICE = Object.keys(W.realms.solstice);
@@ -44,7 +46,8 @@ const OLD_PERSONAL = [
   'quest'
 ];
 const V8_PERSONAL = [...OLD_PERSONAL, 'accessories', 'eventProgress'];
-const PERSONAL = [...V8_PERSONAL, 'homestead'];
+const V10_PERSONAL = [...V8_PERSONAL, 'homestead'];
+const PERSONAL = [...V10_PERSONAL, 'difficulty', 'reviveUntil'];
 function fields(obj, names) {
   return Object.fromEntries(names.map(key => [key, obj[key]]));
 }
@@ -294,7 +297,15 @@ function addAfterglow(s) {
     const flags = Object.fromEntries(AFTERGLOW_FLAGS.map(flag => [flag, false]));
     return { ...r, data: { ...r.data, quest: { ...quest, ...flags } } };
   });
-  return { ...s, version: VERSION, ...Object.fromEntries(AFTERGLOW.map(id => [id, emptyRegion(id)])), crew };
+  return { ...s, version: 10, ...Object.fromEntries(AFTERGLOW.map(id => [id, emptyRegion(id)])), crew };
+}
+function addDifficulty(s) {
+  valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW);
+  const crew = s.crew.map(r => {
+    exact(r.data, [...V10_PERSONAL, 'skyFinds']);
+    return { ...r, data: { ...r.data, difficulty: 'normal', reviveUntil: 0 } };
+  });
+  return { ...s, version: 11, crew };
 }
 function validateHomestead(p) {
   const h = p.homestead;
@@ -406,7 +417,8 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
   valid(
     Array.isArray(s.boats) && s.boats.length <= 64 && new Set(s.boats.map(b => b.id)).size === s.boats.length
   );
-  for (const b of s.boats)
+  for (const b of s.boats) {
+    exact(b, ['id', 'type', 'x', 'z', 'yaw']);
     valid(
       integer(b.id, 1, 1e9) &&
         ['raft', 'cutter'].includes(b.type) &&
@@ -414,6 +426,7 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
         finite(b.z, -extent, extent) &&
         finite(b.yaw, -Math.PI, Math.PI)
     );
+  }
   const e = s.expedition;
   const habitats = W.realms.habitatsFor(realm);
   const guardian = habitats.find(i => i.species?.guardian);
@@ -445,7 +458,10 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
       valid(integer(v.recoveryAt, 0, 8640000000000000));
       valid((v.health === species.health) === (v.recoveryAt === 0));
       if (id === guardianId) valid(v.health > 0 || e.guardianDefeated);
-    } else valid(finite(v.respawn, 0, time + 301));
+    } else {
+      exact(v, ['health', 'respawn']);
+      valid(finite(v.respawn, 0, time + 301));
+    }
   }
   if (guardian && e.guardianDefeated) valid(!!e.creatures[guardianId]);
   return markers;
@@ -504,6 +520,7 @@ function validate(s, now = Date.now()) {
   if (s?.version === 7) s = addEventSite(s);
   if (s?.version === 8) s = addHomesteads(s);
   if (s?.version === 9) s = addAfterglow(s);
+  if (s?.version === 10) s = addDifficulty(s);
   exact(s, ['version', 'derby', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...EXPEDITIONS, 'crew']);
   valid(s.version === VERSION && integer(s.seed, 0, 2147483647) && finite(s.time, 0, 1e10));
   valid(W.realms.validHomeLayout(s.homeLayout) && W.realms.validEventSite(s.eventSite, s.homeLayout));
@@ -535,6 +552,9 @@ function validate(s, now = Date.now()) {
     numbers.add(r.number);
     const p = r.data;
     exact(p, [...PERSONAL, 'skyFinds']);
+    exact(p.player, ['x', 'y', 'z', 'yaw', 'pitch', 'boat', 'health', 'food', 'warmth']);
+    exact(p.camp, ['x', 'y', 'z']);
+    exact(p.settings, ['sound', 'sensitivity', 'view']);
     valid(p.realm === 'home' || EXPEDITIONS.includes(p.realm));
     exact(p.quest, ['restored', 'finds', 'expeditionOpen', 'frontierOpen', 'wards', ...Object.keys(G.newPassage())]);
     const seals = W.realms.caches.home.map(c => c.id);
@@ -587,6 +607,8 @@ function validate(s, now = Date.now()) {
     for (const key of ['food', 'warmth']) valid(finite(p.player[key], 0, 100));
     const maxHealth = p.player.health > 100 ? G.campBonuses(G.campComfort(s.placed, p.base, s.facings).points, p.quest).maxHealth : 100;
     valid(finite(p.player.health, 0, maxHealth));
+    valid(DIFFICULTIES.includes(p.difficulty) && integer(p.reviveUntil, 0, 8640000000000000));
+    if (p.reviveUntil) valid(p.difficulty === 'easy' && p.player.health === 0 && p.status === 'alive');
     valid(
       ['alive', 'disaster', 'dead'].includes(p.status) && finite(p.disaster, 0, 6.1) && finite(p.buff, 0, 320)
     );
@@ -625,7 +647,6 @@ function validate(s, now = Date.now()) {
     validateHomestead(p);
     valid(
       Object.values(p.stats).every(n => finite(n, 0, 1e10)) &&
-        plain(p.settings) &&
         typeof p.settings.sound === 'boolean' &&
         finite(p.settings.sensitivity, 0.25, 3) &&
         integer(p.settings.view, 3, 5)
@@ -656,6 +677,8 @@ function decode(raw, now = Date.now()) {
 }
 module.exports = {
   VERSION,
+  DIFFICULTIES,
+  RESCUE_MS,
   expireEvent,
   EXPEDITIONS,
   fields,

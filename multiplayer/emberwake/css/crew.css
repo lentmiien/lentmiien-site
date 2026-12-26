@@ -6,14 +6,58 @@
 #lobbyState[data-paused=true]::before { color:var(--warning); }
 #fatal .actions,.cover-copy .actions { align-items:center; }
 .harbor-admin { margin:0; background:var(--bg); color:var(--text); font:1rem/1.55 system-ui,sans-serif; }
-.harbor-admin main { max-width:36rem; margin:10vh auto; padding:2rem; background:var(--surface-1); border:1px solid var(--border); border-radius:1rem; }
-.harbor-admin button { border:0; border-radius:.5rem; font:inherit; font-weight:650; padding:.6rem 1rem; color:var(--text-inverse); background:var(--brand); cursor:pointer; }
-.harbor-admin button:disabled { opacity:.6; }
-.harbor-admin h1 { font:600 2.25rem Georgia,serif; margin-bottom:.65rem; }
-#harborStatus { padding:.7rem 0; color:var(--accent); }
+.harbor-admin main { max-width: 68rem; margin: 3rem auto; padding: 0 1rem; }
+.harbor-admin h1 { font: 600 clamp(2rem,5vw,3rem) Georgia,serif; margin: .65rem 0 1.5rem; }
+.harbor-admin h2 { font: 600 1.6rem Georgia,serif; margin: 0; }
+.harbor-admin p { color: var(--text-secondary); margin: .75rem 0; }
+.harbor-admin p:empty { margin: 0; }
+.admin-grid, .harbor-controls { display: grid; align-items: start; gap: 1.25rem; }
+.admin-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.harbor-admin section {
+  min-width: 0;
+  padding: clamp(.9rem, 3vw, 1.5rem);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+.admin-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.harbor-admin table { width: 100%; border-collapse: collapse; }
+.harbor-admin th, .harbor-admin td { padding: .75rem .3rem; border-bottom: 1px solid var(--divider); text-align: left; }
+.harbor-admin th:first-child { overflow-wrap: anywhere; }
+.harbor-admin thead, .harbor-admin small { color: var(--text-secondary); font-size: .875rem; }
+.harbor-admin small { display: block; font-weight: 400; }
+.harbor-admin .online { color: var(--success); }
+.harbor-admin .offline { color: var(--text-muted); }
+.harbor-admin details, #restoreForm { margin-top: 1.25rem; }
+.harbor-admin summary { cursor: pointer; color: var(--accent); }
+.harbor-admin select, .harbor-admin button, .harbor-admin input::file-selector-button {
+  font: inherit;
+  background: var(--surface-3);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  padding: .5rem .75rem;
+  cursor: pointer;
+}
+.harbor-admin button { font-weight: 650; color: var(--text-inverse); background: var(--brand); }
+.harbor-admin button:enabled:hover { background: var(--brand-hover); }
+.harbor-admin :disabled { cursor: default; opacity: .6; }
+.harbor-admin :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#restoreForm { border-top: 1px solid var(--divider); padding-top: 1rem; }
+#restoreForm label { font-weight: 650; }
+#backupFile { display: block; max-width: 100%; margin-bottom: .75rem; }
+#restoreBackup { background: var(--surface-2); border-color: var(--danger); color: var(--text); }
+#restoreBackup:enabled:hover { background: var(--surface-3); }
+.harbor-admin [role=status] { color: var(--accent); }
+@media (max-width: 780px) {
+  .admin-grid { grid-template-columns: minmax(0, 1fr); }
+  .harbor-admin main { margin: 1.5rem auto; }
+  .harbor-admin table { font-size: .9rem; }
+  .harbor-admin select { padding: .45rem .2rem; }
+}
 
 .emberwake-site-nav { position:relative; z-index:40; }
-.emberwake-site-nav .nav-placeholder { display:none; }
+body:not(.harbor-admin) .emberwake-site-nav .nav-placeholder { display:none; }
 
 .in-reach #storm { background: #382421bb; }
 .in-reach #storm .wave { background: #a46041; }
@@ -200,4 +244,20 @@
 @media (prefers-reduced-motion: reduce) {
   #recordFlash i { display: none; }
   .melody-keys .ringing { transform: none; }
+}
+
+.rescue { color: var(--warning); font-weight: 700; }
+#rescue {
+  position: absolute;
+  top: 32%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  background: var(--surface-1);
+  border: 2px solid var(--warning);
+  padding: .75rem 1rem;
+  border-radius: .5rem;
+  text-align: center;
+  width: max-content;
+  max-width: 80%;
 }

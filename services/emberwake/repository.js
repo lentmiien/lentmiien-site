@@ -18,6 +18,26 @@ class Repository {
     const row = await this.model.findById(WORLD, 'paused savedAt', { maxTimeMS: 3000 }).lean();
     return { paused: !!row?.paused, savedAt: row?.savedAt?.getTime() || 0 };
   }
+  async snapshot() {
+    const row = await this.model.findById(WORLD, 'schemaVersion payload paused writer revision savedAt', {
+      maxTimeMS: 5000
+    }).lean();
+    if (!row) return null;
+    if (row.schemaVersion !== 1) throw problem('CHECKPOINT_INVALID');
+    return row;
+  }
+  // Offline administration never takes a lease. Only the exact idle
+  // revision we inspected can be replaced, even across application hosts.
+  async saveIdle(raw, { revision, paused }) {
+    const savedAt = this.now();
+    const result = await this.model.updateOne(
+      { _id: WORLD, schemaVersion: 1, revision, paused, writer: null },
+      { $set: { payload: raw, savedAt: new Date(savedAt), lastOperation: randomUUID() }, $inc: { revision: 1 } },
+      options
+    );
+    if (result.modifiedCount !== 1) throw problem('WORLD_BUSY');
+    return { revision: revision + 1, savedAt };
+  }
   async acquire(allowPaused = false) {
     const now = this.now(),
       leaseUntil = new Date(now + LEASE_MS);

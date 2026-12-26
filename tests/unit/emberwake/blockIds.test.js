@@ -24,7 +24,7 @@ test('the Highwater checkpoint retains every original block ID and all eight edi
     expect(world.get(47, 79, 47)).toBe(D.ids.orchidLamp);
   }
   const saved = JSON.parse(sea.checkpoint());
-  expect(saved.version).toBe(10);
+  expect(saved.version).toBe(11);
   for (const realm of laterRealms) expect(saved[realm]).toEqual(State.initial(1)[realm]);
   expect(saved.crew[0].data.quest).toMatchObject({ godTide: false, sunMantle: false, eclipseRing: false });
   const { ash, frost, ...original } = beforeAfterglow(saved);

@@ -260,3 +260,28 @@ test('a missing write acknowledgement during active play retains later in-memory
   expect(read().crew[0].data.inventory.amber).toBe(9);
   expect(repo.writes).toBe(2);
 });
+
+test('live difficulty saves immediately, offline crewmates stay separate and Normal ends a rescue', async () => {
+  const { room, read } = fixture();
+  const a = sailor(1), b = sailor(2);
+  await room.join(A, a);
+  await room.join(B, b);
+  await room.leave(B, b);
+  await room.setDifficulty(A, 'easy');
+  expect(read().crew.map(r => r.data.difficulty)).toEqual(['easy', 'normal']);
+  expect((await room.adminStatus()).crew).toEqual([
+    { user: A, callsign: 'Kingfisher', online: true, difficulty: 'easy' },
+    { user: B, callsign: 'Tern', online: false, difficulty: 'normal' }
+  ]);
+  const g = room.sea.online.get(A);
+  g.state.player.health = 0;
+  room.tick();
+  expect(g.state.reviveUntil).toBeGreaterThan(0);
+  await room.setDifficulty(B, 'easy');
+  expect(read().crew.map(r => r.data.difficulty)).toEqual(['easy', 'easy']);
+  await room.setDifficulty(A, 'normal');
+  expect(g.state.reviveUntil).toBe(0);
+  expect(g.state.player.health).toBe(100);
+  expect(read().crew.map(r => r.data.difficulty)).toEqual(['normal', 'easy']);
+  await room.shutdown();
+});

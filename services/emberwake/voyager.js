@@ -473,7 +473,7 @@ class Voyager extends Game {
   }
   respawn() {
     const lostExpedition = this.state.realm !== 'home';
-    Object.assign(this.state, { status: 'alive', disaster: 0, buff: 0 });
+    Object.assign(this.state, { status: 'alive', disaster: 0, buff: 0, reviveUntil: 0 });
     Object.assign(this.state.player, { health: this.campStats().maxHealth, food: 100, warmth: 100, boat: null });
     this.arriveHome();
     this.notify(

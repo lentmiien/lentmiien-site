@@ -346,6 +346,26 @@ async function run() {
       42000
     );
     assert.equal((await coll.findById(WORLD).lean()).writer !== null, true);
+    await admin.page.reload();
+    const bobMode = admin.page.getByRole('combobox', { name: /Difficulty for bob/ });
+    assert.equal(await bobMode.inputValue(), 'normal');
+    assert.equal(await admin.page.locator('#downloadBackup').count(), 0);
+    await bobMode.selectOption('easy');
+    await admin.page.getByText(/Easy saved/).waitFor();
+    await b.page.waitForFunction(() => crewQA.game.state.difficulty === 'easy');
+    assert.equal(who('alice').state.difficulty, 'normal');
+    // Stage a knockout and one sunberry, then rescue through the browser.
+    const bob = who('bob');
+    bob.state.inventory.berry = 1;
+    bob.state.selected = 4;
+    bob.state.hotbar[4] = 'berry';
+    bob.state.player.health = 0;
+    await b.page.bringToFront();
+    await b.page.locator('.rescue:visible').filter({ hasText: /Press F to eat Sunberry/ }).first().waitFor();
+    await b.page.keyboard.press('f');
+    await until(() => bob.state.player.health > 0 && !bob.state.inventory.berry, 'rescue failed');
+    await admin.page.bringToFront();
+    await capture(admin.page, 'harbormaster');
     await admin.page.locator('#maintenanceChange').click();
     await admin.page.getByText(/all crew disconnected/).waitFor();
     await b.page.getByRole('heading', { name: 'Harbor closed for maintenance' }).waitFor();
@@ -353,9 +373,28 @@ async function run() {
     await capture(admin.page, 'maintenance');
     assert.equal(host.room.members.size, 0);
     assert.equal(host.room.timer, null);
+    const original = await coll.findById(WORLD).lean();
+    const download = admin.page.waitForEvent('download');
+    await admin.page.locator('#downloadBackup').click();
+    const backup = await download;
+    assert.match(backup.suggestedFilename(), /\.zip$/);
+    await bobMode.selectOption('normal');
+    await admin.page.getByText(/Normal saved/).waitFor();
+    assert.equal(State.decode((await coll.findById(WORLD).lean()).payload).crew[1].data.difficulty, 'normal');
+    await admin.page.locator('#backupFile').setInputFiles({
+      name: backup.suggestedFilename(), mimeType: 'application/zip', buffer: await fs.readFile(await backup.path())
+    });
+    admin.page.once('dialog', async confirm => {
+      admin.page.once('dialog', dialog => dialog.accept());
+      await confirm.accept();
+    });
+    await admin.page.locator('#restoreBackup').click();
+    await admin.page.waitForFunction(() => document.querySelectorAll('select[data-user]')[1]?.value === 'easy');
     const saved = await coll.findById(WORLD).lean(),
       stored = State.decode(saved.payload);
     assert(saved.paused);
+    assert.equal(saved.payload, original.payload);
+    evidence.administration = 'Set Easy live, rescued a staged knockout with F, saved Normal offline and restored the exact paused ZIP.';
     assert.equal(saved.writer, null);
     assert.equal(stored.crew.length, 2);
     const alice = stored.crew.find(r => r.user === host.users.alice._id);
@@ -385,6 +424,7 @@ async function run() {
     assert.equal(who('alice').state.player.x, pos.x);
     const revoked = await create('bob');
     await join(revoked.page);
+    assert.equal(who('bob').state.difficulty, 'easy');
     evidence.reachExpedition = await require('./reach-expedition.cjs')({
       page: returned.page, observer: revoked.page, host, aim, until, capture
     });

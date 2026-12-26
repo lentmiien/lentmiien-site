@@ -261,7 +261,7 @@
         { name: 'Clapper crab', form: 'claws', colors: ['#634d43', '#efaa37'], speed: 4.9, health: 228, damage: 100, loot: { ochreTurf: 4, stormBrass: 1 } }),
       district('spireCourt', 'The Weather Eye', 'Mountain crown', 'The Eight Winds', 0, -145, 'ochreTurf',
         { name: 'The Tempest Roc', form: 'roc', colors: ['#265667', '#ffd55b'], speed: 4.2,
-          health: 8400, damage: 510, loot: { spireHeart: 1, stormBrass: 12 }, guardian: true })
+          health: 8400, damage: 510, loot: { spireHeart: 1, stormBrass: 12 }, guardian: true, timedShield: true })
     ],
     ink: [
       district('inkBrush', 'The Brush Garden', 'Reed terraces', 'The Lake Pavilion', 120, 72, 'reedLoam',
@@ -272,7 +272,7 @@
         { name: 'Stencil hare', form: 'ears', colors: ['#585873', '#54dedd'], speed: 5.5, health: 212, damage: 104, loot: { reedLoam: 4, irisOpal: 1 } }),
       district('inkCourt', 'The Last Ripple', 'Slate terrace', 'The Black Pool', 0, -145, 'inkSlate',
         { name: 'The Inkheart Kraken', form: 'kraken', colors: ['#562859', '#46fce2'], speed: 4.2,
-          health: 9000, damage: 530, loot: { inkHeart: 1, irisOpal: 12 }, guardian: true })
+          health: 9000, damage: 530, loot: { inkHeart: 1, irisOpal: 12 }, guardian: true, timedShield: true })
     ]
   };
   function regionsFor(realm) { return districts[realm]; }

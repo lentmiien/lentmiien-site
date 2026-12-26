@@ -225,6 +225,8 @@
       p = w.spawn();
     return {
       version: C.version,
+      difficulty: 'normal',
+      reviveUntil: 0,
       eventProgress: null,
       homestead: homestead.fresh(),
       realm: 'home',
@@ -379,8 +381,10 @@
     }
     creatureDamage(amount) {
       const { armor, inventory, player } = this.state;
+      if (player.health <= 0) return 0;
       const reduction = inventory[armor] ? items[armor]?.armor || 0 : 0;
-      const damage = Math.max(1, Math.round(amount * (this.hasAccessory('defense') ? .9 : 1) * (1 - reduction / 100) * (1 - this.campStats().resistance / 100)));
+      const normal = Math.max(1, Math.round(amount * (this.hasAccessory('defense') ? .9 : 1) * (1 - reduction / 100) * (1 - this.campStats().resistance / 100)));
+      const damage = this.state.difficulty === 'easy' ? normal / 2 : normal;
       player.health = Math.max(this.world.realm === 'home' ? 25 : 0, player.health - damage);
       return damage;
     }
@@ -624,6 +628,11 @@
       this.notify(`Placed ${item.name}`);
       return true;
     }
+    rescueFood() {
+      const inventory = this.state.inventory;
+      return [this.selected(), 'berry', ...Object.keys(inventory)].find(id =>
+        inventory[id] && items[id]?.food && (items[id].healing ?? 15) > 0);
+    }
     eat(id) {
       if (this.state.status !== 'alive' || !items[id]?.food || !this.state.inventory[id]) return false;
       this.give({
@@ -631,6 +640,7 @@
       });
       this.state.player.food = clamp(this.state.player.food + items[id].food, 0, 100);
       this.state.player.health = clamp(this.state.player.health + (items[id].healing ?? 15), 0, this.campStats().maxHealth);
+      if (this.state.player.health > 0) this.state.reviveUntil = 0;
       this.state.buff = Math.max(this.state.buff, items[id].buff || 0);
       this.notify(`Enjoyed ${items[id].name}`);
       return true;
@@ -1070,8 +1080,9 @@
       p.food = Math.max(0, p.food - dt * .013 * (wintertide ? .5 : 1));
       const cold = (bi?.id === 'frost' || s.realm === 'frost') && !s.inventory.coat && !this.hasAccessory('warmth') && s.buff === 0;
       p.warmth = clamp(p.warmth + dt * (cold ? -.5 : .9), 0, 100);
-      if (p.food < 10 || p.warmth < 10) p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - dt * .1 * exposure);
-      else {
+      if (s.difficulty !== 'easy' && (p.food < 10 || p.warmth < 10)) {
+        p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - dt * .1 * exposure);
+      } else {
         const recovery = (this.hasAccessory('recovery') ? .3 : .2) * (this.hasAccessory('eclipse') ? 2 : 1);
         p.health = Math.min(maxHealth, p.health + dt * recovery);
       }

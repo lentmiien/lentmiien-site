@@ -1,14 +1,76 @@
 extends ../emberwake_shell
 
 block harborHead
-  title Harbor maintenance · Emberwake Together
+  title Harbor administration · Emberwake Together
+  link(rel='icon',href='/emberwake-online/assets/icons/baseMarker.svg')
   link(rel='stylesheet',href='/emberwake-online/css/crew.css')
 
 block harborContent
-  main
+  main(data-revision=harbor.revision)
     a.harbor-link(href='/emberwake-online/') ← Emberwake Together
-    h1 Harbor maintenance
-    p Pausing sends all crew ashore and writes one checkpoint containing the world and every character. The harbor stays closed across restarts until you reopen it.
-    p#harborStatus(role='status')= harbor.blocked ? 'Checkpoint unavailable' : harbor.paused ? 'Paused · crew cannot join' : 'Open · '+harbor.online+' online'
-    button#maintenanceChange(data-paused=String(harbor.paused))= harbor.paused ? 'Reopen harbor' : 'Pause and save'
+    h1 Harbor administration
+    .admin-grid
+      section(aria-labelledby='crewHeading')
+        .admin-heading
+          h2#crewHeading Crew
+          a.harbor-link(href='/emberwake-online/harbormaster') Refresh roster
+        if !harbor.unreadable
+          p #{harbor.online} online · #{harbor.crew.length - harbor.online} offline
+        if harbor.crew.length
+          p Changes save immediately, even during a voyage.
+          table
+            thead
+              tr
+                th(scope='col') Player
+                th(scope='col') Status
+                th(scope='col') Difficulty
+            tbody
+              each sailor in harbor.crew
+                tr
+                  th(scope='row')
+                    = sailor.name
+                    small= sailor.callsign
+                  td
+                    span(class=sailor.online ? 'online' : 'offline')= sailor.online ? 'Online' : 'Offline'
+                  td
+                    select(data-user=sailor.user aria-label='Difficulty for '+sailor.name+' · '+sailor.callsign disabled=harbor.blocked || harbor.busy)
+                      option(value='normal' selected=sailor.difficulty === 'normal') Normal
+                      option(value='easy' selected=sailor.difficulty === 'easy') Easy
+          p#difficultyStatus(role='status')
+        else if harbor.unreadable
+          p The paused checkpoint is unreadable. Restore a valid backup to recover the crew.
+        else
+          p Sailors appear here after their first voyage.
+        details
+          summary What changes on Easy?
+          p Enemies deal half damage. Dodges have more room and time. Shielded guardians take half the damage of an exposed hit. Hunger and cold no longer hurt.
+          p At zero Life, press F within five seconds to eat healing food and stay in the fight.
+      .harbor-controls
+        section(aria-labelledby='maintenanceHeading')
+          h2#maintenanceHeading Maintenance
+          p#harborStatus(role='status')
+            if harbor.busy
+              | Another writer holds the checkpoint. If the server recently stopped, wait 90 seconds and try pausing again.
+            else
+              = harbor.blocked ? 'Checkpoint unavailable' : harbor.paused ? 'Paused · all crew disconnected' : 'Open · crew can join again'
+          p Pausing sends everyone ashore and saves all charts and characters. The harbor stays closed across restarts.
+          p(hidden=!harbor.savedAt) Last saved #[time#savedAt(datetime=new Date(harbor.savedAt).toISOString())= new Date(harbor.savedAt).toUTCString()]
+          - const canReopen = harbor.paused && !harbor.busy
+          button#maintenanceChange(data-paused=String(canReopen) disabled=harbor.blocked || harbor.unreadable)= canReopen ? 'Reopen harbor' : 'Pause and save'
+        if canExport || canRestore
+          section(aria-labelledby='backupHeading')
+            h2#backupHeading Saved data
+            if harbor.paused && !harbor.blocked && !harbor.busy
+              if canExport && !harbor.unreadable
+                p Includes all charts, sailors and difficulty settings. Keep this file private.
+                button#downloadBackup Download ZIP
+              if canRestore
+                form#restoreForm
+                  label(for='backupFile') Restore a backup
+                  p This replaces the entire saved world. Keep a separate copy of the current checkpoint first.
+                  input#backupFile(type='file' accept='.zip,application/zip' required data-limit=maxZip)
+                  button#restoreBackup(type='submit' disabled) Restore from ZIP
+              p#backupStatus(role='status')
+            else
+              p Pause and save to unlock backup tools.
   script(src='/emberwake-online/js/maintenance.js',defer)
