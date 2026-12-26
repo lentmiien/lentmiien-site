@@ -522,16 +522,18 @@ export function* larkspire(group, relief, maps) {
 export function distantTown(group, relief, maps) {
   const random = randomSequence(562);
   const town = shop();
-  const base = relief.surface(-8, 135);
+  const { project, landmarks } = globalThis.BellwardField;
+  const [u, v] = project(relief.id, landmarks.tower);
+  const base = relief.surface(u, v);
   const tower = shop();
   belfry(tower, { x: 0, z: 0 });
-  place(town, tower, { x: -8, z: 135 }, 0, base - 0.3);
+  place(town, tower, { x: u, z: v }, 0, base - 0.3);
   for (const side of [-1, 1])
     for (let row = 0; row < 3; row++)
       for (let col = 0; col < 4; col++) {
         if (side < 0 && col === 0 && row === 1) continue;
         const x = side * (9 + col * 10) + random() * 2;
-        const z = 123 + row * 11 + random() * 2;
+        const z = v + 8 + row * 11 + random() * 2;
         roofline(town, relief, x, z, 0, random);
       }
   addDistant(town, group, maps);

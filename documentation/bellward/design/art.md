@@ -47,6 +47,12 @@ Follow the rope rail into the [lower pans](../ReturnWind.webp). Round towers and
 
 On [the shore](../LampShore.webp), a pale stripe along the eel’s back separates it from the reeds. Keep the full width of the causeway landing dry. The shore beyond can cover the tops of boots in places. Light the [north lamp](../NorthLight.webp) and look back over the water. Broken bands of light move toward the post. With motion reduced the flame, map mark and journal still give the clue.
 
+### The keep belongs to the west bank
+
+The old ridge study above predates the [shared survey](rookfast.md#one-sightline-across-four-fields). Check the same camera heading from the Downs through Stillwood. The three spires and Seven Arches should first appear in [Glassmere](../FirstSpires.webp). They stay on the same line from the hanging nets through the [watch bell](../WatchBell.webp) to [Crownmead](../Crownmead.webp). From the east shoulder, the bridge leads sideways across the Weir. The road finishes at a barred arch between two round towers. Close up, match Aven’s mantle and brass shield to the gate pennons.
+
+Read a [crab](../SedgeCrab.webp) by the separation of the pincers above the water, a Tor ram by the light wool and turned horn, and a Giltwing by its gold crest. The old ram has darker fleece, brass rings, a collar and a clapper. Check the [warning band](../Bellwether.webp) against the full slope. Trace combat circles over the water surface in the shallows.
+
 ## Camera contract
 
 - Orbit around a point between upper chest and eye level. The default view looks along the travel direction with some ground visible ahead. Place the player slightly left of centre. At normal exploration zoom aim for roughly a third to half the height of the screen. At close zoom allow the larger figure of the concept. Keep both boots visible at exploration distance on even ground.
@@ -96,6 +102,9 @@ Use seeded variation so that a useful landmark stays where a player remembers it
 | Ossa | Wet wood, oxidized green fasteners and bright hanging sheets | Long horizontal piers changing height | Print racks, tide floats, mooring lines |
 | Salt Stair | Warm clay steps, glare off pale salt, striking shadows | Vanes, ropes, terraced angles | Kites and working cradles |
 | Glassmere | Cool mist, dark pools and a pale raised track | Thin reeds and tall lamp posts | Eels ripple through the shallows and lit lamps cast amber streaks upstream |
+| Rushbank | Silver flats, dark pools, rising turf | Drying racks and a suspended net | The red float returns to the line |
+| Brasswind Scar | Upland grass, exposed stone, returning sun | Low walls and the watch frame | A pennon rises above the water |
+| Crownmead | Warm pasture and worn cobbles | Bell pennons, blue slate and tower drums | The bread stall, a waiting guard and Giltwings |
 
 ## Production budgets to test
 

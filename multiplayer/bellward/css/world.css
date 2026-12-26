@@ -995,3 +995,102 @@ body.travelling {
   color: var(--accent);
   text-align: center;
 }
+
+/* The world chart keeps the exact view box of the survey at every zoom. */
+#kit #world-chart {
+  float: right;
+  margin: 0 0 0.35rem 0.55rem;
+  color: var(--accent);
+}
+#atlas {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+#atlas-tools {
+  display: flex;
+  gap: 0.3em;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 0.6em;
+}
+#kit #atlas-tools button {
+  min-width: 2.5em;
+}
+#kit #local-chart {
+  color: var(--accent);
+}
+#atlas-view {
+  position: relative;
+  width: min(100%, max(16rem, calc(101dvh - 20rem)));
+  aspect-ratio: 4400 / 3460;
+  margin: auto;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  background: var(--bg);
+  border-radius: 5px;
+}
+#atlas-view:active {
+  cursor: grabbing;
+}
+#atlas-view:focus-visible {
+  outline: 2px solid var(--accent);
+}
+#atlas-sheet,
+#atlas-marker {
+  position: absolute;
+  user-select: none;
+  pointer-events: none;
+}
+#atlas-sheet {
+  max-width: none;
+  height: auto;
+}
+#atlas-marker {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--text);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 10px 3px var(--accent);
+}
+#atlas-marker::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  background: var(--accent);
+  clip-path: polygon(50% 0, 100% 100%, 50% 77%, 0 100%);
+}
+#kit #atlas-locator {
+  text-align: center;
+  color: var(--accent);
+}
+#kit #atlas-key {
+  text-align: center;
+  font-size: 0.89em;
+}
+
+@media (min-width: 681px) and (max-height: 630px) {
+  #atlas:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, clamp(16rem, calc(119dvh - 12rem), 34rem)) minmax(15rem, 1fr);
+    column-gap: 1.3rem;
+    align-items: center;
+    grid-template-rows: 1fr auto auto 1fr;
+  }
+  #atlas-view {
+    width: 100%;
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+  #atlas-tools {
+    justify-content: flex-start;
+    align-self: end;
+  }
+  #kit #atlas-locator,
+  #kit #atlas-key {
+    text-align: left;
+  }
+}

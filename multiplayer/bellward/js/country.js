@@ -3,8 +3,8 @@ import { Parts, instances, randomSequence, sheet, cells } from './geometry.js';
 
 const tau = 2 * Math.PI;
 
-function stoneShape(seed, detail) {
-  const lump = new T.DodecahedronGeometry(1, detail);
+function stoneShape(seed, detail, coarse = false) {
+  const lump = coarse ? new T.IcosahedronGeometry(1) : new T.DodecahedronGeometry(1, detail);
   const points = lump.attributes.position;
   const tint = [];
   for (let i = 0; i < points.count; i++) {
@@ -58,6 +58,21 @@ function outcrops(group, relief, maps, random) {
   const large = [],
     small = [],
     far = [];
+  // Repeat only the silhouette of the next rock, in its exact position.
+  // Get the orientation from local coordinates so neighbouring stones do
+  // not rotate or move when a new field takes over.
+  if (relief.view)
+    for (const o of relief.nearby.filter((o) => o.kind === 'rock')) {
+      large.push({
+        x: o.x,
+        y: surface(o.x, o.z) + o.height * 0.16,
+        z: o.z,
+        h: o.height * 0.9,
+        w: o.radius,
+        d: o.radius * 0.92,
+        angle: o.x
+      });
+    }
   for (const o of zone.solids.filter((o) => o.kind === 'rock')) {
     large.push({
       x: o.x,
@@ -66,7 +81,7 @@ function outcrops(group, relief, maps, random) {
       h: o.height * 0.9,
       w: o.radius,
       d: o.radius * 0.92,
-      angle: random() * tau
+      angle: relief.view ? o.x : random() * tau
     });
     shade.blot(o.x, o.z, o.radius * 1.8, o.radius * 1.8, 0.92);
     for (let j = 0; j < 4; j++) {
@@ -98,7 +113,7 @@ function outcrops(group, relief, maps, random) {
     const d = relief.outside(x, z);
     if (d < 9 || (city && d < 16) || (Math.abs(x) < 7 && d < 40)) continue;
     const y = surface(x, z);
-    if (y < water - 3 || (Math.abs(x - relief.keep[0]) < 23 && Math.abs(z - relief.keep[1]) < 16)) continue;
+    if (y < water - 3 || relief.reserved(x, z)) continue;
     const dx = surface(x + 4, z) - surface(x - 4, z),
       dz = surface(x, z + 4) - surface(x, z - 4);
     const steep = Math.hypot(dx, dz);
@@ -111,7 +126,13 @@ function outcrops(group, relief, maps, random) {
         v = z - Math.sin(a) * drift + random();
       const h = (0.33 + random() * 0.64) * (w + Math.min(steep, 7) * 0.25);
       const base = surface(u, v);
-      if (base < water - h || relief.outside(u, v) < w || (city && u > 28 && Math.abs(v) < 12)) continue;
+      if (
+        base < water - h ||
+        relief.reserved(u, v) ||
+        relief.outside(u, v) < w ||
+        (city && u > 28 && Math.abs(v) < 12)
+      )
+        continue;
       far.push({
         x: u,
         y: base - h * 0.37,
@@ -126,7 +147,7 @@ function outcrops(group, relief, maps, random) {
       shade.blot(u, v, w * 1.62, w * 1.23, 0.62);
     }
   }
-  if (relief.id === 'downs') {
+  if (relief.view) {
     // Fractures in the lake escarpment. Large faces follow the descending
     // grade of the eastern shoulder with a little scree at the waterline.
     const [kx, kz] = relief.keep;
@@ -137,7 +158,7 @@ function outcrops(group, relief, maps, random) {
       const x = kx + Math.sin(a) * 40 * out,
         z = kz + Math.cos(a) * 31 * out;
       const y = surface(x, z);
-      if (y <= water - 4 || (Math.abs(z - kz - 9) < 4.2 && x < kx - 16)) continue;
+      if (y <= water - 4 || relief.reserved(x, z)) continue;
       const h = 4.9 + basalt() * 6.8;
       const w = 2.05 + basalt() * 4.1;
       const top = Math.min(18.7, y + 3 + basalt() * 6);
@@ -165,6 +186,7 @@ function outcrops(group, relief, maps, random) {
           v = z + basalt() * 2 - i * 3.7;
         const w = 2.6 + basalt() * 3;
         const h = w * (0.91 + basalt() * 0.49);
+        if (relief.reserved(u, v)) continue;
         const y = surface(u, v);
         far.push({
           x: u,
@@ -185,7 +207,7 @@ function outcrops(group, relief, maps, random) {
   if (!city) {
     const split = randomSequence(11408);
     for (const { x, z, nx, nz, angle, span } of relief.rim) {
-      if (relief.id === 'downs' && z > 26) continue;
+      if ((relief.id === 'downs' && z > 26) || (relief.id === 'mead' && z < -35)) continue;
       const wet = surface(x + nx * 4, z + nz * 4) < water;
       if (wet || (Math.cos(0.19 * x - 0.245 * z) < 0.31 && split() < 0.72)) continue;
       const r = 1.23 + split() * 1.43;
@@ -211,9 +233,11 @@ function outcrops(group, relief, maps, random) {
   }
   const rock = granite(maps);
   instances(group, stoneShape(4, 1), rock, large);
-  instances(group, stoneShape(19, 0), rock, small);
+  // The city occupies much of the distant view. Use fewer faces on the
+  // loose chips and far shelves there. Preserve the blocking rocks.
+  instances(group, stoneShape(19, 0, relief.view), rock, small);
   // The far shelves surround the field. Keep nearby rubble in one draw.
-  const cliff = stoneShape(92, 0);
+  const cliff = stoneShape(92, 0, relief.view);
   for (const batch of cells(far, 108)) instances(group, cliff, rock, batch, false);
 }
 

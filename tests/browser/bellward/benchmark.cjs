@@ -72,11 +72,13 @@ async function run() {
   let total = 0;
   const packets = [];
   const opts = process.argv.slice(2);
-  const company = opts.includes('--frontier') && opts.includes('--party');
+  const gate = opts.includes('--gate');
+  const frontier = gate || opts.includes('--frontier');
+  const company = frontier && opts.includes('--party');
   const captures = opts.includes('--capture') ? mkdtempSync(join(tmpdir(), 'bellward-views-')) : null;
   if (captures) log('Screenshots in', captures);
   let position;
-  if (opts.includes('--frontier')) {
+  if (frontier) {
     page.on('response', async (response) => {
       if (!response.ok() || !response.url().endsWith('/play')) return;
       try {
@@ -179,8 +181,8 @@ async function run() {
       packets.length / 4
     );
     if (captures) await page.screenshot({ path: join(captures, name + '.png') });
-    if (company && name === 'stair') await checkNames('Iven');
-    if (company && name === 'mere') await checkNames('Una');
+    const resident = { stair: 'Iven', mere: 'Una', rush: 'Jori', scar: 'Nessa', gate: 'Guard Aven' }[name];
+    if (company && resident) await checkNames(resident);
     const crowded = name === 'eight' || (company && name !== 'city');
     assert.equal(await page.locator('#companions .companion').count(), crowded ? 7 : 0);
     assert.equal(await page.locator('#companions .companion-mp').count(), crowded ? 7 : 0);
@@ -311,7 +313,7 @@ async function run() {
   await sample('rise');
   await travel('Stillwood');
   await sample('wood');
-  if (opts.includes('--frontier')) {
+  if (frontier) {
     await walkTo('z', -2.5);
     await walkTo('z', -12, true);
     await walkTo('z', -25.5);
@@ -321,6 +323,27 @@ async function run() {
     await travel('Glassmere');
     await formation('z', 46.5);
     await sample('mere');
+    if (gate) {
+      direct('x', 0);
+      await regroup();
+      for (const z of [24, 0, -24, -46]) await walkTo('z', z, true);
+      for (const [name, key] of [
+        ['Rushbank', 'rush'],
+        ['Brasswind Scar', 'scar'],
+        ['Crownmead', 'mead']
+      ]) {
+        await travel(name);
+        // Keep the nearest resident within ten metres for the nameplate check.
+        await walkTo('z', 35);
+        await formation('z', 32);
+        await sample(key);
+        direct('x', 0);
+        await regroup();
+      }
+      await walkTo('z', -33);
+      await formation('z', -36);
+      await sample('gate');
+    }
     assert.equal(position.hp, position.maxHp);
     log('final static response bytes', total);
   }

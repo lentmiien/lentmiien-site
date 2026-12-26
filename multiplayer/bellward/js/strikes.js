@@ -20,6 +20,10 @@ const claws = {
   'Salt hen': { ...steel, edge: 0xf5ae60, size: 0.63 },
   'Mill kite': { ...steel, edge: 0xed7438, cuts: 3 },
   'Wax eel': { ...steel, edge: 0x67d3d9, cuts: 2 },
+  'Sedge crab': { ...steel, edge: 0x76e4c3, cuts: 2 },
+  Giltwing: { ...steel, edge: 0xf6b62b, size: 0.69 },
+  'Tor ram': { ...steel, edge: 0xf18b51, size: 0.95 },
+  'Old Bellwether': { ...steel, edge: 0xa3e9ee, size: 1.18, cuts: 3 },
   'Hollow Hart': { ...steel, size: 1.08, cuts: 3 }
 };
 

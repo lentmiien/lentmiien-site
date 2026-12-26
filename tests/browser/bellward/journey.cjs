@@ -238,12 +238,13 @@ async function skirtHart() {
 }
 // No seeded levels, quest flags or inventory. Scout both branches in one
 // outing, walking back across each new boundary before trying the lift.
-async function view(name, yaw) {
+async function view(name, yaw, tilt = 0, steps = 0) {
   await page.mouse.move(704, 401);
   await page.mouse.down();
-  await page.mouse.move(704 + yaw * 200, 401);
+  await page.mouse.move(704 + yaw * 200, 401 + tilt * 200);
   await page.mouse.up();
-  await wait(320);
+  for (let i = 0; i < steps; i++) await page.mouse.wheel(0, 190);
+  await wait(steps ? 640 : 320);
   await shoot(name);
   await press('c');
 }
@@ -366,6 +367,109 @@ async function scout() {
   assert.equal(s.me.survey, undefined);
 }
 
+// No inventory, level or location fixture. Start in the court, cross the
+// causeway quietly and carry a signal from the ridge to the closed gate.
+async function rookfast() {
+  await cross('w', 'downs');
+  await shoot('downs-north');
+  await cross('w', 'rise');
+  await axis('z', -55);
+  await shoot('rise-north');
+  await cross('w', 'wood');
+  await view('wood-south', Math.PI);
+  await skirtHart();
+  await axis('x', 0);
+  await axis('z', -53);
+  await shoot('wood-north');
+  await cross('w', 'mere');
+  await shoot('first-spires');
+  await hold('Shift');
+  await axis('z', -47, 0.5, 1.5);
+  await release('Shift');
+  await shoot('mere-north');
+  await cross('w', 'rush');
+  await view('rush-south', Math.PI);
+  await shoot('hanging-nets');
+  await axis('z', -38);
+  await shoot('rush-north');
+  await cross('w', 'scar');
+  await shoot('brasswind');
+  await axis('z', 29);
+  await axis('x', 4.5);
+  await press('e');
+  await until((p) => p.signal === 'waiting');
+  await axis('x', 0);
+  await axis('z', -0.24, 0.35);
+  await axis('x', 27);
+  await axis('z', 1.35);
+  await axis('x', 30.6);
+  await press('e');
+  await until((p) => p.signal === 'rung');
+  await shoot('signal');
+  await press('8');
+  assert.match(await page.locator('#signal-note').innerText(), /Guard Aven/);
+  await press('Escape');
+  await axis('x', 26);
+  await view('watch-bell', 1.16, -0.19, 2);
+  await axis('z', -0.1, 0.32);
+  await axis('x', 0);
+  await axis('z', -39);
+  await shoot('scar-north');
+  await cross('w', 'mead');
+  await shoot('crownmead');
+  await view('ramparts', 0.05, -0.18, 2);
+  await axis('z', -8);
+  await shoot('drovers');
+  await press('m');
+  await page.locator('#map-title').filter({ hasText: 'Crownmead' }).waitFor();
+  assert.match(await page.locator('#routes').innerText(), /Rookfast gate.*closed/i);
+  await shoot('gate-map');
+  await page.locator('#world-chart').click();
+  await page.waitForFunction(() => document.getElementById('atlas-sheet').naturalWidth === 4400);
+  await shoot('atlas');
+  await page.locator('#atlas-road').click();
+  await shoot('north-road');
+  await page.locator('#atlas-here').click();
+  await page.locator('#atlas-view').focus();
+  await press('ArrowDown');
+  await press('=');
+  const offset = () => page.locator('#atlas-marker').evaluate((m) => parseFloat(m.style.top));
+  assert.ok((await offset()) < 40);
+  await page.locator('#atlas-here').click();
+  assert.ok(Math.abs((await offset()) - 50) < 0.5);
+  assert.match(await page.locator('#atlas-locator').innerText(), /Crownmead.*Closed/);
+  await page.locator('#local-chart').click();
+  await page.locator('#map').waitFor();
+  await press('Escape');
+  await axis('z', -39.4);
+  await press('e');
+  await until((p) => p.signal === 'done');
+  assert.equal(s.me.marks, 36);
+  await shoot('guard');
+  await clearedJournal();
+  await hold('w');
+  await wait(1600);
+  await release('w');
+  await press('e');
+  await until((p) => p.message.includes('can’t let anyone'));
+  assert.equal(s.me.zone, 'mead');
+  assert.ok(s.me.z > -44 && s.me.z < -43);
+  await axis('z', -31);
+  await view('gate-return', Math.PI);
+  for (const field of ['scar', 'rush', 'mere']) {
+    await cross('s', field);
+    await view(field + '-home', Math.PI);
+  }
+  await hold('Shift');
+  await axis('z', 44, 0.5, 1.5);
+  await release('Shift');
+  await cross('s', 'wood');
+  assert.equal(s.me.signal, 'done');
+  assert.equal(s.me.marks, 36);
+  assert.equal(s.me.hp, 78);
+  assert.equal(s.me.xp.Bulwark, 0);
+}
+
 async function run() {
   await once(server, 'listening');
   browser = await launch();
@@ -390,6 +494,12 @@ async function run() {
   await until(() => true, 18);
   await page.locator('#hud').waitFor();
   if (process.argv.includes('--sound')) await press('v');
+  if (process.argv.includes('--gate')) {
+    await rookfast();
+    assert.deepEqual(errors, []);
+    log('south gate and return complete');
+    return;
+  }
   if (process.argv.includes('--rise')) {
     await rise();
     assert.deepEqual(errors, []);

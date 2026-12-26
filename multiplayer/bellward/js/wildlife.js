@@ -231,11 +231,11 @@ function antler(parts, sign) {
   }
 }
 
-function legs(root, stag) {
+function legs(root, stag, ram = false) {
   for (const side of [-1, 1]) {
     for (const fore of [false, true]) {
       const name = (fore ? 'front' : 'hind') + side;
-      const h = stag ? 0.99 : 0.46;
+      const h = stag ? 0.99 : ram ? 0.71 : 0.46;
       const hip = joint(root, name, side * (stag ? 0.205 : 0.211), h, (fore ? 1 : -1) * (stag ? 0.461 : 0.432));
       const upper = new Parts();
       const bend = fore ? -1 : 1;
@@ -434,9 +434,9 @@ function moth(root) {
 
 // Salt hens tuck their barred flight feathers against the flank. The kites
 // spread long, separate primaries and steer with a forked tail.
-function bird(root, kite) {
-  const back = kite ? 0x64392b : 0xb89274;
-  const breast = kite ? 0xce7b41 : 0xf1dfbd;
+function bird(root, kite, gilded = false) {
+  const back = gilded ? 0x335950 : kite ? 0x64392b : 0xb89274;
+  const breast = gilded ? 0xdf8a30 : kite ? 0xce7b41 : 0xf1dfbd;
   const y = kite ? 0 : 0.48;
   const torso = new Parts();
   profile(
@@ -453,10 +453,10 @@ function bird(root, kite) {
     (c) => (c > 0.1 ? back : breast)
   );
   for (let i = -3; i <= 3; i++) {
-    const length = kite ? 0.29 + 0.047 * Math.abs(i) : 0.24;
+    const length = gilded ? 0.61 - Math.abs(i) * 0.075 : kite ? 0.29 + 0.047 * Math.abs(i) : 0.24;
     oval(
       torso,
-      i % 2 ? back : soot,
+      i % 2 ? back : gilded ? 0xe5ac43 : soot,
       i * 0.053,
       y + (kite ? 0.05 : 0.21),
       -0.55,
@@ -473,7 +473,18 @@ function bird(root, kite) {
   oval(face, bone, 0, -0.058, 0.079, 0.134, 0.087, 0.12);
   face.beam(0xe39b35, [0, 0, 0.14], [0, -0.026, 0.3], 0.081, 0.028, 6);
   if (kite) face.beam(soot, [0, -0.02, 0.286], [0, -0.093, 0.29], 0.036, 0.004);
-  else for (let i = 0; i < 4; i++) oval(face, 0xad3d25, 0, 0.146, 0.086 - i * 0.068, 0.038, 0.08, 0.052);
+  else if (gilded) {
+    for (let j = -2; j <= 2; j++) {
+      const a = 0.031 * j;
+      face.beam(
+        j % 2 ? 0xda9c31 : 0xffdc76,
+        [a, 0.12, 0],
+        [a * 2.25, 0.34 - 0.03 * Math.abs(j), -0.169],
+        0.041,
+        0.006
+      );
+    }
+  } else for (let i = 0; i < 4; i++) oval(face, 0xad3d25, 0, 0.146, 0.086 - i * 0.068, 0.038, 0.08, 0.052);
   for (const s of [-1, 1]) {
     oval(face, soot, 0.126 * s, 0.034, 0.042, 0.034, 0.05, 0.125, -0.16);
     const wing = joint(root, 'wing' + s, s * 0.17, y + 0.11, 0.11);
@@ -501,7 +512,17 @@ function bird(root, kite) {
     } else {
       oval(feathers, back, s * 0.075, -0.07, -0.18, 0.087, 0.176, 0.35, 0.16);
       for (let i = 0; i < 5; i++)
-        oval(feathers, i % 2 ? bone : soot, s * 0.14, -0.06, -0.13 - i * 0.054, 0.026, 0.119, 0.037, 0.47);
+        oval(
+          feathers,
+          i % 2 ? (gilded ? 0xf4ae38 : bone) : soot,
+          s * 0.14,
+          -0.06,
+          -0.13 - i * 0.054,
+          0.026,
+          0.119,
+          0.037,
+          0.47
+        );
     }
     fasten(wing, feathers);
     const foot = joint(root, 'foot' + s, s * 0.106, y - 0.155, -0.02);
@@ -558,7 +579,151 @@ function eel(root) {
   }
 }
 
+// The crab plants alternate pairs of legs and swings each pincer from
+// the base. Moving the upper mandible leaves a clear opening before a snap.
+function crab(root) {
+  const shell = new Parts(),
+    patina = 0x286c68,
+    red = 0xab4827,
+    gold = 0xe59246;
+  oval(shell, 0xc99367, 0, 0.316, 0, 0.51, 0.18, 0.38, 0, 12);
+  oval(shell, patina, 0, 0.412, -0.02, 0.546, 0.237, 0.401, 0, 16);
+  oval(shell, 0x437e67, 0, 0.481, -0.056, 0.414, 0.2, 0.314);
+  for (let j = -2; j <= 2; j++) {
+    const r = 0.052 * (1 - Math.abs(j) * 0.12);
+    oval(shell, gold, j * 0.113, 0.672 - 0.018 * j * j, -0.09, r, 0.038, r * 1.4);
+  }
+  const head = joint(root, 'head', 0, 0.48, 0.268);
+  const face = new Parts();
+  for (const s of [-1, 1]) {
+    const side = s * 0.13;
+    face.beam(0x726041, [side, 0, 0], [side * 1.4, 0.16, 0.04], 0.043, 0.029);
+    oval(face, 0x221a16, side * 1.4, 0.169, 0.04, 0.064, 0.071, 0.06);
+    oval(face, bone, side * 1.4, 0.186, 0.096, 0.016, 0.015, 0.016);
+    face.beam(gold, [0.046 * s, -0.057, 0.084], [0.11 * s, -0.019, 0.238], 0.02, 0.003);
+    for (let j = 0; j < 4; j++) {
+      const u = 0.31 * s,
+        v = 0.174 - j * 0.129,
+        a = 0.29;
+      const leg = joint(root, 'leg' + s + '/' + j, u, 0.32, v);
+      const limbs = new Parts();
+      const bend = [s * a, 0.057, v * 1.15],
+        ankle = [s * (a + 0.12), -0.063, v * 1.48];
+      limbs.beam(0x87452c, [0, 0, 0], bend, 0.064, 0.054);
+      limbs.beam(red, bend, ankle, 0.055, 0.039);
+      limbs.beam(0xbc7646, ankle, [s * (a + 0.21), -0.32, v * 1.78], 0.048, 0.008);
+      oval(limbs, gold, ...bend, 0.06, 0.06, 0.06, 0, 6);
+      fasten(leg, limbs);
+      shell.beam(0xc58145, [s * 0.414, 0.426, v], [s * 0.588, 0.46, v * 1.35], 0.064, 0.006);
+    }
+    const arm = joint(root, 'claw' + s, s * 0.316, 0.35, 0.207);
+    const p = new Parts();
+    p.beam(0x702c20, [0, 0, 0], [0.185 * s, 0.05, 0.17], 0.066, 0.092);
+    oval(p, red, 0.183 * s, 0.09, 0.293, 0.159, 0.154, 0.192);
+    p.beam(gold, [0.17 * s, 0.036, 0.34], [0.084 * s, 0.026, 0.574], 0.091, 0.037);
+    p.beam(soot, [0.084 * s, 0.026, 0.57], [0.055 * s, 0.08, 0.604], 0.041, 0.007);
+    fasten(arm, p);
+    const digit = joint(arm, 'pinch' + s, 0.151 * s, 0.155, 0.373);
+    const tip = new Parts();
+    tip.beam(0xd16c39, [0, 0, 0], [-0.05 * s, 0.04, 0.142], 0.081, 0.066);
+    tip.beam(soot, [-0.05 * s, 0.04, 0.142], [-0.105 * s, -0.076, 0.213], 0.061, 0.008);
+    fasten(digit, tip);
+  }
+  fasten(head, face);
+  fasten(root, shell);
+}
+
+// A compact hill sheep with a dark mask and a pair of tapered, ridged
+// horns. The old leader carries a red collar and a heavy brass clapper.
+function ram(root, old) {
+  const body = new Parts(),
+    fleece = old ? 0x655a51 : 0xc1ab89,
+    wool = old ? 0x88786d : 0xe6d4ae;
+  const dark = old ? 0x302521 : 0x524037;
+  profile(
+    body,
+    [
+      [-0.772, 0.842, 0.921, 0.096],
+      [-0.624, 0.551, 1.214, 0.301],
+      [-0.32, 0.482, 1.27, 0.37],
+      [0.13, 0.47, 1.26, 0.384],
+      [0.42, 0.494, 1.3, 0.354],
+      [0.61, 0.66, 1.27, 0.248],
+      [0.724, 0.859, 1.146, 0.088]
+    ],
+    14,
+    (c) => (c < -0.44 ? fleece : wool)
+  );
+  const random = randomSequence(648);
+  for (let j = 0; j < 7; j++)
+    for (let i = -4; i <= 4; i++) {
+      const a = i * 0.42 + (j % 2) * 0.205 + (random() - 0.5) * 0.23;
+      const r = 0.131 + random() * 0.076;
+      const taper = 0.26 - 0.004 * (j - 3) ** 2;
+      const z = -0.57 + 0.181 * j + (random() - 0.5) * 0.112;
+      const x = taper * Math.sin(a);
+      const y = 0.936 + 0.224 * Math.cos(a) + (random() - 0.5) * 0.048;
+      oval(body, random() < 0.74 ? wool : fleece, x, y, z, r * 1.13, r * 0.9, r * 1.24, random() * 0.8, 6);
+    }
+  oval(body, fleece, 0, 0.884, -0.73, 0.109, 0.17, 0.118, 0.39);
+  body.beam(wool, [0, 0.849, 0.45], [0, 1.204, 0.66], 0.29, 0.189);
+  if (old) {
+    body.beam(0x993e28, [0, 1.02, 0.537], [0, 1.144, 0.627], 0.341, 0.31, 12);
+    body.beam(0xe1a345, [0, 0.666, 0.858], [0, 0.94, 0.858], 0.143, 0.056, 9);
+    body.beam(0x74532d, [0, 0.661, 0.858], [0, 0.686, 0.858], 0.155, 0.144, 9);
+    oval(body, 0xdfaa49, 0, 0.631, 0.858, 0.054, 0.064, 0.054);
+  }
+  fasten(root, body);
+  legs(root, false, true);
+  const head = joint(root, 'head', 0, 1.222, 0.704);
+  const face = new Parts();
+  profile(
+    face,
+    [
+      [-0.176, -0.141, 0.148, 0.145],
+      [0, -0.225, 0.236, 0.226],
+      [0.14, -0.23, 0.153, 0.181],
+      [0.349, -0.248, -0.011, 0.118],
+      [0.403, -0.213, -0.074, 0.103]
+    ],
+    12,
+    dark
+  );
+  oval(face, 0x261f1b, 0, -0.146, 0.382, 0.122, 0.088, 0.065);
+  oval(face, wool, 0, 0.028, 0.209, 0.061, 0.157, 0.048, -0.76);
+  oval(face, wool, 0, 0.152, 0.093, 0.202, 0.109, 0.141);
+  for (const s of [-1, 1]) {
+    const curl = (t) => {
+      const angle = t * Math.PI * (old ? 2.13 : 1.84);
+      const r = (old ? 0.347 : 0.287) * (1 - t * 0.55);
+      return [s * (0.166 + t * 0.276), 0.069 + r * Math.sin(angle), -0.052 + r * Math.cos(angle)];
+    };
+    const steps = old ? 21 : 17;
+    for (let j = 0; j < steps; j++) {
+      const i = j / steps;
+      const size = (old ? 0.125 : 0.099) * (1 - 0.93 * i);
+      const band = old && (j === 5 || j === 7 || j === 14);
+      face.beam(
+        band ? 0xecaf51 : j % 2 ? 0xa77852 : 0xc79860,
+        curl(i),
+        curl((j + 1) / steps),
+        size * 1.06,
+        size * 0.92,
+        8
+      );
+    }
+    face.beam(dark, [0.063 * s, -0.166, 0.402], [0.047 * s, -0.124, 0.433], 0.014, 0.02);
+  }
+  eyes(head, 0.189, 0.005, 0.131, 0.039);
+  ears(head, 0.19, 0.068, fleece, 0xa86a61, 1.6);
+  fasten(head, face);
+}
+
 const animals = {
+  'Sedge crab': crab,
+  'Tor ram': (root) => ram(root, false),
+  'Old Bellwether': (root) => ram(root, true),
+  Giltwing: (root) => bird(root, false, true),
   'Salt hen': (root) => bird(root, false),
   'Mill kite': (root) => bird(root, true),
   'Wax eel': eel,
@@ -568,6 +733,10 @@ const animals = {
   'Hush moth': moth
 };
 export const animalHeight = {
+  'Sedge crab': 0.91,
+  'Tor ram': 1.71,
+  'Old Bellwether': 2.36,
+  Giltwing: 1.34,
   'Salt hen': 1.16,
   'Mill kite': 2.28,
   'Wax eel': 0.72,
@@ -601,6 +770,7 @@ export function wildlife(data) {
   const rabbit = name === 'Tuft hare',
     flying = name === 'Hush moth';
   if (rabbit) root.scale.setScalar(0.82);
+  if (name === 'Old Bellwether') root.scale.setScalar(1.34);
   const random = randomSequence(7723 + data.id * 4353);
   let time = random() * 6,
     step = 0,
@@ -639,7 +809,23 @@ export function wildlife(data) {
         joints.head.position.y = 0.32 + (alert ? 0.14 : 0) + 0.09 * lunge;
         return;
       }
-      if (name === 'Salt hen') {
+      if (name === 'Sedge crab') {
+        body.position.y = move * 0.031 * Math.abs(Math.sin(step * 2));
+        for (const s of [-1, 1]) {
+          const open = Math.sin(time * 3 + s) * 0.16;
+          joints['claw' + s].rotation.y = s * (0.13 + open - 0.37 * lunge);
+          joints['claw' + s].rotation.x = (alert ? -0.89 : -0.17) - 0.55 * lunge + open;
+          joints['pinch' + s].rotation.x = Math.min(0.14, (alert ? -0.8 : -0.34) + open + 0.61 * lunge);
+          for (let j = 0; j < 4; j++) {
+            const limb = joints['leg' + s + '/' + j];
+            const t = step * 1.6 + Math.PI * j;
+            limb.rotation.y = s * 0.33 * Math.cos(t) * move;
+            limb.rotation.z = Math.max(0, s * Math.sin(t)) * 0.26 * move * s;
+          }
+        }
+        return;
+      }
+      if (name === 'Salt hen' || name === 'Giltwing') {
         body.position.y = 0.052 * move * Math.abs(Math.cos(step * 1.83)) + lunge * 0.21;
         joints.head.rotation.x += (1 - move) * Math.max(0, Math.sin(time * 3)) ** 6 * 0.78;
         for (const s of [-1, 1]) {
@@ -662,7 +848,7 @@ export function wildlife(data) {
         return;
       }
       // Rotate about the hind hooves and fold both front legs as the note rises.
-      if (name === 'Hollow Hart') {
+      if (name === 'Hollow Hart' || name === 'Old Bellwether') {
         rear = T.MathUtils.damp(rear, phase === 'toll' ? 1 : 0, phase === 'toll' ? 4.1 : 13, dt);
         const pitch = 0.54 * rear;
         body.rotation.x -= pitch;

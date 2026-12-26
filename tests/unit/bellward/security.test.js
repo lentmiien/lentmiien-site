@@ -67,6 +67,7 @@ test.each(['user', 'family', 'admin'])(
       'js/play.js',
       'css/world.css',
       'assets/courier.glb',
+      'assets/sea-of-hours.svg',
       'vendor/three.module.min.js'
     ]) {
       const result = await fetch(closed + '/' + asset);
@@ -92,19 +93,29 @@ test.each(['user', 'family', 'admin'])('private game with no-store for %s', asyn
   expect(response.status).toBe(200);
   expect(response.headers.get('cache-control')).toContain('no-store');
   expect(await response.text()).toContain(token);
+  const map = await fetch(origin + '/assets/sea-of-hours.svg');
+  expect(map.status).toBe(200);
+  expect(map.headers.get('cache-control')).toContain('no-store');
+  expect(map.headers.get('content-type')).toMatch(/image\/svg\+xml/);
+  expect(await map.text()).toContain('Sea of Hours');
 });
 test('anonymous, per-user grant, revocation and lost session', async () => {
   user.type_user = 'visitor';
   user._id = 'guest';
   expect((await post()).status).toBe(403);
+  const chart = () => fetch(origin + '/assets/sea-of-hours.svg', { method: 'HEAD' });
+  expect((await chart()).status).toBe(403);
   grant = true;
   expect((await post()).status).toBe(200);
+  expect((await chart()).status).toBe(200);
   grant = false;
   expect((await post()).status).toBe(403);
+  expect((await chart()).status).toBe(403);
   session = null;
   expect((await post()).status).toBe(401);
   user = null;
   expect((await fetch(origin)).status).toBe(401);
+  expect((await fetch(origin + '/assets/sea-of-hours.svg')).status).toBe(401);
 });
 test('checks method, origin, token, size, schema, ownership and pacing', async () => {
   expect((await fetch(origin + '/play')).status).toBe(404);

@@ -62,11 +62,30 @@ The same script tests ordinary frontier fights with a tempered weapon, coat or r
 
 The Cinder fell to the eel in 12.1 seconds at melee distance. In the [browser hunt](../../../tests/browser/bellward/frontier.cjs) a Cinder opened from 5.7 m with Updraft and used both branches to win. A ready company can overwhelm one ordinary animal in the first volley. Use a separate encounter for a coordinated trial. One eel can advance eight accepted lamp requests, including the seventh or eighth courier whose action arrived after the defeat. Only one gets the wax.
 
+## The road and later levels
+
+Run `node multiplayer/bellward/scripts/measure-bands.cjs` in a separate process. It uses [normal play commands](../../../multiplayer/bellward/scripts/measure-combat.cjs) at 125 ms intervals. Start solo 35 cm inside the base weapon reach, or start a Bulwark and Cantor at 2.16 m. Use learned abilities on the default branch as MP, injury and cooldowns permit. The full set adds the matching tempered weapon, coat or robe, appropriate offhand where available, Fell boots and Shell clasp. No tonic, Ether, adds, accuracy rolls or human reaction delays. Each number counts jobs able to finish one isolated fight across all six jobs.
+
+**Opening result.** With issued weapons, every job won against each ordinary species at the same level and one below where the cap allows. The level-five Hart takes all six jobs longer than the level-five Giltwing. Against Old Bellwether at seven, one job in issued equipment won while holding position, five won with a full set, and all six won with a full set and both rings avoided. A fully equipped Bulwark and Cantor holding position finished in about 11 seconds without losing either player. This is an optional early group lesson.
+
+**Forecast only.** Extend the EXP table to 40 in the offline process and apply the proposed [vitals curve](../../../services/bellward/bestiary.js) to the existing species one at a time. Keep each species’ movement, ground and elemental affinity, along with all jobs’ current arts and equipment. The table follows one Sedge crab to isolate the effect of stats. The hardy comparison adds 12% of ordinary HP and two strike points. The script restores its catalog even on failure.
+
+| Job vs foe | Solo with arts | Solo, auto-attack alone | Solo vs hardy with arts | Bulwark + Cantor vs ordinary |
+| --- | ---: | ---: | ---: | ---: |
+| 20 vs 19 | 6/6 | 0/6 | 4/6 | Both standing |
+| 24 vs 23 | 5/6 | 0/6 | 3/6 | Both standing |
+| 36 vs 35 | 2/6 | 0/6 | 1/6 | Both standing |
+| 40 vs 39 | 1/6 | 0/6 | 0/6 | Both standing |
+
+The wider check gives all nine ordinary species the same HP and strike one level below the job. Across 54 job and enemy pairings, solo wins fell from **54 at 20** to **48 at 24**, **22 at 32**, **18 at 36** and **9 at 40**. At 24 the Gleaner could still beat the Salt hen, Tor ram and Giltwing. At 36 the winners were Kestrel and Dancer against every species. At 40 only Kestrel won. The Bulwark and Cantor stayed standing throughout.
+
+The late results favour the same jobs regardless of opponent. Before opening those levels, try different enemy reach, wind-ups and pressure on ranged attackers. Repeat with each real region’s roster, gear and recovery costs. Aim for changing advantages as a party travels.
+
 ## A whole trip from level one
 
 Run `node multiplayer/bellward/scripts/measure-journey.cjs` or add `--trace` to see each transaction and hunt. This [itinerary](../../../multiplayer/bellward/scripts/measure-journey.cjs) starts a new world and feeds one Bulwark normal movements and actions at 125 ms intervals. The simulation clock advances faster than real time. All experience, equipment, marks and clues come from play. The route knows the geography, waits for health and Hold Fast before each frontier pull, and camps by a single kite and a single eel.
 
-With the level-based [EXP rule](battle.md#sharing-a-field), the courier reached level two in the Downs at 0:33 and three on the lower pans at 2:12. Levels four and five followed at 4:28 and 11:48. Eels supplied levels six and seven at 22:14 and 35:52. By **39:49** the courier had returned through Oakfold Rise, completed all five one-time requests and equipped both frontier crafts, with 308 marks left. This is a repeatable route for comparison. A first visit includes exploration and time reading.
+With the level-based [EXP rule](battle.md#sharing-a-field), the courier reached level two in the Downs at 0:33 and three on the lower pans at 2:12. Levels four and five followed at 4:28 and 11:48. Eels supplied levels six and seven at 22:14 and 35:52. By **39:49** the courier had returned through Oakfold Rise, completed the first five one-time requests and equipped both frontier crafts, with 308 marks left. This is a repeatable route for comparison. A first visit includes exploration and time reading.
 
 | Part of the itinerary | Simulated seconds |
 | --- | ---: |

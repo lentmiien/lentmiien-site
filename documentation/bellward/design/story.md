@@ -78,6 +78,14 @@ Una inherited a pair of river markers from her father. She thinks the posts have
 
 These two requests can open the middle campaign later. Both currently end with a personal reward. After both reports and the vane survey, Toll has a new observation about the Seven Arches. [Field briefs](frontier.md) record locations and repeat behaviour.
 
+### Three couriers’ calls · the south gate
+
+Jori’s catch is swimming uphill. Help find the red float and tie it back on the east net. Let the taut line supply a second reading of Una’s lamps. Neither request is required to understand the other.
+
+Nessa, waiting by the south road, has rung the watch bell for three days. At the east overlook a faint answer comes **before** the clapper. At the gate Aven says the watch heard it yesterday. He will pay for a courier’s trouble, but his orders stand. Do not disclose the source of the time slip.
+
+Hal’s flock has eight bells, yet he heard nine. The ninth is an ordinary piece of brass on the very large ram up the slope. A companion who won neither drop can still bring Hal the good news. Bess trades bread through the bars for news. Keep that conversation separate from the market. See [the field notes](rookfast.md).
+
 ### A Letter with No Ink · chapter two, planned
 
 Miri asks the player to carry an apparently blank letter downstream. Hold it beside a carpenter’s straightedge. The page has shallow ridges. A print worker in Ossa recognizes the marks as a street list printed by water pressure through her workshop floor. The player visits the lower street at ebb or examines the loft copy at flood. Return an impression to Miri. A map in the quay office gains a second street grid. The next lead concerns the keeper of an unlisted lamp.

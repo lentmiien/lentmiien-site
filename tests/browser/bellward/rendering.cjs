@@ -12,22 +12,24 @@ function fixtures() {
   const world = new World();
   const keys = Object.keys(catalog.jobs);
   for (const name of 'abcdefgh') world.play(name, { x: 0, z: 0, action: '' }, 0);
-  return ['city', 'downs', 'wood', 'room', 'stair', 'mere', 'rise'].map((zone, index) => {
-    const z = [4, 61, -30, 1, 5, 28, 19][index];
-    const enemy = world.foes[zone][index === 2 ? 3 : 0];
+  return ['city', 'downs', 'wood', 'room', 'stair', 'mere', 'rise', 'rush', 'scar', 'mead'].map((zone, index) => {
+    const z = [4, 61, -30, 1, 5, 28, 19, 16, 2, -28][index];
+    const enemy = world.foes[zone].find((foe) => catalog.creatures[foe.name].boss) || world.foes[zone][0];
     world.party.forEach((p, i) => {
       p.job = keys[i % keys.length];
       const kit = build(p);
       if (i >= 4) kit.outfit.body = catalog.jobs[p.job].categories.includes('Leather') ? 'Coat' : 'Robe';
       kit.outfit.weapon = catalog.jobs[p.job].weapon;
       kit.outfit.offhand = ['Buckler', 'Pick', 'Quiver', 'Lens', 'Primer', 'Grip', 'Buckler', 'Lens'][i];
-      kit.outfit.feet = index >= 4 ? 'Gaiters' : i % 2 ? 'Sandals' : 'Boots';
-      kit.outfit.charm = index >= 4 ? 'Wick' : 'Horn';
+      kit.outfit.feet = index >= 7 ? 'Brogues' : index >= 4 ? 'Gaiters' : i % 2 ? 'Sandals' : 'Boots';
+      kit.outfit.charm = index >= 7 ? (i % 2 ? 'Whorl' : 'Clasp') : index >= 4 ? 'Wick' : 'Horn';
       for (const id of Object.values(kit.outfit)) p.bag[id] = 1;
       Object.assign(p, {
         zone,
         z: z + (i >= 4 ? 1 : 0),
-        x: [0, -1.6, 1.6, 3, -3, -4, 4.4, -2.4][i],
+        x: (zone === 'scar' ? -26 : 0) + [0, -1.6, 1.6, 3, -3, -4, 4.4, -2.4][i],
+        net: 'raised',
+        signal: 'rung',
         target: enemy?.id ?? null
       });
     });
@@ -59,7 +61,49 @@ async function exercise(states) {
       };
     }
   }
+  // Inspect the scene submitted to Three, not the neighbour held for the
+  // next crossing. The game needs no debug interface for this check.
+  const { Scene, Vector3, Box3 } = await import('./vendor/three.module.min.js');
+  let drawn, lens, tip;
+  const before = Scene.prototype.onBeforeRender;
+  Scene.prototype.onBeforeRender = function (...args) {
+    if (lens && args[2] === lens) {
+      drawn = this;
+      Scene.prototype.onBeforeRender = before;
+    }
+    return before.apply(this, args);
+  };
   const scene = await makeScene(document.querySelector('#world'), catalog);
+  lens = scene.camera.lens;
+  function checkSkyline(id) {
+    if (!drawn) throw Error('Expected to render the field');
+    const { worldPoint, landmarks, arches, project } = globalThis.BellwardField;
+    const city = drawn.getObjectsByProperty('name', 'Rookfast · Seven Arches');
+    const gate = drawn.getObjectsByProperty('name', 'Rookfast · South gate');
+    const expected = ['mere', 'rush', 'scar', 'mead'].includes(id) ? 1 : 0;
+    if (city.length !== expected || gate.length !== expected)
+      throw Error('Unexpected Rookfast in ' + id + ': ' + city.length + ' keeps, ' + gate.length + ' gates');
+    if (!expected) return;
+    const mesh = city[0];
+    const points = mesh.geometry.getAttribute('position');
+    let highest = 0;
+    for (let i = 1; i < points.count; i++) if (points.getY(i) > points.getY(highest)) highest = i;
+    const peak = mesh.localToWorld(new Vector3().fromBufferAttribute(points, highest));
+    const [x, z] = worldPoint(id, peak.x, peak.z);
+    const here = new Vector3(x, peak.y, z);
+    if (Math.hypot(x - landmarks.keep[0], z - landmarks.keep[1]) > 9 || (tip && tip.distanceTo(here) > 0.01))
+      throw Error('The highest spire moved in ' + id);
+    tip = here;
+    for (const [model, anchor] of [
+      [gate[0], landmarks.gate],
+      [mesh, arches.end]
+    ]) {
+      const box = new Box3().setFromObject(model);
+      const [u, v] = project(id, anchor);
+      if (!model.visible || u < box.min.x || u > box.max.x || v < box.min.z || v > box.max.z)
+        throw Error('Missing landmark at ' + anchor + ' in ' + id);
+    }
+  }
   const ignore = () => {};
   const actions = new Set();
   const samples = [];
@@ -68,7 +112,7 @@ async function exercise(states) {
     now = performance.now();
   const cue = (_event, _source, motion) => actions.add(motion);
   for (let lap = 1; lap <= 4; lap++) {
-    for (const index of [1, 4, 1, 6, 2, 5, 2, 6, 1, 0, 3, 0]) {
+    for (const index of [1, 4, 1, 6, 2, 5, 7, 8, 9, 8, 7, 5, 2, 6, 1, 0, 3, 0]) {
       const s = states[index];
       const foe = s.enemies.find((e) => e.key === s.foe);
       s.events = foe
@@ -76,12 +120,13 @@ async function exercise(states) {
         : [];
       scene.receive(s, ignore, cue);
       for (let i = 0; i < 19; i++) {
-        if (index === 2 && i === 6) {
+        const pulse = catalog.creatures[foe?.name]?.pulse;
+        if (pulse && i === 6) {
           foe.phase = 'toll';
-          foe.pulse = { radius: 4, duration: 3000, ms: 2000 };
+          foe.pulse = { radius: pulse.radius, duration: pulse.duration, ms: 2000 };
           scene.receive(s, ignore, cue);
         }
-        if (index === 2 && i === 16) {
+        if (pulse && i === 16) {
           foe.phase = 'pursue';
           delete foe.pulse;
           scene.receive(s, ignore, cue);
@@ -89,6 +134,7 @@ async function exercise(states) {
         now += 100;
         scene.frame(s, controls, foe, 0.1, now);
       }
+      checkSkyline(s.me.zone);
       await new Promise((resolve) => {
         requestAnimationFrame(resolve);
       });

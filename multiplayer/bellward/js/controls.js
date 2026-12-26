@@ -105,26 +105,29 @@ export function controls(camera, { open, command, point, cycle, clear, face, foc
   });
   canvas.addEventListener('lostpointercapture', (e) => drag.delete(e.pointerId));
   canvas.addEventListener('pointercancel', (e) => drag.delete(e.pointerId));
-  // Mobile browsers can suppress the next click after a fast orbit or
-  // while another finger holds the stick. Handle a release on the same
-  // HUD button once. Leave the scrolling kit and all other inputs native.
-  el('hud').addEventListener(
-    'touchend',
-    (event) => {
-      const button = event.target.closest('button');
-      if (!button || !event.cancelable) return;
-      event.preventDefault();
-      if (blocked()) return;
-      for (const touch of event.changedTouches) {
-        const hit = document.elementFromPoint(touch.clientX, touch.clientY);
-        if (hit?.closest('button') === button) {
-          button.click();
-          return;
+  // A fast orbit or map drag can suppress the next emulated click. Activate
+  // only on a release over the same button. Keep scrolling kit inputs native.
+  function touchButtons(element, enabled) {
+    element.addEventListener(
+      'touchend',
+      (event) => {
+        const button = event.target.closest('button');
+        if (!button || !event.cancelable) return;
+        event.preventDefault();
+        if (!enabled()) return;
+        for (const touch of event.changedTouches) {
+          const hit = document.elementFromPoint(touch.clientX, touch.clientY);
+          if (hit?.closest('button') === button) {
+            button.click();
+            return;
+          }
         }
-      }
-    },
-    { passive: false }
-  );
+      },
+      { passive: false }
+    );
+  }
+  touchButtons(el('hud'), () => !blocked());
+  touchButtons(el('atlas-tools'), () => el('kit').open && !el('atlas').hidden);
   function steer(e) {
     if (!stick.hasPointerCapture(e.pointerId)) return;
     const rect = stick.getBoundingClientRect();

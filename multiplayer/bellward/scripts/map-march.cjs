@@ -43,7 +43,7 @@ const leader = (s, dx, dy) => {
 };
 
 const riseWidth = 530;
-function begin(name, title, desc, extra = 0) {
+function begin(name, title, desc, extra = 0, dividers = [435, 1150]) {
   out.length = 0;
   add(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${1776 + extra}" height="1060" viewBox="0 0 ${1776 + extra} 1060" role="img" aria-labelledby="title desc">
 <title id="title">${title}</title>
@@ -69,7 +69,7 @@ function begin(name, title, desc, extra = 0) {
 </defs>
 <rect width="100%" height="1060" fill="${black}"/>
 <g font-family="DejaVu Sans,sans-serif" stroke-linecap="round" stroke-linejoin="round">
-<path d="M36 85H${1740 + extra} M435 106V1024 M1150 106V1024${extra ? ' M' + (1150 + extra) + ' 106V1024' : ''}" stroke="#536067"/>
+<path d="M36 85H${1740 + extra} M${dividers[0]} 106V1024 M${dividers[1]} 106V1024${extra ? ' M' + (1150 + extra) + ' 106V1024' : ''}" stroke="#536067"/>
 <g transform="translate(${extra} 0)"><path d="M1393 54V64H1438V54" fill="none" stroke="${white}" stroke-width="2"/>
 <path d="M1714 19L1726 63 1714 55 1702 63Z" fill="${gold}"/></g>`);
   text(36, 58, name, 44, white, 'start', 'title');
@@ -97,7 +97,10 @@ function terrain(id, zone) {
     rise: 'url(#rise)',
     wood: 'url(#forest)',
     stair: '#543f33',
-    mere: '#273e47'
+    mere: '#273e47',
+    rush: '#314649',
+    scar: 'url(#rise)',
+    mead: 'url(#pasture)'
   }[id];
   route(zone.outline, `stroke="#8c9c92" stroke-width="2" fill="${fill}"`, 'polygon');
   route(zone.outline, 'fill="url(#grid)"', 'polygon');
@@ -201,6 +204,37 @@ function field(id, x, y) {
       ],
       detour
     );
+  if (id === 'rush')
+    route(
+      [
+        [-5, 28],
+        [0, 28],
+        [0, 11],
+        [15, 11],
+        [15, 6],
+        [26, 6]
+      ],
+      detour
+    );
+  if (id === 'scar') {
+    route(
+      [
+        [5, 29],
+        [0, 29],
+        [0, 0],
+        [27, 0],
+        [27, 1.35],
+        [32, 1.35]
+      ],
+      detour
+    );
+    const boss = z.spawns.find((e) => creatures[e.name].boss);
+    const radius = creatures[boss.name].pulse.radius;
+    add(
+      `<circle cx="${m(boss.x)}" cy="${m(boss.z)}" r="${m(radius)}" fill="none" stroke="${gold}" stroke-width="2.5"/>`
+    );
+    leader(boss, -21, -80);
+  }
   if (id === 'wood')
     route(
       [
@@ -222,6 +256,14 @@ function field(id, x, y) {
   for (const s of z.sites) {
     if (s.to) continue;
     const offset = {
+      Jori: [-48, 72],
+      Drawnet: [55, -52],
+      Nessa: [46, 57],
+      'Watch bell': [24, 95],
+      'Guard Aven': [99, 26],
+      'Rookfast gate': [-54, -38],
+      Hal: [-89, -65],
+      Bess: [54, -50],
       Iven: [37, -66],
       Fen: [74, 93],
       'Cradle lift': [22, -140],
@@ -324,6 +366,7 @@ header(1182, '06', zones.mere.name, zones.mere.description);
 field('stair', 807, 520);
 field('mere', 1454, 522);
 text(1044, 554, 'To Downs', 18, white, 'start', 'halo');
+text(1498, 249, 'To Rushbank', 18, white);
 text(1498, 777, 'To Stillwood', 18, white);
 text(38, 242, 'READING THE SHEET', 18, gold);
 list(50, 285, [
@@ -356,6 +399,48 @@ text(1182, 935, 'The oil is yours. Friends share one lot for wax.');
 text(1182, 973, 'Light the lamps in either order. Walk quietly');
 text(1182, 1000, 'back to Una along the old footway.');
 save('two-roads');
+
+begin(
+  'The south gate',
+  'The north road to Rookfast',
+  'Three fields to the same scale. Walk from the banks of the Weir to Guard Aven. The watch bell is east of the Scar. The older ram guards the west.',
+  0,
+  [578, 1170]
+);
+for (const [i, id] of ['rush', 'scar', 'mead'].entries()) {
+  const x = 38 + i * 590;
+  header(x, '0' + (7 + i), zones[id].name, zones[id].description);
+  field(id, x + 252, 485);
+  const below = zones[id].sites.find((site) => site.to && site.nz === 1);
+  const above = zones[id].sites.find((site) => site.to && site.nz === -1);
+  if (above) text(x + 252, 256, 'To ' + above.name, 18, white, 'middle');
+  text(x + 252, 725, 'To ' + below.name, 18, white, 'middle');
+}
+text(38, 791, 'A NET CAST UPHILL', 18, blue);
+list(50, 830, [
+  ['person', 'Jori at the drying racks'],
+  ['sound', 'Sedge crab · 7 m hearing'],
+  ['echo', 'Wax eel · 9 m hearing'],
+  ['mechanism', 'East drawnet · use after the hunt']
+]);
+text(38, 991, 'Bring the float back to the net, then see Jori.');
+text(628, 791, 'YESTERDAY’S ECHO', 18, blue);
+list(641, 830, [
+  ['person', 'Nessa on the south road'],
+  ['mechanism', 'Watch bell · follow the dotted path'],
+  ['sight', 'Tor ram · 9 m sight'],
+  ['territory', 'Old Bellwether · 8 m territory']
+]);
+text(628, 991, 'Leave the gold ring before each strike.');
+text(1218, 791, 'THE NINTH BELL', 18, blue);
+list(1231, 830, [
+  ['person', 'Hal · hunt the old ram on the Scar'],
+  ['passive', 'Salt hen and Giltwing · peaceful'],
+  ['ore', 'Ore in the southwest'],
+  ['closed', 'Gate · tell Aven what you heard']
+]);
+text(1218, 991, 'The gate stays shut after the hand-in.');
+save('south-gate');
 
 function save(name) {
   add('</g>\n</svg>');

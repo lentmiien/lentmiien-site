@@ -289,7 +289,8 @@ html(lang='en')
           ol#history
         section#map-page(hidden)
           canvas#map(width=900, height=900, aria-label='Current area and nearby company members, north up', aria-describedby='map-title map-position legend routes')
-          div
+          #local-key
+            button#world-chart(type='button') World atlas
             h3#map-title
             p#map-position
             ul#legend
@@ -303,6 +304,19 @@ html(lang='en')
               li#works-key(hidden) Mechanism · ✓ restored
             h3 Roads
             ul#routes
+          #atlas(hidden)
+            #atlas-tools
+              button#local-chart(type='button') Field map
+              button#atlas-fit(type='button') World
+              button#atlas-road(type='button') North road
+              button#atlas-here(type='button') Find me
+              button#atlas-out(type='button' aria-label='Zoom out') −
+              button#atlas-in(type='button' aria-label='Zoom in') +
+            #atlas-view(tabindex='0', role='group', aria-label='Sea of Hours, north up. Drag or use arrow keys, plus and minus to explore.', aria-describedby='atlas-locator atlas-key')
+              img#atlas-sheet(alt='The Sea of Hours. The amber road runs north from Larkspire to the closed gate of Rookfast. A western branch reaches Salt Stair.' draggable='false')
+              span#atlas-marker(aria-hidden='true')
+            p#atlas-locator
+            p#atlas-key Only the amber roads are open. Faint diamonds mark future fields. Drag to pan, scroll or pinch to zoom.
         section#guide(hidden)
           nav#guide-jump(aria-label='Controls sections')
             button(type='button', data-jump='movement') Keys
@@ -348,6 +362,7 @@ html(lang='en')
             dt H
             dd Hide or show the interface for a clear view.
           p On touch screens, use the left stick to move, drag the world to orbit and pinch to zoom.
+          p Under Map, choose World atlas to see the coast. North road fits the route to Rookfast. Find me centres on your position. Drag or use arrow keys to pan. Use the wheel, pinch or press + and − to zoom.
           h3#fighting(tabindex='-1') Fighting together
           p Everyone joins one company. At each defeat, the friends within 12 m of the enemy in that field share EXP and loot. Press G for a preview.
           p An even foe gives 100 EXP against the highest job in the circle. Each level above that adds 50, up to 500. Each level below halves the pool. Below 10 it drops to zero. Each extra friend adds 20% before the split.

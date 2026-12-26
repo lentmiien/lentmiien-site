@@ -89,4 +89,8 @@ The field sounds and five-note theme are synthesized at runtime by [sound.js](js
 
 The [lower pans, landing and lamps](js/frontier.js) use the existing timber and terrain textures. The [Salt hen, Mill kite and Wax eel](js/wildlife.js) are jointed meshes built in the client. The field screenshots in the guide are local playtest captures. This expansion adds no art packs.
 
+The [north road](js/north-road.js), [south gate](js/rampart.js), [Seven Arches](js/horizon.js), Sedge crab, Tor ram, Giltwing and Old Bellwether use original procedural geometry and the shared materials above. Guard Aven, Hal, Bess, Jori and Nessa reuse the local rigs. Bell, net, warning and wind effects use the existing Web Audio synthesis. No additional media downloads are required.
+
+The [Sea of Hours](assets/sea-of-hours.svg) is a local vector illustration derived from the [authored coasts and settlements](scripts/atlas-data.cjs), [field reservations](../../documentation/bellward/design/future-fields.csv) and public field geometry. Run `node multiplayer/bellward/scripts/map-world.cjs` for the whole chart and regional detail, and `node multiplayer/bellward/scripts/map-march.cjs` for the three field sheets. All icons, contours and coastlines are drawn in the repository. Only opening the world atlas requests the illustration.
+
 The wildlife, joint animations for animals, equipment, props, sky birds, kite, town, forests, bridges, terrain, water, field maps, effects and all story and quest material were authored for Bellward. No assets, names, characters, maps, scripts or audio from the inspiration game are used. All review images are captures of the local study.

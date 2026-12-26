@@ -125,6 +125,10 @@ async function check() {
     const page = await browser.newPage({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
     page.setDefaultTimeout(40000);
     const errors = [];
+    let atlases = 0;
+    page.on('request', (r) => {
+      if (r.url().endsWith('/assets/sea-of-hours.svg')) atlases++;
+    });
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('response', (response) => {
       if (!response.ok()) errors.push(response.status() + ' ' + response.url());
@@ -199,6 +203,57 @@ async function check() {
     await page.setViewportSize({ width: 844, height: 390 });
     await tap('#pages [data-panel="map-page"]');
     await page.locator('#map-title').filter({ hasText: 'Linnet Downs' }).waitFor();
+    assert.ok(await page.locator('#kit').evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
+    const charts = process.argv.includes('--capture') ? mkdtempSync(join(tmpdir(), 'bellward-atlas-')) : null;
+    if (charts) process.stdout.write('Atlas captures in ' + charts + '\n');
+    assert.equal(atlases, 0, 'The local map should not request the atlas');
+    await tap('#world-chart');
+    await page.waitForFunction(() => document.querySelector('#atlas-sheet').naturalWidth === 4400);
+    assert.ok(await page.locator('#kit').evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
+    await tap('#atlas-road');
+    await page.waitForFunction(() => parseFloat(document.querySelector('#atlas-sheet').style.width) > 200);
+    assert.ok(await page.locator('#atlas-key').evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight));
+    if (charts) await page.screenshot({ path: join(charts, 'landscape.png') });
+    await page.setViewportSize({ width: 375, height: 740 });
+    await tap('#atlas-fit');
+    const view = page.locator('#atlas-view');
+    await view.scrollIntoViewIfNeeded();
+    const rect = await view.boundingBox();
+    assert.ok(rect.width > 250 && rect.x > 0 && rect.x + rect.width < 375);
+    const middle = Math.round(rect.x + rect.width / 2),
+      row = Math.round(rect.y + rect.height / 2);
+    await touch('touchStart', point(middle - 36, row), point(middle + 36, row, 2));
+    await touch('touchMove', point(middle - 80, row), point(middle + 80, row, 2));
+    await page.waitForFunction(() => parseFloat(document.querySelector('#atlas-sheet').style.width) > 150);
+    // Slide the midpoint without changing the distance between the fingers.
+    const position = () => page.locator('#atlas-marker').evaluate((m) => parseFloat(m.style.left));
+    const start = await position();
+    await touch('touchMove', point(middle - 42, row), point(middle + 118, row, 2));
+    await touch('touchEnd');
+    assert.ok(Math.abs((((await position()) - start) * rect.width) / 100 - 38) < 2);
+    await page.evaluate(() => {
+      window.atlasTaps = [];
+      document.getElementById('atlas-tools').addEventListener('click', (e) => window.atlasTaps.push(e.target.id));
+    });
+    await tap('#atlas-here');
+    assert.ok(Math.abs((await position()) - 50) < 0.5);
+    await touch('touchStart', point(middle, row));
+    await touch('touchMove', point(middle + 69, row));
+    await touch('touchEnd');
+    assert.ok((await position()) > 60);
+    await tap('#atlas-here');
+    await page.locator('#atlas-locator').filter({ hasText: 'Linnet Downs' }).waitFor();
+    await page.waitForFunction(
+      () => Math.abs(parseFloat(document.querySelector('#atlas-marker').style.left) - 50) < 0.5,
+      undefined,
+      { timeout: 3000 }
+    );
+    assert.deepEqual(await page.evaluate(() => window.atlasTaps), ['atlas-here', 'atlas-here']);
+    if (charts) await page.screenshot({ path: join(charts, 'portrait.png') });
+    await tap('#local-chart');
+    await page.locator('#map').waitFor();
+    assert.equal(atlases, 1, 'One chart covers every zoom and orientation');
+    if (charts) await page.screenshot({ path: join(charts, 'field.png') });
     assert.ok(await page.locator('#kit').evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
     await tap('#close');
     await crowdedControls(page);

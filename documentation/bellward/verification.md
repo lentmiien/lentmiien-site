@@ -4,6 +4,52 @@
 
 **Scope.** These checks use a fresh in-memory world and synthetic principals on loopback. The Games listing uses the signed-in playtest policy. No test signs in to the live site. Run the browser scripts one at a time. Each starts and stops its own server and browser. The standalone [preview](../../tests/browser/bellward/preview.cjs) is for manual play.
 
+## The south gate and atlas · 26 December 2026
+
+The [atlas](design/atlas.md), [road brief](design/rookfast.md) and current screenshots supersede the earlier geography. Older timing tables below record the versions tested on those dates.
+
+On Node 26.13.0 all **380 checks in 17 focused suites passed**. The full Jest run with coverage passed **8,391 tests in 557 suites**. Another 338 tests in 23 suites were skipped under the repository’s [fixture rules](../testing-guide.md). No Bellward tests were skipped. Both atlas scales, the four starter panels, two frontier panels, three new field plans and the starter guide reproduced exactly from their sources. The chart is a protected SVG. A revoked or anonymous session cannot read it. The normal journey downloads the chart only when the player opens the atlas.
+
+| Check | Observed result |
+| --- | --- |
+| [Survey and crossings](../../tests/unit/bellward/rookfast.test.js) | 500 distinct dry outdoor sites, 16 cities and 57 villages. Every open exit agrees with its reverse after accounting for the two timber spans. The keep is in range from exactly four fields. The gate is 321, 220, 132 and 44 m north of the successive field centres. |
+| [Journey to the gate](../../tests/browser/bellward/journey.cjs) | A new level-one courier walked from Larkspire, saw the first spires in [Glassmere](FirstSpires.webp), rang the [watch bell](WatchBell.webp), earned 36 marks from Aven, cleared the Journal and pushed against the barred door. The courier walked back from [Crownmead](Crownmead.webp) to Stillwood with all 78 HP. Sound was enabled. |
+| [Eight sessions](../../tests/browser/bellward/expedition.cjs) | In 214 seconds all eight travelled from Larkspire to the guard. Seven accepted Jori’s request, got their floats and claimed their rewards during the vote. The eighth won the shell at the deadline and still had to find a float. The ninth session was refused. |
+| [Prepared hunt](../../tests/browser/bellward/rookfast.cjs) | A Kestrel killed a [Sedge crab](SedgeCrab.webp), raised the net, hunted a Tor ram and two Giltwings, then joined a Bulwark for [Old Bellwether](Bellwether.webp). Checked both rings, two distinct loot lots and votes, Hal’s hand-in and the three new recipes and equipment changes at Vey. |
+| [Balance](design/calibration.md#the-road-and-later-levels) | All six jobs using learned arts beat every ordinary opponent at its own level in isolation. Only one job in issued gear survived standing through both waves of the optional level-eight fight. With a full set and evasion all six won. The higher-level projections exercise temporary data in a separate process. The live cap stays at seven. |
+| [Memory](../../tests/browser/bellward/rendering.cjs) | Four laps through the nine shared areas and the room with eight couriers and all six weapon types. All four samples returned 140 textures, 1,204 buffers, 65 programs and 579 vertex arrays. Only the four northern fields contained the two landmark meshes. The tip of the tallest spire held its position to within 1 cm. These counts do not estimate driver memory in bytes. |
+
+The [touch check](../../tests/browser/bellward/touch.cjs) counted zero chart requests on the field map and one across opening, orientation change, pinch, drag and return. A two-finger slide of 38 pixels moved the courier marker by the same distance within two pixels. Returning immediately to Find me worked. The [access test](../../tests/unit/bellward/security.test.js) covered grants and revocation on the same session.
+
+Fresh journeys with sound checked the original story through Pell’s repair and Sela’s pin, the three vane readings through Toll’s reward, both Oakfold crossings and a level-one scout through Salt Stair, the lift and Una’s landing. The prepared Cinder earned the last 300 EXP, completed both frontier requests, heard Toll’s observation and finished both crafts. A separate [simulated trip](design/calibration.md#a-whole-trip-from-level-one) took 2,389 seconds.
+
+Rechecked Games, playtest admin, room names, private storage and expiry, active-only errands, combat cues, lock-on, gear, saved action bindings for the session, controls, interrupted purchases and the crowded loot panel. Two browser sessions split two hides in both the on-time and expired-vote checks. In the [delay check](../../tests/browser/bellward/latency.cjs) no play requests were refused for pacing. At 180 ms added latency the courier still ran at 6.01 m/s. At 280 ms it fell to 5.14 m/s.
+
+The survey camera helper briefly referenced a missing tilt setting. Restoring its original horizontal turn fixed the run. Several test processes stopped with signal 15 during development. The affected story, prepared hunt and benchmark all passed on complete reruns. Only completed passes are reported here.
+
+All results are local. Production sign-in, household network conditions, eight simultaneous renderers, physical touch devices and screen readers still need hands-on verification.
+
+### Eight on the road
+
+[Benchmark](../../tests/browser/bellward/benchmark.cjs) with `--gate --party` on a 1920 × 1080 Chromium viewport, Linux and integrated AMD Radeon graphics. One browser rendered the company and seven independent HTTP sessions walked with it. Samples cover four seconds at each stop. Each friend had HP and MP gauges. Jori, Nessa and Guard Aven each had a separate nameplate alongside all seven friends. The ninth session was refused.
+
+| View | Detail | Buffer | Frames / mean fps | Median / p95 ms | Main calls / triangles | Including shadows, p95 calls / triangles | Mean snapshot bytes |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Glassmere | Automatic | 1651 × 928 | 240 / 60 | 16.7 / 16.7 | 181 / 287,356 | 274 / 463,030 | 3,839 |
+| Rushbank | Automatic | 1920 × 1080 | 240 / 60 | 16.7 / 16.8 | 186 / 267,960 | 277 / 433,428 | 3,481 |
+| Brasswind Scar | Automatic | 1920 × 1080 | 218 / 54.5 | 16.7 / 33.4 | 180 / 282,418 | 282 / 460,896 | 3,483 |
+| Crownmead | Automatic | 1920 × 1080 | 229 / 57.3 | 16.7 / 16.8 | 165 / 288,924 | 267 / 455,306 | 3,612 |
+| Guard Aven | Automatic | 1920 × 1080 | 185 / 46.3 | 16.7 / 33.4 | 123 / 236,021 | 229 / 435,159 | 3,634 |
+| Glassmere | Reduced | 1146 × 645 | 240 / 60 | 16.7 / 16.8 | 158 / 262,274 | 158 / 262,274 | 3,848 |
+| Rushbank | Reduced | 1146 × 645 | 240 / 60 | 16.7 / 16.8 | 162 / 248,658 | 162 / 248,660 | 3,475 |
+| Brasswind Scar | Reduced | 1146 × 645 | 241 / 60.3 | 16.7 / 16.8 | 154 / 256,304 | 164 / 258,988 | 3,491 |
+| Crownmead | Reduced | 1146 × 645 | 241 / 60.3 | 16.7 / 16.7 | 135 / 236,758 | 135 / 236,758 | 3,614 |
+| Guard Aven | Reduced | 1146 × 645 | 240 / 60 | 16.7 / 16.8 | 123 / 222,245 | 123 / 222,245 | 3,639 |
+
+The first usable frame took 1.42 s on automatic and 1.34 s on reduced detail. The journey without opening the atlas transferred 10,888,383 static response bytes including the catalog. The atlas adds 289,125 bytes when requested. Automatic arrival frames on the three new fields peaked at 16.7, 16.8 and 16.8 ms. The longer walk included 66.7 ms at Stillwood, which still exceeded the 300,000 main-triangle investigation threshold in company on automatic detail.
+
+An earlier eight-person pass measured 304,076, 328,502 and 328,806 main triangles in the three new fields. The smaller fields now use a shorter grass patch with the same density underfoot, wider terrain sampling beyond the walking edge and fewer faces for distant rubble, masonry and market details. The new measurements include a short walk toward the residents at the landings to check labels. Frame pacing also depends on buffer resolution and shadows. Check a slower laptop before drawing conclusions about other devices.
+
 ## Company play and Oakfold Rise · 26 December 2026
 
 On Node 26.13.0, **338 focused checks passed** in 16 suites. The full Jest run with coverage passed **8,349 tests in 556 suites** with 338 tests skipped in 23 suites. See the [repository test guide](../testing-guide.md) for fixture requirements. Both scaled maps and the generated starter tables matched the catalog.
@@ -143,9 +189,12 @@ node --version
 npm test -- tests/unit/bellward tests/unit/navbarLayout.test.js --coverage=false
 node tests/browser/bellward/expedition.cjs
 node tests/browser/bellward/expedition.cjs --lamps
+node tests/browser/bellward/expedition.cjs --gate
 node multiplayer/bellward/scripts/measure-combat.cjs
+node multiplayer/bellward/scripts/measure-bands.cjs
 node multiplayer/bellward/scripts/measure-journey.cjs
 node multiplayer/bellward/scripts/map-march.cjs --check
+node multiplayer/bellward/scripts/map-world.cjs --check
 node multiplayer/bellward/scripts/starter-guide.cjs --check
 npm test
 ```
@@ -155,6 +204,7 @@ npm test
 | [Security](../../tests/unit/bellward/security.test.js) | Access granted to the wrong principal, policy or parser ordering changed, missing CSRF checks, exposure of the play bundle during maintenance or unbounded input |
 | [Market](../../tests/unit/bellward/market.test.js) | Replay, remote sale, pricing loop, duplicate gear, coins from animals, changed pack after a refusal or an outfit losing equipped gear |
 | [Fields](../../tests/unit/bellward/fields.test.js) | An unreachable site, blocked road, broken sight line, hostile on safe ground, incorrect hearing, patrol or leash regression |
+| [Rookfast](../../tests/unit/bellward/rookfast.test.js) | Mismatched map, bank or crossing, misplaced keep, blocked approach, gate bypass, incorrect boss scaling, duplicated signal, hunt credit, ring, reward or equipment effect |
 | [Frontier](../../tests/unit/bellward/frontier.test.js) | A bad road intersection, obstructed cart track, changed sense, early binding, bad Resonance window, leaked quest state, repeated pay or evidence tied to winning wax |
 | [World](../../tests/unit/bellward/world.test.js) | A ninth seat, lost character, invalid movement, broken story, job, credit, route or recovery |
 | [Survey](../../tests/unit/bellward/survey.test.js) | Shared instead of personal progress, a repeat reading, remote activation, a second reward or a change to unrelated story state |
@@ -172,7 +222,9 @@ npm test
 
 `--lamps` takes eight fresh sessions from town to the lamp shore. Seven accept, all eight help and the eighth wins the single wax lot. The seven must finish and get paid while the last courier can still accept with no evidence. This test takes about three and a half minutes.
 
-For a [fresh solo trip](design/calibration.md#a-whole-trip-from-level-one) through all five one-time requests and both frontier crafts, use `measure-journey.cjs`. Its in-memory clock advances on every command. For an isolated fight comparison, use `node multiplayer/bellward/scripts/measure-combat.cjs`. See the [results and assumptions](design/calibration.md) before drawing balance conclusions.
+`--gate` follows eight level-one couriers north from the foundry court to Crownmead. Have seven accept Jori’s request, then have all eight hunt together. Repair the drawnet and collect the seven rewards before the shell vote ends. The eighth wins the shell and begins the request empty-handed. Check the closed gate with all eight. Allow four minutes.
+
+For a [fresh solo trip](design/calibration.md#a-whole-trip-from-level-one) through the first five one-time requests and both frontier crafts, use `measure-journey.cjs`. Its in-memory clock advances on every command. For an isolated fight comparison, use `node multiplayer/bellward/scripts/measure-combat.cjs`. Use `measure-bands.cjs` in a separate process to check all six jobs on live levels and project later encounters with today’s equipment. See the [results and assumptions](design/calibration.md) before drawing balance conclusions.
 
 ## Browser runs
 
@@ -201,6 +253,10 @@ npm exec --yes --package=playwright@1.55.1 -- sh -ec '
   node tests/browser/bellward/journey.cjs --sound --survey --capture
   node tests/browser/bellward/journey.cjs --scout --sound --capture
   node tests/browser/bellward/frontier.cjs --capture
+  node tests/browser/bellward/journey.cjs --gate --sound --capture
+  node tests/browser/bellward/rookfast.cjs --capture
+  node tests/browser/bellward/benchmark.cjs --gate --party --capture
+  node tests/browser/bellward/benchmark.cjs --gate --party --low
   node tests/browser/bellward/benchmark.cjs --frontier
   node tests/browser/bellward/benchmark.cjs --frontier --low
   node tests/browser/bellward/benchmark.cjs --frontier --party --capture
@@ -216,17 +272,19 @@ npm exec --yes --package=playwright@1.55.1 -- sh -ec '
 - [Loadouts](../../tests/browser/bellward/loadouts.cjs) exercises a learned skill and two full inventories by intercepting the test page’s requests with a separate server simulation and controlled clock. No game endpoint accepts overrides.
 - [Lock-on](../../tests/browser/bellward/lock.cjs) checks known targets, movement and camera release against the running world.
 - [Controls](../../tests/browser/bellward/controls.cjs) checks a real client, including camera limits and collision, keyboard movement after orbit, wardrobe, menu focus, reduced detail, map dimensions, local requests and optional audio output. It probes layout at smaller viewport sizes.
-- [Touch](../../tests/browser/bellward/touch.cjs) uses a touch-enabled Chromium context. It checks for clipped or overlapping controls with all seven teammates, long names, loot, quiet walking, targeting and storage warnings at eleven sizes, including 320 × 568 and 568 × 320. It checks a two-finger zoom against Sela’s projected position, an orbit and immediate reset, dragging off a button to cancel, quiet walking with a second finger on the stick, release of the movement stick after a road crossing, targeting and the kit in both orientations. Touch hardware and screen readers still need hands-on checks.
-- [Rendering](../../tests/browser/bellward/rendering.cjs) presents a simulated group of eight, all six weapons and four wardrobe variants through repeated field changes. It checks WebGL resource counts after warming up. This isolates the renderer from network timings.
+- [Touch](../../tests/browser/bellward/touch.cjs) uses a touch-enabled Chromium context. It checks for clipped or overlapping controls with all seven teammates, long names, loot, quiet walking, targeting and storage warnings at eleven sizes, including 320 × 568 and 568 × 320. It checks a two-finger zoom against Sela’s projected position, an orbit and immediate reset, dragging off a button to cancel, quiet walking with a second finger on the stick, release of the movement stick after a road crossing, targeting and the kit in both orientations. In the atlas check both orientations, pinch and pan, two quick taps on Find me and a return to the local map. Touch hardware and screen readers still need hands-on checks.
+- [Rendering](../../tests/browser/bellward/rendering.cjs) presents a simulated group of eight, all six weapons and four wardrobe variants through repeated field changes. It checks WebGL resource counts after warming up. On the scene drawn by the field camera, count the keep and gate, measure the tallest spire in world space and check the gate and bridge landing against their anchors. This isolates the renderer from network timings.
 - [Long loot list](../../tests/browser/bellward/loot-menu.cjs) isolates the Pug template and the live loot module with ten identical hides and eight responses per item. It verifies keyboard and touch choices, close-button access while scrolled down, the return to an unanswered item and focus when a row expires. This check uses synthetic snapshots and no graphics context.
 - [Cooperation](../../tests/browser/bellward/cooperation.cjs) runs two separate browser sessions and an independent third principal. It checks the reward range shown on assessment, shared EXP, visible choices, disabled repeat actions and refusal of an outsider's vote. The longer `--settle` route kills a second hare, separates the party and waits through both real one-minute deadlines. One hide must reach each inventory. Before the first pass leaves, the script simulates a hidden document. It checks that a pending decision still goes out with zero movement. This exercises the client branch without suspending the browser process. Use `--trace` for a concise state history. Run again with `--late` to hold the second pass in transit until the item expires. Check for “Sending pass”, a refusal, recovery and the two correct awards.
 - [Journey](../../tests/browser/bellward/journey.cjs) follows the actual roads in both directions. A single courier accepts both jobs from residents, visits Orrin, fights hares and a copperback, gathers, equips Vey's coat and tempered sabre, sneaks past moths, engages one, draws the Hart's attention, steps outside the first pulse, withstands the second, repairs Pell's kite and returns the note. It takes several minutes. Omit `--sound` for the silent run. With `--capture` the script prints a temporary folder of PNGs, outside the repository.
 - **Survey** adds `--survey` to select a separate trip. A new level-one courier meets Toll, visits each vane, checks the map and journal, slips around the Hart and returns to Toll. Verify that one hide reaches the pack, the courier has no EXP and Sela’s investigation has not started.
 - **Rise** adds `--rise` to follow the new north road in both directions as a fresh level-one courier. Inspect the last oaks, view across the fold, first pines, field map and return views. Both crossings must work without starting quests or taking damage.
 - **Scout** adds `--scout` to Journey. The same untrained courier crosses both roads in both directions, repairs the lift, tries the shortcut and asks Una for work.
+- **Gate** adds `--gate` to Journey. A new courier crosses seven zone boundaries, carries Nessa’s signal to Aven, checks the map, pushes against the bars and returns to Stillwood. Compare the spires, market tents, shore, watch bell and road over each boundary, looking both ways. Use `--sound` to include the echo.
+- [Rookfast hunt](../../tests/browser/bellward/rookfast.cjs) uses a prepared local Kestrel. Check Jori’s net, the three ordinary creatures, Hal’s request, both gold rings with a Bulwark nearby, the two separate loot votes and all three crafts. This fixture moves the courier between encounters. Use Journey for the uninterrupted walk.
 - [Prepared frontier hunt](../../tests/browser/bellward/frontier.cjs) intercepts the test page’s play requests with a local world. The test starts a trained Cinder, places the courier near encounters and services, and restores HP and MP between hunts. The player still earns both down, a quill, wax and the last 300 EXP, lights both lamps, receives pay and manually crafts and equips both items. The courier also checks the link between all three optional investigations and follows a friend’s Updraft with Lampguard and a delayed Resonance hit.
 - [Latency](../../tests/browser/bellward/latency.cjs) adds a delay to one Chromium session and keeps seven other sessions active through HTTP. It measures movement along the north road through the city and reports response spacing and pace refusals. A loopback fixture cannot measure a real household’s packet loss or the production cost of database-backed roles and sessions.
-- [Benchmark](../../tests/browser/bellward/benchmark.cjs) samples one rendering client. `--frontier` extends the walk to the mills and lamp shore using normal movement. `--party` adds seven other active HTTP clients in town and checks that the ninth is refused. With both flags the seven additional couriers follow the browser through the Downs, Oakfold Rise and Stillwood and line up in two rows for the new fields. Every sample checks the count of local gauges. The frontier landings also check that the resident and seven friends have separate, readable nameplates. Add `--capture` to inspect the views after sampling. Use `--native` to turn off automatic resolution adjustment, or `--low` to force reduced detail. The [launcher](../../tests/browser/bellward/launch.cjs) tries hardware rendering on supported Linux hosts and can fall back to software WebGL. Software timings and timeout failures are poor evidence about GPU frame rates.
+- [Benchmark](../../tests/browser/bellward/benchmark.cjs) samples one rendering client. `--frontier` extends the walk to the mills and lamp shore using normal movement. Use `--gate` to take the north road from Larkspire through Glassmere to Aven instead. `--party` adds seven other active HTTP clients in town and checks that the ninth is refused. With either route plus `--party` the seven additional couriers follow the browser through the Downs, Oakfold Rise and Stillwood and line up in two rows for the new fields. Every sample checks the count of local gauges. At Iven, Una, Jori, Nessa and Guard Aven, check that the resident and seven friends have separate, readable nameplates. Add `--capture` to inspect the views after sampling. Use `--native` to turn off automatic resolution adjustment, or `--low` to force reduced detail. The [launcher](../../tests/browser/bellward/launch.cjs) tries hardware rendering on supported Linux hosts and can fall back to software WebGL. Software timings and timeout failures are poor evidence about GPU frame rates.
 
 ## What to measure
 

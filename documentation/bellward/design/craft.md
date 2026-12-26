@@ -8,7 +8,7 @@ At the forge a courier learns that the new sabre needs ore and a grip. A clear r
 
 ## First workshop
 
-See the [current recipes and categories](starter-guide.md#gear-and-crafting). Vey makes tonics, Ether and 18 pieces of gear. Two reeds brew a tonic. One reed and one ore brew an Ether, which restores 24 MP. One hide coat plus a tempered weapon costs three hides, two ore and a reed. Cantor and Cinder can instead pair the weapon with a silk robe. For the third hide, try [Toll’s survey](story.md#a-beat-ahead--optional-opening). One shared hide or silk goes to one eligible player. Each courier earns their own quest rewards.
+See the [current recipes and categories](starter-guide.md#gear-and-crafting). Vey makes tonics, Ether and 21 pieces of gear. Two reeds brew a tonic. One reed and one ore brew an Ether, which restores 24 MP. One hide coat plus a tempered weapon costs three hides, two ore and a reed. Cantor and Cinder can instead pair the weapon with a silk robe. For the third hide, try [Toll’s survey](story.md#a-beat-ahead--optional-opening). One shared hide or silk goes to one eligible player. Each courier earns their own quest rewards.
 
 **Two field recipes.** Two Salt hen down and one hide give Felt gaiters (+1 defence and +1 field recovery). Marsh sandals offer the same recovery with readily gathered reeds. Fell boots add eight HP. The Riverlight charm (+3 potency and +3 healing) takes one Mill kite quill, one Wax eel wax and one moth silk. It trades the safety of Sela’s pin for stronger actions. Both recipes use the ordinary forge and need no quest flag. A friend seeking the charm can take the only wax without holding up anyone’s lamp request.
 
@@ -76,6 +76,7 @@ Eight friends cannot support a liquid auction market. Travelling buyers, local r
 | Sela | 12 on accepting, 24 on reporting the two hares, 60 when returning the note |
 | Pell and Toll | 24 for repairing the kite, 32 for the survey |
 | Iven and Una | 40 for restoring the cradle, 56 for reporting both lights |
+| Jori, Guard Aven and Hal | 42 and Ether for raising the net, 36 for the signal, 72 and fleece for the flock |
 | Miri and Anet | 4 for two newly gathered Downs reeds, 3 for helping defeat a Stillwood moth. Repeat after speaking again. |
 | Nim, west stall | Tonic 6, Ether 8, reed 3 |
 | Daro, east stall | Hide 7, ore 10 |
@@ -83,7 +84,7 @@ Eight friends cannot support a liquid auction market. Travelling buyers, local r
 
 Each milestone pays its owner once. The company never splits a purse. No current species carries currency. A future coin-bearing opponent would need a specific design for ownership, sharing and settlement. For now only quest hand-ins, the first advance and selling goods increase a balance.
 
-All stalls buy back reeds for 1, hides for 2, ore for 4, silk for 7, antlers for 18, tonics for 3 and Ether for 6. They pay 6 for down, 12 for a quill, 15 for wax, 22 for Felt gaiters and 39 for a Riverlight charm. Check [the catalog](../../../services/bellward/catalog.js) for every price. Vey’s outputs sell for more than the materials would fetch separately. Buying the ingredients and immediately selling the result loses money. Rare materials remain field rewards. The coat costs more than the first advance and hare report combined, so learning to craft still helps.
+All stalls buy back reeds for 1, hides for 2, ore for 4, silk for 7, antlers for 18, tonics for 3 and Ether for 6. They pay 6 for down, 12 for a quill, 15 for wax, 22 for Felt gaiters and 39 for a Riverlight charm. The [north road](rookfast.md#return-trade) adds shell (13), fleece (10), plume (8), curl (29), Plume brogues (24), Shell clasp (32) and Shepherd’s whorl (51). Check [the catalog](../../../services/bellward/catalog.js) for every price. Vey’s outputs sell for more than the materials would fetch separately. Buying the ingredients and immediately selling the result loses money. Rare materials remain field rewards. The coat costs more than the first advance and hare report combined, so learning to craft still helps.
 
 The current shops have unlimited stock and fixed prices. They trade only with a nearby courier. Pay for the full order at once, never spill purchases into storage and reject duplicate unique gear in the pack or room. A courier must remove gear from every saved outfit before selling it. Issued gear and keepsakes have no price. See [the transaction code](../../../services/bellward/market.js) and [economy tests](../../../tests/unit/bellward/market.test.js).
 

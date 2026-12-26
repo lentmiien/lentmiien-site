@@ -58,9 +58,9 @@ async function play(url) {
     () => states.every((s) => s.me.zone === 'downs'),
     (i, p) => (p.zone === 'city' ? { z: -1 } : {})
   );
-  if (process.argv.includes('--lamps')) {
+  if (process.argv.includes('--lamps') || process.argv.includes('--gate')) {
     // Start with the same eight fresh accounts. Nobody has trained, equipped
-    // extra gear or taken Sela's request. The last friend skips Una.
+    // extra gear or taken Sela's request. One friend skips a personal quest.
     const walk = (axis, to) => align(axis, () => to, true);
     const use = () => ({ action: 'use' });
     for (const next of ['rise', 'wood', 'mere']) {
@@ -77,6 +77,70 @@ async function play(url) {
         await align('z', () => -42.6);
         await align('x', () => 0);
       }
+    }
+    if (process.argv.includes('--gate')) {
+      const go = (axis, n) => align(axis, () => n);
+      const cross = (next) =>
+        until(
+          () => states.every((s) => s.me.zone === next),
+          (i, p) => (p.zone === next ? {} : { z: -1 }),
+          35000
+        );
+      await walk('z', -47);
+      await cross('rush');
+      await go('z', 28);
+      await go('x', -4);
+      await step((i) => (i === 7 ? {} : use()));
+      assert.ok(states.every(({ me }, i) => !!me.net === (i !== 7) && me.hp === 78));
+      log('Eight at Jori’s racks, seven looking for a float.');
+      await go('x', 0);
+      await go('z', 11);
+      await walk('x', 15);
+      const crab = states[0].enemies.find((e) => e.name === 'Sedge crab');
+      assert.ok(states.every(({ me }) => Math.hypot(me.x - crab.x, me.z - crab.z) < 3));
+      await step(() => ({ action: 'skill', target: crab.key }));
+      await until(() => states.every((s) => s.loot.open.length === 1));
+      const lot = states[0].loot.open[0];
+      assert.equal(lot.item, 'shell');
+      assert.deepEqual(participants(lot), ids().sort());
+      assert.ok(states.every(({ me }, i) => me.xp.Bulwark === 120 && (me.net === 'found') === (i !== 7)));
+      await step((i) => ({ action: i === 7 ? 'roll' : 'pass', drop: lot.id }));
+      await go('z', 6);
+      await go('x', 25);
+      await step(use);
+      assert.ok(states.slice(0, 7).every((s) => s.me.net === 'raised'));
+      await go('x', 0);
+      await go('z', 28);
+      await go('x', -4);
+      await step(use);
+      for (const [i, { me }] of states.entries()) {
+        assert.equal(me.net, i === 7 ? 'hunting' : 'done');
+        assert.equal(me.marks, i === 7 ? 0 : 42);
+        assert.equal(me.bag.shell || 0, 0);
+      }
+      log('Seven net rewards while the shell is still up for a roll.');
+      await go('x', 0);
+      for (const next of ['scar', 'mead']) await cross(next);
+      await go('z', 0);
+      await go('z', -39.8);
+      await step(use);
+      assert.ok(
+        states.every(
+          ({ me, party }) => party.length === 8 && me.message.includes('Guard Aven') && me.zone === 'mead'
+        )
+      );
+      await go('z', -43);
+      await step(use);
+      assert.ok(
+        states.every(({ me }) => me.zone === 'mead' && me.message.includes('can’t let anyone into Rookfast'))
+      );
+      await until(() => states.every((s) => !s.loot.open.length), undefined, 30000, 350);
+      for (const [i, { me, loot }] of states.entries()) {
+        assert.equal(me.bag.shell || 0, i === 7 ? 1 : 0);
+        assert.equal(loot.results[0].winner, states[7].me.id);
+      }
+      log('All eight stopped at the gate. The late starter won the shell and still needs a float.');
+      return;
     }
     await align('z', () => 42);
     await align('x', () => -3);

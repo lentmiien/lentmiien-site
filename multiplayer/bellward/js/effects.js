@@ -4,15 +4,25 @@ import { strikes } from './strikes.js';
 const up = new T.Vector3(0, 0, 1);
 const normal = new T.Vector3();
 const pivot = new T.Object3D();
+const footprints = {
+  'Hollow Hart': 1.82,
+  'Old Bellwether': 1.9,
+  Copperback: 1.82,
+  'Sedge crab': 1.4,
+  'Tor ram': 1.4
+};
+
+// Keep contact shadows and targeting rings visible on the shallow flats.
+const visibleSurface = (relief, x, z) => Math.max(relief.water ?? -Infinity, relief.surface(x, z));
 
 function onGround(object, relief, x, z) {
-  const y = relief.surface(x, z);
+  const y = visibleSurface(relief, x, z);
   object.position.set(x, y + 0.019, z);
   normal
     .set(
-      relief.surface(x - 0.35, z) - relief.surface(x + 0.35, z),
+      visibleSurface(relief, x - 0.35, z) - visibleSurface(relief, x + 0.35, z),
       0.7,
-      relief.surface(x, z - 0.35) - relief.surface(x, z + 0.35)
+      visibleSurface(relief, x, z - 0.35) - visibleSurface(relief, x, z + 0.35)
     )
     .normalize();
   object.quaternion.setFromUnitVectors(up, normal);
@@ -62,13 +72,13 @@ function ring(inner, color, opacity, rise = 0) {
 // as the feet along both edges and raise the outer edge for the warning glow.
 function lay(mesh, relief, { x, z }, r) {
   const rim = mesh.geometry.getAttribute('position');
-  const y = relief.surface(x, z);
+  const y = visibleSurface(relief, x, z);
   mesh.visible = true;
   mesh.position.set(x, y + 0.037, z);
   mesh.scale.set(r, 1, r);
   for (let j = 0; j < rim.count; j++) {
     const lift = j < rim.count / 2 ? 0 : mesh.userData.rise;
-    rim.setY(j, relief.surface(x + rim.getX(j) * r, z + rim.getZ(j) * r) - y + lift);
+    rim.setY(j, visibleSurface(relief, x + rim.getX(j) * r, z + rim.getZ(j) * r) - y + lift);
   }
   rim.needsUpdate = true;
 }
@@ -108,9 +118,7 @@ export function feedback(scene, camera) {
         if (!still) lay(wave, relief, a.data, pulse.radius * (0.17 + 0.83 * k));
       }
       onGround(pivot, relief, p.x, p.z);
-      pivot.scale.setScalar(
-        a.data.name === 'Hollow Hart' || a.data.name === 'Copperback' ? 1.82 : a.kind === 'animal' ? 0.93 : 1.13
-      );
+      pivot.scale.setScalar(a.kind === 'animal' ? (footprints[a.data.name] ?? 0.93) : 1.13);
       pivot.updateMatrix();
       shade.setMatrixAt(i++, pivot.matrix);
     }

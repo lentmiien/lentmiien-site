@@ -53,8 +53,10 @@ function equip(p, { slot, item }) {
   }
   const previous = kit.outfit;
   kit.outfit = rules.change(p.job, previous, slot, item);
-  // Equipping and removing a vitality item must never be a free heal.
-  p.hp = Math.min(p.hp, maxHp(p));
+  // Swapping maximum HP or MP gear never restores resources.
+  const limits = stats(p);
+  p.hp = Math.min(p.hp, limits.hp);
+  p.mp = Math.min(p.mp, limits.mp);
   const stowed = slot === 'weapon' && previous.offhand && !kit.outfit.offhand;
   return (
     (kit.outfit[slot] ? 'Equipped ' + name(kit.outfit[slot]) : catalog.slots[slot] + ' cleared') +

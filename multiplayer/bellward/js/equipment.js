@@ -288,6 +288,16 @@ function laces(style, side, female) {
   const p = new Parts();
   const x = side * (female ? 0.111 : 0.091);
   const high = style !== 'Sandals';
+  if (style === 'Brogues') {
+    for (let i = 0; i < 3; i++)
+      p.beam(
+        i % 2 ? 0x326458 : 0xf8c660,
+        [x + side * 0.09, 0.34, -0.07],
+        [x + side * 0.12, 0.44 - i * 0.021, -0.12 - i * 0.026],
+        0.018,
+        0.004
+      );
+  }
   if (style === 'Gaiters') {
     p.beam(0xd4c2a4, [x, 0.18, -0.071], [x, 0.35, -0.06], 0.084, 0.104, 11);
     p.beam(0x516073, [x, 0.22, -0.068], [x, 0.25, -0.067], 0.096, 0.097, 11);
@@ -306,6 +316,12 @@ function charmPin(style) {
   if (style === 'Wick') {
     p.add(new T.OctahedronGeometry(0.049).scale(0.77, 1.34, 0.61), 0x48dad1, 0, 1.447, 0.16);
     p.add(new T.TorusGeometry(0.054, 0.008, 5, 12), brass, 0, 1.449, 0.16);
+  } else if (style === 'Clasp') {
+    p.add(new T.SphereGeometry(0.054, 10, 7).scale(1, 0.87, 0.5), 0x3da48c, 0, 1.447, 0.16);
+    for (let i = -2; i <= 2; i++) p.beam(brass, [0, 1.407, 0.17], [i * 0.023, 1.48, 0.18], 0.004, 0.006, 5);
+  } else if (style === 'Whorl') {
+    p.add(new T.TorusGeometry(0.046, 0.012, 6, 14), brass, 0, 1.448, 0.16);
+    p.add(new T.TorusGeometry(0.024, 0.009, 5, 10), 0xeeceb1, 0.009, 1.449, 0.16);
   } else if (style === 'BellPin') {
     p.beam(glint, [0, 1.413, 0.15], [0, 1.482, 0.15], 0.043, 0.019, 8);
     p.add(new T.SphereGeometry(0.016, 6, 5), brass, 0, 1.404, 0.148);

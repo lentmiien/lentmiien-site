@@ -381,5 +381,5 @@ test('the field population places a finite upper bound on simultaneous one-minut
     (sum, { respawnSeconds, loot }) => sum + loot.length * Math.ceil(60 / respawnSeconds),
     0
   );
-  expect(lots).toBe(103);
+  expect(lots).toBe(137);
 });

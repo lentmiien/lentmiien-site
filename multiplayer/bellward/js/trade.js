@@ -9,7 +9,11 @@ const supplies = {
   antler: 'Hollow Hart',
   down: 'Salt hens on Salt Stair',
   quill: 'Mill kites on Salt Stair',
-  wax: 'Wax eels in Glassmere'
+  wax: 'Wax eels in Glassmere and Rushbank',
+  shell: 'Sedge crabs on Rushbank',
+  plume: 'Giltwings around Crownmead',
+  fleece: 'Tor rams on the way to Rookfast',
+  curl: 'Old Bellwether on Brasswind Scar'
 };
 
 export function marketMenu({ merchants, salePrices, equipment, medicines }, rules, command) {

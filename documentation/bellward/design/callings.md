@@ -17,10 +17,10 @@ Recommended progression for playtests after the opening. Start with an unassiste
 | Effective levels | Typical outing | Solo fights from exact level thresholds | Other progress |
 | --- | --- | ---: | --- |
 | 1–5 | Downs, Oakfold Rise, Stillwood investigation | 3 hares to 2, 4 copperbacks to 3, 7 moths to 4 and 11 hens to 5 | These are separate examples. Excess EXP carries to the next level. |
-| 5–7 | Salt pans and lamp shore | 9 kites at level five, then 11 eels at six | Updraft and Lampguard. Hunt in pairs or try a prepared solo pull. |
+| 5–7 | Salt pans, lamp shore and south gate road | 9 kites at level five, then 11 eels at six | Updraft and Lampguard. Hunt in pairs or try a prepared solo pull. |
 | 8–10, planned | Upper Salt Stair, upper Stillwood | 22, 28 and 34 even fights | Support lesson, first craft specialization |
 | 11–15 | Glassmere ice roads and Ossa piers | To test | Route tool and first advanced mentor |
-| 16–25 | Rookfast and Low Choir | To test | Second weapon technique, new equipment sidegrades |
+| 16–25 | Rookfast beyond the gate and Low Choir | To test | Second weapon technique, new equipment sidegrades |
 | 26–35 | Kilns, glacier and archive | To test | Field mastery, trials and specialist gear |
 | 36–40 | Final approaches and Hinge | To test | Equipment choices and optional coordinated hunts |
 

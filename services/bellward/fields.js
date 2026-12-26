@@ -16,7 +16,15 @@ const road = (name, x, z, to, arrivalX, arrivalZ, halfWidth = 6) => ({
 });
 const trail = (name, z, to, arrivalZ) => road(name, 0, z, to, 0, arrivalZ);
 const span = (deckLength, ...args) => ({ ...road(...args), deckLength });
-const closed = (name, x, z, reason) => ({ name, x, z, reason, kind: 'trail' });
+const closed = (name, x, z, reason, guard) => ({
+  name,
+  x,
+  z,
+  reason,
+  guard,
+  kind: 'trail',
+  notice: guard ? guard + ' — ' + reason : reason + ' ' + name + ' is closed in this build.'
+});
 const node = (id, name, x, z) => ({ id, name, x, z, kind: 'node' });
 const spawn = (name, x, z, angle = 0) => ({ name, x, z, angle });
 const box = (kind, x, z, width, depth, height) => ({ kind, x, z, width, depth, height });
@@ -72,7 +80,7 @@ const city = {
       'Toll',
       -10,
       -11,
-      'See those arches across the Weir? They heard our bell from Rookfast. Now its shadow moves before it swings.',
+      'From Glassmere you can see the Seven Arches. They heard our bell in Rookfast. Now its shadow moves before it swings.',
       [
         [-10, -11],
         [-6, -13],
@@ -466,6 +474,7 @@ const mere = {
   ],
   sites: [
     span(42, 'Stillwood', 0, 55, 'wood', 0, -54, 3.8),
+    trail('Rushbank', -57, 'rush', 38),
     { ...npc('Una', -4, 42, 'Father’s lamps have drifted from the river mouth.'), id: 'keeper' },
     npc(
       'Rill',
@@ -492,7 +501,7 @@ const mere = {
   ],
   solids: [
     { ...round('beacon', 29.2, 17, 0.44, 3.95), id: 'east' },
-    { ...round('beacon', 3, -50.3, 0.44, 3.95), id: 'north' },
+    { ...round('beacon', 3, -50, 0.44, 3.95), id: 'north' },
     round('pine', -9, 43, 0.44, 11),
     round('pine', 9, 38, 0.46, 12),
     round('pine', -14, 36, 0.39, 9),
@@ -511,6 +520,208 @@ const mere = {
     round('rock', 17, -23, 1.2, 1.4),
     round('rock', -15, -31, 2, 2.4),
     round('rock', 9, -50, 1.5, 2)
+  ]
+};
+
+// The last bog pools drain into the Weir on the right. The old fishing
+// walk leads up onto turf. A clear centre line lets a quiet party pass.
+const rush = {
+  name: 'Rushbank',
+  description: 'The hanging nets · Lv. 6–7',
+  outline: [
+    [-10, -44],
+    [9, -44],
+    [23, -35],
+    [36, -27],
+    [30, -9],
+    [38, 7],
+    [31, 22],
+    [14, 31],
+    [8, 44],
+    [-8, 44],
+    [-22, 34],
+    [-30, 22],
+    [-39, 12],
+    [-34, -8],
+    [-37, -23],
+    [-20, -29]
+  ],
+  sites: [
+    trail('Glassmere', 44, 'mere', -51),
+    trail('Brasswind Scar', -44, 'scar', 38),
+    npc('Jori', -5, 28, 'The catch is swimming uphill. A crab took the float off my net.'),
+    mechanism('net', 'Drawnet', 26, 6),
+    node('backwater', 'reed', 18, 23),
+    node('shallows', 'reed', 26, -21),
+    node('slate', 'ore', -29, -20),
+    node('inlet', 'reed', -30, 9)
+  ],
+  spawns: [
+    spawn('Sedge crab', 15, 11, 2.6),
+    spawn('Sedge crab', -17, -10, 0.2),
+    spawn('Sedge crab', 12, -22, -0.6),
+    spawn('Wax eel', -22, 16, 0.9),
+    spawn('Wax eel', 24, -8, -1.6),
+    spawn('Tor ram', -12, -28, -1.5)
+  ],
+  solids: [
+    { ...box('net', 28, 6, 2.5, 7, 3.5), id: 'net' },
+    box('rack', -10, 27, 1.8, 6, 2.9),
+    box('rack', -14, 26, 1.8, 5, 2.7),
+    round('pine', -9, 39, 0.39, 9),
+    round('pine', -17, 33, 0.39, 11),
+    round('pine', -21, 30, 0.42, 12),
+    round('pine', -25, 6, 0.36, 10),
+    round('oak', -27, -7, 0.4, 10),
+    round('oak', -19, -20, 0.48, 8),
+    round('oak', -8, -38, 0.42, 9),
+    round('oak', 19, -30, 0.38, 8),
+    round('rock', -11, 13, 1.3, 1.6),
+    round('rock', 8, 20, 1.4, 1.8),
+    round('rock', -30, 16, 2.2, 2.5),
+    round('rock', -9, -3, 1.6, 2.3),
+    round('rock', 18, -13, 1.8, 1.45),
+    round('rock', -25, -16, 1.9, 2.6),
+    round('rock', 15, -34, 1.5, 2),
+    round('rock', -14, -35, 2, 1.9)
+  ]
+};
+
+// The high shoulder west of the road belongs to the Bellwether. The east
+// overlook and its signal rope are reachable without disturbing it.
+const scar = {
+  name: 'Brasswind Scar',
+  description: 'The listening ridge · Lv. 5–8',
+  outline: [
+    [-9, -44],
+    [9, -44],
+    [19, -35],
+    [36, -32],
+    [31, -13],
+    [41, -2],
+    [39, 10],
+    [21, 18],
+    [25, 31],
+    [9, 44],
+    [-9, 44],
+    [-14, 33],
+    [-31, 30],
+    [-36, 15],
+    [-48, 4],
+    [-45, -13],
+    [-38, -24],
+    [-18, -32]
+  ],
+  sites: [
+    trail('Rushbank', 44, 'rush', -38),
+    trail('Crownmead', -44, 'mead', 38),
+    npc('Nessa', 5, 29, 'The watch hasn’t answered my signal in three days.'),
+    mechanism('rope', 'Watch bell', 32, 1),
+    node('chalk', 'ore', -27, 24),
+    node('scarp', 'ore', -39, -11),
+    node('cut', 'ore', 24, -25)
+  ],
+  spawns: [
+    spawn('Tor ram', -16, 17, 1.9),
+    spawn('Tor ram', 18, -12, 0.1),
+    spawn('Tor ram', -15, -24, -1.8),
+    spawn('Giltwing', 14, 20, 0.9),
+    spawn('Giltwing', 12, -29, -1.7),
+    spawn('Old Bellwether', -26, -4, 1.4)
+  ],
+  solids: [
+    { ...box('bell', 32, -0.8, 3.7, 1.9, 5.9), id: 'rope' },
+    box('wall', -11, 24, 10, 0.9, 1.2),
+    box('wall', 12, 6, 0.95, 9, 1.25),
+    box('wall', -10, -14, 0.95, 8, 1.1),
+    round('oak', -9, 34, 0.42, 8),
+    round('oak', 19, 28, 0.41, 9),
+    round('oak', -26, 13, 0.45, 10),
+    round('oak', -30, -19, 0.46, 11),
+    round('oak', -21, -24, 0.48, 9),
+    round('oak', 25, -20, 0.4, 8),
+    round('rock', 13, 12, 2, 2.2),
+    round('rock', 22, 10, 1.5, 2),
+    round('rock', -11, 9, 1.9, 2.1),
+    round('rock', -35, 6, 2.5, 3.6),
+    round('rock', -42, -3, 2.1, 2.2),
+    round('rock', -12, -4, 2.5, 3.2),
+    round('rock', -37, -15, 1.8, 2.9),
+    round('rock', -24, -22, 1.6, 1.9),
+    round('rock', 26, -9, 2.3, 2.1),
+    round('rock', 9, -20, 1.5, 1.7),
+    round('rock', -10, -31, 1.3, 2.3),
+    round('rock', 11, -36, 1.2, 1.6)
+  ]
+};
+
+const refusal = 'By order of the watch, I can’t let anyone into Rookfast just now.';
+const mead = {
+  name: 'Crownmead',
+  description: 'The south gate of Rookfast · Lv. 4–6',
+  outline: [
+    [-10, -44],
+    [10, -44],
+    [14, -36],
+    [32, -30],
+    [34, -14],
+    [45, -3],
+    [41, 15],
+    [22, 26],
+    [9, 44],
+    [-9, 44],
+    [-21, 30],
+    [-35, 26],
+    [-30, 9],
+    [-42, -2],
+    [-37, -18],
+    [-17, -31]
+  ],
+  sites: [
+    trail('Brasswind Scar', 44, 'scar', -38),
+    closed('Rookfast gate', 0, -43.3, refusal, 'Guard Aven'),
+    npc('Guard Aven', 1.15, -41.2, refusal),
+    npc('Hal', -8, -9, 'Eight bells on my flock. I counted nine coming off the Scar.'),
+    npc('Bess', 12, -16, 'The gate stays shut. We trade bread for news through the bars.', [
+      [12, -16],
+      [9, -12],
+      [9, -4],
+      [12, -8]
+    ]),
+    node('barrow', 'ore', -28, 20),
+    node('ditch', 'reed', 31, -9),
+    node('pool', 'reed', 36, 9)
+  ],
+  spawns: [
+    spawn('Tor ram', -15, 26, -1.8),
+    spawn('Giltwing', 16, 24, 2.2),
+    spawn('Giltwing', -22, 5, 0.8),
+    spawn('Giltwing', 28, 7, -1.8),
+    spawn('Salt hen', -24, -13),
+    spawn('Salt hen', 20, -8)
+  ],
+  solids: [
+    box('gate', 0, -45.6, 86, 3, 10),
+    round('tower', -7, -45, 4.3, 16),
+    round('tower', 7, -45, 4.3, 16),
+    box('stall', -13, -12, 5.6, 5, 4.5),
+    box('stall', 17, -16, 6.5, 5, 4.5),
+    box('wall', -17, -2, 13, 1, 1.1),
+    box('wall', 11, 13, 1, 10, 1.1),
+    box('wall', 24, 16, 10, 1, 1.1),
+    box('wall', -12, 16, 1, 10, 1.2),
+    round('oak', -10, 36, 0.36, 8),
+    round('oak', 13, 30, 0.45, 9),
+    round('oak', -26, 13, 0.43, 10),
+    round('oak', 20, 10, 0.4, 7),
+    round('oak', -29, -6, 0.51, 11),
+    round('oak', 25, -18, 0.44, 10),
+    round('oak', -18, -24, 0.44, 10),
+    round('oak', -10, -25, 0.4, 8),
+    round('rock', 22, 22, 1.6, 1.6),
+    round('rock', -26, 24, 1.8, 2.2),
+    round('rock', -30, -13, 1.6, 1.3),
+    round('rock', 34, 3, 1.4, 1.2)
   ]
 };
 
@@ -627,4 +838,4 @@ const room = {
   spawns: []
 };
 
-module.exports = { city, downs, wood, rise, stair, mere, room };
+module.exports = { city, downs, wood, rise, stair, mere, rush, scar, mead, room };

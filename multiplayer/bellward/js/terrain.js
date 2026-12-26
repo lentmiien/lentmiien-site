@@ -2,7 +2,22 @@ import * as T from '../vendor/three.module.min.js';
 import './field.js';
 import { sheet, patches } from './geometry.js';
 
-const { clamp, ground, trackDistance, inside, perimeter, woodland } = globalThis.BellwardField;
+const {
+  clamp,
+  ground,
+  trackDistance,
+  edge,
+  perimeter,
+  woodland,
+  origins,
+  landmarks,
+  arches,
+  banks,
+  project,
+  seesKeep,
+  northRoad,
+  mile
+} = globalThis.BellwardField;
 // GLSL equivalent of woodland(z) for the two ground layers.
 export const woodlandBlend = 'smoothstep(-58.,58.,-p.y)';
 const textures = ['sky', 'grass', 'forest', 'moss', 'rock', 'trail', 'roof', 'stone', 'bark', 'wood'];
@@ -31,32 +46,17 @@ function smooth(a, b, x) {
   return q * q * (3 - 2 * q);
 }
 
-// Distance outside a field, in metres. Use this only to build scenery beyond the playable ground.
-function edge(outline, x, z) {
-  if (inside(outline, x, z)) return 0;
-  let d = Infinity;
-  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
-    const [ax, az] = outline[j],
-      [bx, bz] = outline[i];
-    const dx = bx - ax,
-      dz = bz - az;
-    const k = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1);
-    d = Math.min(d, (x - ax - dx * k) ** 2 + (z - az - dz * k) ** 2);
-  }
-  return Math.sqrt(d);
-}
-
-// Along the two open lanes through Oakfold, borrow a strip of static
-// scenery from the next field. There is still just one playable polygon.
+// Continue the adjacent portion of each overland road. Live actors stay local.
 function approaches(id, zones) {
   return zones[id].sites
-    .filter((s) => s.to && (s.to === 'rise' || id === 'rise'))
+    .filter((s) => s.to && (s.to === 'rise' || id === 'rise' || northRoad(id) || northRoad(s.to)))
     .map(({ to, z, nz }) => {
       // From the open Downs keep the first pines behind the fold in view.
       // The other approaches are already partly screened by trees.
-      const depth = id === 'downs' ? 92 : 62;
+      const high = northRoad(id) || northRoad(to);
+      const depth = high ? 85 : id === 'downs' ? 92 : 62;
       const next = zones[to];
-      const offset = next.sites.find((s) => s.to === id).z - z;
+      const offset = origins[id][1] - origins[to][1];
       const along = (v) => (v - z) * nz;
       return {
         to,
@@ -64,7 +64,7 @@ function approaches(id, zones) {
         next,
         along,
         depth,
-        includes: (x, v) => Math.abs(x) <= 28 && along(v) >= 0 && along(v) <= depth
+        includes: (x, v) => Math.abs(x) <= (high ? 48 : 28) && along(v) >= 0 && along(v) <= depth
       };
     });
 }
@@ -80,26 +80,37 @@ export function makeRelief(id, zones) {
   const city = id === 'city',
     wood = id === 'wood';
   const rim = perimeter(zone);
-  const water = id === 'mere' ? 0 : id === 'stair' ? -3 : city ? -1.9 : wood ? -5.45 : -8.6;
-  // The spires and the Seven Arches stay on the same eastern shore on
-  // either side of the Downs / Rise boundary (142 m between field origins).
-  const keep = {
-    city: [124, -257],
-    downs: [136, -224],
-    rise: [136, -82],
-    wood: [159, -65],
-    stair: [228, -153],
-    mere: [181, -36]
-  }[id];
+  const view = seesKeep(id, zone.outline);
+  const water = id === 'mere' || northRoad(id) ? 0 : id === 'stair' ? -3 : city ? -1.9 : wood ? -5.45 : -8.6;
+  const keep = project(id, landmarks.keep);
+  const gate = project(id, landmarks.gate);
+  const pier = project(id, arches.end);
+  const [ox, oz] = origins[id];
+  // Reserve the actual footprint. Scattered scenery must not grow through
+  // the city, block a neighbouring gate, or colonise the bridge deck.
+  const reserved = (x, z) =>
+    view &&
+    ((z < gate[1] + 6 && z > keep[1] - 30 && x > -48 && x < 47) ||
+      (Math.abs(z - pier[1]) < 6 && x >= keep[0] + 19 && x < pier[0] + 9) ||
+      (z < -493 - oz && z > gate[1] && Math.abs(x) < 28));
   const outside = (x, z) => edge(zone.outline, x, z);
+  const nearby = lanes.flatMap((road) =>
+    road.next.solids.map((o) => ({ ...o, z: o.z - road.offset })).filter((o) => road.includes(o.x, o.z))
+  );
   const bridge = zone.sites.find((s) => s.deckLength);
   const lip = bridge && ground(id, bridge.x, bridge.z);
   function height(x, z, d = outside(x, z)) {
     const y = bankHeight(x, z, d);
-    if (d && lanes.length && Math.abs(x) < 40) {
+    if (d && lanes.length && Math.abs(x) < (view ? 52 : 40)) {
       const road = continuation(z);
       if (road) {
         const along = road.along(z);
+        if (view) {
+          const local = z + road.offset;
+          const margin = edge(road.next.outline, x, local);
+          const weight = (1 - smooth(0, 10, margin)) * (1 - smooth(road.depth, road.depth + 20, along));
+          return mix(y, ground(road.to, x, local), weight);
+        }
         const blend =
           (1 - smooth(24, 40, Math.abs(x))) *
           (1 - smooth(road.depth, road.depth + 20, along)) *
@@ -123,34 +134,52 @@ export function makeRelief(id, zones) {
   function bankHeight(x, z, d) {
     const y = ground(id, x, z);
     if (!d) return y;
-    const [kx, kz] = keep;
-    // The Weir winds down from the wetland to the east of the market. At the
-    // keep, a spur of upland separates the two arms of the lake.
-    const river = city ? x - 56 + Math.sin(z / 28) * 8 : wood ? x - 78 : x - 93;
-    const lake = Math.hypot((x - kx + 37) / 71, (z - kz - 77) / 89) + 0.04 * Math.sin(0.13 * x + z * 0.045);
-    const basin = Math.max(1 - smooth(0.72, 1.03, lake), 1 - smooth(12, 26, Math.abs(river)));
-    const shoulder =
-      Math.hypot((x - kx) / 49, (z - kz) / 34) +
-      0.075 * Math.cos(z * 0.3 + x * 0.17) +
-      0.044 * Math.sin((z - x) * 0.51);
+    const u = x + ox,
+      v = z + oz;
+    const channel = banks(v);
+    const basin = channel ? 1 - smooth(-5, 9, Math.max(channel[0] - u, u - channel[1])) : 0;
     const ridge =
-      Math.sin(0.029 * x + z * 0.007) * 6 +
-      Math.cos(z * 0.038 - x * 0.013) * 5 +
-      Math.sin(z * 0.073 + x * 0.044) * 2.2 +
-      Math.cos(z * 0.12 - x * 0.21);
-    const radius = Math.hypot(x, z);
+      Math.sin(0.029 * u + v * 0.007) * 6 +
+      Math.cos(v * 0.038 - u * 0.013) * 5 +
+      Math.sin(v * 0.073 + u * 0.044) * 2.2 +
+      Math.cos(v * 0.12 - u * 0.21);
+    // The hills opposite the Weir share one centre, even after a crossing.
+    const radius = view ? Math.hypot(u, (v - origins.scar[1]) * 0.56) : Math.hypot(x, z);
     const upland =
       3 +
       ridge +
       smooth(112, 315, radius) * 27 +
       smooth(54, 170, -x) * 9 +
-      5 * Math.cos(z * 0.017 - x * 0.023) * smooth(67, 167, radius);
+      5 * Math.cos((view ? v : z) * 0.017 - u * 0.023) * smooth(67, 167, radius);
     let far = mix(upland, water - 7 + ridge * 0.52, basin);
-    far = mix(far, 20 + ridge * 0.32, 1 - smooth(0.66, 1.13, shoulder));
-    if (id === 'mere' || id === 'stair' || id === 'downs' || id === 'rise') {
-      // Bed the watchtower and the first arch on a high rock island.
-      const pier = Math.hypot((x - kx + 103) / 19, (z - kz - 9) / 16);
-      far = mix(far, 11 + ridge * 0.27, 1 - smooth(0.44, 1.53, pier));
+    if (view) {
+      // A broad, sloping far bank catches the light below the mountains.
+      // A steep drop here makes the whole lakeshore read as one cliff.
+      if (channel && u > channel[1] - 5) {
+        const toe = u - channel[1];
+        const headland = 5 + ridge * 0.55 + smooth(2, 91, toe) * (19 + ridge * 0.44);
+        far = mix(water - 4, headland, smooth(-6, 23, toe));
+      }
+      // Follow the rising shelf all the way to the keep. Using the same
+      // section here and underfoot prevents a local hill masking the spires.
+      const along = mile(id, z);
+      const width = 1 - smooth(29, 70, Math.abs(u + 3));
+      if (along > 0 && z >= gate[1]) {
+        const rise = ground('mead', x, v - origins.mead[1]);
+        far = mix(far, rise, width * (1 - basin));
+      }
+      const curtain =
+        smooth(-6, 1, gate[1] - z) * (1 - smooth(56, 95, gate[1] - z)) * (1 - smooth(36, 64, Math.abs(x)));
+      far = mix(far, 13.5, curtain);
+      const shoulder = Math.hypot((x - keep[0]) / 32, (z - keep[1]) / 25);
+      far = mix(far, 19.9 + ridge * 0.12, 1 - smooth(0.68, 1.27, shoulder));
+      const island = Math.hypot((x - pier[0]) / 17, (z - pier[1]) / 16);
+      far = mix(far, 11 + ridge * 0.24, 1 - smooth(0.54, 1.59, island));
+      if (northRoad(id)) {
+        const shore = smooth(7, 29, x) * (1 - smooth(61, 102, along));
+        const ledge = mix(far, water - 1.82 + ridge * 0.13, shore * (1 - smooth(13, 37, d)));
+        return mix(y, ledge, smooth(0, mix(18, 5, shore), d));
+      }
     }
     if (id === 'mere') {
       const open = Math.max(smooth(-20, 6, x), smooth(36, 60, -z));
@@ -208,7 +237,9 @@ export function makeRelief(id, zones) {
     const width = mix(mix(city ? 33 : 46, city ? 4 : wood ? 10 : 19, flooded), 9, washedOut);
     return mix(y, far, smooth(flooded, width, d)) + bank * (1 - washedOut);
   }
-  const ticks = coordinates();
+  // The north road's smaller fields end at 44 m. Keep the same spacing
+  // underfoot and at the seam, then spread out sooner beyond the road.
+  const ticks = northRoad(id) ? coordinates(30, 38, 0.203) : coordinates();
   const margin = ticks.map((z) => ticks.map((x) => outside(x, z)));
   const grid = ticks.map((z, j) => ticks.map((x, i) => height(x, z, margin[j][i])));
   function lower(axis) {
@@ -241,6 +272,16 @@ export function makeRelief(id, zones) {
     wood,
     water,
     keep,
+    gate,
+    reserved,
+    nearby,
+    view,
+    mills:
+      id === 'downs' || id === 'stair'
+        ? zones.stair.solids
+            .filter((o) => o.kind === 'mill')
+            .map((o) => project(id, [origins.stair[0] + o.x, origins.stair[1] + o.z]))
+        : [],
     height,
     outside,
     surface,
@@ -286,10 +327,11 @@ function groundShade() {
 }
 
 // Non-uniform grid. Spend most of the vertices underfoot and reach the highlands without a terrain seam.
-function coordinates() {
+function coordinates(inner = 42, outer = 41, rise = 0.158) {
   const half = [];
-  for (let i = 0; i <= 42; i++) half.push(i * 1.875);
-  for (let i = 1; i <= 38; i++) half.push(78.75 + i * 1.85 + 0.158 * i * i);
+  const end = inner * 1.875;
+  for (let i = 0; i <= inner; i++) half.push(i * 1.875);
+  for (let i = 1; i <= outer; i++) half.push(end + i * 1.85 + rise * i * i);
   return [
     ...half
       .slice(1)
@@ -338,7 +380,7 @@ export function land(relief, maps) {
     tone.copy(colour).lerp(pineFloor, cover).multiplyScalar(patch);
     const road = d && relief.lanes.length && relief.continuation(z);
     const fade = road ? 1 - smooth(road.depth - 9, road.depth + 9, road.along(z)) : 1 - smooth(4, 20, d);
-    const width = city ? 2.5 : mix(1.25, 1.04, cover);
+    const width = city ? 2.5 : northRoad(id) ? 1.2 + 0.94 * smooth(155, 260, mile(id, z)) : mix(1.25, 1.04, cover);
     const roadWidth = width * (0.93 + 0.15 * Math.sin(0.54 * z) + 0.17 * Math.cos(z * 0.35));
     const trackFade = id === 'stair' ? smooth(-51, -48, x) : 1;
     const path = city
@@ -365,6 +407,7 @@ export function land(relief, maps) {
   const material = new T.MeshLambertMaterial({ vertexColors: true, map: wood ? maps.forest : maps.grass });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.road = { value: city ? maps.stone : maps.trail };
+    if (id === 'mead' || id === 'scar') shader.uniforms.paving = { value: maps.stone };
     if (city) shader.uniforms.trail = { value: maps.trail };
     if (rise) shader.uniforms.pineFloor = { value: maps.forest };
     shader.uniforms.moss = { value: maps.moss };
@@ -388,6 +431,7 @@ export function land(relief, maps) {
     uniform sampler2D road;
     ${city ? 'uniform sampler2D trail;' : ''}
     ${rise ? 'uniform sampler2D pineFloor;' : ''}
+    ${id === 'mead' || id === 'scar' ? 'uniform sampler2D paving;' : ''}
     uniform sampler2D moss;
     uniform sampler2D cliff;
     uniform sampler2D shadowing;
@@ -396,10 +440,11 @@ export function land(relief, maps) {
         '#include <map_fragment>',
         `
       vec2 p = vGround.xz;
-      vec3 turf = texture2D(map,p*0.182).rgb;
+      vec2 uvField = p ${relief.view ? '+vec2(0.,' + origins[id][1].toFixed(1) + ')' : ''};
+      vec3 turf = texture2D(map,uvField*0.182).rgb;
       ${rise ? `float wood = ${woodlandBlend}; turf = mix(turf, texture2D(pineFloor,p*0.182).rgb,wood);` : ''}
-      vec3 shade = texture2D(moss,p*0.043).rgb;
-      vec3 loam = texture2D(road,p*${city ? '0.293' : '0.241'}).rgb;
+      vec3 shade = texture2D(moss,uvField*0.043).rgb;
+      vec3 loam = texture2D(road,uvField*${city ? '0.293' : '0.241'}).rgb;
       vec3 rock = texture2D(cliff,vec2((p.x+p.y*0.48)*0.097,-vGround.y*0.124)).rgb;
       vec3 grainB = texture2D(cliff,vec2(p.y*0.132-p.x*0.04,vGround.y*0.094+p.x*0.017)).rgb;
       rock=mix(rock,grainB,0.46);
@@ -437,12 +482,20 @@ export function land(relief, maps) {
         float saltCountry = ${id === 'stair' ? '1.-smoothstep(79.,98.,p.x)' : 'smoothstep(91.,116.,-p.x)'};
         field = mix(field,steppe,saltCountry);
       `
-          : id === 'mere'
+          : id === 'mead' || id === 'scar'
             ? `
-        field = mix(field * vec3(0.76,0.89,1.09), rock*vec3(0.41,0.65,0.78),
+        float pave = smoothstep(135.,232.,${mile(id, 0).toFixed(1)}-p.y+9.*(loam.r-0.36));
+        vec3 blocks=texture2D(paving,uvField*0.262).rgb*vec3(1.33,1.18,1.06);
+        field=mix(field,blocks,path*pave);
+        field*=mix(vec3(1.),vec3(1.12,1.,0.91),pave);
+      `
+            : id === 'mere' || id === 'rush'
+              ? `
+        float dry = ${id === 'rush' ? 'smoothstep(0.,74.,44.-p.y)' : '0.'};
+        field = mix(field * mix(vec3(0.76,0.89,1.09),vec3(1.),dry), rock*vec3(0.41,0.65,0.78),
           (1.-smoothstep(0.0,0.46,vGround.y))*(1.-path));
       `
-            : ''
+              : ''
       }
       float contact = texture2D(shadowing,p/512.+0.5).r;
       diffuseColor.rgb *= field * max(0.27,contact);

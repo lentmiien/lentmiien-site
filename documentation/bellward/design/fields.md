@@ -22,7 +22,7 @@ These are authoring categories. The HUD describes an actual threat. Avoid a cons
 
 ## Starter layouts
 
-The [field sheet](foundry-march.svg) uses the playable coordinates in [fields.js](../../../services/bellward/fields.js). All three panels have north at the top and ten metres to a square. The sketches below describe intended relationships. The details under **First release** extend the principal routes.
+The [field sheet](foundry-march.svg) uses the playable coordinates in [fields.js](../../../services/bellward/fields.js). All four panels have north at the top and ten metres to a square. The sketches below describe intended relationships. The details under **First release** extend the principal routes.
 
 [![Equal-scale plans of Larkspire, Linnet Downs, Oakfold Rise and Stillwood with paths, sense ranges, two overlapping reward circles and an eastern detour](foundry-march.svg)](foundry-march.svg)
 
@@ -63,7 +63,7 @@ Read the red cones as a comparison at the authored home bearing. Copperbacks act
                          city approach
 ```
 
-- **Reveal.** Come over grass into a view of water, the high arches, the keep and mountains. A hare in the foreground establishes scale. The track and a few broken fence posts lead through it. Walk off the track and find a better angle on the water.
+- **Reveal.** Come over grass into a view of water, woodland and mountains. Keep Rookfast beyond the horizon until Glassmere. A hare in the foreground establishes scale. The track and a few broken fence posts lead through it. Walk off the track and find a better angle on the water.
 - **Choice.** The direct path stays viable without a mandatory guardian. The ore shelves make a useful but optional detour. A player collecting enough ore and hide to make a sabre should learn a creature's approach or guarding behaviour.
 - **Survey today.** From the southern track walk across the open western slope. The Salt vane frames the rope bridge and the turning sails. The Weir vane looks back across the lake near the copperback’s circuit. A careful walker can use both. Follow the cart road west into the salt pans, or turn back here without crossing.
 - **Return.** Look for Pell's red kite after delivering silk. The planned lower shore path will offer a longer route with reeds and no sentries.
@@ -106,7 +106,7 @@ Read the red cones as a comparison at the authored home bearing. Copperbacks act
 
 ## A worked frontier encounter
 
-The road to the Seven Arches rises past an empty cage. From a safe limestone lip a traveller can watch a red-winged sentry turn on a pier every 14 seconds. One loud cry alerts a second bird on the top walk. A courier in training clothes can see both from outside their detection range. The near bird is dangerous alone and the pair is overwhelming.
+Beyond [the closed gate](rookfast.md), a future road to the Seven Arches rises past an empty cage. From a safe limestone lip a traveller can watch a red-winged sentry turn on a pier every 14 seconds. One loud cry alerts a second bird on the top walk. A courier in training clothes can see both from outside their detection range. The near bird is dangerous alone and the pair is overwhelming.
 
 - **Scout.** Find the shaded inspection stair behind the winch. The turn leaves a visible four-second window to cross into the next recess. A long climb avoids the nest and ends beside a lamp oil cache.
 - **Prepare.** Craft a felt lining for quieter running or take an interrupting tool from the watch. Better boots shorten the exposed section. Equipment helps without making a single recipe mandatory.

@@ -4,7 +4,7 @@
 
 ## Order of work
 
-**Current milestone · signed-in playtest.** The Games listing opens a single temporary company. The Journey, loot rules, skill trees, action sets, gear and room are available before persistence. The [lower salt pans and lamp shore](frontier.md) bring forward part of milestones 5 and 6 to test expanding the temporary world. Six outdoor fields, five one-time requests, two repeatable errands and seven job levels are playable. A restart still clears all of them. [Run the checks](../verification.md) while iterating with friends. The durable release below adds stable saves, explicit membership and recovery.
+**Current milestone · signed-in playtest.** The Games listing opens a single temporary company. The Journey, loot rules, skill trees, action sets, gear and room are available before persistence. The [lower salt pans and lamp shore](frontier.md) bring forward part of milestones 5 and 6 to test expanding the temporary world. Larkspire, eight outdoor fields, eight one-time requests, two repeatable errands and seven job levels are playable. A restart still clears all of them. [Run the checks](../verification.md) while iterating with friends. The durable release below adds stable saves, explicit membership and recovery.
 
 For a fresh playtest follow one new courier from an empty Journal through acceptance, return and closure. Ask the other to change their name at the inn and try a support job. Use the [playtest desk](../README.md#playtest-admin) to raise that job while observing the ordinary player view. Watch whether both can read a friend’s MP, predict a kill share and explain why a much weaker creature let the veteran through. Resume balance testing from an unraised job or a fresh instance.
 
@@ -16,11 +16,13 @@ For a fresh playtest follow one new courier from an empty Journal through accept
 | 3. Complete the March | Foundry neighbourhoods and inn, shore path, second forest loop, useful map, expanded residents, a complete investigation and optional requests. Revisit the starter skill paths after the first group tests. | Blind first outing, solo clears for six jobs, paired and eight-person surveys and a route map with return times |
 | 4. Durable friends’ release | Hold a staged play evening. Review safety, balance, frame pacing, accessibility, reconnects and support procedure. Enable only the reviewed cohort. | Signed-off checklist below, documented rollback and explicit opening decision |
 | 5. First frontier | The lower Salt Stair and earned return lift are playable. Extend the upper terraces and verify the shortcut across a save and restore. | One new field brief with all budgets, proof of a shortcut and a reason to come back to the March |
-| 6. Branching travel | Build from the playable Glassmere shore toward Ossa and the long approach to Rookfast. Introduce the support lesson system and regional crafts. | Two different ways to reach the same place. A late player can still see the causeway story. |
+| 6. Branching travel | The road to Rookfast reaches Aven’s closed gate. Extend travel to Ossa and later open the city and eastern landing. Introduce the support lesson system and regional crafts. | Two different ways to reach the same place. A late player can still see the causeway story. |
 | 7. Deep country | Low Choir, Nine Kilns and the Rime Library. Add specialized jobs in response to real encounter needs. | Evidence of learned avoidance, meaningful equipment choices and mixed groups solving the same route differently |
 | 8. Company trials | Hinge of Noon, optional challenging hunts and closure of the bell story | Sequential story completion, four-person and eight-person trials, an explicit recovery path and durable access to all previous places |
 
 A later row never justifies opening an unfinished crossing today. Schedule extra terrain and art only when there is a playable route brief, a safe return, an encounter, a reward source and a person with a stake in the place.
+
+**World scale.** Keep 500 [outdoor sites](atlas.md#reading-and-growing-the-survey) across the atlas, with cities and villages counted separately. [Dungeons and enemy nests](rookfast.md#later-dungeons-and-enemy-nests) are future briefs only. Put harder sentries on the approach and another step up inside. Leave the through road legible, especially near a settlement.
 
 ## Blind playtest cards
 
@@ -91,6 +93,12 @@ Ask where the forest begins. Record which trees, sounds or buildings gave it awa
 **Prompt.** Take two friends to the lamp shore. Agree on a way to tell when to stop hunting. Bring everyone home together.
 
 Have everyone choose a name in their room. Bring at least two different jobs. Watch whether a friend spots a low gauge, changes position or saves MP for a heal. Can the group tell which move works well against an eel and which one it resists? Check how long they wait between fights and when they use Ether. Compare the expected EXP split with the result of a fight as one friend crosses the edge of sharing range.
+
+### L. The city ahead
+
+**Prompt.** Walk out of the foundry court and take a friend as far north as you can go. Tell them when you first see the city. Draw the direction of the arches and try to reach the gate. Find your position on the atlas, then walk back together without its help.
+
+Look for the first recognition at Glassmere. Count how often someone thinks they have passed the keep. Check for a sightline jump at each field line and look back after crossing. Can the group identify the safe market, the optional ram and the next objective after the refusal? Let one courier skip Jori and roll for the shell. Ask who can still raise the net.
 
 ## Measurement sheet
 

@@ -33,6 +33,10 @@ Assess the individual courier before applying sight, sound or territory. At four
 | Salt hen · 4 | White breast, short wings, scratches between pans | Indifferent, answers a hit. | Try a single even fight for down before braving the centre track. |
 | Mill kite · 6 | Long wings, hooked beak and a dark tail against the clay | Sight, 10 m, 100° cone. Low pans leave the courier exposed. | Judge the turn, wait in a mill’s shadow or take a longer line. |
 | Wax eel · 7 | A row of amber plates bends along the back | Sound, running within 9 m. | Walk quietly between pools or lead just one toward the causeway. |
+| Sedge crab · 7 | A green shell and rust-red pincers in the shallows | Hears running within 7 m. | Recover a float while learning the difference between a personal clue and a rolled shell. |
+| Tor ram · 6 | Cream fleece and ridged horns | Sight, 9 m in a 100° cone. | Read the head turn at a low wall. |
+| Giltwing · 5 | Green and gold plumage along the stock enclosures | Peaceful until attacked. | A safer hunt near the market. |
+| Old Bellwether · 8 | A larger ram with a red collar and brass bell | Defends 8 m around its home. Braces twice with a 5 m ring. | Practise range, retreat and support on a side ledge before crossing the ridge. |
 
 Protect both ends of a crossing in the published layout. A chase can approach the boundary, but a newcomer standing in the arrival lane should be able to open the map. Keep predators away from essential service points. Let each species range over a recognizably different shape. A moth can arc over ferns while an animal with hooves follows the ground.
 
@@ -62,7 +66,7 @@ stateDiagram-v2
 - **Return.** On loss of the target, excessive distance from home or sustained failure to approach, withdraw visibly. Reset the fight and old targeting. A returning enemy is unavailable for rewards and cannot attack on its way back. Avoid bouncing through the state because a player still stands in front of it.
 - **Absent.** Resolve one kill. Stop advertising it as a target. A brief death or departure animation is visual only. A new life has clean health, hate, motion and ability history. Give new arrivals a grace interval. Do not let a stale command intended for the old life open on the replacement.
 
-**Current respawn times.** A hare waits 35 seconds, a hen 42, a copperback 45, a moth 55, a kite 58, an eel 65 and the Hart five minutes. Each spawn has its own deadline measured from defeat, even with no one present. The next simulation tick after the deadline can bring it back. A new rare species can use `respawnSeconds: 86400` for a day or a larger integer for longer. Leave those timers for optional rare encounters. A new courier should have a reasonable chance to finish the opening story with friends in one visit. Until durable saves, restarting the server also resets every spawn.
+**Current respawn times.** A hare waits 35 seconds, a hen 42, a Giltwing 43, a copperback 45, a Tor ram 50, a moth 55, a crab 56, a kite 58, an eel 65, Old Bellwether 150 and the Hart 300. Each spawn has its own deadline measured from defeat, even with no one present. The next simulation tick after the deadline can bring it back. A new rare species can use `respawnSeconds: 86400` for a day or a larger integer for longer. Leave those timers for optional rare encounters. A new courier should have a reasonable chance to finish the opening story with friends in one visit. Until durable saves, restarting the server also resets every spawn.
 
 Use a bounded server step with a stable time source and explicit spawn IDs. Animation, camera, zoom and client frame rate cannot decide whether a player was seen. Cover used by the simulation must have a readable representation. Decorative grass can bend without hiding a player from a sight check. Test both sides of the cone, the rear, through a trunk, at zero distance, and after a crossing or disconnect.
 

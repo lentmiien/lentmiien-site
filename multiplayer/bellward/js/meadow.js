@@ -4,7 +4,7 @@ import { foliageMaterial } from './foliage.js';
 import { woodlandBlend } from './terrain.js';
 import './field.js';
 
-const { clamp } = globalThis.BellwardField;
+const { clamp, northRoad } = globalThis.BellwardField;
 
 // Four different tufts share an atlas. Individual curved blades run from a dark base to a sunlit tip.
 export function grassAtlas() {
@@ -101,7 +101,7 @@ function growthMap({ surface, id, trailDistance }) {
         h = heights[k];
       const elevation = Math.round((h + 40) * 512);
       const distance = trailDistance(x, z);
-      const border = 0.92 + 0.19 * Math.cos(z * 0.35) + 0.23 * Math.sin(z * 0.54);
+      const border = (id === 'mead' ? 1.8 : 0.92) + 0.19 * Math.cos(z * 0.35) + 0.23 * Math.sin(z * 0.54);
       const slope = Math.max(Math.abs(heights[k + 1] - h), Math.abs(heights[k + n + 1] - h));
       const growth = clamp((distance - border + 0.21) * 1.3, 0, 1) * clamp(2.5 - slope * 5, 0, 1);
       const growthFactor =
@@ -115,7 +115,7 @@ function growthMap({ surface, id, trailDistance }) {
       const density =
         id === 'stair'
           ? clamp((growthFactor - 0.58) * 2.7, 0, 0.76)
-          : id === 'mere'
+          : id === 'mere' || id === 'rush'
             ? clamp((h - 0.05) * 3, 0, 1)
             : 1;
       field[a + 2] = growth * density * 255;
@@ -171,9 +171,9 @@ export function meadow(group, relief, maps) {
     cards.append([0, 0, 0], [0, 1, 0], [x, 0, z], 0x9a9d88, 0xffffff, [0, 1, 0]);
   }
   const tuft = new T.InstancedBufferGeometry().copy(cards.build());
-  // The salt crust and the shallows have little distant grass. Shorten
-  // the patch there, keeping the same number of seeds per square metre.
-  const span = relief.id === 'stair' ? 27 : relief.id === 'mere' ? 32 : 36;
+  // Shorten the patch on the salt crust, shallows and smaller north-road
+  // fields. Keep the same number of seeds per square metre underfoot.
+  const span = relief.id === 'stair' ? 27 : northRoad(relief.id) ? 30 : relief.id === 'mere' ? 32 : 36;
   const count = Math.round(12300 * (span / 36) ** 2);
   const seeds = [];
   for (let i = 0; i < count; i++) seeds.push(random(), random(), random(), random() * (i % 3 ? -1 : 1));
@@ -237,6 +237,11 @@ export function meadow(group, relief, maps) {
       );
     if (relief.id === 'stair')
       program.vertexShader = program.vertexShader.replace('0.376,0.506,0.159', '0.66,0.39,0.12');
+    if (relief.id === 'rush')
+      program.vertexShader = program.vertexShader.replace(
+        'vec3(0.376,0.506,0.159)',
+        'mix(vec3(0.18,0.36,0.32),vec3(0.376,0.506,0.159),smoothstep(-36.,41.,-p.y))'
+      );
     if (relief.id === 'mere')
       program.vertexShader = program.vertexShader.replace('0.376,0.506,0.159', '0.18,0.36,0.32');
   };

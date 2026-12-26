@@ -1,5 +1,9 @@
 import * as T from '../vendor/three.module.min.js';
 import { Parts, randomSequence, sheet, patches } from './geometry.js';
+import './field.js';
+import { rampart } from './rampart.js';
+
+const { project, arches } = globalThis.BellwardField;
 
 const circle = Math.PI * 2;
 
@@ -166,7 +170,9 @@ export function mountains(maps) {
   const columns = 830,
     rows = 6;
   for (let layer = 0; layer < 3; layer++) {
-    const r = [438, 565, 704][layer];
+    // Keep even the lower slopes outside the terrain, including the
+    // eastern shore behind the Seven Arches.
+    const r = [595, 754, 937][layer];
     const near = new T.Color([0x657a83, 0x8396a7, 0x99a6b7][layer]);
     const air = new T.Color(0xced4dc);
     const random = randomSequence(372 + layer * 147);
@@ -196,8 +202,8 @@ export function mountains(maps) {
       const fold = Math.sin(t * 13 + v + layer) + Math.cos(t * 29 - v * 3) + 0.43 * Math.sin(t * 58 - v * 10);
       const gorge = Math.abs(Math.sin(t * 42 + Math.cos(t * 18) * 0.53 - v * 2));
       const crest = summit(t) + (u === 0 || u === 1 ? 0 : random() * 3 - 1.5);
-      const radius = r * (0.666 + 0.334 * v) + fold * 12 + gorge * 9;
-      const y = -29 + (29 + crest) * v + fold * 2.72 - gorge * 5;
+      const radius = r * (0.86 + 0.14 * v) + fold * 12 + gorge * 9;
+      const y = -29 + (29 + crest * 1.32) * v + fold * 2.72 - gorge * 5;
       const tint = near.clone().lerp(air, (1 - v) * 0.4);
       return [Math.sin(a) * radius, y, -Math.cos(a) * radius, tint];
     });
@@ -280,9 +286,9 @@ function keep(p, x, z) {
   for (const [dx, dz, height, radius, cone] of [
     [-20, 0, 8, 1.83, 5],
     [-14, -6, 12, 1.72, 8],
-    [-5, 1, 17, 2.13, 10],
-    [1, -7, 21, 1.93, 10],
-    [11, 1, 14, 1.78, 8],
+    [-7, 1, 24, 2.47, 12],
+    [1, -7, 31, 2.91, 15],
+    [11, 1, 22, 2.41, 11],
     [16, 1, 10, 1.83, 7],
     [14, -10, 11, 1.71, 6],
     [0, 6, 11, 1.65, 4]
@@ -308,11 +314,10 @@ function keep(p, x, z) {
   }
 }
 
-function bridge(p, kx, kz) {
-  const x = kx - 103,
-    z = kz + 9;
-  const span = 12,
-    count = 7;
+function bridge(p, id) {
+  const [x, z] = project(id, arches.start);
+  const [end] = project(id, arches.end);
+  const { span, count } = arches;
   p.box(sandstone, x + (span * count) / 2, 17.5, z, span * count, 1.65, 4.8);
   p.box(limestone, x + (span * count) / 2, 18.5, z, span * count, 0.76, 5.2);
   for (let i = 0; i <= count; i++) {
@@ -337,32 +342,51 @@ function bridge(p, kx, kz) {
       p.box(sandstone, u + 6 - 5.03 * Math.cos(a), 12.1 + 5.03 * Math.sin(a), z, 0.67, 1.74, 4.13, [0, 0, -a]);
     }
   }
-  spire(p, x, 2, z, 20, 2.51, 8);
-  spire(p, x - 5, 6, z - 4, 12, 1.43, 5);
-  p.box(sandstone, x - 2, 12, z - 1, 8, 10, 6);
+  spire(p, end, 2, z, 20, 2.51, 8);
+  spire(p, end + 5, 6, z - 4, 12, 1.43, 5);
+  p.box(sandstone, end + 2, 12, z - 1, 8, 10, 6);
 }
 
-function stonework({ wood, keep: [x, z], surface }, maps) {
-  const p = new Parts();
-  if (!wood) {
-    keep(p, x, z);
-    bridge(p, x, z);
+function stonework(group, relief, maps) {
+  const {
+    id,
+    keep: [x, z],
+    surface,
+    view
+  } = relief;
+  if (view) {
+    const city = new Parts();
+    keep(city, x, z);
+    bridge(city, id);
+    const mesh = city.finish(weatheredStone(maps));
+    mesh.name = 'Rookfast · Seven Arches';
+    mesh.castShadow = mesh.receiveShadow = false;
+    group.add(mesh);
+    rampart(group, relief, maps, weatheredStone(maps));
   }
-  const random = randomSequence(940);
-  for (const [u, v] of [
-    [-113, -72],
-    [-202, 71],
-    [211, 2],
-    [-31, -186]
+  // A handful of broken watch posts along the old roads. Do not repeat
+  // the same four ruins around every playable field.
+  const stone = new Parts();
+  for (const [east, south, h] of [
+    [-124, -210, 9],
+    [-210, 61, 12],
+    [211, -117, 8],
+    [-180, -518, 10],
+    [-205, -819, 9],
+    [356, -605, 13]
   ]) {
+    const [u, v] = project(id, [east, south]);
+    if (Math.hypot(u, v) > 284 || relief.outside(u, v) < 40) continue;
     const y = surface(u, v);
-    if (y < -5) continue;
-    spire(p, u, y, v, 8 + random() * 7, 3, 8, false);
-    p.box(sandstone, u + 4, y + 2, v + 3, 10, 8, 6);
+    if (y < relief.water + 1) continue;
+    spire(stone, u, y, v, h, 3, 8, false);
+    stone.box(sandstone, u + 4, y + 2, v + 3, 10, 8, 6);
   }
-  const mesh = p.finish(weatheredStone(maps));
-  mesh.castShadow = mesh.receiveShadow = false;
-  return mesh;
+  if (stone.geometries.length) {
+    const mesh = stone.finish(weatheredStone(maps));
+    mesh.castShadow = mesh.receiveShadow = false;
+    group.add(mesh);
+  }
 }
 
 export function weatheredStone(maps) {
@@ -394,6 +418,7 @@ export function weatheredStone(maps) {
 
 export function distanceScenery(group, relief, maps) {
   const lake = waterPlane(relief, maps);
-  group.add(lake.surface, stonework(relief, maps));
+  group.add(lake.surface);
+  stonework(group, relief, maps);
   return lake.update;
 }

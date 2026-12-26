@@ -342,7 +342,7 @@ export function fieldMap(canvas, catalog, rules) {
       if (name) names.push({ x, y, name, colour, below });
       switch (shape) {
         case 'predator': {
-          const r = o.name === 'Hollow Hart' ? 17 : 10;
+          const r = catalog.creatures[o.name].boss ? 17 : 10;
           path(ctx, [
             [x, y - r],
             [x + r, y + 0.7 * r],

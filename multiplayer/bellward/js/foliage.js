@@ -397,6 +397,7 @@ function scrub(group, relief, map) {
   }
   // Thorn stands occupy sheltered cuts. Do not screen the three trails.
   for (const { x, z, nx, nz } of relief.rim) {
+    if (relief.id === 'mead' && z < -35) continue;
     if (relief.city) {
       if (x < 25 && Math.sin(x - z * 0.41) > -0.34) cluster(x + nx * 3.1, z + nz * 3.1, 2.2, 1.57);
       continue;
@@ -481,7 +482,7 @@ export function forest(group, relief, maps) {
     )
       continue;
     const y = relief.surface(x, z);
-    if (y < water + 0.5 || (Math.abs(x - relief.keep[0]) < 25 && Math.abs(z - relief.keep[1]) < 19)) continue;
+    if (y < water + 0.5 || relief.reserved(x, z)) continue;
     if (!wood && Math.sin(x * 0.085 + z * 0.012) + Math.sin(z * 0.149 - x * 0.034) < 0.21) continue;
     if (d > 15 && (Math.abs(y - relief.surface(x + 2, z)) > 0.85 || Math.abs(y - relief.surface(x, z + 2)) > 0.85))
       continue;
@@ -492,14 +493,14 @@ export function forest(group, relief, maps) {
       close[kind].push({ x, y, z, h, w: h * (0.67 + random() * 0.42), angle: random() * tau });
     } else far[kind].push({ x, y, z, h, w: h * (0.82 + random() * 0.51), tint });
   }
-  if (!wood) {
+  if (relief.view) {
     const [kx, kz] = relief.keep;
     for (let j = 0; j < 195; j++) {
       const a = tau * random(),
         r = 0.9 + 0.36 * random();
       const x = kx + Math.sin(a) * 28 * r,
         z = kz + Math.cos(a) * 19 * r;
-      if (z > kz + 5 && z < kz + 13 && x < kx - 14) continue;
+      if (z > kz + 5 && z < kz + 13 && x > kx + 14) continue;
       const y = relief.surface(x, z);
       if (y < 10.5 || Math.abs(x) < 9) continue;
       const h = 2.48 + random() * 4.46;

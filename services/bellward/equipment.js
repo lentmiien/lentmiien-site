@@ -38,6 +38,9 @@ const equipment = {
   Gaiters: piece('Felt gaiters', 'feet', 'Footwear', { defense: 1, regen: 1 }),
   Wick: piece('Riverlight charm', 'charm', 'Charms', { potency: 3, healing: 3 }),
   Horn: piece('Carved antler', 'charm', 'Charms', { power: 1 }),
+  Brogues: piece('Plume brogues', 'feet', 'Footwear', { mp: 8, hp: 4 }),
+  Clasp: piece('Shell clasp', 'charm', 'Charms', { defense: 2, hp: 4 }),
+  Whorl: piece('Shepherd’s whorl', 'charm', 'Charms', { power: 2, healing: 3 }),
   BellPin: piece('Sela’s bell pin', 'charm', 'Charms', { hp: 8 }, { quest: true })
 };
 
@@ -55,6 +58,9 @@ const recipes = {
   Sandals: { reed: 2, hide: 1 },
   Gaiters: { down: 2, hide: 1 },
   Wick: { wax: 1, quill: 1, silk: 1 },
+  Brogues: { plume: 1, fleece: 1, hide: 1 },
+  Clasp: { shell: 1, fleece: 1, ore: 1 },
+  Whorl: { curl: 1, plume: 1, silk: 1 },
   Horn: { antler: 1, silk: 1 }
 };
 

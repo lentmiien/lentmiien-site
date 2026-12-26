@@ -1,12 +1,14 @@
 # Bellward · The Missing Note
 
-**Signed-in playtest for one to eight friends.** Open [Games](/games) and choose **Bellward · Multiplayer**. You join the same company automatically. Each person needs their own account. Explore six fields, take five one-time requests and two repeatable errands, train six jobs to level seven and keep your supplies in a private room. Use a browser with WebGL 2.
+**Signed-in playtest for one to eight friends.** Open [Games](/games) and choose **Bellward · Multiplayer**. You join the same company automatically. Each person needs their own account. Explore Larkspire and eight outdoor fields, take eight one-time requests and two repeatable errands, train six jobs to level seven and keep your supplies in a private room. Use a browser with WebGL 2.
 
 **Everything resets on a server restart.** This includes characters, job training, shortcuts, room contents, pending drops and enemy respawns. Closing the game or refreshing the page keeps your progress while this server process is running.
 
-[Equipment and skills](design/starter-guide.md) · [Design book](design/README.md) · [Regional map](design/sea-of-hours.svg) · [Starter fields to scale](design/foundry-march.svg) · [Both new fields to scale](design/two-roads.svg) · [World guide](world.md) · [Development](expansion-development.md) · [Verification](verification.md) · [Security](security.md) · [Asset credits](../../multiplayer/bellward/ASSETS.md)
+[Equipment and skills](design/starter-guide.md) · [Design book](design/README.md) · [World atlas](../../multiplayer/bellward/assets/sea-of-hours.svg) · [Regional map](design/sea-of-hours.svg) · [Starter fields to scale](design/foundry-march.svg) · [Salt Stair and Glassmere](design/two-roads.svg) · [North road to scale](design/south-gate.svg) · [World guide](world.md) · [Development](expansion-development.md) · [Verification](verification.md) · [Security](security.md) · [Asset credits](../../multiplayer/bellward/ASSETS.md)
 
-![The last sheepfold on Oakfold Rise, where the north road leaves the open Downs and climbs into pines](OakfoldRise.webp)
+![A courier on the paved road through Crownmead, with the three spires of Rookfast above the gate.](Crownmead.webp)
+
+[Walk to the gate](#the-north-road-to-rookfast) · [The view from Oakfold Rise](OakfoldRise.webp) · [Fighting Old Bellwether](Bellwether.webp)
 
 [First pines](FirstPines.webp) · [Active quests](Journal.webp) · [Helping a friend](Companions.webp) · [All eight couriers](GlassmereCompany.webp) · [The western crossing](ReturnWind.webp) · [Two roads out of the March](#two-roads-out-of-the-march) · [Mill kite](MillKite.webp) · [Locking onto a hare](LockOn.webp)
 
@@ -14,7 +16,7 @@
 
 [Nim’s stall](Market.webp) · [Flashfire in Stillwood](Flashfire.webp) · [A copperback strikes](Copperback.webp)
 
-The earlier art study shows the original interface and equipment. The fields and quest route are still recognizable.
+The following film and stills are an archive of the original art study. They predate the current interface and placed a distant keep in the Downs. Use [the current Downs](DownsToday.webp) and [the Glassmere reveal](FirstSpires.webp) for today’s route.
 
 [Watch the original 81-second route, including the quest ending](Bellward.mp4) · [Linnet Downs](LinnetDowns.webp) · [Shot-by-shot review](design/art.md#what-the-current-build-achieves) · [Foundry court](Larkspire.webp) · [Two friends in combat](Company.webp) · [Salt Stair from the Downs](SaltStair.webp) · [Stillwood](Stillwood.webp) · [The Hart’s warning](Hart.webp) · [Loot box](LootBox.webp)
 
@@ -44,7 +46,7 @@ Speak to Sela with **E** for a 12-mark advance. Walk north to Nim on the left or
 
 Try buying two reeds from Nim for six marks. At Vey’s forge, open **I → Craft**, search for ‘reed’ and check **Ready to craft**. Brew a tonic. Keep it for the Downs or sell it for three marks. Gather your own ingredients to turn a profit. All three merchants buy loot and crafted gear. Unequip a piece on every job before selling it. Issued gear and Sela’s pin stay with you.
 
-Wildlife drops items. Sela, Pell, Toll, Iven and Una pay for one-time work. Miri and Anet also pay for small errands. [Prices and quest rewards](design/craft.md#a-small-company-economy) are playtest values. Marks reset on server restart along with everything else.
+Wildlife drops items. Sela, Pell, Toll, Iven, Una, Jori, Nessa’s watch and Hal pay for one-time work. Miri and Anet also pay for small errands. [Prices and quest rewards](design/craft.md#a-small-company-economy) are playtest values. Marks reset on server restart along with everything else.
 
 ## Following a request
 
@@ -60,7 +62,7 @@ Two neighbours offer small errands. Talk to them again after payment for a fresh
 The people of Larkspire set their clocks by a bronze bell. This morning the clapper struck, the tower shook and nobody heard a thing. Sela needs a courier willing to listen outside the city.
 
 1. **Take the job.** Press **E** by Sela in the brass ring. Each friend accepts separately. Try another appearance under **I → Gear** in town. Orrin, west of Sela, lets you switch jobs. [Compare each job’s MP and opening move](Jobs.webp) in **Jobs**. Each remembers its own experience. Bulwark is a good first choice for a solo trip.
-2. **Leave by the north road.** Walk between the stalls and past the tower. Keep going to enter Linnet Downs. The road continues across the field line. Press **M** if you lose your bearings or **C** to face north. The pale keep beyond the lake is Rookfast, a future destination.
+2. **Leave by the north road.** Walk between the stalls and past the tower. Keep going to enter Linnet Downs. The road continues across the field line. Press **M** if you lose your bearings or **C** to face north. Look west for the mills and north for the first trees. You’ll see Rookfast after you’ve crossed Stillwood’s causeway.
 3. **Meet Pell and investigate two hares.** Look left along the fence for the kite maker. Use **E** to hear about the torn kite. Choose a hare with a click or **T**, assess it with **G**, press **R** to lock on and hold **W** to approach. Press **F** for automatic attacks or **1** to open with a job ability. A peaceful hare only fights back after a hit. A copperback can spot you and charge. Watch its head, approach from behind or break sight behind a tree.
 4. **Prepare for the grove.** Press **E** by a reed bed or exposed ore. A node replenishes for you in 12 seconds. Copperbacks also drop ore. Take two hides and one reed to Vey at the east forge. Choose **I → Craft → Hide coat**. Two ore and another hide temper one weapon. Pick the recipe for your job. **Equip both pieces in Gear.** A new item stays in your pack until you choose it. Two reeds make a tonic. Shared drops take a minute, so friends may want to alternate who takes each hide.
 5. **Return to Sela before hunting the Hart.** After two hare defeats she gives the next lead. Follow the north road through the Downs and Oakfold Rise to Stillwood. Speak to Anet. Stop running or hold **Shift** when a Hush moth hears you. Fight one for Pell's silk. Keep a way back as you approach the clearing in the north. The Hollow Hart defends it even against a quiet walker.
@@ -108,6 +110,20 @@ Slip around the **east side of the Hollow Hart’s clearing** in Stillwood and h
 
 If you’ve finished both requests and returned the three readings, visit **Toll** again. He has a theory about what connects the two roads.
 
+## The north road to Rookfast
+
+Look north from **Glassmere**. The three spires belong to one keep. The [Seven Arches](SevenArches.webp) run east across the water behind its south wall. Follow the path past Una’s north lamp, through **Rushbank** and **Brasswind Scar** to **Crownmead**. A careful level-one courier can get to the gate without fighting. Take the east side of the Hart’s clearing on the way home, too.
+
+![The first glimpse of the keep from the south end of Glassmere](FirstSpires.webp)
+
+**M → World atlas → North road** fits the route from Larkspire to Rookfast. **Find me** centres on your position. Drag, use the arrow keys, pinch, scroll or press + and −. The readout gives the straight-line distance to the gate. Amber roads are open. Faint diamonds and distant settlements are plans. Go back to **Field map** to find people, gathering spots and wildlife.
+
+- **A net cast uphill** starts with Jori by the [drying racks on the left](Rushbank.webp) in southern Rushbank. Help defeat one level-seven [Sedge crab](SedgeCrab.webp) within 12 m, take the float to the east drawnet and return for **42 marks and an Ether**. The shell has its own roll. Walk quietly around the crabs and eels.
+- **Yesterday’s echo** starts with Nessa on the right near the south end of Brasswind Scar. Leave the track eastward at the north end of the low wall. Ring the [watch bell](WatchBell.webp) and tell [Guard Aven](GuardAven.webp) at the far end of Crownmead for **36 marks**. The city gates remain shut.
+- **The ninth bell** starts with Hal at the west stall in Crownmead. Return south to the high ground west of the road in Brasswind Scar. Bring friends to fight level-eight **Old Bellwether**. He braces twice. Step more than **5 m** away before each strike, then get back within **12 m** before he falls. Return to Hal for **72 marks and a fleece**. The horn curl and the boss’s fleece are two independent battle drops.
+
+Back in Larkspire, Vey can make **Plume brogues** from plume, fleece and hide, a **Shell clasp** from shell, fleece and ore, and a **Shepherd’s whorl** from curl, plume and silk. Look for Giltwings near the drovers for plumes and Tor rams on the ridge for extra fleece. See the [field notes and recipes](design/rookfast.md).
+
 ## Controls
 
 | Input | Use |
@@ -122,7 +138,7 @@ If you’ve finished both requests and returned the three readings, visit **Toll
 | 1–9, 0 | Use the action in that slot or assign an empty slot. Set 1 starts with your job ability on 1 and a tonic on 2, Journal on 8 and Ether on 9. |
 | [ / ] | Switch between the three ten-key sets for the current job. |
 | P / Z | Show numerical stats / toggle full screen. If unavailable, Z hides the site controls. |
-| I / B / M | Open the field kit, loot box or current field map. The map arrow points along the camera heading. |
+| I / B / M | Open the field kit, loot box or current field map. The map arrow points along the camera heading. Choose **World atlas** for the whole coast. |
 | K | Controls, reduced detail, automatic resolution, reduced motion, sensitivity, inverted vertical drag and sound levels. |
 | V or the speaker | Start or mute field sound. It starts off. Try it before returning to Sela with the note. |
 | H / Escape | Toggle the interface / close a menu or clear lock and explicit selection. Releasing a lock leaves attacks running. |
@@ -182,4 +198,4 @@ Each job reaches levels 2–7 at **240, 640, 1,300, 2,400, 3,700 and 5,300 total
 - **At expiry** the highest roll wins. Tied leaders draw at random. With no roll, the game draws among everyone who did not pass, including anyone who stayed silent. If everyone passed, the item goes unclaimed. One copy is awarded exactly once.
 - **Leaving the field** keeps an existing claim. Joining the fight after a defeat gives no claim on its drops. Check recent results under Loot. A silent, disconnected friend can still win. With everyone offline the server applies expired results on the next update, as long as the same process is still running.
 
-The [worked example](design/loot.md#a-worked-trip) follows two overlapping hunts with changing eligibility. Trading, durable saves, advanced jobs, the full city and travel beyond these six fields remain future work.
+The [worked example](design/loot.md#a-worked-trip) follows two overlapping hunts with changing eligibility. Trading, durable saves, advanced jobs, Rookfast’s interior and travel beyond these eight outdoor fields remain future work.

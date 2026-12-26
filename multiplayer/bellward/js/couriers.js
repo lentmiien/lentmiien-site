@@ -24,7 +24,21 @@ const residents = {
   Una: { female: true, mantle: 0x335674, hair: 0xc17446, style: 'Long', coat: true },
   Rill: { hood: true, beard: true, hair: 0x796259, pack: true },
   Orla: { female: true, mantle: 0xbb7938, hair: 0xb9ada0, style: 'Buns', pack: true },
-  Anet: { female: true, hood: true, coat: true, hair: 0x302825 }
+  Anet: { female: true, hood: true, coat: true, hair: 0x302825 },
+  Jori: { beard: true, hair: 0x745a42, style: 'SimpleParted', mantle: 0x245f63 },
+  Nessa: { female: true, coat: true, hair: 0x64332d, style: 'Buns', mantle: 0x915c32, pack: true },
+  Hal: { beard: true, hair: 0xb7a079, style: 'Buzzed', mantle: 0x56704f, coat: true },
+  Bess: { female: true, hair: 0x583622, style: 'Long', pack: true, mantle: 0xaa4330 },
+  'Guard Aven': {
+    hair: 0x382b29,
+    style: 'Buzzed',
+    coat: true,
+    mantle: 0x97352b,
+    offhand: 'Buckler',
+    feet: 'Boots',
+    charm: 'BellPin',
+    weapon: 'Sabre'
+  }
 };
 const colourCache = new Map();
 
@@ -118,6 +132,7 @@ export async function loadCouriers() {
   );
   return (data) => {
     const resident = residents[data.name];
+    if (resident?.weapon) data = { ...data, weapon: resident.weapon, tempered: true };
     const look = resident || {
       mantle: dyes[(data.id - 1) % dyes.length],
       ...(portraits[data.look] || portraits.lookAsh),
@@ -228,13 +243,16 @@ class Motion {
       original: new T.Quaternion()
     }));
     const phase = id || name.length;
-    this.idle = town
-      ? 'Idle_Loop'
-      : name === 'Orrin' || name === 'Toll'
-        ? 'Idle_FoldArms_Loop'
-        : weapon === 'Sabre' || weapon === 'Dirk'
-          ? 'Carry'
-          : 'Idle_Loop';
+    this.idle =
+      name === 'Guard Aven'
+        ? 'On_Guard'
+        : town
+          ? 'Idle_Loop'
+          : name === 'Orrin' || name === 'Toll'
+            ? 'Idle_FoldArms_Loop'
+            : weapon === 'Sabre' || weapon === 'Dirk'
+              ? 'Carry'
+              : 'Idle_Loop';
     this.ready = { Sabre: 'On_Guard', Dirk: 'On_Guard', Bow: 'Bow_Ready', Spear: 'Haft' }[weapon] || this.idle;
     this.clips = clips;
     this.mixer = new T.AnimationMixer(body);

@@ -1,6 +1,7 @@
 import './field.js';
 import { animalHeight } from './wildlife.js';
 import { fieldMap } from './map.js';
+import { worldAtlas } from './atlas.js';
 import { lootBox } from './loot.js';
 import { hotbar, fullScreen } from './actions.js';
 import { gearMenu } from './gear.js';
@@ -25,7 +26,7 @@ function assessment(target, { me, party }, { creatures, rewardRadius, levels }, 
     : {
         sight: 'Sees ahead for ' + range + '. Approach from behind or use cover.',
         sound: 'Hears running within ' + range + '. Walk quietly.',
-        territory: 'Defends its glade within ' + range + '. When it rears, move beyond the gold ring.'
+        territory: 'Defends its ground within ' + range + '. When it rears, move beyond the gold ring.'
       }[definition.sense];
   const { weak, resists } = rules.matchup(definition);
   const affinity =
@@ -40,7 +41,17 @@ function assessment(target, { me, party }, { creatures, rewardRadius, levels }, 
     definition.affinity +
     '%.';
   const report =
-    name + ' · ' + threat + '. ' + cue + ' ' + affinity + ' Drops ' + definition.loot.join(', ') + '.';
+    name +
+    (definition.boss ? ' · Boss' : '') +
+    ' · ' +
+    threat +
+    '. ' +
+    cue +
+    ' ' +
+    affinity +
+    ' Drops ' +
+    definition.loot.join(', ') +
+    '.';
   // This is a preview. Actual membership is measured again at the kill.
   const local = party.filter((p) => p.zone === me.zone && distance(p, target) <= rewardRadius);
   const highest = Math.max(0, ...local.map((p) => p.level));
@@ -78,6 +89,10 @@ const roles = {
   Fen: 'Salt cutter',
   Una: 'Lamp keeper',
   Rill: 'Pile driver',
+  Jori: 'Net keeper',
+  Nessa: 'Signal keeper',
+  Hal: 'Drover',
+  Bess: 'Baker',
   Orla: 'Shepherd',
   Anet: 'Trail listener'
 };
@@ -108,6 +123,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
   const dialog = el('kit');
   const loot = lootBox(command, notify, pendingVote);
   const survey = fieldMap(el('map'), catalog, rules);
+  const atlas = worldAtlas(catalog);
   const company = companyPanel(catalog);
   text(
     'element-guide',
@@ -172,7 +188,10 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
       button.setAttribute('aria-pressed', String(button.dataset.panel === page));
     }
     inventoryKey = null;
-    if (page === 'map-page') lastMap = -Infinity;
+    if (page === 'map-page') {
+      lastMap = -Infinity;
+      atlas.close();
+    }
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
     refreshMenu();
@@ -239,15 +258,13 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
                 chest: ' · Personal storage',
                 exit: ' · Back outside'
               };
-              route.append(
-                title,
-                guide[s.kind] || (s.to ? ' · Open road' : ' · Closed in this build. ' + s.reason)
-              );
+              route.append(title, guide[s.kind] || (s.to ? ' · Open road' : ' · Closed. ' + s.reason));
               return route;
             })
         );
       }
-      survey(state, camera.yaw);
+      atlas.locate(p, camera.yaw);
+      if (el('atlas').hidden) survey(state, camera.yaw);
     }
   }
 
@@ -286,8 +303,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
     bar(p, locked);
     storage.update(p);
     const barrier = zone.sites.find((s) => s.reason && distance(p, s) < 5.5);
-    if (barrier && barrier !== closed && !replay)
-      notify(barrier.reason + ' ' + barrier.name + ' is closed in this build.');
+    if (barrier && barrier !== closed && !replay) notify(barrier.notice);
     closed = barrier;
     const danger = enemies.find((e) => e.focus === p.id) || enemies.find((e) => e.watch === p.id);
     const warning = enemies.find((e) => e.pulse && distance(p, e) <= 12);
@@ -308,7 +324,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
             ? sense === 'sound'
               ? ' hears you · walk quietly'
               : sense === 'territory'
-                ? ' stirs · leave the glade'
+                ? ' stirs · back away'
                 : ' sees you · find cover'
             : danger.phase === 'strike'
               ? ' is attacking you'
@@ -457,7 +473,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
       // Give both rearing antlers and outstretched wings room beside the card.
       if (
         point &&
-        (target.name === 'Mill kite' || target.name === 'Hollow Hart') &&
+        (target.name === 'Mill kite' || catalog.creatures[target.name].boss) &&
         point.y < innerHeight * 0.39
       ) {
         const offset = w + Math.min(130, innerHeight * 0.129);

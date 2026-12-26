@@ -30,10 +30,20 @@ export function lightWorld(renderer, scene, maps) {
     scene.fog.color.lerpColors(openAir, forestAir, t);
     scene.fog.density = T.MathUtils.lerp(0.00272, 0.0112, t);
   }
-  scene.add(sun, sun.target, light, heavens(maps.sky), mountains(maps));
+  const peaks = mountains(maps);
+  scene.add(sun, sun.target, light, heavens(maps.sky), peaks);
+  let coast;
+  function shore(t) {
+    sun.intensity = T.MathUtils.lerp(2.48, 3.04, t);
+    light.intensity = T.MathUtils.lerp(1.57, 1.52, t);
+    light.groundColor.setHex(0x90acbf).lerp(openGround, t);
+    scene.fog.color.setHex(0xb1c8d3).lerp(openAir, t);
+    scene.fog.density = T.MathUtils.lerp(0.00312, 0.00272, t);
+  }
   return {
     setField(id) {
       last = -Infinity;
+      coast = null;
       indoor = id === 'room';
       rise = id === 'rise';
       if (indoor) {
@@ -43,18 +53,28 @@ export function lightWorld(renderer, scene, maps) {
         scene.fog = new T.FogExp2(0xd6d6d8, 0.008);
         return;
       }
-      if (id === 'mere' || id === 'stair') {
-        const cold = id === 'mere';
-        sun.intensity = cold ? 2.38 : 3;
-        light.intensity = cold ? 1.57 : 1.38;
-        light.groundColor.setHex(cold ? 0x90acbf : 0xc68d69);
-        scene.fog = new T.FogExp2(cold ? 0xb1c8d3 : 0xdac5b0, cold ? 0.006 : 0.004);
+      // Bearing to the cleft between the Twin Needles on the outer band.
+      const { project, landmarks, northRoad } = globalThis.BellwardField;
+      const [u, v] = project(id, landmarks.needles);
+      peaks.rotation.y = 0.052 - Math.atan2(u, -v);
+      if (id === 'mere' || northRoad(id)) {
+        coast = id;
+        scene.fog = new T.FogExp2();
+        shore(globalThis.BellwardField.dryLand(id, 0));
+        return;
+      }
+      if (id === 'stair') {
+        sun.intensity = 3;
+        light.intensity = 1.38;
+        light.groundColor.setHex(0xc68d69);
+        scene.fog = new T.FogExp2(0xdac5b0, 0.004);
         return;
       }
       scene.fog = new T.FogExp2();
       canopy(id === 'wood' ? 1 : 0);
     },
     follow(x, y, z, now = performance.now(), active = false) {
+      if (coast) shore(globalThis.BellwardField.dryLand(coast, z));
       if (rise) canopy(globalThis.BellwardField.woodland(z));
       if (!renderer.shadowMap.enabled) return;
       // Keep the sun aligned through running and combat. A stationary

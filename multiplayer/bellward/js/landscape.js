@@ -11,6 +11,7 @@ import { country } from './country.js';
 import { larkspire, distantTown } from './larkspire.js';
 import { pasture } from './pasture.js';
 import { frontier } from './frontier.js';
+import { northRoad } from './north-road.js';
 import { surveyPosts } from './survey.js';
 import { grove } from './grove.js';
 import { sheepfold } from './fold.js';
@@ -54,7 +55,12 @@ class Landscape {
     if (field.city) this.story = yield* larkspire(root, field, maps);
     if (field.wood || id === 'rise') this.ferns = grove(root, field, maps);
     if (id === 'rise') sheepfold(root, field, maps);
-    if (zone.sites.some((s) => s.kind === 'mechanism')) this.works = frontier(root, field, maps);
+    if (
+      zone.solids.some((o) => o.id === 'landing' || o.kind === 'beacon' || o.kind === 'cradle') ||
+      field.nearby.some((o) => o.kind === 'beacon')
+    )
+      this.works = frontier(root, field, maps);
+    if (field.view) this.road = northRoad(root, field, maps);
     if (id === 'downs') {
       distantTown(root, field, maps);
       this.story = pasture(root, field, maps);
@@ -83,6 +89,7 @@ class Landscape {
     this.plants?.update(time, target);
     this.story?.(time, me);
     this.works?.(time, me);
+    this.road?.(time, me);
     this.listen?.(time, me);
   }
 

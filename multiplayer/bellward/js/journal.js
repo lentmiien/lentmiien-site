@@ -53,6 +53,36 @@ function entries(p, catalog, vanes) {
     );
   }
   if (p.mere && !p.mere.done) add('mere-note', 'Two lights upstream · Glassmere', lamps(p.mere), 'mere');
+  if (p.net && p.net !== 'done') {
+    const tasks = {
+      hunting: 'Help defeat a Sedge crab on Rushbank. Stay within 12 m for the float.',
+      found: 'Fasten Jori’s float to the drawnet on the east bank of Rushbank.',
+      raised: 'Return to Jori by the drying racks in southern Rushbank.'
+    };
+    add('net-note', 'A net cast uphill', tasks[p.net], 'rush');
+  }
+  if (p.signal && p.signal !== 'done') {
+    const rung = p.signal === 'rung';
+    add(
+      'signal-note',
+      'Yesterday’s echo',
+      rung
+        ? 'Take Nessa’s signal to Guard Aven at the Rookfast gate in northern Crownmead.'
+        : 'Ring the watch bell on the east edge of Brasswind Scar.',
+      rung ? 'mead' : 'scar'
+    );
+  }
+  if (p.flock && p.flock !== 'done') {
+    const safe = p.flock === 'return';
+    add(
+      'flock-note',
+      'The ninth bell',
+      safe
+        ? 'Return to Hal by the west stall in Crownmead.'
+        : 'Help defeat Old Bellwether west of the road on Brasswind Scar. Bring friends and leave the gold ring.',
+      safe ? 'mead' : 'scar'
+    );
+  }
   if (p.errands?.reeds !== undefined) {
     const count = p.errands.reeds;
     const ready = count === 2;

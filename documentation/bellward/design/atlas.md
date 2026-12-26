@@ -2,11 +2,21 @@
 
 [Design book](README.md) · [Field design](fields.md) · [People and story](story.md)
 
-This is the geography to design toward. The playtest includes Larkspire, Linnet Downs, Oakfold Rise, Stillwood, the lower pans of Salt Stair and the lamp shore of Glassmere. The rest of this atlas gives artists, writers and future implementers shared directions and destinations. Numbers are recommended **job** levels, never checks at a field line.
+The playtest opens Larkspire and eight outdoor fields. Follow the amber road from the village to the closed south gate of Rookfast, or branch west from Linnet Downs to Salt Stair. The rest of this chart gives writers, artists and field designers common ground. Numbers below are suggested **job** levels, never entry requirements.
 
-![The Sea of Hours. Amber roads lead north from Larkspire over Oakfold Rise through Stillwood to Glassmere and west from Linnet Downs to Salt Stair.](sea-of-hours.svg)
+[![World atlas of the Sea of Hours. The travelled roads are amber. Faint diamonds reserve unbuilt outdoor fields across both coasts and the islands.](../../../multiplayer/bellward/assets/sea-of-hours.svg)](../../../multiplayer/bellward/assets/sea-of-hours.svg)
 
-[Open the full survey](sea-of-hours.svg) · [Starter field layouts](fields.md#starter-layouts)
+[Full world chart](../../../multiplayer/bellward/assets/sea-of-hours.svg) · [March survey](sea-of-hours.svg) · [Starter plans](foundry-march.svg) · [Salt and lamp roads](two-roads.svg) · [The south gate](south-gate.svg)
+
+## Reading and growing the survey
+
+The north-up chart spans **4,400 × 3,460 metres**. The original five outdoor fields account for **1% of the 500 outdoor sites** by count. The north road brings the playable total to eight. The remaining [492 reserved centres](future-fields.csv) have permanent survey numbers F009–F500. They were chosen by spacing points across dry land, away from existing towns, coasts and waterways. Treat them as starting points for field briefs. A diamond implies neither an exit nor a playable polygon.
+
+The [geography file](../../../multiplayer/bellward/scripts/atlas-data.cjs) places **16 cities and 57 villages**, including Larkspire. V19–V57 are village survey numbers waiting for names. Six land masses carry 28 woodland patches, 12 ranges of low peaks, eight inland water shapes including the Weir, and eleven other river courses. Settlements, interiors, later dungeons and nests have separate budgets. A place on this chart cannot confer travel, EXP or access to a server area.
+
+For a new outdoor field, retire one row in the CSV, use [the shared origins](../../../multiplayer/bellward/js/field.js) to place its actual outline, and align its roads with the terrain and crossings already there. Do not renumber the remaining sites. For a new settlement, keep the field reservations and check the settlement footprint against nearby towns and river banks. Move the survey mark deliberately if an inlet or ridge needs more room. Rebuild both scales with `node multiplayer/bellward/scripts/map-world.cjs`. The [first example](rookfast.md#one-sightline-across-four-fields) includes the survey stations of the keep, landing and arches.
+
+[![The Foundry March in detail. The dashed sightline begins in Glassmere. Rushbank, Brasswind Scar and Crownmead lead to the south gate.](sea-of-hours.svg)](sea-of-hours.svg)
 
 ## How the land fits together
 
@@ -16,7 +26,10 @@ The western shore of the Sea of Hours is a tilted shelf. Snowmelt descends from 
 flowchart TB
   RL[Rime Library · 29–36] --- GM[Glassmere · 7 shore · 10–16 ice]
   GM --- SW[Stillwood · 3–6]
-  GM --- RF[Rookfast · 16–22]
+  GM --- RB[Rushbank · 6–7]
+  RB --- BS[Brasswind Scar · 5–8]
+  BS --- CM[Crownmead · 4–6]
+  CM ---|gate closed| RF[Rookfast and east road · planned 16–22]
   NK[Nine Kilns · 23–31] --- SS[Salt Stair · 4–6 pans · 6–11 upper]
   SS --- LD[Linnet Downs · 1–4]
   SW --- OAK[Oakfold Rise · 1–3]
@@ -39,7 +52,7 @@ Solid connections are planned overland routes or final approaches. Dotted connec
 | Landmark | First impression | Near approach and future payoff |
 | --- | --- | --- |
 | Dawn tower | Above the foundry court at Larkspire. Look back south from the Downs and see blue slate and brass. | The bell mount points toward the river. After chapter one a second hammer mark appears on the underside. |
-| Rookfast | On the far northeastern shoulder above the lake, three tall spires and a long run of pale arches. | The middle spire is hollow and occupied by swifts. Approach from Glassmere along the ridge to see the arches from above. The first repaired lift brings travellers up under the same arches. |
+| Rookfast | First visible from Glassmere, three tall spires on the west bank near the north end of the Weir. Seven pale arches stretch east. | The middle spire is hollow and occupied by swifts. Approach from Glassmere along the ridge to see the arches from above. A future ridge lift could bring travellers up under the same arches. |
 | The Weir | Dark blue surface east of the main trail. The farther shore is pale in afternoon haze. | On the ice route a broken milestone is legible through the surface. The underwater street plan matches the one in Miri’s letter. |
 | Salt fans | White cuts in red cliffs west of the Downs. Mill sails point inland while the grass streams the other way. | On the Stair the lower fans channel the return gust. In the kilns their pulse turns enormous bellows. |
 | Twin needles | Two white peaks above the northern tree line. One tip remains dark at sunset. | At the library the second peak proves to be a vent in a warm archive roof. The warm side is the safe route. |
@@ -86,7 +99,9 @@ A safe town on stilt foundations, a tidal apron outside it and a second city bel
 
 ### 5. Rookfast and the Seven Arches
 
-A border keep and aqueduct laid over the Weir's drowned shore. Bird colonies use the arches as sounding chambers. Packs link on an audible call, with cover beneath each pier. Watch for the silhouette of one circling high before attempting the exposed span. The upper walk is shorter and more dangerous than following the repair gang.
+**The south road · playable.** Three [approach fields](rookfast.md) take the lamp path up through the reed pools and past the watch bell to a guarded market gate. Look east from the Scar to see the crossing. No part of the city interior or the span is open.
+
+**The city and eastern landing · planned.** A border keep and aqueduct laid over the Weir's drowned shore. Bird colonies use the arches as sounding chambers. Packs link on an audible call, with cover beneath each pier. Watch for the silhouette of one circling high before attempting the exposed span. The upper walk is shorter and more dangerous than following the repair gang.
 
 The repair job connects the familiar starter vista to a late shortcut. Bring a survey, two bindings and a forged pawl. Protect a gang during one lowering cycle, chart the eastern landing and throw the counterweight from above. The company owns the infrastructure. Each traveller must have visited the far landing before using the lift as an express route. A friend can ride back immediately after charting it with the group.
 
@@ -118,7 +133,7 @@ After resolution the company chooses a road to maintain first. The rest remain e
 
 | Journey | First attempt | Prepared return | Long-term convenience |
 | --- | --- | --- | --- |
-| Larkspire to Rookfast | Downs → Oakfold Rise → Stillwood → Glassmere → ridge. Turn back at the nesting ledge. | Approach from Ossa with a light that interrupts the call, or bring partners from the ridge. | Repaired weir lift after personal survey |
+| Larkspire to Rookfast | Downs → Oakfold Rise → Stillwood → Glassmere → Rushbank → Brasswind Scar → Crownmead. Turn back at Aven’s gate. | Approach from Ossa with a light that interrupts the call, or bring partners from the ridge. | Repaired weir lift after personal survey |
 | Salt Stair to Ossa | Descend the terraces and return via the foundry quay. | Follow the dry sluice from the kilns for specialist materials on the way. | Mail boat and tram |
 | Foundry to Rime Library | Bring cold provisions and travel with the convoy. | Scout the high route during a clear spell and survive the patrols. | Heated track between the two known shelters |
 

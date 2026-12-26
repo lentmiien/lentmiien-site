@@ -92,7 +92,7 @@ function pans(group, field, maps) {
   );
 }
 
-function shore(p, field) {
+export function shore(p, field) {
   const random = randomSequence(244);
   // Brown reed heads and narrow blades pick out the edge of the black water.
   for (const { x, z, nx, nz } of field.rim) {
@@ -121,7 +121,8 @@ export function frontier(group, field, maps) {
   const turn = field.id === 'stair' && mills(group, field, maps);
   const frame = new Parts();
   const lamps = [];
-  for (const solid of field.zone.solids) {
+  const glass = field.nearby.filter((o) => o.kind === 'beacon');
+  for (const solid of [...field.zone.solids, ...glass]) {
     if (!['winch', 'cradle', 'beacon', 'landing'].includes(solid.kind)) continue;
     const { x, z, kind } = solid;
     const y = field.surface(x, z);

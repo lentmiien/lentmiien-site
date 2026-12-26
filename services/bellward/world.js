@@ -73,7 +73,7 @@ function arrive(p, zone, x, z, now) {
 }
 
 function cross(p, site, now, offset) {
-  if (!site.to) return site.reason + ' ' + site.name + ' is closed in this build.';
+  if (!site.to) return site.notice;
   const side = Math.max(-site.halfWidth, Math.min(site.halfWidth, offset ?? lateral(site, p.x, p.z)));
   return arrive(p, site.to, site.arrivalX - site.nz * side, site.arrivalZ + site.nx * side, now);
 }
@@ -163,6 +163,17 @@ function survey(p, site, now) {
 // The lift and lamp oil are personal evidence. Neither consumes a contested lot.
 function frontier(p, site, now, fighting) {
   switch (site.id) {
+    case 'net':
+      if (!p.net) return 'A red cord with a missing float. Ask Jori at the drying racks.';
+      if (p.net === 'hunting') return 'Find the float by helping defeat a Sedge crab in Rushbank.';
+      if (p.net === 'found') p.net = 'raised';
+      return p.net === 'done' ? 'The drawnet holds.' : 'The float tugs north against the current. Tell Jori.';
+    case 'rope':
+      if (!p.signal) return 'A courier’s brass seal on the rope. Find Nessa on the south road.';
+      if (p.signal === 'waiting') p.signal = 'rung';
+      return p.signal === 'rung'
+        ? 'The echo comes first. Then the clapper strikes. Carry the signal to Guard Aven in Crownmead.'
+        : 'The answering note still hangs in the air.';
     case 'rigger':
       if (p.stair === 'done') return 'Iven — Heard it too? Something under the pans is drawing breath.';
       if (p.stair === 'secured')
@@ -250,6 +261,43 @@ function errand(p, site) {
 }
 
 function talk(p, site, now) {
+  if (site.name === 'Jori') {
+    if (p.net === 'done') return 'Jori — I’ve tied it fast this time. Keep an eye on those arches.';
+    if (p.net === 'raised') {
+      p.net = 'done';
+      return (
+        'Jori — That current could pull a boat clear up the hill. Take my last flask. · ' +
+        receipt('Ether', award(p, 'Ether', now)) +
+        pay(p, 42)
+      );
+    }
+    if (p.net === 'found') return 'Jori — That’s my float. Fasten it to the drawnet on the east bank.';
+    p.net = 'hunting';
+    return 'Jori — ' + site.line + ' Help defeat a Sedge crab here, then set the east drawnet.';
+  }
+  if (site.name === 'Nessa') {
+    if (p.signal === 'done') return 'Nessa — Aven heard us! I’ll keep the bell muffled until the water falls.';
+    if (p.signal === 'rung') return 'Nessa — Tell Guard Aven at the north end of Crownmead. Hurry.';
+    p.signal = 'waiting';
+    return 'Nessa — ' + site.line + ' Ring the watch bell east of the road. Tell Aven what you hear.';
+  }
+  if (site.name === 'Guard Aven' && p.signal === 'rung') {
+    p.signal = 'done';
+    return 'Guard Aven — We heard it yesterday. That was you? ' + site.line + pay(p, 36);
+  }
+  if (site.name === 'Hal') {
+    if (p.flock === 'done') return 'Hal — All eight home safe. No more bells in the rocks.';
+    if (p.flock === 'return') {
+      p.flock = 'done';
+      return (
+        'Hal — A bell under that curl of horn! No wonder the flock followed him. · ' +
+        receipt('fleece', award(p, 'fleece', now)) +
+        pay(p, 72)
+      );
+    }
+    p.flock = 'hunting';
+    return 'Hal — ' + site.line + ' Bring friends for Old Bellwether on the west ledge. Back away when he rears.';
+  }
   if (site.name === 'Miri' || site.name === 'Anet') return errand(p, site);
   if (site.name === 'Toll') return survey(p, site, now);
   if (site.name === 'Pell') {
@@ -418,7 +466,7 @@ class World {
     });
     if (enemy.hp > 0) {
       // The two notes belong to the encounter. Reaching a threshold freezes
-      // the Hart even if a second friend is ready to strike in this same tick.
+      // the boss even if a second friend is ready to strike in this same tick.
       if (result.pulse) {
         enemy.phase = 'toll';
         enemy.tollEnd = now + spec.pulse.duration;
@@ -448,11 +496,27 @@ class World {
       if (ally.stage === 3 && ally.zone === 'wood' && enemy.name === 'Hollow Hart') ally.stage = 4;
       if (ally.errands?.moth === 'hunting' && ally.zone === 'wood' && enemy.name === 'Hush moth')
         ally.errands.moth = 'return';
+      let note = '';
+      if (ally.net === 'hunting' && ally.zone === 'rush' && enemy.name === 'Sedge crab') {
+        ally.net = 'found';
+        note = ' · Float found for Jori';
+      }
+      if (ally.flock === 'hunting' && ally.zone === 'scar' && enemy.name === 'Old Bellwether') {
+        ally.flock = 'return';
+        note = ' · Return to Hal in Crownmead';
+      }
       const oil = ally.mere && !ally.mere.oil && ally.zone === 'mere' && enemy.name === 'Wax eel';
       if (oil) ally.mere.oil = true;
       const upgrade = level(ally) > prior ? ' · ' + ally.job + ' Lv. ' + level(ally) + ' · Check Skills' : '';
       ally.message =
-        enemy.name + ' · +' + gained + ' EXP · ' + reward + upgrade + (oil ? ' · Lamp oil secured for Una' : '');
+        enemy.name +
+        ' · +' +
+        gained +
+        ' EXP · ' +
+        reward +
+        upgrade +
+        note +
+        (oil ? ' · Lamp oil secured for Una' : '');
     }
   }
 
@@ -600,6 +664,9 @@ class World {
       survey: p.survey,
       stair: p.stair,
       mere: p.mere,
+      net: p.net,
+      signal: p.signal,
+      flock: p.flock,
       errands: p.errands,
       level: level(p),
       maxHp: current.hp,

@@ -164,13 +164,14 @@ lines.push(
   ''
 );
 table(
-  ['Enemy', 'Level', 'HP', 'Sense', 'Affinity', 'Weak to', 'Resists', 'Drops', 'Respawn'],
+  ['Enemy', 'Level', 'HP', 'Strike', 'Sense', 'Affinity', 'Weak to', 'Resists', 'Drops', 'Respawn'],
   Object.entries(creatures).map(([name, foe]) => {
     const { weak, resists } = rules.matchup(foe);
     return [
-      name,
+      name + (foe.boss ? ' · Boss' : ''),
       foe.level,
       foe.hp,
+      foe.power,
       foe.sense,
       foe.element,
       weak + ' +' + foe.affinity + '%',

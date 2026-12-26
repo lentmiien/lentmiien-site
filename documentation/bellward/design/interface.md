@@ -50,6 +50,8 @@ Messages have a priority order. Connection failures take precedence. Then immine
 
 ## Map and field guide
 
+**World atlas.** From **M** choose **World atlas** for the [full chart](../../../multiplayer/bellward/assets/sea-of-hours.svg). **North road** frames the village, salt pans and Rookfast. **Find me** centres the last confirmed position, with Larkspire as the anchor inside the inn. **World** resets the zoom. Drag or use arrow keys to pan and use the wheel, +/− or pinch to zoom. Keep the current place, straight-line gate distance and closure readable even on short landscape screens. The atlas carries no travel commands. Return to **Field map** for live positions and route status.
+
 A field map tells a traveller what the party knows. North is always up on the full map. The player has a facing indicator, a visible route back and an obvious distinction between roads under construction and presently usable roads. An initial study can show all local sites. Later hide optional caches until observed and reveal creatures at scouting distance. Discovery must survive on the server if it affects access. A player may share a mark with the company without granting it to a distant character.
 
 An entry for a creature should answer four questions. Will it approach first? How does it notice me? Can others respond? What is here that I need? Earn more exact behavioural notes by watching or helping with a fight. A guide can teach a sound through a short sample and a caption.

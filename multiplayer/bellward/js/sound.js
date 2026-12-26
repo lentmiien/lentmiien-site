@@ -96,7 +96,7 @@ class FieldMix {
     this.beat = null;
     this.next = this.time + 1.2;
     this.airChange = 0;
-    const wind = { stair: 830, mere: 310, wood: 385, rise: 510, downs: 620 };
+    const wind = { stair: 830, mere: 310, rush: 405, scar: 704, mead: 568, wood: 385, rise: 510, downs: 620 };
     this.wind = this.noise('world', wind[id] ?? 252, 0.53, 0.046, 0, 0, 0, 0.6);
     this.high = this.noise('world', id === 'city' ? 1040 : 2180, 1.32, 0.016, 0, 0.16, 0, 0.58);
   }
@@ -202,7 +202,7 @@ class FieldMix {
       const side = Math.sin(t);
       this.noise('world', 712, 1.14, 0.097, 1.63, side, 0, 0.42);
       this.tone('world', 226, 131, 0.015, 0.72, side, 0.25, 0.17, 'triangle');
-    } else if (me.zone === 'mere') {
+    } else if (me.zone === 'mere' || me.zone === 'rush') {
       // Two small waves against the reed beds.
       const side = Math.sin(t);
       this.noise('world', 1038, 1.39, 0.093, 1.9, side, 0, 0.39);
@@ -214,7 +214,16 @@ class FieldMix {
   }
 
   warning(name, pan) {
-    if (name === 'Hollow Hart') {
+    if (name === 'Old Bellwether') {
+      this.tone('cues', 214, 211, 0.081, 0.69, pan);
+      this.tone('cues', 506, 485, 0.056, 0.54, pan, 0.03);
+      this.noise('cues', 416, 0.7, 0.41, 0.26, pan, 0.14);
+    } else if (name === 'Tor ram') {
+      this.noise('cues', 526, 1.6, 0.51, 0.33, pan);
+      this.tone('cues', 182, 111, 0.063, 0.37, pan, 0.08, 0.04, 'triangle');
+    } else if (name === 'Sedge crab') {
+      for (const delay of [0, 0.105, 0.23]) this.noise('cues', 1840, 1.8, 0.57, 0.077, pan, delay);
+    } else if (name === 'Hollow Hart') {
       this.noise('cues', 2350, 1, 0.61, 0.18, pan);
       this.tone('cues', 93, 62, 0.113, 0.69, pan, 0.34, 0.025, 'triangle');
     } else if (name === 'Mill kite') {
@@ -254,6 +263,15 @@ class FieldMix {
       this.noise('cues', 392, 1.1, 0.51 * gain, 0.33, pan, 0, 0.016);
       this.tone('cues', 294, 293, 0.15 * gain, 1.37, pan, 0, 0.006);
       this.tone('cues', 739, 733, 0.048 * gain, 0.92, pan, 0, 0.008);
+    } else if (action === 'operate' && target === 'rope') {
+      // An answer across the water before the near, harder clapper impact.
+      this.tone('cues', 337, 335, 0.043 * gain, 0.85, -pan, 0, 0.13);
+      this.noise('cues', 1215, 0.66, 0.38 * gain, 0.093, pan, 0.58, 0.003);
+      this.tone('cues', 337, 335, 0.105 * gain, 1.86, pan, 0.58, 0.009);
+      this.tone('cues', 823, 818, 0.037 * gain, 1.12, pan, 0.58, 0.007);
+    } else if (action === 'operate' && target === 'net') {
+      this.noise('cues', 1423, 0.83, 0.19 * gain, 0.51, pan, 0, 0.06);
+      this.noise('cues', 467, 1.43, 0.23 * gain, 0.72, pan, 0.34, 0.09);
     } else if (action === 'operate' && (target === 'weight' || target === 'lift')) {
       this.noise('cues', 550, 0.77, 0.37 * gain, 0.31, pan, 0.16);
       this.tone('cues', 1640, 1605, 0.052 * gain, 0.66, pan, 0.19);

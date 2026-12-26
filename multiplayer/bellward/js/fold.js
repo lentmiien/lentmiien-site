@@ -5,12 +5,14 @@ import { timber } from './country.js';
 
 // Lay broken courses of fieldstone along the actual blocking walls. The cap
 // stones stand on end, with moss on the shady side of the fold.
-function wall(stone, field, o, random) {
+export function wall(stone, field, o, random, distant = false) {
   const along = o.width > o.depth;
   const length = Math.max(o.width, o.depth);
   const base = field.surface(o.x, o.z);
-  stone.box(0x5a5248, o.x, base + 0.32, o.z, o.width - 0.24, 1.04, o.depth - 0.24);
-  for (let row = 0; row <= 4; row++) {
+  // From a neighbouring field the cap stones carry the silhouette.
+  if (distant) stone.box(0x827c6d, o.x, base + 0.21, o.z, o.width - 0.12, 1.52, o.depth - 0.12);
+  else stone.box(0x5a5248, o.x, base + 0.32, o.z, o.width - 0.24, 1.04, o.depth - 0.24);
+  for (let row = distant ? 4 : 0; row <= 4; row++) {
     const cap = row === 4;
     let left = -length / 2;
     while (left < length / 2) {
@@ -22,7 +24,7 @@ function wall(stone, field, o, random) {
       const h = cap ? 0.16 + 0.19 * random() : 0.29 + 0.08 * random();
       const tint = new T.Color(cap && random() < 0.41 ? 0x7c8053 : 0xa39b89);
       tint.multiplyScalar(0.65 + random() * 0.55);
-      const block = new T.CylinderGeometry(0.78 + 0.18 * random(), 1, h, 7 + (row % 2));
+      const block = new T.CylinderGeometry(0.78 + 0.18 * random(), 1, h, distant ? 4 : 7 + (row % 2));
       block.scale((right - left) * 0.63, 1, 0.391 + random() * 0.065 - row * 0.018);
       stone.add(block, tint, x, field.surface(x, z) + row * 0.26 + 0.006, z, [
         (random() - 0.5) * 0.14,

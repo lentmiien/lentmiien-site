@@ -134,13 +134,7 @@ function swifts(group) {
 // and sails turn as rigid assemblies even when seen through a gap in the trees.
 export function mills(group, field, maps) {
   const near = field.id === 'stair';
-  const plans = near
-    ? field.zone.solids.filter((o) => o.kind === 'mill').map(({ x, z }, i) => [x, z, 1, [0.69, 0.73, 0.65][i]])
-    : [
-        [-134, -6, 1.02, 0.69],
-        [-151, 17, 1.04, 0.73],
-        [-165, -40, 0.91, 0.65]
-      ];
+  const plans = field.mills.map(([x, z], i) => [x, z, 1, [0.69, 0.73, 0.65][i]]);
   const loft = new Parts();
   const wheels = [];
   const sailcloth = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });

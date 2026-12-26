@@ -74,7 +74,7 @@ function cast(world, p, enemy, art, now) {
   const before = enemy.hp;
   const dealt = rules.damage(art.damage + potency, art.element, creatures[enemy.name]);
   world.hit(p, enemy, dealt + (combo ? 12 : 0), now, art.cue, art);
-  // Overkill and the Hart's braced thresholds cannot supply extra health.
+  // Overkill and a boss’s braced thresholds cannot supply extra health.
   if (art.drain) restore(world, p, p, Math.min(art.drain + healing, before - enemy.hp), now);
 }
 
@@ -113,7 +113,7 @@ function engage(world, p, input, now) {
   }
   p.target = enemy.id;
   if (enemy.phase === 'toll') {
-    p.message = 'The Hart is braced. Step outside the gold ring.';
+    p.message = enemy.name + ' is braced. Step outside the gold ring.';
     return;
   }
   if (!enemy.focus) pursue(enemy, p.id);

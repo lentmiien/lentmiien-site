@@ -6,15 +6,17 @@ These are development decisions and testable proposals. The [player guide](../RE
 
 The [north road](fields.md#oakfold-rise) now spends a second pasture moving from the open Downs into the pines. Use it as a reference for gradual changes across a region. The [current battle rules](battle.md) and [starter tables](starter-guide.md) cover MP, elemental matchups, job levels and nearby credit. Start work through residents and keep the Journal for the next steps the courier actually owes.
 
-[![Map of the western shore of the Sea of Hours with open and planned routes](sea-of-hours.svg)](atlas.md)
+[![World survey with the amber route to the south gate](../../../multiplayer/bellward/assets/sea-of-hours.svg)](atlas.md)
+
+The [playable north road](rookfast.md) now reaches the barred south gate outside Rookfast. Use the [March survey](sea-of-hours.svg) to place the keep and the [north road field sheet](south-gate.svg) to inspect the encounters.
 
 ## The test for the game
 
-On the walk out of Larkspire you see a silver causeway below a keep across the lake. A local says you could get there in an afternoon if the birds weren't nesting. You try anyway. While gathering reeds, you see two birds change direction together. You back down a bank, wait for them to pass, and get a little farther. Across the water you can see the bell tower where you started. You mark the landing, survive the walk back and ask two friends to come next time.
+In a future chapter you emerge from Stillwood onto Glassmere’s lamp shore. A silver road crosses the water beside the keep. A local says you could get there in an afternoon if the birds weren't nesting. You try anyway. While gathering reeds, you see two birds change direction together. You back down a bank, wait for them to pass, and get a little farther. Looking south you see Una’s lamps framed by the same trees you walked between. You mark the landing, survive the walk back and ask two friends to come next time.
 
 Later the three of you reach that same landing. One of you knows when the birds leave, one has learned to interrupt their call and one brought climbing line. You cross. When you look back, the old route home has become a shortcut.
 
-This is the experience to defend when making trade-offs. Seeing something, getting curious, judging danger and returning better prepared form the central loop. The keep, birds and climbing line in this example are future content.
+This is the experience to defend when making trade-offs. Seeing something, getting curious, judging danger and returning better prepared form the central loop. The approach to the closed gate is playable. The keep interior, nesting birds and climbing line are future content.
 
 ## Read by decision
 
@@ -22,7 +24,7 @@ This is the experience to defend when making trade-offs. Seeing something, getti
 | --- | --- |
 | Which qualities of the reference game to carry forward | [Research and adaptations](references.md) |
 | What country exists beyond the player and how one route changes another | [Atlas and expansion graph](atlas.md) |
-| How to build a field with safe ground, patrols, detours and exits | [Field design and starter layouts](fields.md) · [March to scale](foundry-march.svg) · [Salt Stair and Glassmere field briefs](frontier.md) |
+| How to build a field with safe ground, patrols, detours and exits | [Field design and starter layouts](fields.md) · [March to scale](foundry-march.svg) · [Salt Stair and Glassmere field briefs](frontier.md) · [North road and future nests](rookfast.md) |
 | When to load and release maps, prepare a ferry arrival or grow a menu | [Field loading and future streaming](streaming.md) |
 | Why people live there, what they ask and how stories survive a split party | [Story, residents and quest scripts](story.md) |
 | Which creatures attack first and how to lose a pursuer | [Wildlife and danger](wildlife.md) |
