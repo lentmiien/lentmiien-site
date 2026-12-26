@@ -10,7 +10,7 @@ block content
         p.games-hero__eyebrow Lennart's arcade
         h1#games-title Choose your next game
         p.games-hero__copy A collection of small games and interactive experiments. Pick one below and start playing.
-        - const playtest = games.find(game => game.adminUrl && !game.maintenance)
+        - const playtest = games.find(game => game.adminUrl)
         if playtest
           a.games-hero__admin(href=playtest.adminUrl) Bellward playtest admin →
       .games-hero__count(aria-label=`${games.length} ${games.length === 1 ? 'game' : 'games'} available`)

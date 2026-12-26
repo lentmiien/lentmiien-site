@@ -88,7 +88,7 @@ const city = {
         [-10, -14]
       ]
     ),
-    { kind: 'inn', name: 'Your room', x: 3.4, z: 16.8 },
+    { kind: 'inn', name: 'Your room', inn: 'Bell & Reed', directions: 'south of Sela', x: 3.4, z: 16.8 },
     trail('Linnet Downs', -34, 'downs', 68),
     closed('Ossa ferry', 32, 0, 'The quay is under repair.')
   ],
@@ -811,7 +811,7 @@ vane(
 // interaction and never an automatic road crossing.
 const room = {
   name: 'Your room',
-  description: 'The Bell & Reed',
+  description: 'Private lodgings',
   private: true,
   outline: [
     [-5.5, -6],

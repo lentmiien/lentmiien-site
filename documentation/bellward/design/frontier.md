@@ -37,7 +37,7 @@ The light and activity schedule is fixed. The lower pans hold five hens and four
 | Wax eel | 7 | 1.8 m | Running within 9 m | 212 | Water | Wax | 65 s |
 | Hush moth | 3 | 1.1 m | Running within 6 m | 70 | Ice | Silk | 55 s |
 
-See [job levels and recipes](starter-guide.md), [one-winner lots](loot.md) and [fight comparisons](calibration.md#beyond-the-march). Level six opens Updraft and level seven opens Lampguard independently for each calling. A courier who finishes Toll’s survey and both requests can ask Toll about the connection. Each piece of evidence survives defeat, job changes and reconnects in this process. The lamps, lift and extra dialogue are personal, like Pell’s kite. A server restart still clears all progress. The [kill pool](battle.md#sharing-a-field) follows the highest eligible job at defeat. For the lamp shore, a Lightning attack gains 15% against an eel, a Fire attack loses 15%, and neutral weapons still work.
+See [job levels and recipes](starter-guide.md), [one-winner lots](loot.md) and [fight comparisons](calibration.md#beyond-the-march). Level six opens Updraft and level seven opens Lampguard independently for each calling. A courier who finishes Toll’s survey and both requests can ask Toll about the connection. Each piece of evidence survives defeat, job changes and server restarts. The lamps, lift and extra dialogue are personal, like Pell’s kite. The [kill pool](battle.md#sharing-a-field) follows the highest eligible job at defeat. For the lamp shore, a Lightning attack gains 15% against an eel, a Fire attack loses 15%, and neutral weapons still work.
 
 ## Building and reviewing the fields
 

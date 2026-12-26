@@ -17,15 +17,21 @@ html(lang='en')
         a#open-game(href='/bellward/', target='_blank', rel='noopener') Open Bellward in a window ↗
       header
         .eyebrow Bellward · Playtest admin
-        h1 Active couriers
-        p Keep the game visible in a separate window to manage your own courier. A player leaves this list after eight seconds without a game update.
-        p Raising a level affects the current job only. Quests and equipment stay as they are. A server restart clears all progress.
+        h1 Saved couriers
+        p Manage a courier even when they’re offline. Changes save immediately and appear in the game on the next update.
+      .world
+        div
+          strong#mode Checking world…
+          p#saved
+        if canMaintain
+          button#maintenance(type='button', disabled) Pause for maintenance
       .toolbar
         strong#count Connecting…
         span#updated
+        input#search(type='search', placeholder='Name or #number', aria-label='Filter by name or courier number', maxlength='32')
         button#refresh(type='button') Refresh
       p#status(role='status', hidden)
-      p#empty(hidden) No couriers are playing. Open Bellward to join the current world.
+      p#empty(hidden) No saved couriers yet. Open Bellward to join the world.
       #players
       template#player
         article
@@ -33,6 +39,7 @@ html(lang='en')
             h2
               bdi.alias
               small.number
+            .presence
             .location
           .training
             strong.job
@@ -40,10 +47,26 @@ html(lang='en')
           .vitals
             span.health
             span.magic
-          form
+          form.level
             label
               span Raise to
               select(name='to', required)
             button(type='submit') Raise level
           strong.cap(hidden) At level cap
           .details
+          details
+            summary Items, marks and character controls
+            .gifts
+              form.item
+                label Item
+                  select(name='item', required)
+                label Quantity
+                  input(name='amount', type='number', min='1', value='1', required)
+                button(type='submit') Give item
+              form.marks
+                label Marks
+                  input(name='amount', type='number', min='1', value='100', required)
+                button(type='submit') Give marks
+              if canReset
+                button.reset(type='button') Restart courier…
+            p Items go to the pack, then room storage. Each piece of equipment is unique.

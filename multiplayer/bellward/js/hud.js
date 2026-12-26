@@ -243,7 +243,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
       el('vane-key').hidden = !p.survey || !field.sites.some((s) => s.kind === 'vane');
       el('works-key').hidden = !field.sites.some((s) => s.kind === 'mechanism');
       text('map-title', field.name);
-      text('map-position', field.description + ' · North up');
+      text('map-position', (field.private ? catalog.zones[p.home || 'city'].name : field.description) + ' · North up');
       if (el('routes').dataset.field !== p.zone) {
         el('routes').dataset.field = p.zone;
         el('routes').replaceChildren(
@@ -254,7 +254,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
               const title = document.createElement('strong');
               title.textContent = s.name;
               const guide = {
-                inn: ' · Bell & Reed, south of Sela',
+                inn: ' · ' + [s.inn, s.directions].filter(Boolean).join(', '),
                 chest: ' · Personal storage',
                 exit: ' · Back outside'
               };
@@ -599,7 +599,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
       if (!['inn', 'chest', 'exit'].includes(door.kind) || distance(door, me) > 18) continue;
       mark(
         door,
-        door.name + (door.kind === 'inn' ? ' · Bell & Reed' : ''),
+        door.name + (door.inn ? ' · ' + door.inn : ''),
         door.kind === 'chest' ? 1.5 : 2.55,
         door === site ? 'active' : ''
       );

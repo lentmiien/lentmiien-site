@@ -290,7 +290,9 @@ app.set('view engine', 'pug');
 app.use('/two-factor', require('./routes/twoFactor').createTwoFactorRouter());
 app.use('/secret-json-vault', require('./routes/jsonVault').createRouter());
 app.use('/secret-vault', require('./routes/secretVault').createRouter());
-app.use('/bellward', require('./routes/bellward').createBellwardRouter());
+const { Company } = require('./services/bellward/company');
+const bellwardCompany = new Company();
+app.use('/bellward', require('./routes/bellward').createBellwardRouter({ company: bellwardCompany }));
 app.use('/emberwake-online', require('./routes/emberwake').createEmberwakeRouter());
 
 const htmlDirectory = path.join(__dirname, 'public', 'html');
@@ -788,7 +790,7 @@ app.get('/games', async (req, res) => {
   res.vary('Cookie');
   if (req.isAuthenticated?.()) {
     res.set('Cache-Control', 'private, no-store');
-    const bellward = await bellwardPolicy.listing(req, RoleModel);
+    const bellward = await bellwardPolicy.listing(req, RoleModel, bellwardCompany);
     if (bellward) games.unshift(bellward);
     if (await hasCapabilities(req.user, [emberwakePolicy.PLAY], { roleModel: RoleModel, roleCapabilityBundles: emberwakePolicy.BUNDLES })) {
       games.unshift({ name: 'Emberwake Together · Multiplayer', href: '/emberwake-online/' });
@@ -928,6 +930,8 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
     taricTool.worker.stop();
     amiamiUpload.stop();
     hardwareWatch.stop();
+    try { await bellwardCompany.shutdown(); }
+    catch (error) { logger.error('Bellward shutdown checkpoint failed', { category: 'bellward.persistence', metadata: { errorName: error.name } }); }
     try { await require('./services/emberwake').shutdown(); }
     catch (error) { logger.error('Emberwake shutdown checkpoint failed', { category: 'emberwake.persistence', metadata: { errorName: error.name } }); }
     process.kill(process.pid, signal);

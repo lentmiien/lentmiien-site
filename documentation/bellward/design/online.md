@@ -2,19 +2,19 @@
 
 [Design book](README.md) · [Security contract](../security.md) · [Current implementation](../expansion-development.md)
 
-The signed-in playtest is open from Games. It runs in one process, uses bounded HTTP commands and has no durable saves. The following roster, transport and recovery work describes the next release. New network features must follow the [security framework](../../security-framework.md) and update the contract before implementation.
+The signed-in playtest is open from Games. It runs in one process, uses bounded HTTP commands and saves to the site’s MongoDB. An explicit roster and the alternative transport below remain proposals. New network features must follow the [security framework](../../security-framework.md) and update the contract before implementation.
 
 ## The unit of play
 
 One friends' world, one automatically assembled company and at most eight concurrent characters. The server owns a character by immutable account ID. A short party number identifies the actor to others. A character may leave and return without depending on a leader, a host player's browser or any other particular member. Characters may also choose the same name. A [room name](../README.md#pack-and-personal-room) is optional, bounded display text. Keep the number even when a name is present. Never use a name to identify a target, loot claim, permission or owner.
 
-The signed-in playtest admits all accounts with the play capability to one company. For the durable release choose a membership roster. The play capability lets a site account reach the feature. Roster membership grants entry to this world. Neither implies the other. If reducing the party limit or changing membership, preserve the excluded save privately until a documented retention decision. No implicit administrator read access to packs, diaries or play history. Separate any future operations capability from play.
+The signed-in playtest admits all accounts with the play capability to one company. For the durable release choose a membership roster. The play capability lets a site account reach the feature. Roster membership grants entry to this world. Neither implies the other. If reducing the party limit or changing membership, preserve the excluded save privately until a documented retention decision. Keep packs, diaries and play history private. Administration requires separate capabilities.
 
-The signed-in [playtest desk](../security.md) additionally requires `bellward.playtest.manage` for its page, scripts and operations. It sees active public names, combat stats and a temporary visit reference from this process only. Only the current job’s level can be raised. A mismatched visit, job or starting level fails. The desk cannot join or pause a fight or refresh anyone’s seat. Remove or explicitly redesign level changes before adding durable characters.
+The [playtest desk](../security.md) requires `bellward.playtest.manage` in addition to play. It lists all saved couriers with a self indicator, alias, number, area, level, combat stats, balance and online status. Its edit reference is private to the desk. Rejoin, recovery or an edit invalidates a stale form. The server checks the current job and level too. Level changes use normal progression and grants respect equipment uniqueness. Restarting a character and pausing the world have additional capabilities. The desk uses no seat.
 
-A personal room is a private field. Only the owner receives its contents, position and effects. Keep the owner on the company roster by number, optional name, job, level, HP and area. Personal loadouts and action sets are visible only to their owner. Visible gear travels separately with appearances in shared fields.
+A personal room is a private field. Only the owner receives its contents, position, home settlement and effects. Keep the owner on the company roster by number, optional name, job, level, HP and area. Personal loadouts and action sets are visible only to their owner. Visible gear travels separately with appearances in shared fields. Entering the inn binds defeat recovery to that settlement. Keep one room and one chest per courier.
 
-Before persistence, plan absolute UTC times for [extra-space items](loot.md#when-both-inventories-are-full), pending lots and individual spawns. On recovery resolve outstanding lots in deadline order, expire each unit using its original award time, and issue a new life identifier for a ready spawn. A restore must never extend an old deadline or deliver the same drop twice.
+The absolute deadlines for [extra-space items](loot.md#when-both-inventories-are-full), pending lots and individual spawns continue during maintenance. After an absence, resolve overdue lots and expire units against their original times before accepting new actions. A defeated enemy stays absent until the original deadline. Recovery gives live encounters fresh targets by advancing their life IDs and clearing combat.
 
 ### What can cross the wire
 
@@ -48,32 +48,29 @@ Do not mix the later protocol and the existing POST endpoint as two simultaneous
 
 ## Persistence design
 
-Choose stable keys before shipping. A sample shape follows. Values are deliberately illustrative. Schema names here do not register any database models.
+### Signed-in playtest · version 1
 
-```text
-World     worldId, schemaVersion, contentVersion, revision, writerLease, accessMode
-Roster    worldId, immutableAccountId, aliasSlot, active, joinedAt
-Character worldId, immutableAccountId, revision, activeJob, xpByJob, fieldId,
-          safePosition, returnSiteId, vitals, equippedByJob, stackCounts,
-          personalDiscoveries, questFacts, claimedReceipts, cooldownEnds
-Region    worldId, fieldId, revision, structures, sharedProjects, exceptionalTimers
-Drop      worldId, dropId, itemId, sourceLife, eligibleOwnerIds, decisions, deadline, settledReceipt
-Receipt   worldId, immutableAccountId, operationId, revision, resultKind, expiresAt
-```
+[Company](../../../services/bellward/company.js) owns the authoritative [World](../../../services/bellward/world.js). Every read and mutation joins a bounded serial queue. The [repository](../../../services/bellward/repository.js) uses one MongoDB document with a fixed server-selected ID. A revision comparison and 30-second writer lease fence competing processes. Writes require majority acknowledgement. Cold reads neither create the document nor claim the lease. A pause commits the closed flag, changes the catalog generation and releases the writer in the same update as the game data.
 
-- Unique indexes for world plus account, world plus field, and the operation tuple. Use owner and membership in the database predicate and revision compare-and-set. A server-derived world ID is never sufficient alone.
-- Keep permanent quest grants in the character's bounded receipt set. Short-lived retry receipts can expire after the retry horizon. A personal transaction should consume ingredients, add the output and record its result together. A shared project with multiple owners needs an atomic protocol or a recoverable ledger before enabling it.
-- Validate data before accepting a checkpoint. Check job and item catalogs, safe integers, positive counts, slot compatibility, known flags, capped array lengths, field bounds and free standing space. Recover an invalid position at the last safe location. Quarantine a corrupt save instead of overwriting it with defaults.
-- Durable grants and crafting need confirmation before publication. Movement may checkpoint on a short interval and on a safe transition. Do not write a database record per animation frame. Store each deadline as an absolute timestamp. Do not store routine animal transforms unless a specific quest requires them.
-- Start one writer under a lease with a generation value. Fence old writes on lease loss, pause commands on storage failure, show a recoverable status and report an actionable error through the shared logger. Targets for recovery are zero acknowledged transaction loss and at most one movement checkpoint of position loss.
-- Before shipping, define an owner-approved restore procedure, backup location outside public directories, access restrictions, retention period and deletion process. Do not copy personal saves into fixture tests.
+| Record | Saved facts | On recovery |
+| --- | --- | --- |
+| Company | Schema version, revision, writer lease, save time, maintenance flag and admission generation | No active seats. Old pages from before maintenance must reload. |
+| Character | Immutable owner key, number, alias, appearance, position, home, vitals, jobs, outfits, shortcuts, marks, pack, chest, extra-space deadlines, quest facts, node and ability timers | Restore the same courier. A blocked position falls back to the private room. Clear targets, transient effects, offers and edit references. |
+| Loot | Lot counter, UUIDs, sources, owners, choices, deadlines and the last eight receipts per participant | Rebind owners to the new objects. Record settlement, removal and the winning item in one write. |
+| Wildlife | Field, spawn index, species, life and absolute respawn time | Restore absent spawns. Active fights end and living actors return to their home circuits. |
+
+The [codec](../../../services/bellward/checkpoint.js) explicitly selects durable fields. It validates the serialized state before saving and on recovery. Incompatible jobs, equipment, skills, counts, quest steps, mismatched spawns, broken loot references and unknown versions stop the world. The payload limit is 12 MiB. Keep 64 characters and eight active players until the storage layout and work bounds are reviewed.
+
+First joins, actions, crossings, defeats, loot settlements and administrator edits wait for a save. Ordinary movement and vitals share a five-second checkpoint, including a trailing write after the last poll. Graceful shutdown drains the queue and saves before releasing ownership. A storage error discards the uncertain in-memory simulation, stops requests with HTTP 503 and logs a diagnostic. After a short delay the next request reads the durable revision. Never automatically repeat an uncertain command. The client reads a neutral snapshot. Check the desk again after a failed pause before deploying.
+
+Follow the [deployment and recovery steps](../expansion-development.md#deploy-pause-and-recover). Before adding new content, keep stable catalog IDs or include an explicit mapping, review counts under a dry run on synthetic saves and keep a rollback point. A future network retry protocol needs operation IDs, a bounded replay window and durable receipts beyond the existing one-time flags, market tickets and lot results. A larger roster or shared player trades need an atomic design if the world is split across documents.
 
 ## Expansion and failure rehearsals
 
 | Scenario | Required behaviour |
 | --- | --- |
-| Two sessions issue the same craft | One economic mutation. Both see the settled receipt or an explicit controller change. |
-| Crash after a kill but before its reply | Reconnect resolves the awarded revision or replays the operation once. No duplicate progression. |
+| Future controller change or retried craft | A repeated operation ID must lead to one economic mutation. Today each intentional craft consumes a separate set of ingredients. |
+| Crash after a kill but before its reply | Reconnect reads the last committed revision. No duplicate progression. |
 | A party splits three ways | One roster. Each field has its own authority, visible actors and bounded work. |
 | Role or membership revoked with an open browser | Later commands and snapshots stop. A stale room subscription cannot expose other players. |
 | Content update moves a cliff over a player | Resolve a known safe position and keep the rest of the character unchanged. |

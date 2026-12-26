@@ -12,7 +12,7 @@ export async function request(path, options) {
     if (response.redirected) return { fatal: 'Sign in again and reconnect to Bellward.' };
     if (status === 401 || status === 403)
       return { fatal: 'Session or access lost (' + status + '). Sign in again and reconnect.' };
-    if (headers.has('X-Bellward-Maintenance')) return { fatal: 'Bellward is closed for maintenance.' };
+    if (headers.has('X-Bellward-Maintenance')) return { fatal: 'Bellward paused for maintenance. Reload after it reopens.' };
     if (status === 409) return { fatal: 'The world is full. Try again after a friend leaves.' };
     if (status === 408 || status === 429 || status >= 500) {
       const value = headers.get('Retry-After');

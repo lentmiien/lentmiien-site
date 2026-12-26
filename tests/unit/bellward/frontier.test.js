@@ -336,7 +336,7 @@ test('clues survive a defeat, changing job and rejoining, but only during the sa
   visit('mere', 'north');
   p.hp = 1;
   world.strike('mere', world.foes.mere[1], p, now);
-  expect(p.zone).toBe('city');
+  expect(p.zone).toBe('room');
   visit('city', 'Orrin');
   expect(act('Kestrel').me.job).toBe('Kestrel');
   now += 9000;

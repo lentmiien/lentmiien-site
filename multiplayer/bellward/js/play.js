@@ -233,7 +233,7 @@ async function start() {
     const motion = document.hidden || link.retrying ? { x: 0, z: 0 } : input.motion();
     const response = await request('play', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, 'X-Bellward-Epoch': catalog.epoch },
       body: JSON.stringify({ ...motion, ...next })
     });
     if (stopped) return;
@@ -267,6 +267,13 @@ async function start() {
     if (link.retrying) input.release();
     link.success(trip);
     if (next.action && queue[0] === next) queue.shift();
+    if (update.me.restarted) {
+      queue.length = 0;
+      input.release();
+      el('kit').close();
+      locked = false;
+      pinned = null;
+    }
     if (state && state.me.zone !== update.me.zone) {
       pinned = null;
       locked = false;

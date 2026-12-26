@@ -2,7 +2,31 @@
 
 [Try the demo](README.md#try-the-local-demo) · [Expansion guide](expansion-development.md) · [Playtest cards](design/roadmap.md#blind-playtest-cards) · [Assets](../../multiplayer/bellward/ASSETS.md)
 
-**Scope.** These checks use a fresh in-memory world and synthetic principals on loopback. The Games listing uses the signed-in playtest policy. No test signs in to the live site. Run the browser scripts one at a time. Each starts and stops its own server and browser. The standalone [preview](../../tests/browser/bellward/preview.cjs) is for manual play.
+**Scope.** These checks use synthetic principals. Browser scripts run on loopback with a fresh memory repository. The separate MongoDB drill uses a disposable Docker container. The Games listing uses the signed-in playtest policy. No test signs in to the live site. Run the browser scripts one at a time. Each starts and stops its own server and browser. The standalone [preview](../../tests/browser/bellward/preview.cjs) is for manual play.
+
+## Saved company, inn returns and administration · 26 December 2026
+
+The signed-in application now saves progress. The reports below this section describe earlier builds. On Node 26.13.0 the focused run passed **413 checks in 18 suites** including navigation. The full Jest run with coverage passed **8,424 tests in 558 suites**. The repository skipped 338 tests in 23 suites under its [fixture rules](../testing-guide.md). No Bellward tests were skipped. The map, atlas and starter guide checks matched their sources.
+
+| Check | Observed result |
+| --- | --- |
+| [Checkpoint and failure tests](../../tests/unit/bellward/persistence.test.js) | Restored job progress, outfit and shortcuts, vitals, quests, marks, storage, harvest and recast times. Rebound pending votes by owner and settled once after restart. Checked expiry during maintenance, a failed write with and without a lost acknowledgement, stale pages, a failed pause, overlapping edits and rejected corrupt versions and contents. |
+| [MongoDB drill](../../tests/integration/bellward.cjs) | The first desk read created no save. A second writer was refused. A graceful shutdown preserved two couriers. Gave one an offline coat, paused, replaced the runtime and confirmed it was still closed. Restored the paused document into another empty database and reopened with the same coat. |
+| [Two-browser desk](../../tests/browser/bellward/management.cjs) | Raised one job with the quest still active, changed its name twice, added 325 marks online and gave four ore offline. Checked the [desk](PlaytestAdmin.webp) at desktop width and the expanded controls at 375 pixels. Reset only the selected character. Both clients stopped for maintenance. The desk reopened play through Games and one friend rejoined alone. |
+| [Rooms and travel](../../tests/unit/bellward/persistence.test.js) | Defeat before a first visit led to the Larkspire room. A synthetic second settlement used the same chest and kept its own inn return after leaving, restarting and dying. An invalid position recovered at home. The second settlement exists only in the test. |
+| [Access](../../tests/unit/bellward/security.test.js) | Denied ordinary and revoked grants, stale references, forged edit fields, invalid quantities, wrong origin, missing CSRF and closed assets. Checked that the maintenance desk remains protected while the game is closed. |
+
+The [eight-session expedition](../../tests/browser/bellward/expedition.cjs) delivered exactly three hides from three hunts, including two overlapping lots with different members and one solo delivery. The [two-player trip](../../tests/browser/bellward/playtest.cjs) checked private rooms, storage, loadouts and rejoining. The [connection exercise](../../tests/browser/bellward/reconnect.cjs) verified that a lost purchase reply caused one debit. No production sign-in, site backup or live deployment was used.
+
+### Repeat the MongoDB drill
+
+With Docker running and `mongo:8.0` already available locally, run the following from the repository root.
+
+```sh
+node tests/integration/bellward.cjs
+```
+
+The script uses a random loopback port, temporary storage and two synthetic databases. It never reads a connection string from the environment. The container is removed in teardown. The [deployment procedure](expansion-development.md#deploy-pause-and-recover) covers the site backup and rollback.
 
 ## The south gate and atlas · 26 December 2026
 
@@ -214,7 +238,8 @@ npm test
 | [Progression](../../tests/unit/bellward/progression.test.js) | Wrong EXP scaling, skill order, damage, effect or cooldown, or an early respawn |
 | [Battle rules](../../tests/unit/bellward/combatRules.test.js) | Changed elemental order, double cost, charging a failed cast, a blocked basic attack, overlevelled detection or incorrect regeneration |
 | [Couriers](../../tests/unit/bellward/couriers.test.js) | A name accepted away from home, a forged or invalid name, disclosure of room details, stale evidence or repeated payment |
-| [Playtest operations](../../tests/unit/bellward/playtest.test.js) | Stale or inactive character, mismatched job, replayed level increase, excess healing or an accidental reset of story and inventory |
+| [Playtest operations](../../tests/unit/bellward/playtest.test.js) | Wrong courier, stale form, excess healing, duplicate gear, unbounded gift or a reset affecting a friend |
+| [Persistence](../../tests/unit/bellward/persistence.test.js) | Lost progress, duplicate loot, corrupt state, unconfirmed writes, expired timers, wrong home or a maintenance bypass |
 | [Inventory](../../tests/unit/bellward/inventory.test.js) | Incompatible gear, unexpected auto-equip, a free heal, lost item, cross-room data or a renewed expiry |
 | [Asset fixtures](../../tests/unit/bellward/assets.test.js) | Missing joint, invalid clip reference, external dependency or broken download budget |
 
@@ -265,7 +290,7 @@ npm exec --yes --package=playwright@1.55.1 -- sh -ec '
 ```
 
 - [Playtest](../../tests/browser/bellward/playtest.cjs) walks two synthetic site members through Games, visible changes, custom keys, full screen, room privacy and rejoining.
-- [Playtest desk](../../tests/browser/bellward/management.cjs) starts a synthetic admin with a second active player. It follows the Games link, raises a level, renames twice in the room and checks the roster, cap, refresh and expiry. Also check access refusals in [the route tests](../../tests/unit/bellward/security.test.js).
+- [Playtest desk](../../tests/browser/bellward/management.cjs) starts a synthetic admin with a second active player. It follows the Games link, raises a level, renames twice in the room, verifies online and offline grants, restarts one courier, pauses both clients and reopens the company. Also check access refusals in [the route tests](../../tests/unit/bellward/security.test.js).
 - [Errands](../../tests/browser/bellward/errands.cjs) uses an isolated simulation for travel between residents. It checks active-only entries, payment, fresh acceptance, buying, brewing and drinking Ether, insufficient MP, a peaceful moth, retaliation and a Fire weakness in the WebGL client.
 - [Recovery and market](../../tests/browser/bellward/reconnect.cjs) intercepts requests in the browser while using the actual preview router and market. Test the reply lost after settlement, multiple failures, neutral rejoin and access denial.
 - [Combat](../../tests/browser/bellward/combat.cjs) replays simulation snapshots in the real WebGL client. Use `--capture` to inspect the charge, bolt, primary and splash impacts, embers and enemy hit at fixed times.

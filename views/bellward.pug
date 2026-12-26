@@ -19,7 +19,7 @@ html(lang='en')
       main(style='min-height:calc(100dvh - var(--nav-clearance));box-sizing:border-box;display:grid;place-content:center;background:var(--bg);color:var(--text);padding:1rem;font:1.1rem system-ui')
         strong(style='color:var(--accent)') UNDER MAINTENANCE
         h1 Bellward
-        p The dawn bell has fallen silent. Larkspire will open for parties of up to eight after testing.
+        p The dawn bell has fallen silent. Return after maintenance to continue your journey.
         a(style='color:var(--accent)', href='/games') ← Back to Games
     else
       canvas#world(aria-label='Bellward 3D world. Use WASD to move, drag to look around or press K for controls.', tabindex='0')
@@ -119,7 +119,7 @@ html(lang='en')
         .panel
           small BELLWARD
           h1 The missing note
-          p Playtest for up to eight friends. A server restart resets all progress.
+          p Playtest for up to eight friends. Your progress saves automatically.
           p#load-status(role='status') Loading Larkspire…
           button#retry(type='button', hidden) Reconnect
           a(href='/games') Return to Games
@@ -336,7 +336,7 @@ html(lang='en')
             dt Shift
             dd Walk quietly past moths. Walk behind a copperback to stay out of sight.
             dt E
-            dd Speak, trade, gather, sound a vane, light a lamp or work a lift. At the blue inn door south of Sela, enter your room. Use E inside to change your name or manage storage. Use E at the door to leave.
+            dd Speak, trade, gather, sound a vane, light a lamp or work a lift. Enter your room at any inn to set where you wake after defeat. In Larkspire, find the blue door south of Sela. Use E inside to change your name or manage storage. Use E at the door to leave.
             dt Click or T
             dd Choose a creature within 24 m. T cycles and Shift + T cycles back. Escape clears a choice and releases lock-on.
             dt R
@@ -397,5 +397,5 @@ html(lang='en')
           label Story music
             input#mix-music(type='range', min='0', max='100', value='58')
         footer
-          span Play continues here. Server restarts reset all progress.
+          span Play continues here. Progress saves automatically.
           a(href='/games') Leave world

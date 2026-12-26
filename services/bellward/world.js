@@ -33,13 +33,17 @@ const {
 } = require('./inventory');
 const { alive, sameField, effects, cooldowns, engage, applyHit } = require('./combat');
 
+const MAX_CHARACTERS = 64;
+const DEFAULT_HOME = 'city';
+
 function character(id) {
   const lane = (id - 1) % 8;
   return {
     id,
     job: 'Bulwark',
     xp: Object.fromEntries(Object.keys(jobs).map((job) => [job, 0])),
-    zone: 'city',
+    zone: DEFAULT_HOME,
+    home: DEFAULT_HOME,
     x: [0, -1.2, 1.2, -2.4, 0.6, -0.6, 1.8, -1.8][lane],
     z: lane < 4 ? 4.6 : 5.8,
     hp: jobs.Bulwark.hp,
@@ -108,15 +112,25 @@ function travel(p, input, seconds, now, enemies) {
   return false;
 }
 
+// Each settlement supplies one inn site. Keep only its field key so an
+// updated settlement can move its door without stranding returning guests.
+function inn(field) {
+  return zones[field]?.sites?.find((site) => site.kind === 'inn');
+}
+
+function enterRoom(p) {
+  Object.assign(p, { zone: 'room', x: 0, z: 0.95, target: null, loudUntil: 0 });
+}
+
 function lodge(p, site) {
   if (site?.kind === 'inn') {
-    p.returnTo = { zone: p.zone, x: site.x, z: site.z };
-    Object.assign(p, { zone: 'room', x: 0, z: 0.95, target: null, loudUntil: 0 });
-    return 'Your room · Open Storage to change your name or use the chest.';
+    p.home = p.zone;
+    enterRoom(p);
+    return 'Your room · You’ll return here in ' + zones[p.home].name + ' after defeat.';
   }
-  if (p.zone !== 'room' || !p.returnTo) return 'Visit the inn behind Sela to enter your room.';
-  Object.assign(p, p.returnTo);
-  delete p.returnTo;
+  if (p.zone !== 'room') return 'Visit a town or village inn to enter your room.';
+  const { x, z } = inn(p.home);
+  Object.assign(p, { zone: p.home, x, z });
   return zones[p.zone].name;
 }
 
@@ -331,6 +345,8 @@ function talk(p, site, now) {
 class World {
   constructor({ draw } = {}) {
     this.characters = new Map();
+    this.party = [];
+    this.needsSave = false;
     this.loot = new LootBox(draw);
     this.events = [];
     this.sequence = 0;
@@ -373,7 +389,7 @@ class World {
   use(p, input, now) {
     const { action } = input;
     if (action === 'rename') {
-      if (p.zone !== 'room') return 'Visit your room in Larkspire to change your name.';
+      if (p.zone !== 'room') return 'Visit your room at an inn to change your name.';
       p.alias = rules.characterName(input.name);
       return 'Courier #' + p.id + ' · ' + p.alias;
     }
@@ -476,6 +492,7 @@ class World {
       }
       return;
     }
+    this.needsSave = true;
     enemy.respawn = now + spec.respawnSeconds * 1000;
     const group = this.party.filter((a) => sameField(a, p) && distance(a, enemy) <= rewardRadius);
     for (const ally of this.party) if (ally.zone === p.zone && ally.target === enemy.id) ally.target = null;
@@ -530,18 +547,14 @@ class World {
     this.event(field, e.key, wave ? 'wave' : 'attack', now, p.id, damage);
     p.hp -= damage;
     if (p.hp <= 0) {
-      const spawn = character(p.id);
+      this.needsSave = true;
+      enterRoom(p);
       Object.assign(p, {
-        zone: 'city',
-        x: spawn.x,
-        z: spawn.z,
         hp: maxHp(p),
         mp: stats(p).mp,
-        target: null,
-        loudUntil: 0,
         guards: {},
         haste: 0,
-        message: 'Sela called you home. No EXP lost.'
+        message: 'Defeated · Back in your room in ' + zones[p.home].name + '. No EXP lost.'
       });
     }
   }
@@ -639,6 +652,7 @@ class World {
     const me = {
       id,
       alias: p.alias,
+      home: p.home,
       job,
       look,
       xp,
@@ -679,41 +693,86 @@ class World {
     return { me, party, looks, enemies, people, events, loot: this.loot.snapshot(p, now) };
   }
 
+  restart(p) {
+    for (const [key, entry] of this.loot.open) {
+      entry.members.delete(p);
+      if (!entry.members.size) this.loot.open.delete(key);
+    }
+    for (const enemies of Object.values(this.foes)) {
+      for (const enemy of enemies) {
+        if (enemy.focus === p.id) enemy.focus = null;
+        if (enemy.watch === p.id) enemy.watch = null;
+        if (enemy.chain?.id === p.id) enemy.chain = null;
+      }
+    }
+    // Keep the same account binding and seat, including the original timeout.
+    const fresh = character(p.id);
+    fresh.last = p.last;
+    fresh.attempt = p.attempt;
+    for (const key of Object.keys(p)) delete p[key];
+    Object.assign(p, fresh, { visit: randomUUID(), restarted: true });
+    this.events = this.events.filter((e) => e.source !== p.id && e.target !== p.id);
+  }
+
+  settle(now) {
+    const pending = this.loot.open.size;
+    this.loot.settle(now);
+    if (pending !== this.loot.open.size) this.needsSave = true;
+    // Late awards use the original lot deadline even for offline owners.
+    for (const member of this.characters.values()) overflow.expire(member, now);
+  }
+
   play(owner, input, now = Date.now()) {
     if (!validInput(input)) return { status: 400 };
     let p = this.characters.get(owner);
     if (!p && isVote(input.action)) return { status: 404 };
     if (p && now - p.attempt < 100) return { status: 429 };
-    this.loot.settle(now);
+    this.settle(now);
     this.party = this.active(now);
     const joining = !this.party.includes(p);
     if (joining && this.party.length >= 8) return { status: 409 };
     if (!p) {
-      if (this.characters.size >= 64) return { status: 409 };
+      if (this.characters.size >= MAX_CHARACTERS) return { status: 409 };
       p = character(this.characters.size + 1);
       this.characters.set(owner, p);
+      this.needsSave = true;
     }
     // Rejected choices still count towards pacing but never move a character
     // or bring them back online. Only the server's original group may decide.
     p.attempt = now;
     if (isVote(input.action) && !this.loot.choose(p, input.drop, input.action, now)) return { status: 404 };
     // One writer and a bounded catch-up when a suspended tab wakes up.
+    const priorZone = p.zone;
     this.clock = Math.max(this.clock ?? now, now - 1000);
     while (this.clock + TICK_MS <= now) {
       this.clock += TICK_MS;
       this.tick(this.clock);
     }
-    // Expire offline owners too. Late loot settlements use their original
-    // deadline, so a long sleep can never renew an expired claim.
-    for (const member of this.characters.values()) overflow.expire(member, now);
+    // An intent sent before a lethal tick must not move or use the room door.
+    if (p.zone !== priorZone) {
+      p.last = now;
+      return { status: 200, state: this.snapshot(p, now) };
+    }
     if (joining) {
       p.visit = randomUUID();
       p.target = null;
       p.safeUntil = now + 2000;
       this.party.push(p);
     }
+    // The next request may already have been in flight when the desk
+    // restarted this courier. Synchronize before accepting new actions.
+    if (p.restarted) {
+      delete p.restarted;
+      if (!joining) {
+        p.last = now;
+        const state = this.snapshot(p, now);
+        state.me.restarted = true;
+        return { status: 200, state };
+      }
+    }
     const crossed = travel(p, input, joining ? 0 : Math.min(0.25, (now - p.last) / 1000), now, this.foes[p.zone]);
     p.last = now;
+    if (crossed || input.action) this.needsSave = true;
     if (!crossed && input.action && !isVote(input.action)) {
       if (input.action === 'attack' || arts.has(input.action)) this.engage(p, input, now);
       else p.message = this.use(p, input, now);
@@ -721,4 +780,4 @@ class World {
     return { status: 200, state: this.snapshot(p, now) };
   }
 }
-module.exports = { World };
+module.exports = { World, character, inn, enterRoom, DEFAULT_HOME, MAX_CHARACTERS };

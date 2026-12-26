@@ -75,7 +75,7 @@ test('the note checks current positions including the four metre rim and bystand
   expect(evade.hp).toBe(78);
   expect(abroad.hp).toBe(78);
   expect(arriving.hp).toBe(66);
-  expect(frail.zone).toBe('city');
+  expect(frail.zone).toBe('room');
   expect(world.snapshot(guard, start + 3000).enemies.find((e) => e.key === hart.key).pulse).toBeUndefined();
   world.tick(start + 3250);
   expect(hart.hp).toBe(73);

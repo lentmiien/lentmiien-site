@@ -2,7 +2,7 @@
 
 **Signed-in playtest for one to eight friends.** Open [Games](/games) and choose **Bellward · Multiplayer**. You join the same company automatically. Each person needs their own account. Explore Larkspire and eight outdoor fields, take eight one-time requests and two repeatable errands, train six jobs to level seven and keep your supplies in a private room. Use a browser with WebGL 2.
 
-**Everything resets on a server restart.** This includes characters, job training, shortcuts, room contents, pending drops and enemy respawns. Closing the game or refreshing the page keeps your progress while this server process is running.
+**Progress saves automatically on your signed-in account.** Come back after an update with the same courier, jobs, shortcuts, quests, marks, inventory and room. The world also remembers pending loot and enemy respawn times. A sudden interruption may take you back a few steps. A fight in progress ends on a server restart. If you see a maintenance notice, reload after the world reopens.
 
 [Equipment and skills](design/starter-guide.md) · [Design book](design/README.md) · [World atlas](../../multiplayer/bellward/assets/sea-of-hours.svg) · [Regional map](design/sea-of-hours.svg) · [Starter fields to scale](design/foundry-march.svg) · [Salt Stair and Glassmere](design/two-roads.svg) · [North road to scale](design/south-gate.svg) · [World guide](world.md) · [Development](expansion-development.md) · [Verification](verification.md) · [Security](security.md) · [Asset credits](../../multiplayer/bellward/ASSETS.md)
 
@@ -28,7 +28,7 @@ From the repository root with its Node dependencies installed, run the isolated 
 node tests/browser/bellward/preview.cjs
 ```
 
-Open the printed loopback URL in a WebGL 2 browser. Use a separate browser profile for a second courier on the same computer. Tabs that share a session control the same character and can hit the request limit. This fixture uses synthetic accounts and no site database. Keep it on loopback. Stop it with Ctrl+C.
+Open the printed loopback URL in a WebGL 2 browser. Use a separate browser profile for a second courier on the same computer. Tabs that share a session control the same character and can hit the request limit. This fixture uses synthetic accounts and an isolated memory store. Stopping the preview clears it. Keep it on loopback. Stop it with Ctrl+C.
 
 The same character is available on refresh. After eight seconds without updates a character stops occupying an active seat. The server remembers up to 64 characters with up to eight active at once. Keep the tab visible to stay active. A menu leaves the world running.
 
@@ -36,7 +36,14 @@ The same character is available on refresh. After eight seconds without updates 
 
 ### Playtest admin
 
-An administrator can open **Games → Bellward playtest admin** at [/bellward/admin](/bellward/admin). Use **Open Bellward in a window** and keep that window visible while managing your own courier. The [desk](PlaytestAdmin.webp) shows active couriers with their level, field, fighting status and stats. Pick a higher level for the job currently worn. The change grants just enough EXP to reach it, including the usual HP, MP and skill gains. Equipment, quests and other jobs stay as they were. Return to **Skills** to bind the new arts. The desk uses no seat and cannot bring back an inactive courier. With the local fixture only, append `--admin` to the preview command and visit `/games` on the same loopback origin.
+Open **Games → Bellward playtest admin** at [/bellward/admin](/bellward/admin). The [desk](PlaytestAdmin.webp) lists everyone who has joined, including offline couriers. Search by name or courier number. **You** marks the courier on your account. The desk uses no seat. You can keep Bellward open in a second window to watch a change arrive.
+
+- **Raise level** grants just enough EXP for the selected level on the current job. HP, MP and skills advance as usual. Equipment, other jobs and quests stay as they were. Return to **Skills** to bind new arts.
+- Open **Items, marks and character controls** to give an item or add marks. A gift fills the pack first, then the chest. If it won’t fit, the whole gift is refused. Gear stays unique. Issued pieces are already available. Giving Sela’s pin leaves her investigation unchanged.
+- **Restart courier** asks for confirmation. It clears that courier’s name, training, stories, items, marks, room, return point and outstanding loot claims. They start again by Sela with the same courier number. Friends keep playing.
+- **Save and pause** saves the company and disconnects everyone. Wait for **Maintenance · Play closed** and check the save time before updating the server. The desk still works while paused. Choose **Reopen Bellward** after the update and have players reload. Loot and extra-space deadlines keep running.
+
+In the loopback fixture only, append `--admin` to the preview command and visit `/games` on that origin.
 
 For a quick balance check, raise two Bulwarks to level five and hunt the Hollow Hart. Both should see 60 EXP if they stay in range. To compare awareness, try passing a copperback as a level-five Bulwark, then at six. See the [playtest cards](design/roadmap.md#blind-playtest-cards) for trips that leave the solution up to the players.
 
@@ -46,7 +53,7 @@ Speak to Sela with **E** for a 12-mark advance. Walk north to Nim on the left or
 
 Try buying two reeds from Nim for six marks. At Vey’s forge, open **I → Craft**, search for ‘reed’ and check **Ready to craft**. Brew a tonic. Keep it for the Downs or sell it for three marks. Gather your own ingredients to turn a profit. All three merchants buy loot and crafted gear. Unequip a piece on every job before selling it. Issued gear and Sela’s pin stay with you.
 
-Wildlife drops items. Sela, Pell, Toll, Iven, Una, Jori, Nessa’s watch and Hal pay for one-time work. Miri and Anet also pay for small errands. [Prices and quest rewards](design/craft.md#a-small-company-economy) are playtest values. Marks reset on server restart along with everything else.
+Wildlife drops items. Sela, Pell, Toll, Iven, Una, Jori, Nessa’s watch and Hal pay for one-time work. Miri and Anet also pay for small errands. [Prices and quest rewards](design/craft.md#a-small-company-economy) are playtest values.
 
 ## Following a request
 
@@ -67,7 +74,7 @@ The people of Larkspire set their clocks by a bronze bell. This morning the clap
 4. **Prepare for the grove.** Press **E** by a reed bed or exposed ore. A node replenishes for you in 12 seconds. Copperbacks also drop ore. Take two hides and one reed to Vey at the east forge. Choose **I → Craft → Hide coat**. Two ore and another hide temper one weapon. Pick the recipe for your job. **Equip both pieces in Gear.** A new item stays in your pack until you choose it. Two reeds make a tonic. Shared drops take a minute, so friends may want to alternate who takes each hide.
 5. **Return to Sela before hunting the Hart.** After two hare defeats she gives the next lead. Follow the north road through the Downs and Oakfold Rise to Stillwood. Speak to Anet. Stop running or hold **Shift** when a Hush moth hears you. Fight one for Pell's silk. Keep a way back as you approach the clearing in the north. The Hollow Hart defends it even against a quiet walker.
 6. **Watch the antlers.** Twice during the fight the Hart rears, stops taking damage and sounds a note three seconds later. Get more than four metres away before the note sounds. If your swings stopped, use **F** again when the Hart closes. Staying within 12 metres at the defeat keeps you eligible for EXP and loot.
-7. **Bring the note home.** A prepared solo Bulwark can win with a coat, tempered sabre, well-timed guards and a tonic. Retreat or bring a friend if needed. Defeat returns you to Larkspire at full HP and MP with EXP intact. On success, return one silk to Pell to fly the red kite and receive two tonics and four pack spaces. Report to Sela for a bell pin. Equip it in **Gear → Charm** for eight extra HP. Any job can wear it. Look up at the tower.
+7. **Bring the note home.** A prepared solo Bulwark can win with a coat, tempered sabre, well-timed guards and a tonic. Retreat or bring a friend if needed. Defeat returns you to your private room at full HP and MP with EXP intact. On success, return one silk to Pell to fly the red kite and receive two tonics and four pack spaces. Report to Sela for a bell pin. Equip it in **Gear → Charm** for eight extra HP. Any job can wear it. Look up at the tower.
 
 The Ossa ferry is still under repair. Both the western bridge in the Downs and the northern causeway in Stillwood are open from the start.
 
@@ -160,9 +167,11 @@ Scroll below the two branches in **Skills** for two courier techniques. Each job
 
 Each unit uses one space, including worn crafted gear. Issued pieces and Sela's pin take no space. You start with **20** spaces and can reach **28** with Toll and Pell. A full pack sends new items to your **240-space** room. Only the contents of your pack are available for use and crafting.
 
-Follow the road south from Sela to the **blue door of the Bell & Reed**. Press **E** to enter. Open **I → Storage** or use the chest. You can store and withdraw one item or a fitted stack. Remove equipped pieces first. Storing gear also removes it from other jobs' outfits. Use the door or **Leave room** to return to the city. Friends can see that you are home, but each room and chest is private.
+Follow the road south from Sela to the **blue door of the Bell & Reed**. Press **E** to enter. **After defeat you wake in your room at the last inn you entered.** Larkspire is your first home and the only settlement open today. Entering your room in another town or village will set your return point there. Walking through a settlement keeps your old return point. The same chest travels with you. Check **Storage** to see where you’ll wake.
 
-[**Choose a name**](Rename.webp) in Storage while in your room. Enter up to 16 characters starting with a letter. You can include digits, spaces, hyphens, apostrophes and ・. Change it as often as you like. Your name appears to friends alongside your courier number, so two friends can use the same name. Like the rest of your character it lasts for this server run.
+Open **I → Storage** or use the chest. You can store and withdraw one item or a fitted stack. Remove equipped pieces first. Storing gear also removes it from other jobs' outfits. Use the door or **Leave room** to step outside that inn. Friends can see that you are home, but each room and chest is private.
+
+[**Choose a name**](Rename.webp) in Storage while in your room. Enter up to 16 characters starting with a letter. You can include digits, spaces, hyphens, apostrophes and ・. Change it as often as you like. Your name appears to friends alongside your courier number, so two friends can use the same name. Your name stays with your save.
 
 **If both fill, each additional item has its own 24 hours in room extra space.** The field warning shows the next expiry. Click it to open Storage. At home, free space, then choose **to pack** or **to room**. The oldest units of that item move first. If needed, you can discard one carried material, tonic or Ether with a second confirmation. The countdown continues while you are away. Items still in extra space at their deadlines are discarded permanently. Later items keep their own time.
 
@@ -196,6 +205,6 @@ Each job reaches levels 2–7 at **240, 640, 1,300, 2,400, 3,700 and 5,300 total
 - **If you are the only player nearby**, each drop is delivered immediately, using the room if necessary.
 - **With two or more players nearby**, each item has a numbered lot and a full minute. Press **B**. Choose one final roll from 1 to 100 or pass. You can also wait. A later defeat adds entries with their own clocks and eligible friends. The box opens at the earliest item you can still decide on. From that row, **Tab** once for Roll or twice for Pass, then press **Enter**.
 - **At expiry** the highest roll wins. Tied leaders draw at random. With no roll, the game draws among everyone who did not pass, including anyone who stayed silent. If everyone passed, the item goes unclaimed. One copy is awarded exactly once.
-- **Leaving the field** keeps an existing claim. Joining the fight after a defeat gives no claim on its drops. Check recent results under Loot. A silent, disconnected friend can still win. With everyone offline the server applies expired results on the next update, as long as the same process is still running.
+- **Leaving the field** keeps an existing claim. Joining the fight after a defeat gives no claim on its drops. Check recent results under Loot. A silent, disconnected friend can still win. With everyone offline the server applies expired results on the next world update, even after a restart.
 
-The [worked example](design/loot.md#a-worked-trip) follows two overlapping hunts with changing eligibility. Trading, durable saves, advanced jobs, Rookfast’s interior and travel beyond these eight outdoor fields remain future work.
+The [worked example](design/loot.md#a-worked-trip) follows two overlapping hunts with changing eligibility. Player-to-player trading, advanced jobs, Rookfast’s interior and travel beyond these eight outdoor fields remain future work.

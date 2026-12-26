@@ -65,7 +65,7 @@ function equip(p, { slot, item }) {
 }
 
 function transfer(p, { action, item, amount }) {
-  if (p.zone !== 'room') return 'Enter your room in Larkspire to use storage.';
+  if (p.zone !== 'room') return 'Enter your room at an inn to use storage.';
   if (action === 'discard') {
     if (!p.bag[item]) return 'No ' + item + ' in your pack.';
     p.bag[item]--;

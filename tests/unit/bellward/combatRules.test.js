@@ -120,7 +120,7 @@ test('recovery is slower afield and stops under attack. Job changes never refill
   expect(a.mp).toBe(30);
   Object.assign(a, { zone: 'downs', hp: 1, mp: 0 });
   world.strike(a.zone, boar, a, start + 4500);
-  expect(a).toMatchObject({ zone: 'city', mp: 30, hp: 78 });
+  expect(a).toMatchObject({ zone: 'room', mp: 30, hp: 78 });
 });
 
 test('a potion stacks from trade and crafting, restores only missing MP and has no healing multiplier', () => {

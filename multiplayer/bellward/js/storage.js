@@ -36,7 +36,9 @@ export function roomMenu(catalog, rules, command) {
     const used = rules.count(p.bag);
     const packLimit = rules.packLimit(p);
     const stored = home ? rules.count(p.storage) : 0;
+    const town = catalog.zones[p.home || 'city'].name;
     el('exit-room').hidden = !home;
+    text('exit-room', 'Return to ' + town);
     el('storage-side').hidden = !home;
     el('name-form').hidden = !home;
     if (!home || input.dataset.saved !== (p.alias || '')) {
@@ -47,11 +49,10 @@ export function roomMenu(catalog, rules, command) {
     text('room-header', 'Room · ' + stored + ' / ' + capacity.room);
     text(
       'storage-help',
-      home
-        ? 'Only you can enter this room. Put away equipped gear before storing it.'
-        : 'In Larkspire, follow the road south from Sela to the blue door of the Bell & Reed. Use E at the door to access your ' +
-            capacity.room +
-            ' storage spaces and change your name.'
+      'After defeat you wake in your room in ' + town + '. ' +
+        (home
+          ? 'Only you can enter. Put away equipped gear before storing it.'
+          : 'Enter any inn to set your return point, use storage or change your name. In Larkspire, look for the blue door south of Sela.')
     );
     text(
       'storage-note',

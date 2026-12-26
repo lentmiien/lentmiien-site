@@ -53,14 +53,14 @@ async function run() {
     await peer.locator('#companions .companion').filter({ hasText: 'HP 78' }).waitFor();
     const player = desk.locator('#players article').first();
     await desk.locator('#count').filter({ hasText: '2 / 8' }).waitFor();
-    await player.locator('select').selectOption('5');
+    await player.locator('.level select').selectOption('5');
     await Promise.all([
       desk.waitForResponse((r) => r.url().endsWith('/admin/players')),
       desk.locator('#refresh').click()
     ]);
-    assert.equal(await player.locator('select').inputValue(), '5');
+    assert.equal(await player.locator('.level select').inputValue(), '5');
     await shoot(desk, 'roster');
-    await player.locator('button').click();
+    await player.locator('.level button').click();
     await desk.locator('#status').filter({ hasText: 'raised to level 5' }).waitFor();
     await game.locator('#level').filter({ hasText: 'Lv. 5' }).waitFor();
     await peer.locator('.companion-mp').filter({ hasText: 'MP 46' }).waitFor();
@@ -72,7 +72,9 @@ async function run() {
     const walk = async (key, check) => {
       await game.keyboard.down(key);
       try {
-        await game.waitForResponse(async (r) => r.url().endsWith('/play') && r.ok() && check((await r.json()).me));
+        await game.waitForResponse(
+          async (r) => r.url().endsWith('/play') && r.ok() && check((await r.json()).me)
+        );
       } finally {
         await game.keyboard.up(key);
       }
@@ -97,7 +99,10 @@ async function run() {
     await game.locator('#leave-room').click();
     await peer.locator('#companions').filter({ hasText: '星のミラ' }).waitFor();
     await peer.locator('#company').click();
-    await peer.locator('#roster').filter({ hasText: '#1 星のミラ · Bulwark Lv. 5 · 122 HP · 46 MP' }).waitFor();
+    await peer
+      .locator('#roster')
+      .filter({ hasText: '#1 星のミラ · Bulwark Lv. 5 · 122 HP · 46 MP' })
+      .waitFor();
     await peer.locator('#company-page [data-panel=journal]').click();
     await peer.locator('#journal-empty').waitFor();
     await peer.keyboard.press('Escape');
@@ -106,8 +111,8 @@ async function run() {
     await desk.setViewportSize({ width: 375, height: 740 });
     assert.ok(await desk.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await shoot(desk, 'narrow');
-    await player.locator('select').selectOption('7');
-    await player.locator('button').click();
+    await player.locator('.level select').selectOption('7');
+    await player.locator('.level button').click();
     await player.locator('.cap').waitFor();
     await game.locator('#xp').filter({ hasText: 'Max' }).waitFor();
     await peer.locator('.companion-hp').filter({ hasText: 'HP 138' }).waitFor();
@@ -116,12 +121,57 @@ async function run() {
     await game.keyboard.press('i');
     await game.locator('#pages [data-panel="skills-page"]').click();
     assert.ok(await game.locator('[data-choice="art-lampguard"]').isEnabled());
+    await player.locator('summary').click();
+    await player.locator('.marks input').fill('325');
+    await player.locator('.marks button').click();
+    await desk.locator('#status').filter({ hasText: 'received 325 marks' }).waitFor();
+    await game.waitForResponse(
+      async (r) => r.url().endsWith('/play') && r.ok() && (await r.json()).me.marks === 337
+    );
+    assert.ok(await desk.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await shoot(desk, 'tools');
     await game.close();
     await desk.locator('#count').filter({ hasText: '1 / 8' }).waitFor();
-    assert.equal(await player.locator('.number').textContent(), '#2');
+    assert.equal(await player.locator('.number').textContent(), '#1');
+    assert.match(await player.locator('.presence').innerText(), /Offline.*You/);
+    await player.locator('.item select').selectOption('ore');
+    await player.locator('.item input').fill('4');
+    await desk.setViewportSize({ width: 1320, height: 1300 });
+    await desk.evaluate(() => scrollTo(0, 0));
+    await shoot(desk, 'saved');
+    await player.locator('.item button').click();
+    await desk.locator('#status').filter({ hasText: 'received 4 ore' }).waitFor();
+    const back = await context.newPage();
+    await back.goto(address + '/bellward/');
+    await back.waitForResponse(
+      async (r) => r.url().endsWith('/play') && r.ok() && (await r.json()).me.bag.ore === 4
+    );
+    await desk.locator('#count').filter({ hasText: '2 / 8' }).waitFor();
+    desk.once('dialog', (dialog) => dialog.accept());
+    await player.locator('.reset').click();
+    await desk.locator('#status').filter({ hasText: 'restarted at level 1' }).waitFor();
+    await back.waitForResponse(async (r) => {
+      if (!r.url().endsWith('/play') || !r.ok()) return false;
+      const { me } = await r.json();
+      return me.id === 1 && !me.alias && me.marks === 0 && me.stage === 0 && !me.bag.ore;
+    });
+    await peer.locator('.companion-hp').filter({ hasText: 'HP 78' }).waitFor();
+    desk.once('dialog', (dialog) => dialog.accept());
+    await desk.locator('#maintenance').click();
+    await desk.locator('#mode').filter({ hasText: 'Play closed' }).waitFor();
+    for (const page of [back, peer])
+      await page.locator('#load-status').filter({ hasText: 'maintenance' }).waitFor();
+    await desk.goto(address + '/games');
+    await desk.getByRole('link', { name: /Bellward.*under maintenance/ }).waitFor();
+    await desk.getByRole('link', { name: /Bellward playtest admin/ }).click();
+    await desk.locator('#count').filter({ hasText: '0 / 8 online · 2 saved' }).waitFor();
+    await desk.locator('#maintenance').click();
+    await desk.locator('#mode').filter({ hasText: 'World open' }).waitFor();
+    await peer.reload();
+    await peer.locator('#party').filter({ hasText: '1/8' }).waitFor();
     assert.deepEqual(errors, []);
     process.stdout.write(
-      'Games to playtest admin, two live characters, active quests, room renames, job increases, cap, reload and expiry passed.\n'
+      'Games to playtest admin, two live characters, active quests, room renames, job increases, cap, online marks, offline items, reset, maintenance and rejoin passed.\n'
     );
   } finally {
     await browser?.close();

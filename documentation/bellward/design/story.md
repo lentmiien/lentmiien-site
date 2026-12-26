@@ -110,4 +110,4 @@ The company learns that the original order deliberately closed one route for a s
 
 ## Script test
 
-Run a new player alongside a friend who has already finished the chapter. Have one player switch jobs while carrying evidence, spend a hide, die, leave the field, return, finish the objective and submit twice. The finished friend can help and still see relevant ambient changes. Only the eligible player receives the pin. Repeat after a fresh process when durable saves exist.
+Run a new player alongside a friend who has already finished the chapter. Have one player switch jobs while carrying evidence, spend a hide, die, leave the field, return, finish the objective and submit twice. The finished friend can help and still see relevant ambient changes. Only the eligible player receives the pin. Repeat after restoring the company in a fresh process.

@@ -2,7 +2,9 @@ body {
   background: var(--bg);
   color: var(--text);
   margin: 0;
-  font: 1rem/1.5 system-ui, sans-serif;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
 }
 
 .desk {
@@ -89,10 +91,6 @@ body {
   min-height: 2.7rem;
   padding: 0.45rem 0.8rem;
   cursor: pointer;
-}
-
-#refresh {
-  margin-left: auto;
 }
 
 #refresh:hover {
@@ -188,5 +186,124 @@ body {
   .desk form {
     justify-content: space-between;
     gap: 0.4rem;
+  }
+}
+
+.desk .world,
+.desk .gifts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.desk .world {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  border-radius: 1rem;
+  padding: 1rem 1.4rem;
+  margin-bottom: 1.6rem;
+}
+
+.desk .world p {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.desk .presence,
+#mode {
+  color: var(--success);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+#mode.paused {
+  color: var(--warning);
+}
+
+.desk .offline {
+  color: var(--text-muted);
+}
+
+.desk input {
+  min-width: 0;
+  font: inherit;
+  padding: 0.45rem;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--divider);
+  border-radius: 0.5rem;
+  min-height: 2.7rem;
+  box-sizing: border-box;
+}
+
+.desk input[type='number'] {
+  width: 6.5rem;
+}
+
+#search {
+  margin-left: auto;
+  max-width: 100%;
+}
+
+#refresh {
+  margin-left: 0;
+}
+
+.desk details {
+  grid-column: 1 / -1;
+  min-width: 0;
+  font-size: 0.93rem;
+}
+
+.desk summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.desk .gifts {
+  margin-top: 1rem;
+  align-items: flex-end;
+}
+
+.desk .gifts form {
+  align-items: flex-end;
+}
+
+.desk .gifts label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--text-secondary);
+}
+
+.desk .reset {
+  color: var(--danger);
+}
+
+.desk .reset:hover {
+  border-color: var(--danger);
+}
+
+#maintenance {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+#maintenance:disabled {
+  opacity: 0.5;
+}
+
+@media (max-width: 42rem) {
+  #search {
+    margin-left: 0;
+    flex: 1 1 50%;
+  }
+  #updated {
+    margin-left: auto;
+  }
+  .desk .item label:first-child,
+  .desk .gifts form {
+    width: 100%;
   }
 }

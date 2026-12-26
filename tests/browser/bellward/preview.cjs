@@ -5,6 +5,9 @@ const { randomBytes } = require('node:crypto');
 const path = require('node:path');
 const { createBellwardRouter } = require('../../../routes/bellward');
 const { listing } = require('../../../services/bellward/policy');
+const { Company } = require('../../../services/bellward/company');
+const { MemoryRepository } = require('../../helpers/bellwardRepository');
+const company = new Company({ repository: new MemoryRepository(), log: { notice() {}, error: console.error } });
 const app = express();
 app.set('views', path.resolve(__dirname, '../../../views'));
 app.set('view engine', 'pug');
@@ -41,10 +44,10 @@ app.use((req, res, next) => {
 // Do not connect the synthetic game-listing visitor to site notifications.
 app.get('/js/notifications.js', (_req, res) => res.type('js').send(''));
 app.get('/games', async (req, res) => {
-  const card = await listing(req, {});
+  const card = await listing(req, {}, company);
   res.render('games', { games: card ? [card] : [], loggedIn: true, pageTitle: 'Games' });
 });
-app.use('/bellward', createBellwardRouter({ roleModel: {} }));
+app.use('/bellward', createBellwardRouter({ roleModel: {}, company }));
 if (require.main === module) {
   app.locals.playtestAdmin = process.argv.includes('--admin');
   const server = app.listen(0, '127.0.0.1', () => {

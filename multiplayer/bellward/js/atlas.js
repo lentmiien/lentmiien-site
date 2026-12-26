@@ -37,14 +37,14 @@ export function worldAtlas({ zones }) {
   }
   function locate(me, heading) {
     const indoor = zones[me.zone].private;
-    here = indoor ? origins.city : worldPoint(me.zone, me.x, me.z);
+    here = indoor ? origins[me.home || 'city'] : worldPoint(me.zone, me.x, me.z);
     yaw = indoor ? 0 : heading;
     if (atlas.hidden) return;
     const [gx, gz] = landmarks.gate;
     const distance = Math.round(Math.hypot(here[0] - gx, here[1] - gz));
     text(
       'atlas-locator',
-      (indoor ? 'Larkspire · At the inn' : zones[me.zone].name) + ' · ' + distance + ' m to Rookfast gate · Closed'
+      (indoor ? zones[me.home || 'city'].name + ' · At the inn' : zones[me.zone].name) + ' · ' + distance + ' m to Rookfast gate · Closed'
     );
     mark();
   }

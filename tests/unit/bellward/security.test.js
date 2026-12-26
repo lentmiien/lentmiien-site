@@ -3,7 +3,10 @@ const path = require('node:path');
 const pug = require('pug');
 const { once } = require('node:events');
 const { createBellwardRouter } = require('../../../routes/bellward');
-jest.mock('../../../utils/logger', () => ({ warning: jest.fn(), error: jest.fn() }));
+const { Company } = require('../../../services/bellward/company');
+const { MemoryRepository } = require('../../helpers/bellwardRepository');
+let company;
+jest.mock('../../../utils/logger', () => ({ notice: jest.fn(), warning: jest.fn(), error: jest.fn() }));
 let server, origin, user, session, grant;
 const token = 'a'.repeat(43);
 const body = { action: '', x: 0, z: 0 };
@@ -14,7 +17,8 @@ function post(data = body, headers = {}) {
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token, ...headers }
   });
 }
-beforeAll(async () => {
+beforeEach(async () => {
+  company = new Company({ repository: new MemoryRepository() });
   const app = express();
   app.set('views', path.resolve(__dirname, '../../../views'));
   app.set('view engine', 'pug');
@@ -30,13 +34,14 @@ beforeAll(async () => {
         ? { permissions: Array.isArray(grant) ? grant : ['bellward.world.play'] }
         : null
   };
-  app.use('/closed', createBellwardRouter({ roleModel, maintenance: true }));
-  app.use('/bellward', createBellwardRouter({ roleModel }));
+  app.use('/closed', createBellwardRouter({ roleModel, company, maintenance: true }));
+  app.use('/bellward', createBellwardRouter({ roleModel, company }));
   server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   origin = 'http://127.0.0.1:' + server.address().port + '/bellward';
 });
-afterAll(async () => {
+afterEach(async () => {
+  await company.shutdown();
   await new Promise((resolve) => {
     server.close(resolve);
   });
@@ -184,7 +189,13 @@ test('the playtest invitation is for the same signed-in principals as the game',
   user.type_user = 'admin';
   session = null;
   expect(await policy.listing(req, role)).toBeNull();
-  for (const suffix of ['', '/catalog', '/js/training.js', '/assets/courier.glb', '/vendor/three.module.min.js']) {
+  for (const suffix of [
+    '',
+    '/catalog',
+    '/js/training.js',
+    '/assets/courier.glb',
+    '/vendor/three.module.min.js'
+  ]) {
     expect((await fetch(origin + suffix)).status).toBe(401);
   }
 });
@@ -269,7 +280,7 @@ test('the private admin desk can raise an active courier but cannot join, forge 
   expect(desk.headers.get('cache-control')).toContain('no-store');
   const html = await desk.text();
   expect(html).toContain(token);
-  expect(html).toContain('Active couriers');
+  expect(html).toContain('Saved couriers');
   expect(html).not.toContain('canvas');
   expect(html).not.toContain('googletagmanager');
   const read = async () => {
@@ -282,7 +293,7 @@ test('the private admin desk can raise an active courier but cannot join, forge 
   };
   const p = await read();
   expect(p).toMatchObject({ job: 'Bulwark', level: 1, xp: 0, next: 240, hp: 78, mp: 30, power: 7 });
-  for (const field of ['bag', 'marks', 'kit', 'x', 'z', 'survey', 'stage', 'returnTo', 'storage'])
+  for (const field of ['bag', 'kit', 'x', 'z', 'survey', 'stage', 'returnTo', 'storage'])
     expect(p).not.toHaveProperty(field);
   const request = { visit: p.visit, job: p.job, from: p.level, to: 7 };
   expect((await fetch(origin + '/admin/level')).status).toBe(404);
@@ -315,7 +326,7 @@ test('the private admin desk can raise an active courier but cannot join, forge 
   expect(response.status).toBe(200);
   const state = await response.json();
   expect(state.cap).toBe(7);
-  expect(state.players.find((player) => player.visit === p.visit)).toMatchObject({
+  expect(state.players.find((player) => player.id === p.id)).toMatchObject({
     xp: 5300,
     level: 7,
     maxHp: 138,
@@ -324,7 +335,7 @@ test('the private admin desk can raise an active courier but cannot join, forge 
     power: 13,
     defense: 1
   });
-  expect((await promote(request)).status).toBe(409);
+  expect((await promote(request)).status).toBe(404);
   user.type_user = 'user';
   expect((await promote(request)).status).toBe(403);
   expect((await fetch(origin + '/admin/players')).status).toBe(403);
@@ -346,4 +357,127 @@ test('both semantic grants are required and assignments are rechecked on each re
     grant = permissions;
     expect((await fetch(origin + '/admin/players')).status).toBe(status);
   }
+});
+
+function manage(action, data, headers = {}) {
+  return fetch(origin + '/admin/' + action, {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token, ...headers }
+  });
+}
+
+test.each(['item', 'marks', 'reset', 'maintenance'])(
+  '%s is an authenticated, capability-scoped POST with strict CSRF and JSON limits',
+  async (action) => {
+    for (const role of ['user', 'family']) {
+      user.type_user = role;
+      expect((await manage(action, {})).status).toBe(403);
+    }
+    user.type_user = 'admin';
+    expect((await fetch(origin + '/admin/' + action)).status).toBe(404);
+    expect((await manage(action, {}, { 'X-CSRF-Token': '' })).status).toBe(403);
+    expect((await manage(action, {}, { Origin: 'https://example.invalid' })).status).toBe(403);
+    expect((await manage(action, { data: 'x'.repeat(1100) })).status).toBe(413);
+    expect((await manage(action, { userId: user._id })).status).toBe(400);
+    session = null;
+    expect((await manage(action, {})).status).toBe(401);
+  }
+);
+
+test('per-user playtest access alone cannot restart a courier or close the world', async () => {
+  const { PLAY, MANAGE, MAINTAIN, RESET } = require('../../../services/bellward/policy');
+  user.type_user = 'visitor';
+  grant = [PLAY, MANAGE];
+  expect((await fetch(origin + '/admin/players')).status).toBe(200);
+  expect((await manage('reset', {})).status).toBe(403);
+  expect((await manage('maintenance', { paused: true })).status).toBe(403);
+  grant = [PLAY, MANAGE, RESET, MAINTAIN];
+  expect((await manage('reset', {})).status).toBe(400);
+  expect((await manage('maintenance', { paused: 'yes' })).status).toBe(400);
+  grant = false;
+  expect((await manage('marks', {})).status).toBe(403);
+});
+
+test('edits reject forgeries, duplicates and invalid quantities, including when the owner is online', async () => {
+  user._id = 'friend';
+  const friend = (await (await post()).json()).me;
+  user._id = 'test-courier';
+  user.type_user = 'admin';
+  expect((await post({ ...body, action: 'use' })).status).toBe(200);
+  const read = async () =>
+    (await (await fetch(origin + '/admin/players')).json()).players.find((p) => p.self);
+  const initial = await read();
+  expect(initial).toMatchObject({ marks: 12, online: true });
+  const target = ({ visit, job, level: from }) => ({ visit, job, from });
+  const who = target(initial);
+  for (const [action, params] of [
+    ['item', { item: '__proto__', amount: 1 }],
+    ['item', { item: 'Knife', amount: 1 }],
+    ['item', { item: 'Coat', amount: 2 }],
+    ['item', { item: 'reed', amount: 241 }],
+    ['item', { item: 'ore', amount: -1 }],
+    ['item', { item: 'ore', amount: '1' }],
+    ['marks', { amount: 0 }],
+    ['marks', { amount: 0.5 }],
+    ['marks', { amount: 1000001 }],
+    ['marks', { amount: 1, owner: 'second' }],
+    ['reset', { confirm: false }],
+    ['reset', { confirm: true, id: 2 }]
+  ])
+    expect((await manage(action, { ...who, ...params })).status).toBe(400);
+  expect((await post({ ...body, action: 'reset', confirm: true })).status).toBe(400);
+  expect(await read()).toEqual(initial);
+  const results = await Promise.all([1, 2].map(() => manage('marks', { ...who, amount: 300 })));
+  expect(results.map((r) => r.status).sort()).toEqual([200, 404]);
+  expect((await read()).marks).toBe(312);
+  const item = { ...target(await read()), item: 'Coat', amount: 1 };
+  expect((await manage('item', item)).status).toBe(200);
+  expect((await manage('item', item)).status).toBe(404);
+  expect((await manage('item', { ...item, ...target(await read()) })).status).toBe(409);
+  const reset = { ...target(await read()), confirm: true };
+  expect((await manage('reset', reset)).status).toBe(200);
+  expect((await manage('reset', reset)).status).toBe(404);
+  const after = await (await fetch(origin + '/admin/players')).json();
+  expect(after.players.find((p) => p.self)).toMatchObject({ marks: 0, online: true, id: initial.id });
+  expect(after.players.find((p) => p.id === friend.id)).toMatchObject({ marks: 0, online: true, level: 1 });
+});
+
+test('runtime maintenance closes admission and assets, leaves the desk reachable and invalidates suspended tabs', async () => {
+  const { listing } = require('../../../services/bellward/policy');
+  user.type_user = 'admin';
+  expect((await post()).status).toBe(200);
+  const { epoch } = await (await fetch(origin + '/catalog')).json();
+  for (const bad of [{ paused: 1 }, { paused: true, userId: 'other' }, [], null])
+    expect((await manage('maintenance', bad)).status).toBe(400);
+  const paused = await (await manage('maintenance', { paused: true })).json();
+  expect(paused.paused).toBe(true);
+  expect(paused.savedAt).toBeGreaterThan(0);
+  expect(paused.players.every((p) => !p.online)).toBe(true);
+  const card = await listing({ user, isAuthenticated: () => true }, {}, company);
+  expect(card).toMatchObject({ maintenance: true, adminUrl: '/bellward/admin' });
+  expect(pug.renderFile('views/games.pug', { games: [card] })).toContain('/bellward/admin');
+  for (const suffix of [
+    '/',
+    '/catalog',
+    '/assets/sea-of-hours.svg',
+    '/js/play.js',
+    '/vendor/three.module.min.js'
+  ])
+    expect((await fetch(origin + suffix)).status).toBe(503);
+  for (const suffix of ['', '/players', '/panel.js', '/panel.css'])
+    expect((await fetch(origin + '/admin' + suffix)).status).toBe(200);
+  user.type_user = 'user';
+  const refusal = await post();
+  expect(refusal.status).toBe(503);
+  expect(refusal.headers.get('X-Bellward-Maintenance')).toBe('1');
+  expect((await manage('maintenance', { paused: false })).status).toBe(403);
+  user.type_user = 'admin';
+  const resumed = await (await manage('maintenance', { paused: false })).json();
+  expect(resumed.paused).toBe(false);
+  expect((await post(body, { 'X-Bellward-Epoch': epoch })).status).toBe(503);
+  const current = await (await fetch(origin + '/catalog')).json();
+  const joined = await (await post(body, { 'X-Bellward-Epoch': current.epoch })).json();
+  expect(joined.party).toHaveLength(1);
+  expect(joined.me.bag).toEqual({ Tonic: 1 });
 });

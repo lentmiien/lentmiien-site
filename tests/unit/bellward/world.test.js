@@ -215,7 +215,7 @@ test('a defeat returns the player home, and fallen enemies respawn', () => {
   place('a', 'wood', 0, -35);
   actor('a').hp = 1;
   step('a', 'attack');
-  expect(step().me.zone).toBe('city');
+  expect(step().me.zone).toBe('room');
   place('a', 'downs', 1.15, 60);
   step('a', 'skill');
   for (let i = 0; i < 16; i++) step();

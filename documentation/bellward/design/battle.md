@@ -127,7 +127,7 @@ Later test a two-step exchange. A weapon technique establishes a **high** or **l
 
 ### Recovery
 
-In the demo, defeat immediately returns a character to Larkspire with full HP and MP. Later allow a short kneeling interval with a return-now option. A nearby friend can spend a dressing and a few uninterrupted seconds to assist. A solo traveller can always return to a surveyed refuge. Restore a basic kit, keep EXP, gear, materials and discoveries, and reset the encounter. Protect arrivals. Keep the usual recovery trip under three minutes. Loss of the current attempt provides the stakes.
+Defeat returns a character to their private room with full HP and MP. The door opens at the last settlement where they entered the room, initially Larkspire. Later allow a short kneeling interval with a return-now option. A nearby friend can spend a dressing and a few uninterrupted seconds to assist. A solo traveller can always return to a surveyed refuge. Restore a basic kit, keep EXP, gear, materials and discoveries, and reset the encounter. Protect arrivals. Keep the usual recovery trip under three minutes. Loss of the current attempt provides the stakes.
 
 ## Group calibration
 
