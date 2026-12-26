@@ -26,7 +26,7 @@ function assessment(target, { me, party }, { creatures, rewardRadius, levels }, 
     : {
         sight: 'Sees ahead for ' + range + '. Approach from behind or use cover.',
         sound: 'Hears running within ' + range + '. Walk quietly.',
-        territory: 'Defends its ground within ' + range + '. When it rears, move beyond the gold ring.'
+        territory: 'Defends its ground within ' + range + '.'
       }[definition.sense];
   const { weak, resists } = rules.matchup(definition);
   const affinity =
@@ -47,6 +47,7 @@ function assessment(target, { me, party }, { creatures, rewardRadius, levels }, 
     threat +
     '. ' +
     cue +
+    (definition.pulse ? ' When it rears, move beyond the ' + definition.pulse.radius + ' m gold ring.' : '') +
     ' ' +
     affinity +
     ' Drops ' +
@@ -81,7 +82,9 @@ function assessment(target, { me, party }, { creatures, rewardRadius, levels }, 
 const roles = {
   Sela: 'Bell keeper',
   Orrin: 'Jobs',
+  'Captain Ren': 'Jobs',
   Vey: 'Forge',
+  Senn: 'Forge',
   Pell: 'Kite maker',
   Miri: 'Mail sorter',
   Toll: 'Tower keeper',
@@ -248,13 +251,14 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
         el('routes').dataset.field = p.zone;
         el('routes').replaceChildren(
           ...field.sites
-            .filter((s) => ['trail', 'inn', 'exit', 'chest'].includes(s.kind))
+            .filter((s) => ['trail', 'inn', 'exit', 'chest', 'door'].includes(s.kind))
             .map((s) => {
               const route = document.createElement('li');
               const title = document.createElement('strong');
               title.textContent = s.name;
               const guide = {
                 inn: ' · ' + [s.inn, s.directions].filter(Boolean).join(', '),
+                door: ' · Press E at the brass doors',
                 chest: ' · Personal storage',
                 exit: ' · Back outside'
               };
@@ -398,7 +402,13 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
       el('resonance').hidden = !target.opening;
       text('enemy-level', 'Lv. ' + def.level);
       meter('enemy-health', target.hp, def.hp);
-      const metres = distance(p, target).toFixed(1) + '\u00a0m';
+      const gap = distance(p, target);
+      const metres = gap.toFixed(1) + '\u00a0m';
+      const reach = inRange
+        ? 'in reach'
+        : gap <= p.reach
+          ? 'blocked'
+          : (p.target === target.id ? 'ready at ' : 'reach ') + p.reach + '\u00a0m';
       text(
         'range',
         target.pulse
@@ -409,7 +419,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
               ' · ring ' +
               target.pulse.radius +
               '\u00a0m'
-          : mood + ' · ' + metres + (inRange ? ' · in reach' : ' · reach ' + p.reach + '\u00a0m')
+          : mood + ' · ' + metres + ' · ' + reach
       );
       el('foe').classList.toggle('alert', !!target.watch || !!target.focus);
     }
@@ -596,7 +606,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
         mark(person, person.name + (title ? ' · ' + title : ''), 1.96, chosen ? 'active' : '');
       }
     for (const door of catalog.zones[me.zone].sites) {
-      if (!['inn', 'chest', 'exit'].includes(door.kind) || distance(door, me) > 18) continue;
+      if (!['inn', 'chest', 'exit', 'door'].includes(door.kind) || distance(door, me) > 18) continue;
       mark(
         door,
         door.name + (door.inn ? ' · ' + door.inn : ''),

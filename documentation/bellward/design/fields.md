@@ -92,6 +92,7 @@ Read the red cones as a comparison at the authored home bearing. Copperbacks act
 
 - **Change in scale.** Trade the horizon for layered trunks, narrow openings, cooler shadows and a bright gap ahead. Reserve a long lane to see the Hart before committing to melee. Place the first watcher far enough from the path that staying on it is a decision.
 - **Teaching encounter.** Let a traveller approach a patrolling moth deliberately. Its wings rise, it notices, pursues, breaks off and returns. A walk back to Anet must be safe. The named animal holds its clearing. No ambush on arrival or immediate re-engagement after a transition.
+- **Western branch.** [Thornhush](swift-court.md#thornhush) leaves at (−54, 0). Two level-eight sentries guard this optional side trail. Preserve the original north road and its escape routes.
 - **Survey today.** The Fen vane stands beyond the clearing, west of the working causeway. Give a scout room to pass outside the Hart’s territory on the eastern side of the glade. Keep the route open through revisions to the tree cover.
 - **First release.** Separate silk gathering and the Hart into two complete loops. One route passes a shaded brook where a quiet player can observe the patrol. The other crosses the broken bell rope that identifies the Hart's trail. Keep both loops connected to the causeway for couriers meeting a friend on the lamp shore.
 
@@ -106,7 +107,7 @@ Read the red cones as a comparison at the authored home bearing. Copperbacks act
 
 ## A worked frontier encounter
 
-Beyond [the closed gate](rookfast.md), a future road to the Seven Arches rises past an empty cage. From a safe limestone lip a traveller can watch a red-winged sentry turn on a pier every 14 seconds. One loud cry alerts a second bird on the top walk. A courier in training clothes can see both from outside their detection range. The near bird is dangerous alone and the pair is overwhelming.
+Beyond [Swift Court](swift-court.md), a future road to the Seven Arches rises past an empty cage. From a safe limestone lip a traveller can watch a red-winged sentry turn on a pier every 14 seconds. One loud cry alerts a second bird on the top walk. A courier in training clothes can see both from outside their detection range. The near bird is dangerous alone and the pair is overwhelming.
 
 - **Scout.** Find the shaded inspection stair behind the winch. The turn leaves a visible four-second window to cross into the next recess. A long climb avoids the nest and ends beside a lamp oil cache.
 - **Prepare.** Craft a felt lining for quieter running or take an interrupting tool from the watch. Better boots shorten the exposed section. Equipment helps without making a single recipe mandatory.

@@ -289,7 +289,7 @@ test.each([
     p.bag = { unknown: 1 };
   },
   (row, data, p) => {
-    p.xp.Bulwark = 10000;
+    p.xp.Bulwark = 13701;
   },
   (row, data, p) => {
     p.job = 'constructor';

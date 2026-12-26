@@ -96,7 +96,19 @@ class FieldMix {
     this.beat = null;
     this.next = this.time + 1.2;
     this.airChange = 0;
-    const wind = { stair: 830, mere: 310, rush: 405, scar: 704, mead: 568, wood: 385, rise: 510, downs: 620 };
+    const wind = {
+      stair: 830,
+      mere: 310,
+      rush: 405,
+      scar: 704,
+      mead: 568,
+      nest: 290,
+      rookfast: 560,
+      court: 120,
+      wood: 385,
+      rise: 510,
+      downs: 620
+    };
     this.wind = this.noise('world', wind[id] ?? 252, 0.53, 0.046, 0, 0, 0, 0.6);
     this.high = this.noise('world', id === 'city' ? 1040 : 2180, 1.32, 0.016, 0, 0.16, 0, 0.58);
   }
@@ -137,7 +149,7 @@ class FieldMix {
     if (foot === this.beat) return;
     this.beat = foot;
     if (foot === null || this.sources.size > 29) return;
-    const stone = me.zone === 'city';
+    const stone = ['city', 'rookfast', 'court'].includes(me.zone);
     if (me.zone === 'room') {
       this.tone('world', 156, 78, quiet ? 0.021 : 0.044, 0.13, foot ? 0.1 : -0.1);
       this.noise('world', 723, 1.3, quiet ? 0.035 : 0.089, 0.12);
@@ -174,14 +186,15 @@ class FieldMix {
       }
       return;
     }
-    const forge = me.zone === 'city' ? 1 - clamp(distance(me, { x: 6.9, z: -1.7 }) / 11, 0, 1) : 0;
+    const hearth = { city: { x: 6.9, z: -1.7 }, rookfast: { x: -28, z: -28 } }[me.zone];
+    const forge = hearth ? 1 - clamp(distance(me, hearth) / 11, 0, 1) : 0;
     this.wind.volume.gain.setTargetAtTime(0.063 * breeze + forge * 0.16, t, 0.26);
-    const cover = me.zone === 'rise' ? woodland(me.z) : me.zone === 'wood' ? 1 : 0;
+    const cover = me.zone === 'rise' ? woodland(me.z) : me.zone === 'wood' || me.zone === 'nest' ? 1 : 0;
     if (me.zone === 'rise') this.wind.filter.frequency.setTargetAtTime(620 - cover * 235, t, 0.3);
     this.high.volume.gain.setTargetAtTime((0.013 + cover * 0.006) * breeze + forge * 0.041, t, 0.28);
     if (t < this.next || this.sources.size > 23) return;
     this.next = t + 5 + Math.random() * 9;
-    if (me.zone === 'city') {
+    if (me.zone === 'city' || me.zone === 'rookfast') {
       for (const [i, hz] of [1292, 1052].entries()) {
         this.tone('world', hz, hz * 0.97, 0.014 + forge * 0.033, 0.41, 0.42, i * 0.45);
         this.noise('world', 2861, 0.8, 0.053, 0.13, 0.42, i * 0.45);
@@ -223,7 +236,7 @@ class FieldMix {
       this.tone('cues', 182, 111, 0.063, 0.37, pan, 0.08, 0.04, 'triangle');
     } else if (name === 'Sedge crab') {
       for (const delay of [0, 0.105, 0.23]) this.noise('cues', 1840, 1.8, 0.57, 0.077, pan, delay);
-    } else if (name === 'Hollow Hart') {
+    } else if (['Hollow Hart', 'Briar hind', 'The White Bough'].includes(name)) {
       this.noise('cues', 2350, 1, 0.61, 0.18, pan);
       this.tone('cues', 93, 62, 0.113, 0.69, pan, 0.34, 0.025, 'triangle');
     } else if (name === 'Mill kite') {
@@ -231,10 +244,10 @@ class FieldMix {
     } else if (name === 'Wax eel') {
       this.noise('cues', 1680, 0.78, 0.37, 0.49, pan);
       this.tone('cues', 140, 370, 0.078, 0.26, pan, 0.12);
-    } else if (name === 'Copperback') {
+    } else if (['Copperback', 'Ironback', 'Cinderback'].includes(name)) {
       this.noise('cues', 750, 0.71, 0.62, 0.58, pan, 0, 0.12);
       this.tone('cues', 142, 72, 0.159, 0.42, pan, 0.14, 0.03, 'triangle');
-    } else if (name === 'Hush moth') {
+    } else if (['Hush moth', 'Rime moth', 'Shroud moth'].includes(name)) {
       for (let i = 0; i < 3; i++) this.noise('cues', 1900, 1.8, 0.49, 0.2, pan, i * 0.166, 0.045);
     }
   }

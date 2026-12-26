@@ -34,6 +34,7 @@ function award(p, item, now) {
 }
 
 function craft(p, action) {
+  if (!rules.recipeHere(p.zone, action)) return 'Only Senn in Rookfast can make that.';
   if (equipment[action] && (p.bag[action] || p.storage[action]))
     return 'Already crafted. Check your pack and room.';
   const costs = Object.entries(recipes[action]);

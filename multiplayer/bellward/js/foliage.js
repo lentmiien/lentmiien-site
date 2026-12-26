@@ -493,7 +493,7 @@ export function forest(group, relief, maps) {
       close[kind].push({ x, y, z, h, w: h * (0.67 + random() * 0.42), angle: random() * tau });
     } else far[kind].push({ x, y, z, h, w: h * (0.82 + random() * 0.51), tint });
   }
-  if (relief.view) {
+  if (relief.view && !city) {
     const [kx, kz] = relief.keep;
     for (let j = 0; j < 195; j++) {
       const a = tau * random(),

@@ -32,6 +32,7 @@ const round = (kind, x, z, radius, height) => ({ kind, x, z, radius, height });
 
 const city = {
   name: 'Larkspire',
+  settlement: true,
   description: 'The foundry court',
   outline: [
     [-6, -34],
@@ -54,8 +55,14 @@ const city = {
   ],
   sites: [
     npc('Sela', 0.95, 2.65, 'The dawn bell has lost its voice.'),
-    npc('Orrin', -6, 2, 'Choose a calling in your field kit. Each remembers your training.'),
-    npc('Vey', 6, 2, 'Bring hides, ore and reeds. Open your field kit here to use my forge.'),
+    {
+      ...npc('Orrin', -6, 2, 'Choose a calling in your field kit. Each remembers your training.'),
+      trainer: true
+    },
+    {
+      ...npc('Vey', 6, 2, 'Bring hides, ore and reeds. Open your field kit here to use my forge.'),
+      forge: true
+    },
     npc(
       'Nim',
       -2.4,
@@ -655,7 +662,6 @@ const scar = {
   ]
 };
 
-const refusal = 'By order of the watch, I can’t let anyone into Rookfast just now.';
 const mead = {
   name: 'Crownmead',
   description: 'The south gate of Rookfast · Lv. 4–6',
@@ -679,15 +685,26 @@ const mead = {
   ],
   sites: [
     trail('Brasswind Scar', 44, 'scar', -38),
-    closed('Rookfast gate', 0, -43.3, refusal, 'Guard Aven'),
-    npc('Guard Aven', 1.15, -41.2, refusal),
+    road('Rookfast', 0, -44, 'rookfast', 0, 35, 2),
+    npc(
+      'Guard Aven',
+      1.15,
+      -41.2,
+      'The gate is open. Look left for the Swift & Crown, right for the castle.'
+    ),
     npc('Hal', -8, -9, 'Eight bells on my flock. I counted nine coming off the Scar.'),
-    npc('Bess', 12, -16, 'The gate stays shut. We trade bread for news through the bars.', [
-      [12, -16],
-      [9, -12],
-      [9, -4],
-      [12, -8]
-    ]),
+    npc(
+      'Bess',
+      12,
+      -16,
+      'They opened the gates at dawn. My bread was still warm when it reached the court.',
+      [
+        [12, -16],
+        [9, -12],
+        [9, -4],
+        [12, -8]
+      ]
+    ),
     node('barrow', 'ore', -28, 20),
     node('ditch', 'reed', 31, -9),
     node('pool', 'reed', 36, 9)
@@ -701,7 +718,8 @@ const mead = {
     spawn('Salt hen', 20, -8)
   ],
   solids: [
-    box('gate', 0, -45.6, 86, 3, 10),
+    box('gate', -23, -45.6, 41, 3, 10),
+    box('gate', 23, -45.6, 41, 3, 10),
     round('tower', -7, -45, 4.3, 16),
     round('tower', 7, -45, 4.3, 16),
     box('stall', -13, -12, 5.6, 5, 4.5),
@@ -838,4 +856,259 @@ const room = {
   spawns: []
 };
 
-module.exports = { city, downs, wood, rise, stair, mere, rush, scar, mead, room };
+// The castle occupies the same twelve-sided curtain visible from Glassmere.
+// Build collision along each curtain, including its projecting turrets.
+const rookfast = {
+  name: 'Rookfast',
+  description: 'Swift Court and the west arcade',
+  streets: [
+    [
+      [0, 41],
+      [0, 21]
+    ],
+    [
+      [10, 21],
+      [10, 17]
+    ],
+    [
+      [43, 21],
+      [-27, 21],
+      [-27, -26],
+      [43, -26],
+      [43, 21]
+    ]
+  ],
+  settlement: true,
+  outline: [
+    [-52, -52],
+    [46, -52],
+    [46, 36],
+    [3, 36],
+    [3, 41],
+    [-3, 41],
+    [-3, 36],
+    [-52, 36]
+  ],
+  sites: [
+    road('Crownmead', 0, 41, 'mead', 0, -38, 2),
+    {
+      kind: 'inn',
+      name: 'Your room',
+      inn: 'Swift & Crown',
+      directions: 'west of the south gate',
+      x: -15,
+      z: 24
+    },
+    { kind: 'door', name: 'Audience chamber', x: 10, z: 18, destination: 'court', landing: [0, 11] },
+    npc(
+      'Pip',
+      -3.6,
+      27,
+      'Blue door for a bed. Follow the red paving east for the Regent. The forge is beyond the market.'
+    ),
+    npc('Wren', -19, 22, 'My brother keeps the Swift & Crown. Go in and you’ll wake here if you fall.'),
+    npc('Lio', -31, 15, 'If you carry a flask each, you’ll both make it home.'),
+    npc('Fara', -31, 3, 'I trade in fleece and spun silk. Ask Senn to fit you for a surcoat.'),
+    npc('Meret', -31, -9, 'Rooksteel takes three weights of ore. Mind the sparks.'),
+    {
+      ...npc(
+        'Senn',
+        -30,
+        -25,
+        'Open Craft here for rooksteel and watch armour. Hunt crabs in Rushbank for shell.'
+      ),
+      forge: true
+    },
+    {
+      ...npc(
+        'Captain Ren',
+        -11,
+        -18,
+        'Open Jobs to change your calling, or Skills to switch training paths. The watch needs every trade.',
+        [
+          [-11, -18],
+          [-18, -18],
+          [-18, -10],
+          [-11, -10]
+        ]
+      ),
+      trainer: true
+    },
+    npc(
+      'Tavia',
+      12,
+      -32,
+      'Every swift in the north orchard flew west this morning. The middle spire went quiet.'
+    ),
+    npc('Bellfounder', -15, -37, 'The first bell we cast is still down there, under the arches.'),
+    npc(
+      'Usher',
+      24,
+      22,
+      'The Regent hears petitions through the brass doors. Speak to Marshal Io about the west trail.'
+    ),
+    npc('Orris', 41, -17, 'Seven arches, seven tolls. At low water you can hear an eighth.')
+  ],
+  spawns: [],
+  solids: [
+    box('parapet', -53, -8, 2, 90, 7),
+    box('parapet', 47, -8, 2, 90, 1.3),
+    box('parapet', -3, -53, 100, 2, 8),
+    box('parapet', -48, 37, 11, 2, 7),
+    box('parapet', 44.5, 37, 5, 2, 7),
+    // The riverside lane passes under the first of the Seven Arches.
+    box('pier', 47, 9, 5, 5.2, 6),
+    box('pier', 35, 9, 5, 5.2, 6),
+    box('gate', -23, 39.4, 41, 3, 10),
+    box('gate', 23, 39.4, 41, 3, 10),
+    round('tower', -7, 40, 4.3, 16),
+    round('tower', 7, 40, 4.3, 16),
+    { ...box('house', -15, 30, 11, 8, 7), inn: true },
+    box('house', -29, 30, 9, 8, 5.6),
+    box('house', 28, 31, 10, 7, 6.8),
+    box('house', -44, 25, 9, 12, 7),
+    box('house', -44, 10, 9, 10, 6),
+    box('house', -44, -5, 9, 11, 8),
+    box('forge', -40, -25, 10, 11, 6),
+    box('house', -36, -44, 12, 8, 7),
+    box('hall', -15, -45, 14, 9, 8),
+    box('house', 6, -45, 10, 8, 6),
+    box('house', 31, -45, 12, 8, 7),
+    box('furnace', -28, -28, 1.48, 2.36, 5.84),
+    box('anvil', -32, -23, 1.18, 0.83, 1.04),
+    box('arms', -34, -25, 1, 2, 2),
+    ...['flasks', 'cloth', 'iron'].map((wares, i) => ({
+      ...box('stall', -33.5, 15 - i * 12, 1.88, 3.58, 2.8),
+      wares
+    })),
+    round('well', -17, 6, 1.65, 3.8),
+    round('well', 19, -31, 1.65, 3.8),
+    ...[-25, -7, 3, 23, 35].map((x) => round('oak', x, -34, 0.46, 9)),
+    round('oak', -23, 18, 0.45, 8),
+    round('oak', -22, -5, 0.44, 9),
+    round('oak', -6, 19, 0.41, 9),
+    round('oak', 36, 26, 0.5, 10)
+  ]
+};
+for (let i = 0; i < 12; i++) {
+  const a = (i * Math.PI) / 6,
+    b = ((i + 1) * Math.PI) / 6;
+  const x = 16 + 24 * Math.sin(a),
+    z = 16 * Math.cos(a);
+  rookfast.solids.push(round('turret', x, z, 1.72, 17));
+  for (let k = 1; k < 8; k++) {
+    const t = k / 8;
+    rookfast.solids.push(
+      round('curtain', x + t * (16 + 24 * Math.sin(b) - x), z + t * (16 * Math.cos(b) - z), 1.17, 12)
+    );
+  }
+}
+const court = {
+  name: 'Audience chamber',
+  description: 'Rookfast · The hall of swifts',
+  interior: true,
+  outline: [
+    [-13, -18],
+    [13, -18],
+    [13, 16],
+    [-13, 16]
+  ],
+  sites: [
+    { kind: 'door', name: 'Swift Court', x: 0, z: 14, destination: 'rookfast', landing: [10, 21] },
+    npc(
+      'Regent Elin',
+      0,
+      -12,
+      'There should be a thousand swifts above us. Ask Tavia in the north orchard where they went.'
+    ),
+    npc('Marshal Io', -6, -6, 'I need a pair of steady hands on the west trail.'),
+    npc(
+      'Archivist Vale',
+      6,
+      -6,
+      'The bellfounder west of the orchard denies making an eighth bell. Ask again.'
+    ),
+    npc(
+      'Herald',
+      4,
+      6,
+      'The Marshal takes petitions on the left. The Archivist keeps the rolls on the right.'
+    )
+  ],
+  solids: [
+    box('wall', 0, -18, 27, 0.6, 15),
+    box('wall', 0, 16, 27, 0.6, 15),
+    box('wall', -13, -1, 0.6, 34, 15),
+    box('wall', 13, -1, 0.6, 34, 15),
+    box('throne', 0, -15, 3, 2, 5),
+    ...[-9, 9].flatMap((x) => [-13, -5, 3, 11].map((z) => round('column', x, z, 0.84, 14)))
+  ],
+  spawns: []
+};
+
+// Append after seeding to keep established patrols and saved positions intact.
+wood.outline.splice(
+  wood.outline.findIndex(([x]) => x === -54),
+  1,
+  [-54, 4],
+  [-54, -4]
+);
+wood.solids = wood.solids.filter((o) => !(o.x < -28 && Math.abs(o.z) < 3.6));
+for (const side of [-1, 1]) wood.solids.push(round('thorn', -51, side * 3.7, 0.44, 5.7));
+wood.sites.push(road('Thornhush · Nest Lv. 10–12', -54, 0, 'nest', 26, 0, 2.6));
+wood.spawns.push(spawn('Rime moth', -33, 0), spawn('Ironback', -44, 0, Math.PI / 2));
+const nest = {
+  name: 'Thornhush',
+  description: 'Stillwood nest · Lv. 10–12',
+  nest: true,
+  outline: [
+    [-34, -12],
+    [-27, -22],
+    [-8, -26],
+    [14, -22],
+    [27, -14],
+    [32, -4],
+    [32, 4],
+    [24, 17],
+    [7, 23],
+    [-15, 24],
+    [-32, 14]
+  ],
+  sites: [
+    road('Stillwood', 32, 0, 'wood', -48, 0, 2.6),
+    node('thorn', 'ore', -26, 10),
+    node('pool', 'reed', 4, -19)
+  ],
+  spawns: [
+    spawn('Cinderback', 14, 0, Math.PI / 2),
+    spawn('Shroud moth', 16, -12),
+    spawn('Shroud moth', 16, 12),
+    spawn('Briar hind', 3, -9),
+    spawn('Cinderback', 3, 9, Math.PI / 2),
+    spawn('Shroud moth', -2, 0),
+    spawn('Shroud moth', -10, -15),
+    spawn('Cinderback', -11, 15, -1),
+    spawn('Briar hind', -23, 12),
+    spawn('Shroud moth', -22, -13),
+    spawn('The White Bough', -21, 0, Math.PI / 2)
+  ],
+  solids: [
+    ...[-1, 1].flatMap((side) => [
+      round('thorn', 29, side * 3.7, 0.44, 5.7),
+      ...Array.from({ length: 8 }, (_, i) =>
+        round('briar', -30 + i * 0.32, side * (i + 1), 0.45, 3 + ((i * 7) % 6))
+      ),
+      round('pine', 25, side * 6, 0.5, 14),
+      round('pine', 20, side * 8, 0.42, 11),
+      round('rock', 9, side * 6, 1.4, 2.4),
+      round('pine', 8, side * 8, 0.46, 12),
+      round('pine', -6, side * 7, 0.65, 15),
+      round('rock', -8, side * 8, 1.4, 2),
+      round('pine', -29, side * 6, 0.6, 13),
+      round('pine', -15, side * 19, 0.47, 13),
+      round('pine', 10, side * 18, 0.4, 10),
+      round('pine', -3, side * 18, 0.53, 14)
+    ])
+  ]
+};
+module.exports = { city, downs, wood, rise, stair, mere, rush, scar, mead, room, rookfast, court, nest };

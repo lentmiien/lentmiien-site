@@ -10,6 +10,35 @@ const portraits = {
   lookNight: { female: true, style: 'Long', hair: 0x302834 }
 };
 const residents = {
+  Pip: { hair: 0x68351e, style: 'Buzzed', pack: true },
+  Wren: { female: true, mantle: 0x30688a, hair: 0xc48346, style: 'Buns' },
+  Lio: { hood: true, coat: true, mantle: 0x236655 },
+  Fara: { female: true, hair: 0x2b2420, style: 'Long', mantle: 0x883f2f },
+  Meret: { female: true, coat: true, hair: 0xc2ad82, style: 'Buns' },
+  Senn: { beard: true, coat: true, hair: 0x42241b, style: 'Buzzed', mantle: 0xb96139 },
+  'Captain Ren': { hair: 0x786355, style: 'SimpleParted', weapon: 'Spear', coat: true },
+  Tavia: { female: true, hair: 0x3e2821, style: 'Buns', pack: true, mantle: 0x60783d },
+  Bellfounder: { beard: true, hair: 0xc6b293, style: 'Buzzed', coat: true },
+  Usher: { hair: 0x524026, style: 'SimpleParted', mantle: 0x97352b },
+  Orris: { hood: true, beard: true, coat: true, pack: true },
+  'Regent Elin': { female: true, hair: 0xe4c789, style: 'Long', mantle: 0x8b2031, charm: 'Diadem' },
+  'Marshal Io': {
+    female: true,
+    hair: 0x32212a,
+    style: 'Buns',
+    mantle: 0x354870,
+    coat: true,
+    weapon: 'Sabre',
+    offhand: 'Buckler'
+  },
+  'Archivist Vale': {
+    beard: true,
+    hair: 0xb9ac99,
+    style: 'SimpleParted',
+    mantle: 0x346056,
+    offhand: 'Primer'
+  },
+  Herald: { hair: 0xb06936, style: 'Buzzed', mantle: 0xa87938 },
   Sela: { female: true, mantle: 0x7a342b, hair: 0x5c3525, style: 'Buns' },
   Orrin: { beard: true, hair: 0xb7a287, style: 'Buzzed', coat: true },
   Vey: { beard: true, hair: 0x4f3025, style: 'Buzzed', pack: true },
@@ -56,10 +85,22 @@ function dyed(original, tint) {
 // the tunic and can't clip through it during a twist or a sweeping attack.
 function travellingCoat(original, style) {
   const key = original.uuid + '-strap-' + (style || 'base');
-  const leather = style === 'Coat';
+  const leather = style === 'Coat' || style === 'Brigandine';
   if (!colourCache.has(key)) {
     const coat = original.clone();
-    coat.color.setHex(leather ? 0xcabdb6 : style === 'Robe' ? 0x89c7e8 : style === 'Linen' ? 0xfbf0d4 : 0xe6d5b7);
+    coat.color.setHex(
+      style === 'Brigandine'
+        ? 0x7292aa
+        : style === 'Surcoat'
+          ? 0xc58264
+          : leather
+            ? 0xcabdb6
+            : style === 'Robe'
+              ? 0x89c7e8
+              : style === 'Linen'
+                ? 0xfbf0d4
+                : 0xe6d5b7
+    );
     coat.onBeforeCompile = (shader) => {
       shader.vertexShader =
         'varying vec3 clothPos;\n' +
@@ -78,11 +119,21 @@ function travellingCoat(original, style) {
         vec3 vest=linen*${leather ? 'vec3(0.93,0.89,0.82)' : 'vec3(0.43,0.364,0.323)'};
         diffuseColor.rgb=mix(linen,vest,seams);
         ${
-          style === 'Robe'
+          style === 'Robe' || style === 'Surcoat'
             ? `
           float edge=smoothstep(0.97,0.99,h)*(1.-smoothstep(1.012,1.018,h));
           float diamonds=abs(sin((clothPos.x+clothPos.z)*75.))+abs(sin((h-1.)*85.));
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.83,0.46,0.12),edge*(0.56+0.44*step(1.,diamonds)));
+        `
+            : ''
+        }
+        ${
+          style === 'Brigandine'
+            ? `
+          vec2 plate=vec2(clothPos.x*16.,h*19.);
+          plate.x+=0.5*mod(floor(plate.y),2.);
+          float rivet=1.-smoothstep(0.039,0.095,length(fract(plate)-0.5));
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.71,0.435,0.13),rivet*seams);
         `
             : ''
         }
@@ -137,7 +188,7 @@ export async function loadCouriers() {
       mantle: dyes[(data.id - 1) % dyes.length],
       ...(portraits[data.look] || portraits.lookAsh),
       pack: true,
-      coat: data.body === 'Coat',
+      coat: data.body === 'Coat' || data.body === 'Brigandine',
       offhand: data.offhand,
       feet: data.feet,
       charm: data.charm
@@ -167,7 +218,7 @@ export async function loadCouriers() {
       if (mesh.material.name === 'Leather')
         mesh.material =
           !resident && mesh.name === 'Coat'
-            ? travellingCoat(mesh.material, 'Coat')
+            ? travellingCoat(mesh.material, data.body)
             : dyed(mesh.material, 0xcabdb6);
       if (mesh.material.name === 'Cloth' && !resident) mesh.material = travellingCoat(mesh.material, data.body);
       // Use a conservative actor bound instead of reskinning vertices to cull every frame.

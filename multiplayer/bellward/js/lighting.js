@@ -22,6 +22,7 @@ export function lightWorld(renderer, scene, maps) {
   let last = -Infinity;
   scene.background = new T.Color(0xcccfdc);
   let indoor = false,
+    court = false,
     rise = false;
   function canopy(t) {
     sun.intensity = T.MathUtils.lerp(3.04, 2.31, t);
@@ -44,11 +45,12 @@ export function lightWorld(renderer, scene, maps) {
     setField(id) {
       last = -Infinity;
       coast = null;
-      indoor = id === 'room';
+      court = id === 'court';
+      indoor = id === 'room' || court;
       rise = id === 'rise';
       if (indoor) {
         sun.intensity = 2.65;
-        light.intensity = 1.34;
+        light.intensity = court ? 1.57 : 1.34;
         light.groundColor.setHex(0xc29579);
         scene.fog = new T.FogExp2(0xd6d6d8, 0.008);
         return;
@@ -71,19 +73,20 @@ export function lightWorld(renderer, scene, maps) {
         return;
       }
       scene.fog = new T.FogExp2();
-      canopy(id === 'wood' ? 1 : 0);
+      canopy(id === 'wood' || id === 'nest' ? 1 : 0);
     },
     follow(x, y, z, now = performance.now(), active = false) {
       if (coast) shore(globalThis.BellwardField.dryLand(coast, z));
       if (rise) canopy(globalThis.BellwardField.woodland(z));
-      if (!renderer.shadowMap.enabled) return;
+      if (!renderer.shadowMap.enabled && last !== -Infinity) return;
       // Keep the sun aligned through running and combat. A stationary
       // observer can update the shadows of idle characters at about 20 Hz.
       if (!active && now - last < 49) return;
       last = now;
       renderer.shadowMap.needsUpdate = true;
       sun.target.position.set(x, y, z);
-      if (indoor) sun.position.set(x + 8, y + 16, z - 34);
+      if (court) sun.position.set(x + 26, y + 19, z + 11);
+      else if (indoor) sun.position.set(x + 8, y + 16, z - 34);
       else sun.position.set(x + 27, y + 32, z + 15);
     }
   };

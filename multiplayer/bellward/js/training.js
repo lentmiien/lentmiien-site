@@ -179,6 +179,7 @@
     freshSet,
     training,
     bindingAllowed,
+    recipeHere: (zone, key) => !equipment[key]?.forge || equipment[key].forge === zone,
     restriction,
     change,
     baseStats,

@@ -446,8 +446,8 @@
 <use xlink:href="#reed" transform="translate(94.5,-139.5)"/>
 </g>
 <g transform="translate(1984 529)">
-<polygon points="-40.5,-270 40.5,-270 90,-238.5 171,-225 202.5,-144 229.5,-112.5 189,-45 220.5,40.5 162,139.5 103.5,166.5 72,229.5 27,265.5 -27,265.5 -76.5,207 -162,180 -207,121.5 -193.5,36 -243,-13.5 -207,-90 -216,-175.5 -117,-220.5" stroke="#8c9c92" stroke-width="2" fill="url(#forest)"/>
-<polygon points="-40.5,-270 40.5,-270 90,-238.5 171,-225 202.5,-144 229.5,-112.5 189,-45 220.5,40.5 162,139.5 103.5,166.5 72,229.5 27,265.5 -27,265.5 -76.5,207 -162,180 -207,121.5 -193.5,36 -243,-13.5 -207,-90 -216,-175.5 -117,-220.5" fill="url(#grid)"/>
+<polygon points="-40.5,-270 40.5,-270 90,-238.5 171,-225 202.5,-144 229.5,-112.5 189,-45 220.5,40.5 162,139.5 103.5,166.5 72,229.5 27,265.5 -27,265.5 -76.5,207 -162,180 -207,121.5 -193.5,36 -243,18 -243,-18 -207,-90 -216,-175.5 -117,-220.5" stroke="#8c9c92" stroke-width="2" fill="url(#forest)"/>
+<polygon points="-40.5,-270 40.5,-270 90,-238.5 171,-225 202.5,-144 229.5,-112.5 189,-45 220.5,40.5 162,139.5 103.5,166.5 72,229.5 27,265.5 -27,265.5 -76.5,207 -162,180 -207,121.5 -193.5,36 -243,18 -243,-18 -207,-90 -216,-175.5 -117,-220.5" fill="url(#grid)"/>
 <use xlink:href="#tree" transform="translate(-27,207)"/>
 <use xlink:href="#tree" transform="translate(49.5,189)"/>
 <rect x="33.3" y="202.3" width="17.2" height="14.7" fill="#202930" stroke="#998c77"/>
@@ -491,7 +491,6 @@
 <use xlink:href="#tree" transform="translate(63,-211.5)"/>
 <use xlink:href="#tree" transform="translate(139.5,4.5)"/>
 <use xlink:href="#tree" transform="translate(-171,-45)"/>
-<use xlink:href="#tree" transform="translate(-184.5,-13.5)"/>
 <use xlink:href="#tree" transform="translate(67.5,225)"/>
 <use xlink:href="#tree" transform="translate(27,9)"/>
 <circle cx="49.5" cy="94.5" r="6.8" fill="#233039" stroke="#849494"/>
@@ -546,7 +545,6 @@
 <use xlink:href="#tree" transform="translate(-207,-157.5)"/>
 <use xlink:href="#tree" transform="translate(31.5,171)"/>
 <circle cx="-198" cy="-67.5" r="7.5" fill="#233039" stroke="#849494"/>
-<circle cx="-175.5" cy="0" r="9" fill="#233039" stroke="#849494"/>
 <use xlink:href="#tree" transform="translate(-58.5,-139.5)"/>
 <use xlink:href="#tree" transform="translate(-99,81)"/>
 <use xlink:href="#tree" transform="translate(175.5,-148.5)"/>
@@ -582,8 +580,6 @@
 <use xlink:href="#tree" transform="translate(198,72)"/>
 <use xlink:href="#tree" transform="translate(-157.5,121.5)"/>
 <use xlink:href="#tree" transform="translate(-153,54)"/>
-<use xlink:href="#tree" transform="translate(-211.5,0)"/>
-<use xlink:href="#tree" transform="translate(-207,-13.5)"/>
 <use xlink:href="#tree" transform="translate(36,-234)"/>
 <use xlink:href="#tree" transform="translate(144,54)"/>
 <use xlink:href="#tree" transform="translate(-63,22.5)"/>
@@ -650,11 +646,16 @@
 <use xlink:href="#tree" transform="translate(58.5,-81)"/>
 <circle cx="-108" cy="36" r="4.9" fill="#233039" stroke="#849494"/>
 <circle cx="171" cy="-202.5" r="8" fill="#233039" stroke="#849494"/>
+<circle cx="-229.5" cy="-16.7" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-229.5" cy="16.7" r="2" fill="#233039" stroke="#849494"/>
 <polyline points="0.8,-270 0,-265.5 -0.7,-261 -1.4,-256.5 -1.9,-252 -2.4,-247.5 -2.6,-243 -2.7,-238.5 -2.7,-234 -2.5,-229.5 -2.1,-225 -1.5,-220.5 -0.8,-216 0.1,-211.5 1.1,-207 2.3,-202.5 3.5,-198 4.8,-193.5 6.1,-189 7.4,-184.5 8.7,-180 10,-175.5 11.2,-171 12.3,-166.5 13.3,-162 14.1,-157.5 14.8,-153 15.3,-148.5 15.6,-144 15.7,-139.5 15.6,-135 15.3,-130.5 14.8,-126 14.1,-121.5 13.3,-117 12.3,-112.5 11.1,-108 9.9,-103.5 8.5,-99 7.2,-94.5 5.7,-90 4.3,-85.5 2.9,-81 1.6,-76.5 0.3,-72 -0.8,-67.5 -1.8,-63 -2.7,-58.5 -3.4,-54 -3.9,-49.5 -4.3,-45 -4.5,-40.5 -4.5,-36 -4.4,-31.5 -4.1,-27 -3.6,-22.5 -3.1,-18 -2.4,-13.5 -1.6,-9 -0.8,-4.5 0,0 0.8,4.5 1.6,9 2.4,13.5 3.1,18 3.6,22.5 4.1,27 4.4,31.5 4.5,36 4.5,40.5 4.3,45 3.9,49.5 3.4,54 2.7,58.5 1.8,63 0.8,67.5 -0.3,72 -1.6,76.5 -2.9,81 -4.3,85.5 -5.7,90 -7.2,94.5 -8.5,99 -9.9,103.5 -11.1,108 -12.3,112.5 -13.3,117 -14.1,121.5 -14.8,126 -15.3,130.5 -15.6,135 -15.7,139.5 -15.6,144 -15.3,148.5 -14.8,153 -14.1,157.5 -13.3,162 -12.3,166.5 -11.2,171 -10,175.5 -8.7,180 -7.4,184.5 -6.1,189 -4.8,193.5 -3.5,198 -2.3,202.5 -1.1,207 -0.1,211.5 0.8,216 1.5,220.5 2.1,225 2.5,229.5 2.7,234 2.7,238.5 2.6,243 2.4,247.5 1.9,252 1.4,256.5 0.7,261 0,265.5" stroke="#f1d299" stroke-opacity=".28" stroke-width="10" fill="none"/>
 <polyline points="0.8,-270 0,-265.5 -0.7,-261 -1.4,-256.5 -1.9,-252 -2.4,-247.5 -2.6,-243 -2.7,-238.5 -2.7,-234 -2.5,-229.5 -2.1,-225 -1.5,-220.5 -0.8,-216 0.1,-211.5 1.1,-207 2.3,-202.5 3.5,-198 4.8,-193.5 6.1,-189 7.4,-184.5 8.7,-180 10,-175.5 11.2,-171 12.3,-166.5 13.3,-162 14.1,-157.5 14.8,-153 15.3,-148.5 15.6,-144 15.7,-139.5 15.6,-135 15.3,-130.5 14.8,-126 14.1,-121.5 13.3,-117 12.3,-112.5 11.1,-108 9.9,-103.5 8.5,-99 7.2,-94.5 5.7,-90 4.3,-85.5 2.9,-81 1.6,-76.5 0.3,-72 -0.8,-67.5 -1.8,-63 -2.7,-58.5 -3.4,-54 -3.9,-49.5 -4.3,-45 -4.5,-40.5 -4.5,-36 -4.4,-31.5 -4.1,-27 -3.6,-22.5 -3.1,-18 -2.4,-13.5 -1.6,-9 -0.8,-4.5 0,0 0.8,4.5 1.6,9 2.4,13.5 3.1,18 3.6,22.5 4.1,27 4.4,31.5 4.5,36 4.5,40.5 4.3,45 3.9,49.5 3.4,54 2.7,58.5 1.8,63 0.8,67.5 -0.3,72 -1.6,76.5 -2.9,81 -4.3,85.5 -5.7,90 -7.2,94.5 -8.5,99 -9.9,103.5 -11.1,108 -12.3,112.5 -13.3,117 -14.1,121.5 -14.8,126 -15.3,130.5 -15.6,135 -15.7,139.5 -15.6,144 -15.3,148.5 -14.8,153 -14.1,157.5 -13.3,162 -12.3,166.5 -11.2,171 -10,175.5 -8.7,180 -7.4,184.5 -6.1,189 -4.8,193.5 -3.5,198 -2.3,202.5 -1.1,207 -0.1,211.5 0.8,216 1.5,220.5 2.1,225 2.5,229.5 2.7,234 2.7,238.5 2.6,243 2.4,247.5 1.9,252 1.4,256.5 0.7,261 0,265.5" stroke="#f6dfac" stroke-width="2.5" fill="none"/>
+<polyline points="-243,0 0,0" stroke="#f1d299" stroke-opacity=".28" stroke-width="10" fill="none"/>
+<polyline points="-243,0 0,0" stroke="#f6dfac" stroke-width="2.5" fill="none"/>
 <path d="M-27,265.5H27" stroke="#f4f0df" stroke-width="4"/>
 <path d="M-17.1,-270H17.1" stroke="#f4f0df" stroke-width="4"/>
 <polygon points="22.5,207 31.5,193.5 27,175.5 22.5,198" stroke="#f8c66c" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+<path d="M-243,-11.7V11.7" stroke="#f4f0df" stroke-width="4"/>
 <circle cx="-49.5" cy="94.5" r="27" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
 <circle cx="-67.5" cy="94.5" r="27" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
 <circle cx="81" cy="-67.5" r="27" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
@@ -665,6 +666,8 @@
 <circle cx="-130.5" cy="-135" r="27" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
 <circle cx="-31.5" cy="-31.5" r="27" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
 <circle cx="139.5" cy="-112.5" r="27" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="-148.5" cy="0" r="36" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<path d="M-198,0L-174.9,27.6 A36 36 0 0 0 -174.9,-27.6Z" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
 <polyline points="0,-54 0,-115.2 41.5,-115.2 41.5,-188.7 17.8,-188.7 17.8,-216.8 -41,-216.8" fill="none" stroke="#83daf1" stroke-width="3" stroke-dasharray="3 6"/>
 <use xlink:href="#sound" transform="translate(-49.5,94.5)"/>
 <use xlink:href="#sound" transform="translate(-67.5,94.5)"/>
@@ -678,6 +681,8 @@
 <use xlink:href="#sound" transform="translate(139.5,-112.5)"/>
 <use xlink:href="#passive" transform="translate(-40.5,180)"/>
 <use xlink:href="#passive" transform="translate(99,117)"/>
+<use xlink:href="#sound" transform="translate(-148.5,0)"/>
+<use xlink:href="#sight" transform="translate(-198,0) rotate(90)"/>
 <path d="M22.5,207 L48.5,233 h5" stroke="#afbfbe" fill="none"/>
 <text x="59.5" y="239" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Anet</text>
 <text x="59.5" y="239" text-anchor="start" font-size="18" fill="#f8c66c">Anet</text>
@@ -691,6 +696,8 @@
 <text x="-81" y="-249.5" text-anchor="end" font-size="18" fill="#f8c66c">Fen vane</text>
 <use xlink:href="#vane" transform="translate(-45,-220.5)"/>
 </g>
+<text x="1738" y="479" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Thornhush</text>
+<text x="1738" y="479" text-anchor="start" font-size="18" fill="#f4f0df">Thornhush</text>
 <text x="38" y="559" text-anchor="start" font-size="18" fill="#f8c66c">READING THE SHEET</text>
 <use xlink:href="#person" transform="translate(50,586)"/>
 <text x="76" y="592" text-anchor="start" font-size="18" fill="#f4f0df">Resident and patrol</text>

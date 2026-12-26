@@ -152,6 +152,6 @@ function ferns(root, field) {
 }
 
 export function grove(root, field, maps) {
-  shelter(root, field, maps);
+  if (field.id !== 'nest') shelter(root, field, maps);
   return ferns(root, field);
 }

@@ -5,6 +5,10 @@ const up = new T.Vector3(0, 0, 1);
 const normal = new T.Vector3();
 const pivot = new T.Object3D();
 const footprints = {
+  'The White Bough': 2.52,
+  'Briar hind': 2,
+  Ironback: 2,
+  Cinderback: 2.2,
   'Hollow Hart': 1.82,
   'Old Bellwether': 1.9,
   Copperback: 1.82,

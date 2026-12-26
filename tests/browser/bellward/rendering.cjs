@@ -12,8 +12,22 @@ function fixtures() {
   const world = new World();
   const keys = Object.keys(catalog.jobs);
   for (const name of 'abcdefgh') world.play(name, { x: 0, z: 0, action: '' }, 0);
-  return ['city', 'downs', 'wood', 'room', 'stair', 'mere', 'rise', 'rush', 'scar', 'mead'].map((zone, index) => {
-    const z = [4, 61, -30, 1, 5, 28, 19, 16, 2, -28][index];
+  return [
+    'city',
+    'downs',
+    'wood',
+    'room',
+    'stair',
+    'mere',
+    'rise',
+    'rush',
+    'scar',
+    'mead',
+    'rookfast',
+    'court',
+    'nest'
+  ].map((zone, index) => {
+    const z = [4, 61, -30, 1, 5, 28, 19, 16, 2, -28, 24, 7, 0][index];
     const enemy = world.foes[zone].find((foe) => catalog.creatures[foe.name].boss) || world.foes[zone][0];
     world.party.forEach((p, i) => {
       p.job = keys[i % keys.length];
@@ -23,6 +37,11 @@ function fixtures() {
       kit.outfit.offhand = ['Buckler', 'Pick', 'Quiver', 'Lens', 'Primer', 'Grip', 'Buckler', 'Lens'][i];
       kit.outfit.feet = index >= 7 ? 'Brogues' : index >= 4 ? 'Gaiters' : i % 2 ? 'Sandals' : 'Boots';
       kit.outfit.charm = index >= 7 ? (i % 2 ? 'Whorl' : 'Clasp') : index >= 4 ? 'Wick' : 'Horn';
+      if (index >= 10) {
+        kit.outfit.weapon = 'Rook' + catalog.jobs[p.job].weapon;
+        kit.outfit.body = catalog.jobs[p.job].categories.includes('Leather') ? 'Brigandine' : 'Surcoat';
+        if (i < 4) kit.outfit.charm = 'Diadem';
+      }
       for (const id of Object.values(kit.outfit)) p.bag[id] = 1;
       Object.assign(p, {
         zone,
@@ -80,7 +99,7 @@ async function exercise(states) {
     const { worldPoint, landmarks, arches, project } = globalThis.BellwardField;
     const city = drawn.getObjectsByProperty('name', 'Rookfast · Seven Arches');
     const gate = drawn.getObjectsByProperty('name', 'Rookfast · South gate');
-    const expected = ['mere', 'rush', 'scar', 'mead'].includes(id) ? 1 : 0;
+    const expected = ['mere', 'rush', 'scar', 'mead', 'rookfast'].includes(id) ? 1 : 0;
     if (city.length !== expected || gate.length !== expected)
       throw Error('Unexpected Rookfast in ' + id + ': ' + city.length + ' keeps, ' + gate.length + ' gates');
     if (!expected) return;
@@ -112,7 +131,7 @@ async function exercise(states) {
     now = performance.now();
   const cue = (_event, _source, motion) => actions.add(motion);
   for (let lap = 1; lap <= 4; lap++) {
-    for (const index of [1, 4, 1, 6, 2, 5, 7, 8, 9, 8, 7, 5, 2, 6, 1, 0, 3, 0]) {
+    for (const index of [1, 4, 1, 6, 2, 5, 7, 8, 9, 10, 11, 10, 9, 8, 7, 5, 2, 12, 2, 6, 1, 0, 3, 0]) {
       const s = states[index];
       const foe = s.enemies.find((e) => e.key === s.foe);
       s.events = foe

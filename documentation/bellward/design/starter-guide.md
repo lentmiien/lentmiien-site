@@ -19,7 +19,7 @@ Values are for level one with the issued weapon. Each level adds 8 HP, 4 MP and 
 
 ## Skills
 
-Basic attacks are free. A successful ability spends MP once per use, even when several friends or enemies are affected. Outside combat, recover 2 MP every two seconds, or 8 in town or at home. Each job has its own levels and three calling abilities plus two courier techniques. Branches are shown in the default order. Train the other one first at Orrin to switch the levels at which they unlock.
+Basic attacks are free. A successful ability spends MP once per use, even when several friends or enemies are affected. Outside combat, recover 2 MP every two seconds, or 8 in town or at home. Each job has its own levels and three calling abilities plus two courier techniques. Branches are shown in the default order. Train the other one first at Orrin or Captain Ren to switch the levels at which they unlock.
 
 | Level | Total EXP | EXP since last level | Unlock |
 | --- | --- | --- | --- |
@@ -30,6 +30,9 @@ Basic attacks are free. A successful ability spends MP once per use, even when s
 | 5 | 2400 | 1100 | Second active |
 | 6 | 3700 | 1300 | Updraft |
 | 7 | 5300 | 1600 | Lampguard |
+| 8 | 7500 | 2200 | West watch request |
+| 9 | 10300 | 2800 | — |
+| 10 | 13700 | 3400 | — |
 
 ### Bulwark
 
@@ -103,7 +106,7 @@ Initial bindings in key order. Assign a learned action in any slot. Restore defa
 
 ## Gear and crafting
 
-Issued gear and keepsakes take no space. Crafting consumes only carried ingredients at Vey. Put on the result in Gear. A bow or spear occupies both hands and accepts only its matching accessory.
+Issued gear and keepsakes take no space. Crafting consumes only carried ingredients at Vey or Senn. Only Senn in Rookfast works rooksteel and ivory. Put on the result in Gear. A bow or spear occupies both hands and accepts only its matching accessory.
 
 ### Weapon
 
@@ -112,16 +115,22 @@ Issued gear and keepsakes take no space. Crafting consumes only carried ingredie
 | Wayfarer knife | Knives | 2.75 m, +6 HP, -1 attack | — | Issued |
 | Training sabre | Sabres | 3 m | Bulwark only | Issued |
 | Tempered sabre | Sabres | 3 m, +4 attack | — | 2 ore + 1 hide |
+| Rooksteel sabre | Sabres | 3 m, +8 attack, +2 potency | — | Senn only · 3 ore + 1 shell + 1 wax + 1 silk |
 | Training chime | Chimes | 7 m | Cantor only | Issued |
 | Tempered chime | Chimes | 7 m, +4 attack | — | 2 ore + 1 hide |
+| Rooksteel chime | Chimes | 7 m, +8 attack, +2 potency | — | Senn only · 3 ore + 1 shell + 1 wax + 1 silk |
 | Training bow | Bows | 10 m | Kestrel only, Two hands | Issued |
 | Tempered bow | Bows | 10 m, +4 attack | Two hands | 2 ore + 1 hide |
+| Rooksteel bow | Bows | 10 m, +8 attack, +2 potency | Two hands | Senn only · 3 ore + 1 shell + 1 wax + 1 silk |
 | Training wand | Wands | 8 m | Cinder only | Issued |
 | Tempered wand | Wands | 8 m, +4 attack | — | 2 ore + 1 hide |
+| Rooksteel wand | Wands | 8 m, +8 attack, +2 potency | — | Senn only · 3 ore + 1 shell + 1 wax + 1 silk |
 | Training dirk | Knives | 3 m | Dancer only | Issued |
 | Tempered dirk | Knives | 3 m, +4 attack | — | 2 ore + 1 hide |
+| Rooksteel dirk | Knives | 3 m, +8 attack, +2 potency | — | Senn only · 3 ore + 1 shell + 1 wax + 1 silk |
 | Training spear | Spears | 4 m | Gleaner only, Two hands | Issued |
 | Tempered spear | Spears | 4 m, +4 attack | Two hands | 2 ore + 1 hide |
+| Rooksteel spear | Spears | 4 m, +8 attack, +2 potency | Two hands | Senn only · 3 ore + 1 shell + 1 wax + 1 silk |
 
 ### Off hand
 
@@ -141,6 +150,8 @@ Issued gear and keepsakes take no space. Crafting consumes only carried ingredie
 | Linen wrap | Cloth | +4 HP | — | Issued |
 | Hide coat | Leather | +3 defense | — | 2 hide + 1 reed |
 | Silk robe | Cloth | +1 defense, +2 potency | — | 2 silk + 1 reed |
+| Watch brigandine | Leather | +6 defense, +16 HP | — | Senn only · 2 shell + 1 fleece + 3 ore |
+| Swift surcoat | Cloth | +4 defense, +4 potency, +3 healing | — | Senn only · 2 silk + 1 wax + 2 fleece |
 
 ### Feet
 
@@ -160,10 +171,11 @@ Issued gear and keepsakes take no space. Crafting consumes only carried ingredie
 | Shell clasp | Charms | +2 defense, +4 HP | — | 1 shell + 1 fleece + 1 ore |
 | Shepherd’s whorl | Charms | +2 attack, +3 healing | — | 1 curl + 1 plume + 1 silk |
 | Sela’s bell pin | Charms | +8 HP | — | Sela |
+| Ivory diadem | Charms | +3 attack, +3 potency, +12 HP | — | Senn only · 1 ivory + 1 antler + 1 silk |
 
 ### Drinks
 
-| Item | At Vey | Nim charges | Sell for | Use |
+| Item | At either forge | Nim charges | Sell for | Use |
 | --- | --- | --- | --- | --- |
 | Tonic | 2 reed | 6 marks | 3 marks | Restores 35 HP plus healing |
 | Ether | 1 reed + 1 ore | 8 marks | 6 marks | Restores 24 MP |
@@ -176,17 +188,23 @@ Fire → Ice → Wind → Earth → Lightning → Water → Fire
 
 | Enemy | Level | HP | Strike | Sense | Affinity | Weak to | Resists | Drops | Respawn |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Tuft hare | 1 | 30 | 4 | passive | Earth | Wind +5% | Lightning −5% | hide | 35 s |
-| Copperback | 2 | 54 | 7 | sight | Fire | Water +6% | Ice −6% | ore | 45 s |
-| Hush moth | 3 | 70 | 10 | sound | Ice | Fire +8% | Wind −8% | silk | 55 s |
-| Salt hen | 4 | 96 | 12 | passive | Earth | Wind +8% | Lightning −8% | down | 42 s |
-| Mill kite | 6 | 172 | 18 | sight | Wind | Ice +12% | Earth −12% | quill | 58 s |
+| Tuft hare | 1 | 30 | 4 | passive | Earth | Wind +5% | Lightning −5% | hide | 60 s |
+| Copperback | 2 | 54 | 7 | sight | Fire | Water +6% | Ice −6% | ore | 60 s |
+| Hush moth | 3 | 70 | 10 | sound | Ice | Fire +8% | Wind −8% | silk | 60 s |
+| Salt hen | 4 | 96 | 12 | passive | Earth | Wind +8% | Lightning −8% | down | 60 s |
+| Mill kite | 6 | 172 | 18 | sight | Wind | Ice +12% | Earth −12% | quill | 60 s |
 | Wax eel | 7 | 212 | 21 | sound | Water | Lightning +15% | Fire −15% | wax | 65 s |
-| Sedge crab | 7 | 174 | 18 | sound | Water | Lightning +14% | Fire −14% | shell | 56 s |
-| Tor ram | 6 | 144 | 16 | sight | Earth | Wind +11% | Lightning −11% | fleece | 50 s |
-| Giltwing | 5 | 116 | 14 | passive | Fire | Water +9% | Ice −9% | plume | 43 s |
+| Sedge crab | 7 | 174 | 18 | sound | Water | Lightning +14% | Fire −14% | shell | 60 s |
+| Tor ram | 6 | 144 | 16 | sight | Earth | Wind +11% | Lightning −11% | fleece | 60 s |
+| Giltwing | 5 | 116 | 14 | passive | Fire | Water +9% | Ice −9% | plume | 60 s |
 | Old Bellwether · Boss | 8 | 259 | 23 | territory | Wind | Ice +15% | Earth −15% | curl, fleece | 150 s |
 | Hollow Hart · Boss | 5 | 145 | 16 | territory | Lightning | Earth +10% | Water −10% | antler | 300 s |
+| Rime moth | 8 | 207 | 20 | sound | Ice | Fire +15% | Wind −15% | silk | 60 s |
+| Ironback | 8 | 207 | 20 | sight | Fire | Water +15% | Ice −15% | ore | 60 s |
+| Shroud moth | 10 | 255 | 23 | sound | Ice | Fire +15% | Wind −15% | silk, wax | 60 s |
+| Cinderback | 10 | 255 | 23 | sight | Fire | Water +15% | Ice −15% | shell, ore | 60 s |
+| Briar hind | 11 | 279 | 25 | territory | Lightning | Earth +15% | Water −15% | antler, fleece | 60 s |
+| The White Bough · Boss | 12 | 689 | 31 | territory | Lightning | Earth +15% | Water −15% | ivory, antler | 300 s |
 
 ## EXP per courier
 

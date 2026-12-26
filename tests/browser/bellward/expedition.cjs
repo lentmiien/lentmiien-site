@@ -131,15 +131,52 @@ async function play(url) {
       );
       await go('z', -43);
       await step(use);
-      assert.ok(
-        states.every(({ me }) => me.zone === 'mead' && me.message.includes('can’t let anyone into Rookfast'))
-      );
+      assert.ok(states.every(({ me }) => me.zone === 'rookfast' && me.home === 'city'));
       await until(() => states.every((s) => !s.loot.open.length), undefined, 30000, 350);
       for (const [i, { me, loot }] of states.entries()) {
         assert.equal(me.bag.shell || 0, i === 7 ? 1 : 0);
         assert.equal(loot.results[0].winner, states[7].me.id);
       }
-      log('All eight stopped at the gate. The late starter won the shell and still needs a float.');
+      log('All eight crossed the gate. The late starter won the shell and still needs a float.');
+      await go('z', 21);
+      await go('x', -15);
+      await go('z', 24);
+      await step((i) => (i === 7 ? {} : use()));
+      await step((i) => (i === 0 ? { action: 'store', item: 'Ether', amount: 1 } : {}));
+      for (const [i, { me, party, looks }] of states.entries()) {
+        assert.equal(me.home, i === 7 ? 'city' : 'rookfast');
+        assert.equal(me.zone, i === 7 ? 'rookfast' : 'room');
+        assert.equal(me.storage?.Ether, i === 0 ? 1 : undefined);
+        assert.equal(looks.length, 1);
+        assert.ok(party.every((other) => other.id === me.id || (!('x' in other) && !('storage' in other))));
+      }
+      await step((i) => (i === 7 ? {} : { action: 'leave' }));
+      log('Seven private rooms, one deposit and one friend still bound to Larkspire.');
+      await go('z', 21);
+      await go('x', 10);
+      await go('z', 18);
+      await step(use);
+      await step();
+      assert.ok(states.every(({ me, looks }) => me.zone === 'court' && looks.length === 8));
+      await go('z', -11);
+      await step((i) => (i === 7 ? {} : use()));
+      await go('z', -6);
+      await go('x', -6);
+      await step(use);
+      for (const [i, { me, party }] of states.entries()) {
+        assert.equal(me.swifts, i === 7 ? undefined : 'asked');
+        assert.equal(me.hunt, undefined);
+        assert.match(me.message, /level 8/);
+        assert.ok(party.every((other) => !('swifts' in other)));
+      }
+      await go('x', 0);
+      await go('z', 14);
+      await step(use);
+      await go('x', 0);
+      await go('z', 40);
+      await step(use);
+      assert.ok(states.every(({ me }, i) => me.zone === 'mead' && me.home === (i === 7 ? 'city' : 'rookfast')));
+      log('A shared audience, seven independent requests, eight level checks and the return to Crownmead.');
       return;
     }
     await align('z', () => 42);

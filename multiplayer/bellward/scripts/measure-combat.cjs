@@ -63,15 +63,27 @@ function trial(
     assert.ok(start, job + ' needs a clear starting position');
     Object.assign(p, { zone, ...start, job, bag: { Tonic: tonics } });
     if (equipped) {
-      const body = jobs[job].categories.includes('Leather') ? 'Coat' : 'Robe';
-      build(p).outfit = { weapon: jobs[job].weapon, body };
+      const rook = equipped === 'rookfast';
+      const body = jobs[job].categories.includes('Leather')
+        ? rook
+          ? 'Brigandine'
+          : 'Coat'
+        : rook
+          ? 'Surcoat'
+          : 'Robe';
+      const weapon = (rook ? 'Rook' : '') + jobs[job].weapon;
+      build(p).outfit = { weapon, body };
       p.bag[body] = 1;
-      p.bag[jobs[job].weapon] = 1;
-      if (equipped === 'full') {
+      p.bag[weapon] = 1;
+      if (equipped === 'full' || rook) {
         const extra = { feet: 'Boots', charm: 'Clasp' };
-        const second = { Bulwark: 'Buckler', Cantor: 'Pick', Cinder: 'Lens', Gleaner: 'Grip', Kestrel: 'Quiver' }[
-          job
-        ];
+        const second = {
+          Bulwark: 'Buckler',
+          Cantor: 'Pick',
+          Cinder: 'Lens',
+          Gleaner: 'Grip',
+          Kestrel: 'Quiver'
+        }[job];
         if (second) extra.offhand = second;
         for (const [slot, item] of Object.entries(extra)) {
           assert.equal(rules.restriction(job, build(p).outfit, item), '');

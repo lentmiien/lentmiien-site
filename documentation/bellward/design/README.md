@@ -8,7 +8,7 @@ The [north road](fields.md#oakfold-rise) now spends a second pasture moving from
 
 [![World survey with the amber route to the south gate](../../../multiplayer/bellward/assets/sea-of-hours.svg)](atlas.md)
 
-The [playable north road](rookfast.md) now reaches the barred south gate outside Rookfast. Use the [March survey](sea-of-hours.svg) to place the keep and the [north road field sheet](south-gate.svg) to inspect the encounters.
+The [playable north road](rookfast.md) now passes through the south gate to [Rookfast’s audience chamber](swift-court.md). Use the [March survey](sea-of-hours.svg) to place the keep and the [north road field sheet](south-gate.svg) to inspect the encounters.
 
 ## The test for the game
 
@@ -16,7 +16,7 @@ In a future chapter you emerge from Stillwood onto Glassmere’s lamp shore. A s
 
 Later the three of you reach that same landing. One of you knows when the birds leave, one has learned to interrupt their call and one brought climbing line. You cross. When you look back, the old route home has become a shortcut.
 
-This is the experience to defend when making trade-offs. Seeing something, getting curious, judging danger and returning better prepared form the central loop. The approach to the closed gate is playable. The keep interior, nesting birds and climbing line are future content.
+This is the experience to defend when making trade-offs. Seeing something, getting curious, judging danger and returning better prepared form the central loop. The city and hall are open. A separate west branch from Stillwood leads to the first [monster nest](swift-court.md#thornhush). The eastern landing, nesting birds and climbing line remain future content.
 
 ## Read by decision
 
@@ -24,7 +24,7 @@ This is the experience to defend when making trade-offs. Seeing something, getti
 | --- | --- |
 | Which qualities of the reference game to carry forward | [Research and adaptations](references.md) |
 | What country exists beyond the player and how one route changes another | [Atlas and expansion graph](atlas.md) |
-| How to build a field with safe ground, patrols, detours and exits | [Field design and starter layouts](fields.md) · [March to scale](foundry-march.svg) · [Salt Stair and Glassmere field briefs](frontier.md) · [North road and future nests](rookfast.md) |
+| How to build a field with safe ground, patrols, detours and exits | [Field design and starter layouts](fields.md) · [March to scale](foundry-march.svg) · [Salt Stair and Glassmere field briefs](frontier.md) · [North road](rookfast.md) · [City, hall and first nest](swift-court.md) |
 | When to load and release maps, prepare a ferry arrival or grow a menu | [Field loading and future streaming](streaming.md) |
 | Why people live there, what they ask and how stories survive a split party | [Story, residents and quest scripts](story.md) |
 | Which creatures attack first and how to lose a pursuer | [Wildlife and danger](wildlife.md) |

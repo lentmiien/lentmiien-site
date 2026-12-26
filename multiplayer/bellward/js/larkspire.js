@@ -154,7 +154,7 @@ function house(batch, o, random) {
   const rise = 1 + w * 0.232;
   const trim = randomSequence(8771 * o.x + 123 * o.z);
   const plaster = chalk[Math.floor(random() * chalk.length)];
-  const inn = o.kind === 'house' && o.x === 4 && o.z === 21;
+  const inn = o.inn || (o.kind === 'house' && o.x === 4 && o.z === 21);
   const paint =
     o.kind === 'hall' ? 0x436b74 : o.kind === 'forge' ? 0x984732 : colours[Math.floor(random() * colours.length)];
   const shade = inn ? 0x30688a : paint;
@@ -316,7 +316,8 @@ function well(batch, o) {
 
 function stall(batch, o, random) {
   const b = shop();
-  const cloth = o.x < 0 ? 0x883b30 : 0x336561;
+  const cloth =
+    { flasks: 0x2a5e4e, cloth: 0x394574, iron: 0x883b30 }[o.wares] || (o.x < 0 ? 0x883b30 : 0x336561);
   for (const x of [-1.55, 1.55])
     for (const z of [-0.74, 0.74]) {
       b.wood.box(oak, x, 1.2, z, 0.128, 2.4, 0.136);
@@ -328,7 +329,23 @@ function stall(batch, o, random) {
     b.wood.box(dark, 0, h, 0.873, 3.27, 0.118, 0.07);
     for (let i = -3; i <= 3; i++) b.metal.add(new T.OctahedronGeometry(0.031), brass, i * 0.473, h, 0.92);
   }
-  if (o.x > 0) pottery(b, random);
+  if (o.wares === 'cloth') {
+    // Rolled bolts on the trestle, each with its own pair of brass ties.
+    for (let i = 0; i < 6; i++) {
+      const x = i * 0.47 - 1.16;
+      const tint = [0xd89646, 0xc7ba8f, 0x5c6377, 0x3b6452, 0x985144, 0x602d33][i];
+      b.detail.beam(tint, [x, 1.31, -0.68], [x, 1.31, 0.68], 0.19, 0.19, 10);
+      for (const z of [-0.44, 0.44]) b.metal.beam(brass, [x, 1.31, z], [x, 1.31, z + 0.053], 0.2, 0.2, 10);
+    }
+  } else if (o.wares === 'iron') {
+    for (const x of [-1, 0, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const u = x + (i === 2 ? 0 : i ? 0.21 : -0.21);
+        b.metal.box(iron, u, i === 2 ? 1.47 : 1.23, 0, 0.4, 0.24, 1.05);
+        b.metal.box(0x8f9fa1, u, i === 2 ? 1.59 : 1.35, 0, 0.32, 0.024, 0.98);
+      }
+    }
+  } else if (o.x > 0 || o.wares === 'flasks') pottery(b, random);
   else
     for (const x of [-1, 0, 1]) {
       b.wood.box(0xb99866, x, 1.16, 0, 0.94, 0.2, 1.21);
@@ -370,7 +387,7 @@ function stall(batch, o, random) {
   }
   for (const s of [-1, 1]) b.wood.box(oak, 0, 2.22, 1.02 * s, 3.81, 0.125, 0.126);
   lantern(b, 1.5, 1.7, 1.06);
-  place(batch, b, o);
+  place(batch, b, o, o.wares ? Math.PI / 2 : 0);
 }
 
 function finish(batch, group, maps, wind) {
@@ -486,11 +503,17 @@ function terrace(batch, relief) {
 
 export function* larkspire(group, relief, maps) {
   const random = randomSequence(577);
+  if (relief.id === 'rookfast') {
+    const streets = new T.Group();
+    streets.position.y = relief.surface(0, 0);
+    group.add(streets);
+    group = streets;
+  }
   const batch = shop();
   let ring;
   for (const o of relief.zone.solids) {
     if (o.kind === 'well') well(batch, o);
-    if (o.kind === 'tower') ring = belfry(batch, o, group);
+    if (relief.id === 'city' && o.kind === 'tower') ring = belfry(batch, o, group);
     if (o.kind === 'stall') stall(batch, o, random);
     if (['forge', 'hall', 'house'].includes(o.kind)) {
       house(batch, o, random);
@@ -501,9 +524,11 @@ export function* larkspire(group, relief, maps) {
     relief.shade.blot(o.x, o.z, w * 1.7, d * 1.84, 0.75);
     relief.shade.blot(o.x - o.height * 0.39, o.z - o.height * 0.21, w + o.height * 0.63, d + o.height * 0.4, 0.46);
   }
-  terrace(batch, relief);
-  yield;
-  suburbs(group, relief, maps);
+  if (relief.id === 'city') {
+    terrace(batch, relief);
+    yield;
+    suburbs(group, relief, maps);
+  }
   yield;
   batch.heat = new Parts();
   market(batch, relief);
@@ -514,7 +539,7 @@ export function* larkspire(group, relief, maps) {
   return (time, me) => {
     wind.value = time;
     flame(time);
-    ring(me.pin ? time : 0);
+    ring?.(me.pin ? time : 0);
   };
 }
 

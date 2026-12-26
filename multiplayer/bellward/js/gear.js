@@ -123,8 +123,8 @@ export function gearMenu(catalog, rules, command) {
         ? 'Pack upgrades (+' + capacity.upgrade + ' each) · ' + upgrades.join(' · ')
         : 'All pack upgrades earned.'
     );
-    const inTown = p.zone === 'city';
-    text('portrait', portraits[p.look] + (inTown ? ' · Choose a different look.' : ' · Change in Larkspire.'));
+    const inTown = catalog.zones[p.zone].settlement;
+    text('portrait', portraits[p.look] + (inTown ? ' · Choose a different look.' : ' · Change in town.'));
     el('wardrobe').replaceChildren(
       ...(inTown
         ? Object.entries(portraits)
@@ -194,12 +194,12 @@ export function gearMenu(catalog, rules, command) {
   }
 
   function callings(p, site) {
-    const allowed = site?.name === 'Orrin';
+    const allowed = !!site?.trainer;
     text(
       'trainer',
       allowed
-        ? 'Choose a job. Orrin remembers each job’s levels, gear and actions.'
-        : 'Stand near Orrin in Larkspire to change jobs.'
+        ? 'Choose a job. You keep each job’s levels, gear and actions.'
+        : 'Stand near Orrin in Larkspire or Captain Ren in Rookfast to change jobs.'
     );
     el('callings').replaceChildren(
       ...Object.entries(jobs).map(([key, j]) => {
@@ -238,17 +238,22 @@ export function gearMenu(catalog, rules, command) {
   function filterRecipes(p, site) {
     const query = el('recipe-search').value.trim().toLowerCase();
     const category = el('recipe-slot').value;
-    const allowed = site?.name === 'Vey';
+    const allowed = !!site?.forge;
+    text('forge-title', p.zone === 'rookfast' ? 'Senn’s forge' : 'Vey’s forge');
     text(
       'smith',
       allowed
-        ? 'Vey uses materials in your pack. Equip new items in Gear.'
-        : 'Stand near Vey at Larkspire’s east forge to craft.'
+        ? site.name + ' uses materials in your pack. Equip new items in Gear.'
+        : 'Stand near Vey in Larkspire or Senn in Rookfast. Rooksteel recipes appear in Rookfast.'
     );
-    const ordered = Object.keys(recipes)
+    const local = Object.keys(recipes).filter((key) => rules.recipeHere(p.zone, key));
+    const ordered = local
       .filter((id) => {
         if (category && category !== (equipment[id]?.slot || 'supply')) return false;
-        if (query && ![label(id), info(id), ...Object.keys(recipes[id])].join(' ').toLowerCase().includes(query))
+        if (
+          query &&
+          ![label(id), info(id), ...Object.keys(recipes[id])].join(' ').toLowerCase().includes(query)
+        )
           return false;
         if (!el('recipe-ready').checked) return true;
         return (
@@ -258,13 +263,19 @@ export function gearMenu(catalog, rules, command) {
       })
       .sort((a, b) => {
         const rank = (id) =>
-          !equipment[id] ? 0 : id === jobs[p.job].weapon ? 1 : rules.restriction(p.job, p.kit.outfit, id) ? 3 : 2;
+          !equipment[id]
+            ? 0
+            : equipment[id].model === jobs[p.job].weapon
+              ? 1
+              : rules.restriction(p.job, p.kit.outfit, id)
+                ? 3
+                : 2;
         return rank(a) - rank(b);
       });
     text(
       'recipe-count',
       ordered.length
-        ? ordered.length + ' of ' + Object.keys(recipes).length + ' recipes'
+        ? ordered.length + ' of ' + local.length + ' recipes'
         : 'No matches. Try a different search or filter.'
     );
     el('recipes').replaceChildren(

@@ -82,9 +82,15 @@ These two requests can open the middle campaign later. Both currently end with a
 
 Jori’s catch is swimming uphill. Help find the red float and tie it back on the east net. Let the taut line supply a second reading of Una’s lamps. Neither request is required to understand the other.
 
-Nessa, waiting by the south road, has rung the watch bell for three days. At the east overlook a faint answer comes **before** the clapper. At the gate Aven says the watch heard it yesterday. He will pay for a courier’s trouble, but his orders stand. Do not disclose the source of the time slip.
+Nessa, waiting by the south road, has rung the watch bell for three days. At the east overlook a faint answer comes **before** the clapper. At the gate Aven says the watch heard it yesterday. He pays for the signal and directs the courier through the open gate. Do not disclose the source of the time slip.
 
-Hal’s flock has eight bells, yet he heard nine. The ninth is an ordinary piece of brass on the very large ram up the slope. A companion who won neither drop can still bring Hal the good news. Bess trades bread through the bars for news. Keep that conversation separate from the market. See [the field notes](rookfast.md).
+Hal’s flock has eight bells, yet he heard nine. The ninth is an ordinary piece of brass on the very large ram up the slope. A companion who won neither drop can still bring Hal the good news. Bess sent warm bread through the open gate at dawn. Keep that conversation separate from the market. See [the field notes](rookfast.md).
+
+### Swift Court · Rookfast
+
+Elin leaves the shutters open for the swifts. Tavia saw every last bird turn west. Vale is looking for the eighth bell, but the Bellfounder remembers a different order of casting. Let a courier learn both stories without entering a fight.
+
+Marshal Io sends a trained courier back to Stillwood. A strand of silk in a joint of armour links two very different sentries. Leave time to gather a companion before accepting the second request. After the White Bough falls, Io hears wingbeats again. Keep the orchard clue and the hunt independent so a friend can visit the court later. See [the four reports](swift-court.md#four-requests).
 
 ### A Letter with No Ink · chapter two, planned
 

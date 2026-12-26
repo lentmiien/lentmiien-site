@@ -8,7 +8,7 @@ const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { setTimeout: wait } = require('node:timers/promises');
 const { World } = require('../../../services/bellward/world');
-const { raise } = require('../../../services/bellward/playtest');
+const { edit } = require('../../../services/bellward/playtest');
 const { launch } = require('./launch.cjs');
 const app = require('./preview.cjs');
 
@@ -109,8 +109,8 @@ async function run() {
     await choose('Cinder');
     await has('#job', 'Cinder');
     await press('Escape');
-    assert.equal(raise(world, { visit: p.visit, job: 'Cinder', from: 1, to: 7 }, now), 200);
-    await has('#level', 'Lv. 7');
+    assert.equal(edit(world, 'level', { visit: p.visit, job: 'Cinder', from: 1, to: 10 }, now), 200);
+    await has('#level', 'Lv. 10');
 
     const moth = world.foes.wood[0];
     Object.assign(p, { zone: 'wood', x: moth.x, z: moth.z + 3, mp: 4, regen: now + 12000, loudUntil: now + 3000 });

@@ -311,7 +311,7 @@ test('the private admin desk can raise an active courier but cannot join, forge 
     { ...request, visit: undefined },
     { ...request, job: '__proto__' },
     { ...request, from: '1' },
-    { ...request, to: 8 },
+    { ...request, to: 11 },
     { ...request, to: 0 },
     { ...request, to: 1 },
     { ...request, to: true },
@@ -325,7 +325,7 @@ test('the private admin desk can raise an active courier but cannot join, forge 
   const response = await promote(request);
   expect(response.status).toBe(200);
   const state = await response.json();
-  expect(state.cap).toBe(7);
+  expect(state.cap).toBe(10);
   expect(state.players.find((player) => player.id === p.id)).toMatchObject({
     xp: 5300,
     level: 7,

@@ -1,6 +1,7 @@
 // A solo itinerary using the normal input path. The only accelerated quantity is time.
 const assert = require('node:assert/strict');
 const { World } = require('../../../services/bellward/world');
+const { encode, decode } = require('../../../services/bellward/checkpoint');
 const { distance, clearLine } = require('../js/field');
 const catalog = require('../../../services/bellward/catalog');
 const { zones, levels } = catalog;
@@ -11,6 +12,7 @@ const world = new World();
 let t = 0;
 const timings = { recovery: 0, waitingForPrey: 0, fighting: 0 };
 const trace = process.argv.includes('--trace');
+const court = process.argv.includes('--court');
 let p, foes, people;
 const kills = {};
 const log = (...args) =>
@@ -28,12 +30,12 @@ const log = (...args) =>
     ].join(' · ') + '\n'
   );
 function tick(action = '', mods = {}) {
-  assert.ok(t < 3600000, 'Route did not finish in one simulated hour');
+  assert.ok(t < (court ? 7200000 : 3600000), 'Route exceeded its simulated time budget');
   const result = world.play('scout', { action, x: 0, z: 0, ...mods }, (t += 125));
   assert.equal(result.status, 200);
   const prev = p;
   ({ me: p, enemies: foes, people } = result.state);
-  if (prev && p.zone === 'city' && prev.zone !== 'city' && p.z > 0)
+  if (prev && p.zone === 'room' && prev.zone !== 'room' && prev.zone !== 'rookfast' && prev.zone !== 'city')
     throw Error('Defeat on the road at ' + [prev.zone, prev.x, prev.z, prev.hp, prev.message]);
   if (prev && p.level !== prev.level) log('Level ' + p.level);
   if (trace && action && !['skill', 'updraft', 'bellRush', 'attack'].includes(action)) log(p.message);
@@ -41,7 +43,7 @@ function tick(action = '', mods = {}) {
 function until(ready, step = () => tick(), limit = 70) {
   const end = t + limit * 1000;
   while (!ready()) {
-    if (t >= end) throw Error('stalled: ' + ready + ' ' + p.message);
+    if (t >= end) throw Error('Stalled in ' + [p.zone, p.x, p.z] + ' ' + ready + ' ' + p.message);
     step();
   }
 }
@@ -278,11 +280,12 @@ function glassmere() {
   use();
   x(6);
   z(37);
-  while (p.level < levels.length) {
+  while (p.level < 7) {
     rest();
     waitForPrey((e) => e.name === 'Wax eel' && distance(p, e) < 15);
     hunt('Wax eel');
-    if (p.level === 6 && !p.kit.sets[0].includes('updraft')) tick('bind', { slot: 8, set: 0, key: 'updraft' });
+    if (p.level === 6 && !p.kit.sets[0].includes('updraft'))
+      tick('bind', { slot: 8, set: 0, key: 'updraft' });
     z(37, true);
     x(6);
   }
@@ -328,15 +331,233 @@ function backToVey() {
   assert.ok(p.survey.returned);
   assert.equal(p.stair, 'done');
   assert.ok(p.mere.done);
-  assert.equal(p.xp.Bulwark, levels.at(-1));
+  assert.equal(p.level, 7);
+  assert.ok(p.xp.Bulwark >= levels[6] && p.xp.Bulwark < levels[6] + 150);
   assert.deepEqual(p.kit.sets[0].slice(8), ['updraft', 'lampguard']);
   log('both crafts equipped, all five requests complete');
+}
+
+// Optional second leg. Keep the same courier, bag, downtime and deadlines.
+function throughGlassmere() {
+  z(-25.5);
+  x(9.25);
+  z(-42.6);
+  x(0);
+  cross('mere');
+  z(-47,true);
+  cross('rush');
+}
+
+function gatherForSenn() {
+  x(2);
+  z(-4);
+  trade('sell','wax',6);
+  trade('sell','antler',1);
+  trade('sell','hide',1);
+  x(0);
+  cross('downs');
+  cross('rise');
+  cross('wood');
+  z(0);
+  x(-23,true);
+  for (let i=0;i<6;i++) {
+    rest();
+    waitForPrey(e=>e.name==='Rime moth');
+    hunt('Rime moth');
+    rest();
+    hunt('Ironback');
+    z(0,true);
+    x(-23,true);
+  }
+  rest();
+  hunt('Rime moth');
+  z(0,true);
+  x(0,true);
+  throughGlassmere();
+  z(28);
+  x(-4);
+  use();
+  x(0);
+  z(11);
+  for (let i=0;i<3;i++) {
+    rest();
+    waitForPrey(e=>e.name==='Sedge crab' && e.z>0);
+    hunt('Sedge crab');
+    z(11);
+    x(0);
+  }
+  assert.equal(p.bag.shell,3);
+  z(6);
+  x(25);
+  use();
+  x(0);
+  z(28);
+  x(-4);
+  use();
+  assert.equal(p.net,'done');
+  x(0);
+  cross('scar');
+  z(29);
+  x(4.5);
+  use();
+  x(0);
+  z(0);
+  x(27);
+  z(1.35);
+  x(31);
+  use();
+  x(27);
+  z(0);
+  x(0);
+  cross('mead');
+  z(-40);
+  use();
+  assert.equal(p.signal,'done');
+  cross('rookfast');
+  assert.equal(p.level,8);
+}
+
+function arcade() {
+  z(21);
+  x(-15);
+  z(24);
+  use();
+  assert.equal(p.zone,'room');
+  assert.equal(p.home,'rookfast');
+  tick('leave');
+  z(21);
+  x(-27);
+  z(15);
+  x(-30);
+  trade('sell','silk',6);
+  x(-27);
+  z(3);
+  x(-30);
+  trade('buy','fleece',1);
+  x(-27);
+  z(-9);
+  x(-30);
+  trade('buy','Buckler',1);
+  equip('offhand','Buckler');
+  x(-27);
+  z(-25);
+  x(-29);
+  tick('RookSabre');
+  tick('Brigandine');
+  equip('weapon','RookSabre');
+  equip('body','Brigandine');
+  log('Rooksteel sabre and watch brigandine equipped');
+  x(-27);
+}
+
+function audience() {
+  z(21);
+  x(10);
+  z(18);
+  use();
+  assert.equal(p.zone,'court');
+}
+
+function courtErrands() {
+  for (const report of [false,true]) {
+    audience();
+    z(-11);
+    use();
+    z(-6);
+    x(6);
+    use();
+    if (!report) {
+      x(-6);
+      use();
+      assert.equal(p.hunt,'sentries');
+    }
+    x(0);
+    z(14);
+    use();
+    if (!report) {
+      // Take the west circuit out, visit both witnesses, return under the arches.
+      x(-27);
+      z(-26);
+      x(-15);
+      z(-36);
+      use();
+      z(-26);
+      x(12);
+      z(-31);
+      use();
+      z(-26);
+      x(43);
+    }
+  }
+  assert.equal(p.swifts,'done');
+  assert.equal(p.founder,'done');
+  x(0);
+}
+
+function westWatch() {
+  for (const zone of ['mead','scar','rush','mere']) cross(zone,1);
+  z(44,true);
+  cross('wood',1);
+  z(-42.6);
+  x(9.25);
+  z(-25.5);
+  x(0);
+  z(0);
+  x(-23,true);
+  hunt('Rime moth');
+  rest();
+  hunt('Ironback');
+  assert.equal(p.hunt,'report');
+  z(0,true);
+  cross('nest',-1,'x');
+
+  // Stay on the lip of Thornhush. Withdraw north of the returning boar
+  // and rest between the two pines by the entrance.
+  while (p.level<10) {
+    for(const species of ['Cinderback','Shroud moth']) {
+      if(p.level===10)break;
+      rest();
+      waitForPrey(e=>e.name===species && e.x>10);
+      if(species==='Shroud moth') {
+        z(-5,true);
+        x(16,true);
+      }
+      hunt(species);
+      if(species==='Shroud moth') z(-4,true);
+      x(25,true);
+      z(0,true);
+    }
+  }
+  rest();
+  cross('wood',1,'x');
+  x(0);
+  throughGlassmere();
+  cross('scar');
+  cross('mead');
+  cross('rookfast');
+  audience();
+  z(-6);
+  x(-6);
+  use();
+  assert.equal(p.hunt,'invited');
+  use();
+  const saved=decode(encode(world),t).characters.get('scout');
+  assert.equal(saved.hunt,'bough');
+  assert.equal(saved.home,'rookfast');
+  assert.equal(saved.xp.Bulwark,levels[9]);
+  log('First hunt paid and White Bough commission accepted');
 }
 
 prepare();
 saltStair();
 glassmere();
 backToVey();
+if (court) {
+  gatherForSenn();
+  arcade();
+  courtErrands();
+  westWatch();
+}
 for (const [name, count] of Object.entries(kills)) process.stdout.write(name + ' × ' + count + '\n');
 const other = t - Object.values(timings).reduce((sum, time) => sum + time, 0);
 for (const [name, ms] of Object.entries({ ...timings, travelAndErrands: other, total: t }))

@@ -1,6 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { Parts, randomSequence, sheet } from './geometry.js';
 import { timber } from './country.js';
+import { keep, weatheredStone } from './horizon.js';
 import { foundryView } from './larkspire.js';
 import { hearth } from './market.js';
 
@@ -225,7 +226,14 @@ export function makeRoom(root, field, maps) {
     plaster: new Parts(),
     trim: new Parts()
   };
-  foundryView(root, maps);
+  const foundry = new T.Group();
+  foundryView(foundry, maps);
+  const castle = new Parts();
+  keep(castle, 0, -68);
+  const spires = castle.finish(weatheredStone(maps));
+  spires.position.y = -21;
+  spires.castShadow = false;
+  root.add(foundry, spires);
   shell(parts, random);
   rug(parts);
   for (const item of field.zone.solids) {
@@ -259,7 +267,9 @@ export function makeRoom(root, field, maps) {
   fire.position.set(3.78, 0.94, 2.74);
   root.add(windowLight, fire);
   const burn = hearth(root, field, maps);
-  return (time) => {
+  return (time, me) => {
+    spires.visible = me.home === 'rookfast';
+    foundry.visible = !spires.visible;
     burn(time);
     fire.intensity = 10.8 + 0.91 * Math.sin(time * 6.7) + 0.53 * Math.cos(time * 4.2);
   };

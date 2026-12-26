@@ -1,0 +1,298 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1776" height="1060" viewBox="0 0 1776 1060" role="img" aria-labelledby="title desc">
+<title id="title">Swift Court, the audience chamber and Thornhush</title>
+<desc id="desc">All three places to scale. Enter Rookfast from Crownmead. Use the south doors for the audience chamber. The nest is west of Stillwood, several fields south of the castle.</desc>
+<defs>
+<pattern id="grid" width="45" height="45" patternUnits="userSpaceOnUse"><path d="M0 45V0H45" fill="none" stroke="#899e9f" stroke-width="1.6" opacity=".38"/></pattern>
+<linearGradient id="pasture" x2=".3" y2="1"><stop stop-color="#304040"/><stop offset="1" stop-color="#464637"/></linearGradient>
+<linearGradient id="rise" x2="0" y2="1"><stop stop-color="#253740"/><stop offset="1" stop-color="#464637"/></linearGradient>
+<linearGradient id="forest" x2="0" y2="1"><stop stop-color="#253740"/><stop offset="1" stop-color="#2b4039"/></linearGradient>
+<g id="person"><circle r="8" fill="#f8c66c" stroke="#141e24" stroke-width="2"/><circle r="2.5" fill="#141e24"/></g>
+<g id="ore"><path d="M0 -8L8 0 0 8 -8 0Z" fill="#96dab2" stroke="#141e24" stroke-width="2"/></g>
+<g id="reed"><path d="M0 7V-8M0 7L-6 -3M0 7L6 -3" stroke="#96dab2" stroke-width="3" fill="none"/></g>
+<g id="mechanism"><path d="M0 -11L11 0 0 11 -11 0Z" fill="#141e24" stroke="#f8c66c" stroke-width="2"/><circle r="3.5" fill="#f8c66c"/></g>
+<g id="vane"><circle r="12" fill="#141e24" stroke="#f8c66c" stroke-width="2"/><path d="M0 -8 V8 M-7 0H7" stroke="#f8c66c" stroke-width="3"/></g>
+<g id="inn"><path d="M-9 -1L0 -10 9 -1V9H-9Z" stroke="#f8c66c" stroke-width="3" fill="#141e24"/><path d="M-2 8V1h4v7" stroke="#f8c66c" stroke-width="2"/></g>
+<g id="closed"><circle r="11" fill="#141e24"/><path d="M-6 -6L6 6M6 -6L-6 6" stroke="#ff9876" stroke-width="4"/></g>
+<g id="passive"><circle r="6" stroke="#f4f0df" stroke-width="3" fill="#141e24"/></g>
+<g id="sight"><path d="M0 -9L9 7H-9Z" fill="#ff9876" stroke="#141e24" stroke-width="2"/></g>
+<g id="echo"><circle r="7" fill="#cab1f3" stroke="#141e24" stroke-width="2"/><path d="M-4 2Q0 -5 4 1" fill="none" stroke="#141e24" stroke-width="2"/></g>
+<g id="sound"><path d="M0 1Q-13 -13 -9 2L-3 6 0 4 3 6 9 2Q13 -13 0 1" fill="#cab1f3" stroke="#141e24" stroke-width="2"/></g>
+<g id="territory"><path d="M0 8V0L-9 -5V-11 M0 0L9 -5V-11M-4 -3V-9M4 -3V-9" stroke="#ff9876" stroke-width="3" fill="none"/></g>
+<g id="tree"><circle r="5.8" fill="#182e29" stroke="#729c83"/><circle r="2.6" fill="#567960"/></g>
+</defs>
+<rect width="100%" height="1060" fill="#141e24"/>
+<g font-family="DejaVu Sans,sans-serif" stroke-linecap="round" stroke-linejoin="round">
+<path d="M36 85H1740 M669 106V1024 M1190 106V1024" stroke="#536067"/>
+<g transform="translate(0 0)"><path d="M1393 54V64H1438V54" fill="none" stroke="#f4f0df" stroke-width="2"/>
+<path d="M1714 19L1726 63 1714 55 1702 63Z" fill="#f8c66c"/></g>
+<text x="36" y="58" text-anchor="start" font-size="44" fill="#f4f0df" font-family="Georgia,serif">The west watch</text>
+<text x="518" y="55" text-anchor="start" font-size="20" fill="#f8c66c">FIELD STUDY    /    ROADS, SENSES AND REWARDS</text>
+<text x="1415" y="42" text-anchor="middle" font-size="18" fill="#f4f0df">10 m</text>
+<text x="1472" y="55" text-anchor="start" font-size="18" fill="#afbfbe">PER SQUARE</text>
+<text x="1678" y="54" text-anchor="start" font-size="22" fill="#f8c66c">N</text>
+<text x="38" y="137" text-anchor="start" font-size="21" fill="#f8c66c">10</text>
+<text x="82" y="138" text-anchor="start" font-size="33" fill="#f4f0df" font-family="Georgia,serif">Rookfast</text>
+<text x="38" y="169" text-anchor="start" font-size="18" fill="#afbfbe">Walk in from Crownmead. The inn is west of the gate.</text>
+<g transform="translate(337 480)">
+<polygon points="-234,-234 207,-234 207,162 13.5,162 13.5,184.5 -13.5,184.5 -13.5,162 -234,162" stroke="#8c9c92" stroke-width="2" fill="#423d37"/>
+<polygon points="-234,-234 207,-234 207,162 13.5,162 13.5,184.5 -13.5,184.5 -13.5,162 -234,162" fill="url(#grid)"/>
+<polygon points="72,72 126,62.4 165.5,36 180,0 165.5,-36 126,-62.4 72,-72 18,-62.4 -21.5,-36 -36,0 -21.5,36 18,62.4" stroke="#c9ad78" stroke-width="2" fill="#212a31"/>
+<text x="72" y="0" text-anchor="middle" font-size="22" fill="#f4f0df" font-family="Georgia,serif">Keep</text>
+<rect x="-243" y="-238.5" width="9" height="405" fill="#202930" stroke="#998c77"/>
+<rect x="207" y="-238.5" width="9" height="405" fill="#202930" stroke="#998c77"/>
+<rect x="-238.5" y="-243" width="450" height="9" fill="#202930" stroke="#998c77"/>
+<rect x="-240.7" y="162" width="49.5" height="9" fill="#202930" stroke="#998c77"/>
+<rect x="189" y="162" width="22.5" height="9" fill="#202930" stroke="#998c77"/>
+<rect x="200.3" y="28.8" width="22.5" height="23.4" fill="#202930" stroke="#998c77"/>
+<rect x="146.3" y="28.8" width="22.5" height="23.4" fill="#202930" stroke="#998c77"/>
+<rect x="-195.7" y="170.5" width="184.5" height="13.5" fill="#202930" stroke="#998c77"/>
+<rect x="11.3" y="170.5" width="184.5" height="13.5" fill="#202930" stroke="#998c77"/>
+<circle cx="-31.5" cy="180" r="19.3" fill="#233039" stroke="#849494"/>
+<circle cx="31.5" cy="180" r="19.3" fill="#233039" stroke="#849494"/>
+<rect x="-92.2" y="117" width="49.5" height="36" fill="#202930" stroke="#998c77"/>
+<rect x="-150.7" y="117" width="40.5" height="36" fill="#202930" stroke="#998c77"/>
+<rect x="103.5" y="123.8" width="45" height="31.5" fill="#202930" stroke="#998c77"/>
+<rect x="-218.2" y="85.5" width="40.5" height="54" fill="#202930" stroke="#998c77"/>
+<rect x="-218.2" y="22.5" width="40.5" height="45" fill="#202930" stroke="#998c77"/>
+<rect x="-218.2" y="-47.2" width="40.5" height="49.5" fill="#202930" stroke="#998c77"/>
+<rect x="-202.5" y="-137.2" width="45" height="49.5" fill="#202930" stroke="#998c77"/>
+<rect x="-189" y="-216" width="54" height="36" fill="#202930" stroke="#998c77"/>
+<rect x="-99" y="-222.7" width="63" height="40.5" fill="#202930" stroke="#998c77"/>
+<rect x="4.5" y="-220.5" width="45" height="36" fill="#202930" stroke="#998c77"/>
+<rect x="112.5" y="-220.5" width="54" height="36" fill="#202930" stroke="#998c77"/>
+<rect x="-129.3" y="-131.3" width="6.7" height="10.6" fill="#202930" stroke="#998c77"/>
+<rect x="-146.7" y="-105.4" width="5.3" height="3.7" fill="#202930" stroke="#998c77"/>
+<rect x="-155.2" y="-117" width="4.5" height="9" fill="#202930" stroke="#998c77"/>
+<rect x="-155" y="59.4" width="8.5" height="16.1" fill="#202930" stroke="#998c77"/>
+<rect x="-155" y="5.4" width="8.5" height="16.1" fill="#202930" stroke="#998c77"/>
+<rect x="-155" y="-48.6" width="8.5" height="16.1" fill="#202930" stroke="#998c77"/>
+<circle cx="-76.5" cy="27" r="7.4" fill="#233039" stroke="#849494"/>
+<circle cx="85.5" cy="-139.5" r="7.4" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-112.5,-153)"/>
+<use xlink:href="#tree" transform="translate(-31.5,-153)"/>
+<use xlink:href="#tree" transform="translate(13.5,-153)"/>
+<use xlink:href="#tree" transform="translate(103.5,-153)"/>
+<use xlink:href="#tree" transform="translate(157.5,-153)"/>
+<use xlink:href="#tree" transform="translate(-103.5,81)"/>
+<use xlink:href="#tree" transform="translate(-99,-22.5)"/>
+<use xlink:href="#tree" transform="translate(-27,85.5)"/>
+<use xlink:href="#tree" transform="translate(162,117)"/>
+<circle cx="72" cy="72" r="7.7" fill="#233039" stroke="#849494"/>
+<circle cx="126" cy="62.4" r="7.7" fill="#233039" stroke="#849494"/>
+<circle cx="165.5" cy="36" r="7.7" fill="#233039" stroke="#849494"/>
+<circle cx="180" cy="0" r="7.7" fill="#233039" stroke="#849494"/>
+<circle cx="165.5" cy="-36" r="7.7" fill="#233039" stroke="#849494"/>
+<circle cx="126" cy="-62.4" r="7.7" fill="#233039" stroke="#849494"/>
+<circle cx="72" cy="-72" r="7.7" fill="#233039" stroke="#849494"/>
+<circle cx="18" cy="-62.4" r="7.7" fill="#233039" stroke="#849494"/>
+<circle cx="-21.5" cy="-36" r="7.7" fill="#233039" stroke="#849494"/>
+<circle cx="-36" cy="0" r="7.7" fill="#233039" stroke="#849494"/>
+<circle cx="-21.5" cy="36" r="7.7" fill="#233039" stroke="#849494"/>
+<circle cx="18" cy="62.4" r="7.7" fill="#233039" stroke="#849494"/>
+<polyline points="0,184.5 0,94.5" stroke="#f1d299" stroke-opacity=".28" stroke-width="10" fill="none"/>
+<polyline points="0,184.5 0,94.5" stroke="#f6dfac" stroke-width="2.5" fill="none"/>
+<polyline points="45,94.5 45,76.5" stroke="#f1d299" stroke-opacity=".28" stroke-width="10" fill="none"/>
+<polyline points="45,94.5 45,76.5" stroke="#f6dfac" stroke-width="2.5" fill="none"/>
+<polyline points="193.5,94.5 -121.5,94.5 -121.5,-117 193.5,-117 193.5,94.5" stroke="#f1d299" stroke-opacity=".28" stroke-width="10" fill="none"/>
+<polyline points="193.5,94.5 -121.5,94.5 -121.5,-117 193.5,-117 193.5,94.5" stroke="#f6dfac" stroke-width="2.5" fill="none"/>
+<path d="M-9,184.5H9" stroke="#f4f0df" stroke-width="4"/>
+<polygon points="-49.5,-81 -81,-81 -81,-45 -49.5,-45" stroke="#f8c66c" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+<path d="M-67.5,108 L-101.5,198 h-5" stroke="#afbfbe" fill="none"/>
+<text x="-112.5" y="204" text-anchor="end" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Your room</text>
+<text x="-112.5" y="204" text-anchor="end" font-size="18" fill="#f8c66c">Your room</text>
+<use xlink:href="#inn" transform="translate(-67.5,108)"/>
+<path d="M45,81 L64,209 h5" stroke="#afbfbe" fill="none"/>
+<text x="75" y="215" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Audience chamber</text>
+<text x="75" y="215" text-anchor="start" font-size="18" fill="#f8c66c">Audience chamber</text>
+<use xlink:href="#mechanism" transform="translate(45,81)"/>
+<use xlink:href="#person" transform="translate(-16.2,121.5)"/>
+<use xlink:href="#person" transform="translate(-85.5,99)"/>
+<path d="M-139.5,67.5 L-193.5,82.5 h-5" stroke="#afbfbe" fill="none"/>
+<text x="-204.5" y="88.5" text-anchor="end" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Lio</text>
+<text x="-204.5" y="88.5" text-anchor="end" font-size="18" fill="#f8c66c">Lio</text>
+<use xlink:href="#person" transform="translate(-139.5,67.5)"/>
+<path d="M-139.5,13.5 L-191.5,13.5 h-5" stroke="#afbfbe" fill="none"/>
+<text x="-202.5" y="19.5" text-anchor="end" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Fara</text>
+<text x="-202.5" y="19.5" text-anchor="end" font-size="18" fill="#f8c66c">Fara</text>
+<use xlink:href="#person" transform="translate(-139.5,13.5)"/>
+<path d="M-139.5,-40.5 L-194.5,-49.5 h-5" stroke="#afbfbe" fill="none"/>
+<text x="-205.5" y="-43.5" text-anchor="end" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Meret</text>
+<text x="-205.5" y="-43.5" text-anchor="end" font-size="18" fill="#f8c66c">Meret</text>
+<use xlink:href="#person" transform="translate(-139.5,-40.5)"/>
+<path d="M-135,-112.5 L-193,-128.5 h-5" stroke="#afbfbe" fill="none"/>
+<text x="-204" y="-122.5" text-anchor="end" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Senn</text>
+<text x="-204" y="-122.5" text-anchor="end" font-size="18" fill="#f8c66c">Senn</text>
+<use xlink:href="#person" transform="translate(-135,-112.5)"/>
+<path d="M-49.5,-81 L-37.5,-104 h5" stroke="#afbfbe" fill="none"/>
+<text x="-26.5" y="-98" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Captain Ren</text>
+<text x="-26.5" y="-98" text-anchor="start" font-size="18" fill="#f8c66c">Captain Ren</text>
+<use xlink:href="#person" transform="translate(-49.5,-81)"/>
+<path d="M54,-144 L76,-205 h5" stroke="#afbfbe" fill="none"/>
+<text x="87" y="-199" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Tavia</text>
+<text x="87" y="-199" text-anchor="start" font-size="18" fill="#f8c66c">Tavia</text>
+<use xlink:href="#person" transform="translate(54,-144)"/>
+<path d="M-67.5,-166.5 L-78.5,-236.5 h-5" stroke="#afbfbe" fill="none"/>
+<text x="-89.5" y="-230.5" text-anchor="end" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Bellfounder</text>
+<text x="-89.5" y="-230.5" text-anchor="end" font-size="18" fill="#f8c66c">Bellfounder</text>
+<use xlink:href="#person" transform="translate(-67.5,-166.5)"/>
+<use xlink:href="#person" transform="translate(108,99)"/>
+<path d="M184.5,-76.5 L219.5,-85.5 h5" stroke="#afbfbe" fill="none"/>
+<text x="230.5" y="-79.5" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Orris</text>
+<text x="230.5" y="-79.5" text-anchor="start" font-size="18" fill="#f8c66c">Orris</text>
+<use xlink:href="#person" transform="translate(184.5,-76.5)"/>
+</g>
+<text x="337" y="710" text-anchor="middle" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Crownmead</text>
+<text x="337" y="710" text-anchor="middle" font-size="18" fill="#f4f0df">Crownmead</text>
+<text x="703" y="137" text-anchor="start" font-size="21" fill="#f8c66c">11</text>
+<text x="747" y="138" text-anchor="start" font-size="33" fill="#f4f0df" font-family="Georgia,serif">Audience chamber</text>
+<text x="703" y="169" text-anchor="start" font-size="18" fill="#afbfbe">Use the bronze doors on the south face of the keep.</text>
+<g transform="translate(920 460)">
+<polygon points="-58.5,-81 58.5,-81 58.5,72 -58.5,72" stroke="#8c9c92" stroke-width="2" fill="#553935"/>
+<polygon points="-58.5,-81 58.5,-81 58.5,72 -58.5,72" fill="url(#grid)"/>
+<rect x="-60.7" y="-82.4" width="121.5" height="2.7" fill="#202930" stroke="#998c77"/>
+<rect x="-60.7" y="70.6" width="121.5" height="2.7" fill="#202930" stroke="#998c77"/>
+<rect x="-59.8" y="-81" width="2.7" height="153" fill="#202930" stroke="#998c77"/>
+<rect x="57.2" y="-81" width="2.7" height="153" fill="#202930" stroke="#998c77"/>
+<rect x="-6.7" y="-72" width="13.5" height="9" fill="#202930" stroke="#998c77"/>
+<circle cx="-40.5" cy="-58.5" r="3.8" fill="#233039" stroke="#849494"/>
+<circle cx="-40.5" cy="-22.5" r="3.8" fill="#233039" stroke="#849494"/>
+<circle cx="-40.5" cy="13.5" r="3.8" fill="#233039" stroke="#849494"/>
+<circle cx="-40.5" cy="49.5" r="3.8" fill="#233039" stroke="#849494"/>
+<circle cx="40.5" cy="-58.5" r="3.8" fill="#233039" stroke="#849494"/>
+<circle cx="40.5" cy="-22.5" r="3.8" fill="#233039" stroke="#849494"/>
+<circle cx="40.5" cy="13.5" r="3.8" fill="#233039" stroke="#849494"/>
+<circle cx="40.5" cy="49.5" r="3.8" fill="#233039" stroke="#849494"/>
+<polyline points="0,-54 0,63" stroke="#f1d299" stroke-opacity=".28" stroke-width="10" fill="none"/>
+<polyline points="0,-54 0,63" stroke="#f6dfac" stroke-width="2.5" fill="none"/>
+<path d="M0,63 L22,127 h5" stroke="#afbfbe" fill="none"/>
+<text x="33" y="133" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Swift Court</text>
+<text x="33" y="133" text-anchor="start" font-size="18" fill="#f8c66c">Swift Court</text>
+<use xlink:href="#mechanism" transform="translate(0,63)"/>
+<path d="M0,-54 L13,-144 h5" stroke="#afbfbe" fill="none"/>
+<text x="24" y="-138" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Regent Elin</text>
+<text x="24" y="-138" text-anchor="start" font-size="18" fill="#f8c66c">Regent Elin</text>
+<use xlink:href="#person" transform="translate(0,-54)"/>
+<path d="M-27,-27 L-87,-56 h-5" stroke="#afbfbe" fill="none"/>
+<text x="-98" y="-50" text-anchor="end" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Marshal Io</text>
+<text x="-98" y="-50" text-anchor="end" font-size="18" fill="#f8c66c">Marshal Io</text>
+<use xlink:href="#person" transform="translate(-27,-27)"/>
+<path d="M27,-27 L89,-56 h5" stroke="#afbfbe" fill="none"/>
+<text x="100" y="-50" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Archivist Vale</text>
+<text x="100" y="-50" text-anchor="start" font-size="18" fill="#f8c66c">Archivist Vale</text>
+<use xlink:href="#person" transform="translate(27,-27)"/>
+<path d="M18,27 L109,46 h5" stroke="#afbfbe" fill="none"/>
+<text x="120" y="52" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Herald</text>
+<text x="120" y="52" text-anchor="start" font-size="18" fill="#f8c66c">Herald</text>
+<use xlink:href="#person" transform="translate(18,27)"/>
+</g>
+<text x="1220" y="137" text-anchor="start" font-size="21" fill="#f8c66c">12</text>
+<text x="1264" y="138" text-anchor="start" font-size="33" fill="#f4f0df" font-family="Georgia,serif">Thornhush</text>
+<text x="1220" y="169" text-anchor="start" font-size="18" fill="#afbfbe">Stillwood’s western trail · Lv. 10–12</text>
+<g transform="translate(1480 460)">
+<polygon points="-153,-54 -121.5,-99 -36,-117 63,-99 121.5,-63 144,-18 144,18 108,76.5 31.5,103.5 -67.5,108 -144,63" stroke="#8c9c92" stroke-width="2" fill="url(#forest)"/>
+<polygon points="-153,-54 -121.5,-99 -36,-117 63,-99 121.5,-63 144,-18 144,18 108,76.5 31.5,103.5 -67.5,108 -144,63" fill="url(#grid)"/>
+<circle cx="130.5" cy="-16.7" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-135" cy="-4.5" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-133.6" cy="-9" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-132.1" cy="-13.5" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-130.7" cy="-18" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-129.2" cy="-22.5" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-127.8" cy="-27" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-126.4" cy="-31.5" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-124.9" cy="-36" r="2" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(112.5,-27)"/>
+<use xlink:href="#tree" transform="translate(90,-36)"/>
+<circle cx="40.5" cy="-27" r="6.3" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(36,-36)"/>
+<use xlink:href="#tree" transform="translate(-27,-31.5)"/>
+<circle cx="-36" cy="-36" r="6.3" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-130.5,-27)"/>
+<use xlink:href="#tree" transform="translate(-67.5,-85.5)"/>
+<use xlink:href="#tree" transform="translate(45,-81)"/>
+<use xlink:href="#tree" transform="translate(-13.5,-81)"/>
+<circle cx="130.5" cy="16.7" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-135" cy="4.5" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-133.6" cy="9" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-132.1" cy="13.5" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-130.7" cy="18" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-129.2" cy="22.5" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-127.8" cy="27" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-126.4" cy="31.5" r="2" fill="#233039" stroke="#849494"/>
+<circle cx="-124.9" cy="36" r="2" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(112.5,27)"/>
+<use xlink:href="#tree" transform="translate(90,36)"/>
+<circle cx="40.5" cy="27" r="6.3" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(36,36)"/>
+<use xlink:href="#tree" transform="translate(-27,31.5)"/>
+<circle cx="-36" cy="36" r="6.3" fill="#233039" stroke="#849494"/>
+<use xlink:href="#tree" transform="translate(-130.5,27)"/>
+<use xlink:href="#tree" transform="translate(-67.5,85.5)"/>
+<use xlink:href="#tree" transform="translate(45,81)"/>
+<use xlink:href="#tree" transform="translate(-13.5,81)"/>
+<polyline points="-135,0 144,0" stroke="#f1d299" stroke-opacity=".28" stroke-width="10" fill="none"/>
+<polyline points="-135,0 144,0" stroke="#f6dfac" stroke-width="2.5" fill="none"/>
+<path d="M144,-11.7V11.7" stroke="#f4f0df" stroke-width="4"/>
+<path d="M63,0L86.1,27.6 A36 36 0 0 0 86.1,-27.6Z" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
+<circle cx="72" cy="-54" r="36" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="72" cy="54" r="36" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="13.5" cy="-40.5" r="27" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
+<path d="M13.5,40.5L36.6,68.1 A36 36 0 0 0 36.6,12.9Z" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
+<circle cx="-9" cy="0" r="36" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="-45" cy="-67.5" r="36" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<path d="M-49.5,67.5L-83.9,56.8 A36 36 0 0 0 -54.1,103.2Z" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
+<circle cx="-103.5" cy="54" r="27" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
+<circle cx="-99" cy="-58.5" r="36" stroke="#be9feb" stroke-width="1.6" fill="#be9feb" fill-opacity=".14"/>
+<circle cx="-94.5" cy="0" r="36" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
+<circle cx="-94.5" cy="0" r="24.8" stroke="#f8c66c" stroke-width="2.5" fill="none"/>
+<path d="M-94.5,0 L-95.5,-164 h-5" stroke="#afbfbe" fill="none"/>
+<text x="-106.5" y="-158" text-anchor="end" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">The White Bough</text>
+<text x="-106.5" y="-158" text-anchor="end" font-size="18" fill="#f8c66c">The White Bough</text>
+<use xlink:href="#sight" transform="translate(63,0) rotate(90)"/>
+<use xlink:href="#sound" transform="translate(72,-54)"/>
+<use xlink:href="#sound" transform="translate(72,54)"/>
+<use xlink:href="#territory" transform="translate(13.5,-40.5)"/>
+<use xlink:href="#sight" transform="translate(13.5,40.5) rotate(90)"/>
+<use xlink:href="#sound" transform="translate(-9,0)"/>
+<use xlink:href="#sound" transform="translate(-45,-67.5)"/>
+<use xlink:href="#sight" transform="translate(-49.5,67.5) rotate(237)"/>
+<use xlink:href="#territory" transform="translate(-103.5,54)"/>
+<use xlink:href="#sound" transform="translate(-99,-58.5)"/>
+<use xlink:href="#territory" transform="translate(-94.5,0)"/>
+<use xlink:href="#ore" transform="translate(-117,45)"/>
+<use xlink:href="#reed" transform="translate(18,-85.5)"/>
+</g>
+<text x="1650" y="466" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Stillwood</text>
+<text x="1650" y="466" text-anchor="start" font-size="18" fill="#f4f0df">Stillwood</text>
+<text x="38" y="777" text-anchor="start" font-size="18" fill="#83daf1">SWIFT COURT</text>
+<use xlink:href="#inn" transform="translate(50,813)"/>
+<text x="76" y="819" text-anchor="start" font-size="18" fill="#f4f0df">Enter the Swift &amp; Crown to change your home.</text>
+<use xlink:href="#person" transform="translate(50,850)"/>
+<text x="76" y="856" text-anchor="start" font-size="18" fill="#f4f0df">Lio, Fara and Meret · west arcade</text>
+<use xlink:href="#person" transform="translate(50,887)"/>
+<text x="76" y="893" text-anchor="start" font-size="18" fill="#f4f0df">Senn · rooksteel, armour and ivory</text>
+<use xlink:href="#person" transform="translate(50,924)"/>
+<text x="76" y="930" text-anchor="start" font-size="18" fill="#f4f0df">Captain Ren · jobs and training paths</text>
+<use xlink:href="#mechanism" transform="translate(50,961)"/>
+<text x="76" y="967" text-anchor="start" font-size="18" fill="#f4f0df">Brass doors · enter the keep</text>
+<text x="703" y="777" text-anchor="start" font-size="18" fill="#83daf1">THE REGENT’S PETITIONS</text>
+<use xlink:href="#person" transform="translate(715,813)"/>
+<text x="741" y="819" text-anchor="start" font-size="18" fill="#f4f0df">Regent Elin · visit Tavia in the orchard</text>
+<use xlink:href="#person" transform="translate(715,850)"/>
+<text x="741" y="856" text-anchor="start" font-size="18" fill="#f4f0df">Archivist Vale · seek the Bellfounder</text>
+<use xlink:href="#person" transform="translate(715,887)"/>
+<text x="741" y="893" text-anchor="start" font-size="18" fill="#f4f0df">Marshal Io · level 8 to take the watch</text>
+<use xlink:href="#mechanism" transform="translate(715,924)"/>
+<text x="741" y="930" text-anchor="start" font-size="18" fill="#f4f0df">Return south to Swift Court</text>
+<text x="703" y="1007" text-anchor="start" font-size="18" fill="#f4f0df">Report both sentries before taking the hunt.</text>
+<text x="1220" y="777" text-anchor="start" font-size="18" fill="#83daf1">A CALL IN THE THORNS</text>
+<use xlink:href="#sound" transform="translate(1232,813)"/>
+<text x="1258" y="819" text-anchor="start" font-size="18" fill="#f4f0df">Shroud moth · 8 m hearing</text>
+<use xlink:href="#sight" transform="translate(1232,850)"/>
+<text x="1258" y="856" text-anchor="start" font-size="18" fill="#f4f0df">Cinderback · 8 m sight</text>
+<use xlink:href="#territory" transform="translate(1232,887)"/>
+<text x="1258" y="893" text-anchor="start" font-size="18" fill="#f4f0df">Briar hind · 6 m territory</text>
+<use xlink:href="#territory" transform="translate(1232,924)"/>
+<text x="1258" y="930" text-anchor="start" font-size="18" fill="#f4f0df">The White Bough · 8 m territory</text>
+<text x="1220" y="1007" text-anchor="start" font-size="18" fill="#f4f0df">Dodge three gold rings. Retreat east.</text>
+</g>
+</svg>

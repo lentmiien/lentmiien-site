@@ -75,7 +75,7 @@ function edit(world, action, input, now = Date.now()) {
   if (p.job !== job || level(p) !== from) return 409;
 
   if (action === 'reset') {
-    world.restart(p);
+    world.restart(p, now);
     return 200;
   }
   if (action === 'level') {

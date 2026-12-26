@@ -441,13 +441,15 @@ function dry(x, z) {
   return coasts.some((p) => inside(p, x, z)) && !pools.some((p) => inside(p, x, z));
 }
 
-const traveled = Object.entries(origins).map(([id, [x, z]]) => ({
-  id,
-  name: zones[id].name,
-  x,
-  z,
-  outline: zones[id].outline.map(([u, v]) => worldPoint(id, u, v))
-}));
+const traveled = Object.entries(origins)
+  .filter(([id]) => !zones[id].interior && !zones[id].nest && id !== 'rookfast')
+  .map(([id, [x, z]]) => ({
+    id,
+    name: zones[id].name,
+    x,
+    z,
+    outline: zones[id].outline.map(([u, v]) => worldPoint(id, u, v))
+  }));
 
 // Reserve ground separately from the walking polygons. Anchor IDs and
 // coordinates survive a new coast, a new village or a newly opened field.

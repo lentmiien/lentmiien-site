@@ -57,7 +57,7 @@ Do not mix the later protocol and the existing POST endpoint as two simultaneous
 | Company | Schema version, revision, writer lease, save time, maintenance flag and admission generation | No active seats. Old pages from before maintenance must reload. |
 | Character | Immutable owner key, number, alias, appearance, position, home, vitals, jobs, outfits, shortcuts, marks, pack, chest, extra-space deadlines, quest facts, node and ability timers | Restore the same courier. A blocked position falls back to the private room. Clear targets, transient effects, offers and edit references. |
 | Loot | Lot counter, UUIDs, sources, owners, choices, deadlines and the last eight receipts per participant | Rebind owners to the new objects. Record settlement, removal and the winning item in one write. |
-| Wildlife | Field, spawn index, species, life and absolute respawn time | Restore absent spawns. Active fights end and living actors return to their home circuits. |
+| Wildlife | Field, spawn index, species, life, absolute respawn time and optional wounds with a recovery deadline | Keep existing deadlines, including elapsed recovery. Start new spawns from the catalog. Active fights end and living actors return to their home circuits. |
 
 The [codec](../../../services/bellward/checkpoint.js) explicitly selects durable fields. It validates the serialized state before saving and on recovery. Incompatible jobs, equipment, skills, counts, quest steps, mismatched spawns, broken loot references and unknown versions stop the world. The payload limit is 12 MiB. Keep 64 characters and eight active players until the storage layout and work bounds are reviewed.
 

@@ -100,13 +100,21 @@ function terrain(id, zone) {
     mere: '#273e47',
     rush: '#314649',
     scar: 'url(#rise)',
-    mead: 'url(#pasture)'
+    mead: 'url(#pasture)',
+    rookfast: '#423d37',
+    court: '#553935',
+    nest: 'url(#forest)'
   }[id];
   route(zone.outline, `stroke="#8c9c92" stroke-width="2" fill="${fill}"`, 'polygon');
   route(zone.outline, 'fill="url(#grid)"', 'polygon');
+  if (id === 'rookfast') {
+    const keep = zone.solids.filter((o) => o.kind === 'turret').map((o) => [o.x, o.z]);
+    route(keep, 'stroke="#c9ad78" stroke-width="2" fill="#212a31"', 'polygon');
+    text(m(16), 0, 'Keep', 22, white, 'middle', 'title');
+  }
   for (const solid of zone.solids) {
     const { kind, x, z, width, depth, radius } = solid;
-    if (kind === 'vane') continue;
+    if (kind === 'vane' || kind === 'curtain') continue;
     if (kind === 'oak' || kind === 'pine') icon('tree', xy(solid));
     else if (radius) add(`<circle cx="${m(x)}" cy="${m(z)}" r="${m(radius)}" fill="#233039" stroke="#849494"/>`);
     else
@@ -118,7 +126,23 @@ function terrain(id, zone) {
   const start = id === 'stair' ? -48 : Math.min(...z),
     end = id === 'stair' ? 60 : Math.max(...z);
   const track = Array.from({ length: end - start + 1 }, (_, i) => trackPoint(id, start + i));
-  const roads = [track];
+  const roads =
+    zone.streets ||
+    (id === 'court'
+      ? [
+          [
+            [0, -12],
+            [0, 14]
+          ]
+        ]
+      : id === 'nest'
+        ? [
+            [
+              [-30, 0],
+              [32, 0]
+            ]
+          ]
+        : [track]);
   if (id === 'city')
     roads.push([
       [0, -8],
@@ -126,6 +150,11 @@ function terrain(id, zone) {
       [15, -5],
       [17, 0],
       [33, 0]
+    ]);
+  if (id === 'wood')
+    roads.push([
+      [-54, 0],
+      [0, 0]
     ]);
   if (id === 'downs') roads.push(Array.from({ length: 72 }, (_, i) => [-i, freightZ(-i)]));
   for (const road of roads) {
@@ -216,6 +245,14 @@ function field(id, x, y) {
       ],
       detour
     );
+  if (id === 'nest') {
+    const boss = z.spawns.find((s) => creatures[s.name].boss);
+    const radius = creatures[boss.name].pulse.radius;
+    add(
+      `<circle cx="${m(boss.x)}" cy="${m(boss.z)}" r="${m(radius)}" stroke="${gold}" stroke-width="2.5" fill="none"/>`
+    );
+    leader(boss, -12, -164);
+  }
   if (id === 'scar') {
     route(
       [
@@ -261,7 +298,20 @@ function field(id, x, y) {
       Nessa: [46, 57],
       'Watch bell': [24, 95],
       'Guard Aven': [99, 26],
-      'Rookfast gate': [-54, -38],
+      Senn: [-69, -16],
+      Meret: [-66, -9],
+      Fara: [-63, 0],
+      Lio: [-65, 15],
+      'Captain Ren': [23, -23],
+      Tavia: [33, -61],
+      Bellfounder: [-22, -70],
+      'Audience chamber': [30, 128],
+      'Swift Court': [33, 64],
+      'Regent Elin': [24, -90],
+      'Archivist Vale': [73, -29],
+      'Marshal Io': [-71, -29],
+      Herald: [102, 19],
+      Orris: [46, -9],
       Hal: [-89, -65],
       Bess: [54, -50],
       Iven: [37, -66],
@@ -274,7 +324,7 @@ function field(id, x, y) {
       'East lamp': [30, 17],
       Sela: [-31, 122],
       Miri: [65, -27],
-      'Your room': [31, 57],
+      'Your room': id === 'rookfast' ? [-45, 90] : [31, 57],
       Orrin: [-96, 36],
       Vey: [85, 55],
       Nim: [-76, -26],
@@ -293,7 +343,14 @@ function field(id, x, y) {
     icon(
       s.kind === 'node'
         ? s.name
-        : { mechanism: 'mechanism', vane: 'vane', npc: 'person', trail: 'closed', inn: 'inn' }[s.kind],
+        : {
+            mechanism: 'mechanism',
+            vane: 'vane',
+            npc: 'person',
+            door: 'mechanism',
+            trail: 'closed',
+            inn: 'inn'
+          }[s.kind],
       xy(s)
     );
   }
@@ -303,6 +360,7 @@ field('city', 213, 384);
 field('downs', 792, 548);
 field('rise', 1415, 516);
 field('wood', 1454 + riseWidth, 529);
+text(1208 + riseWidth, 479, 'Thornhush', 18, white, 'start', 'halo');
 
 function list(x, y, entries) {
   for (const [i, [symbol, label]] of entries.entries()) {
@@ -437,10 +495,51 @@ list(1231, 830, [
   ['person', 'Hal · hunt the old ram on the Scar'],
   ['passive', 'Salt hen and Giltwing · peaceful'],
   ['ore', 'Ore in the southwest'],
-  ['closed', 'Gate · tell Aven what you heard']
+  ['person', 'Aven · report the signal']
 ]);
-text(1218, 991, 'The gate stays shut after the hand-in.');
+text(1218, 991, 'Walk through the arch into Rookfast.');
 save('south-gate');
+
+begin(
+  'The west watch',
+  'Swift Court, the audience chamber and Thornhush',
+  'All three places to scale. Enter Rookfast from Crownmead. Use the south doors for the audience chamber. The nest is west of Stillwood, several fields south of the castle.',
+  0,
+  [669, 1190]
+);
+header(38, '10', zones.rookfast.name, 'Walk in from Crownmead. The inn is west of the gate.');
+field('rookfast', 337, 480);
+text(337, 710, 'Crownmead', 18, white, 'middle', 'halo');
+header(703, '11', zones.court.name, 'Use the bronze doors on the south face of the keep.');
+field('court', 920, 460);
+header(1220, '12', zones.nest.name, 'Stillwood’s western trail · Lv. 10–12');
+field('nest', 1480, 460);
+text(1650, 466, 'Stillwood', 18, white, 'start', 'halo');
+text(38, 777, 'SWIFT COURT', 18, blue);
+list(50, 819, [
+  ['inn', 'Enter the Swift & Crown to change your home.'],
+  ['person', 'Lio, Fara and Meret · west arcade'],
+  ['person', 'Senn · rooksteel, armour and ivory'],
+  ['person', 'Captain Ren · jobs and training paths'],
+  ['mechanism', 'Brass doors · enter the keep']
+]);
+text(703, 777, 'THE REGENT’S PETITIONS', 18, blue);
+list(715, 819, [
+  ['person', 'Regent Elin · visit Tavia in the orchard'],
+  ['person', 'Archivist Vale · seek the Bellfounder'],
+  ['person', 'Marshal Io · level 8 to take the watch'],
+  ['mechanism', 'Return south to Swift Court']
+]);
+text(703, 1007, 'Report both sentries before taking the hunt.');
+text(1220, 777, 'A CALL IN THE THORNS', 18, blue);
+list(1232, 819, [
+  ['sound', 'Shroud moth · 8 m hearing'],
+  ['sight', 'Cinderback · 8 m sight'],
+  ['territory', 'Briar hind · 6 m territory'],
+  ['territory', 'The White Bough · 8 m territory']
+]);
+text(1220, 1007, 'Dodge three gold rings. Retreat east.');
+save('west-watch');
 
 function save(name) {
   add('</g>\n</svg>');

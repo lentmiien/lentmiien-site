@@ -94,7 +94,7 @@ const defs = `<defs>
 </g>
 <path id="reserve" fill="#c1c7a3" opacity=".56" d="M0 -5L5 0L0 5L-5 0Z"/>
 <g id="gate"><rect x="-8" y="-8" width="16" height="16" fill="#211f22" stroke="#ff996d" stroke-width="2.6" transform="rotate(45)"/>
-  <path stroke="#ff996d" d="M-5 0H5" stroke-width="3"/>
+  <path stroke="#ff996d" d="M-4 3L0 -3L4 3" stroke-width="3"/>
 </g>
 <g id="compass">
   <circle r="91" fill="#132d34" stroke="#cca964" stroke-width="2"/>
@@ -222,6 +222,14 @@ function roads(detail) {
         );
     }
   }
+  for (const id of ['rookfast', 'nest']) {
+    const points = zones[id].outline.map(([x, z]) => worldPoint(id, x, z));
+    add(
+      `<path d="${poly(points)}" fill="${id === 'nest' ? '#573133' : '#946143'}" stroke="${gold}" stroke-width="${detail ? 1.5 : 4}"/>`
+    );
+  }
+  line([origins.wood, origins.nest], gold, detail ? 2 : 7);
+  line([landmarks.gate, landmarks.keep], gold, detail ? 2 : 7);
   const [x, z] = origins.downs;
   line(
     [
@@ -259,7 +267,7 @@ function world() {
   begin(
     chart,
     'Bellward · The Sea of Hours',
-    'North up. Amber marks the surveyed road, paper towns and faint diamonds the future world. Only the exterior of Rookfast has opened.',
+    'North up. Amber marks the surveyed road, paper towns and faint diamonds the future world. Reach Rookfast in the north or Thornhush west of Stillwood.',
     1
   );
   for (const [name, x, z] of [
@@ -305,8 +313,8 @@ function world() {
   }
   for (const { id, x, z, name } of traveled) {
     if (id === 'city') continue;
-    const right = ['downs', 'mere', 'rush', 'mead'].includes(id);
-    const offset = id === 'stair' ? 0 : right ? 66 : -66;
+    const right = ['wood', 'downs', 'mere', 'rush', 'mead'].includes(id);
+    const offset = id === 'wood' ? 68 : id === 'stair' ? 0 : right ? 66 : -66;
     label(
       x + offset,
       z + (id === 'stair' ? 62 : 7),
@@ -317,6 +325,7 @@ function world() {
       halo
     );
   }
+  label(-133, -368, 'Thornhush', 23, '#ffb394', 'end', halo);
   for (const [name, x, z] of cities) {
     icon('city', x, z);
     label(x, z - 56, name, 39, cream, 'middle', serif + ' ' + halo);
@@ -357,7 +366,7 @@ function world() {
   );
   label(-1064, y + 11, 'Open road', 35, cream, 'start');
   icon('gate', -613, y, 2.15);
-  label(-551, y + 11, 'Closed gate', 35, cream, 'start');
+  label(-551, y + 11, 'Open gate', 35, cream, 'start');
   icon('reserve', -80, y, 3.8);
   label(-25, y + 11, 'Future field', 35, cream, 'start');
   label(
@@ -395,7 +404,7 @@ function march() {
   begin(
     local,
     'The Foundry March · Road to Rookfast',
-    'Walk north from Larkspire. Rookfast first appears beyond Glassmere. Pass Rushbank and Brasswind Scar to reach the closed south gate on Crownmead.',
+    'Walk north from Larkspire. Rookfast first appears beyond Glassmere. Pass Rushbank and Brasswind Scar to reach the open south gate on Crownmead.',
     2
   );
   roads(true);
@@ -409,7 +418,7 @@ function march() {
   label(-424, -929, 'The Foundry March', 27, cream, 'start', serif + ' ' + outline);
   label(-424, -905, 'From the dawn bell to the south gate', 13, mint, 'start', outline);
   label(x, z - 38, 'Rookfast', 24, cream, 'middle', serif + ' ' + outline);
-  label(gx - 17, gz + 3, 'Closed gate', 12, '#ffc299', 'end', outline);
+  label(gx - 17, gz + 3, 'Open gate', 12, '#ffc299', 'end', outline);
   label(130, -880, 'Seven Arches', 14, cream, 'start', serif + ' ' + outline);
   label(188, -661, 'The Weir', 21, '#b0dedc', 'middle', serif + ' font-style="italic"');
   label(122, -108, 'Towards Ossa', 14, mint, 'start', serif + ' ' + outline);
@@ -417,7 +426,8 @@ function march() {
     const flank = id === 'stair';
     const start = id === 'city';
     const gap = flank ? x - 75 : id === 'downs' ? x - 68 : x - 53;
-    const dz = id === 'downs' ? -50 : 0;
+    const dz = id === 'wood' ? -38 : id === 'downs' ? -50 : 0;
+    if (id === 'wood') label(-134, z + 4, 'Thornhush · Nest', 15, '#ffc299', 'end', outline);
     const y = z + dz;
     if (start) icon('village', x, z, 0.8);
     line(
@@ -448,7 +458,7 @@ function march() {
     }
   }
   add('<rect x="-439" y="60" width="896" height="54" rx="8" fill="#162e32" opacity=".94"/>');
-  label(-421, 91, 'Distances from field centres   ·   8 open fields   ·   North up', 13, mint, 'start');
+  label(-421, 91, 'Distances from field centres   ·   8 fields and 1 nest   ·   North up', 13, mint, 'start');
   line(
     [
       [302, 91],

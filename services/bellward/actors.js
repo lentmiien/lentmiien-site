@@ -1,8 +1,10 @@
-const { creatures, zones } = require('./catalog');
+const { creatures, zones, rewardRadius } = require('./catalog');
 const { level, rules } = require('./inventory');
 const { distance, free, clearLine } = require('../../multiplayer/bellward/js/field');
 
 const TICK_MS = 250;
+const RECOVERY_MS = 30000;
+const PURSUIT_RANGE = 28;
 const turn = (actor, target) => Math.atan2(target.x - actor.x, target.z - actor.z);
 
 function createEnemy(field, id, life = 1, now = 0) {
@@ -30,6 +32,7 @@ function createEnemy(field, id, life = 1, now = 0) {
 function pursue(e, playerId) {
   e.phase = 'pursue';
   e.focus = playerId;
+  e.healAt = e.stalled = 0;
   e.watch = null;
   e.destination = null;
 }
@@ -147,10 +150,30 @@ function wander(zone, e, players, now) {
 function retreat(e, players, now) {
   for (const p of players) if (p.target === e.id) p.target = null;
   e.phase = 'return';
-  e.hp = creatures[e.name].hp;
+  if (e.hp < creatures[e.name].hp) e.healAt = now + RECOVERY_MS;
   e.focus = e.watch = e.chain = null;
   e.root = e.swing = e.tollEnd = 0;
   e.returnAt = now;
+}
+
+// Use absolute deadlines so empty fields and a suspended company catch up in one step.
+function recover(e, now) {
+  if (!e.healAt || now < e.healAt) return;
+  const max = creatures[e.name].hp;
+  const steps = 1 + Math.floor((now - e.healAt) / RECOVERY_MS);
+  e.hp = Math.min(max, e.hp + steps * Math.ceil(max / 5));
+  e.healAt = e.hp === max ? 0 : e.healAt + steps * RECOVERY_MS;
+}
+
+// A defeat keeps the fight live even for a nearby healer. On a voluntary
+// departure only another engaged courier inherits the pursuit.
+function lostCourier(e, players, now, defeated) {
+  const next = players.filter((p) => (defeated || p.target === e.id) && distance(e, p) <= rewardRadius)
+    .sort((a, b) => distance(e, a) - distance(e, b) || a.id - b.id)[0];
+  if (!next) return retreat(e, players, now);
+  e.focus = next.id;
+  e.stalled = 0;
+  return next;
 }
 
 function returnHome(zone, e, now) {
@@ -196,19 +219,20 @@ function trailStep(zone, e, point, speed, steer = false) {
 
 // Called only for the current field's members. Damage and defeat belong to World.
 function updateEnemy(zone, e, players, now, strike) {
+  recover(e, now);
   if (e.phase === 'return') return returnHome(zone, e, now);
   if (e.phase === 'roam' || e.phase === 'notice') return watch(zone, e, players, now);
   const target =
-    players.find((p) => p.id === e.focus && distance(e, p) <= 14) ||
-    players.find((p) => p.target === e.id && distance(e, p) <= 12);
-  if (!target || distance(e, e.home) > 15) return retreat(e, players, now);
-  e.focus = target.id;
+    players.find((p) => p.id === e.focus && distance(e, p) <= PURSUIT_RANGE) ||
+    lostCourier(e, players, now, false);
+  if (!target) return;
   if (e.phase === 'toll') {
     if (now < e.tollEnd) return;
     // The note travels through cover. Only positions at the instant it sounds
     // matter, including people outside the initial engagement.
     const { radius } = creatures[e.name].pulse;
     for (const p of players) if (distance(e, p) <= radius) strike(p, true);
+    if (e.phase === 'return') return;
     e.tollEnd = 0;
     e.phase = 'pursue';
     e.swing = now + 1250;
@@ -224,7 +248,7 @@ function updateEnemy(zone, e, players, now, strike) {
     trailStep(zone, e, target, speed, true);
     if (distance(e, target) >= range - 0.03) e.stalled = (e.stalled || 0) + 1;
     else e.stalled = 0;
-    if (e.stalled >= 8) {
+    if (e.stalled >= 40) {
       e.stalled = 0;
       retreat(e, players, now);
     }
@@ -245,4 +269,14 @@ function updateEnemy(zone, e, players, now, strike) {
   }
 }
 
-module.exports = { createEnemy, pursue, updateEnemy, residents, senses, TICK_MS };
+module.exports = {
+  recover,
+  RECOVERY_MS,
+  lostCourier,
+  createEnemy,
+  pursue,
+  updateEnemy,
+  residents,
+  senses,
+  TICK_MS
+};

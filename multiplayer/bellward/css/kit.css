@@ -58,7 +58,7 @@
 #sets,
 .job-name,
 .changes,
-#recipes .cost {
+#kit #recipes .cost {
   display: flex;
   align-items: center;
   gap: 0.42rem;

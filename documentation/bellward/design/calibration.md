@@ -1,4 +1,4 @@
-# Starter encounter measurements
+# Encounter measurements
 
 [Design book](README.md) · [Battle rules](battle.md) · [One-minute box](loot.md) · [Verification](../verification.md)
 
@@ -66,7 +66,9 @@ The Cinder fell to the eel in 12.1 seconds at melee distance. In the [browser hu
 
 Run `node multiplayer/bellward/scripts/measure-bands.cjs` in a separate process. It uses [normal play commands](../../../multiplayer/bellward/scripts/measure-combat.cjs) at 125 ms intervals. Start solo 35 cm inside the base weapon reach, or start a Bulwark and Cantor at 2.16 m. Use learned abilities on the default branch as MP, injury and cooldowns permit. The full set adds the matching tempered weapon, coat or robe, appropriate offhand where available, Fell boots and Shell clasp. No tonic, Ether, adds, accuracy rolls or human reaction delays. Each number counts jobs able to finish one isolated fight across all six jobs.
 
-**Opening result.** With issued weapons, every job won against each ordinary species at the same level and one below where the cap allows. The level-five Hart takes all six jobs longer than the level-five Giltwing. Against Old Bellwether at seven, one job in issued equipment won while holding position, five won with a full set, and all six won with a full set and both rings avoided. A fully equipped Bulwark and Cantor holding position finished in about 11 seconds without losing either player. This is an optional early group lesson.
+**Opening result.** With issued weapons, every job won against each ordinary species at the same level and one below where the cap allows. The level-five Hart takes all six jobs longer than the level-five Giltwing. Against Old Bellwether at eight, one job in issued equipment won while holding position. All six won with the full set in both strategies. A fully equipped Bulwark and Cantor holding position finished in about 11 seconds without losing either player. This is an optional early group lesson.
+
+**Western patrols.** All six jobs could defeat a single Rime moth or Ironback at eight, then a Shroud moth or Cinderback at ten with issued gear. With Rookfast equipment, all six level-ten jobs could defeat an isolated level-eleven Briar hind. Overlapping patrols and the three protected warnings on the White Bough change the outcome.
 
 **Forecast only.** Extend the EXP table to 40 in the offline process and apply the proposed [vitals curve](../../../services/bellward/bestiary.js) to the existing species one at a time. Keep each species’ movement, ground and elemental affinity, along with all jobs’ current arts and equipment. The table follows one Sedge crab to isolate the effect of stats. The hardy comparison adds 12% of ordinary HP and two strike points. The script restores its catalog even on failure.
 
@@ -77,24 +79,45 @@ Run `node multiplayer/bellward/scripts/measure-bands.cjs` in a separate process.
 | 36 vs 35 | 2/6 | 0/6 | 1/6 | Both standing |
 | 40 vs 39 | 1/6 | 0/6 | 0/6 | Both standing |
 
-The wider check gives all nine ordinary species the same HP and strike one level below the job. Across 54 job and enemy pairings, solo wins fell from **54 at 20** to **48 at 24**, **22 at 32**, **18 at 36** and **9 at 40**. At 24 the Gleaner could still beat the Salt hen, Tor ram and Giltwing. At 36 the winners were Kestrel and Dancer against every species. At 40 only Kestrel won. The Bulwark and Cantor stayed standing throughout.
+The wider check gives all fourteen ordinary species the same HP and strike one level below the job. Across 84 job and enemy pairings, solo wins fell from **84 at 20** to **75 at 24**, **32 at 32**, **28 at 36** and **14 at 40**. At 24 the Gleaner could still beat the Salt hen, Tor ram, Giltwing, Ironback and Cinderback. At 36 the winners were Kestrel and Dancer against every species. At 40 only Kestrel won. The Bulwark and Cantor stayed standing throughout.
 
 The late results favour the same jobs regardless of opponent. Before opening those levels, try different enemy reach, wind-ups and pressure on ranged attackers. Repeat with each real region’s roster, gear and recovery costs. Aim for changing advantages as a party travels.
+
+## The first nest
+
+Test the [White Bough](swift-court.md#thornhush) with level-ten jobs and the matching rooksteel weapon, watch brigandine or swift surcoat, appropriate offhand, Fell boots and Shell clasp. No one starts with ivory. The isolated trials above use no consumables. Holding position lost all six solo fights. Dodging the warnings let the Kestrel win in 33 seconds. The Bulwark and Cantor won together in 19 seconds holding and 35 seconds dodging, both still standing in each case. A time advantage for staying put is only safe if a healer can keep up with all three hits.
+
+For the entire field, run `node multiplayer/bellward/scripts/measure-nest.cjs`. The [drill](../../../multiplayer/bellward/scripts/measure-nest.cjs) starts on the east landing with the second hunt accepted, full vitals and felt gaiters. Both take six tonics each. The slower pair wears Shell clasps and takes three Ethers each. The faster pair wears Shepherd’s whorls and takes five Ethers each. Each command passes through the normal play handler. Time advances 125 ms between turns. Enemies notice, pursue and return during the run.
+
+| Level-ten pair | Time | Defeats | Still alive in the nest | Tonic / Ether used by the pair |
+| --- | ---: | ---: | ---: | ---: |
+| Bulwark and Cantor | 109.50 s | 11 | 6 | 6 / 6 |
+| Kestrel and Cantor | 115.25 s | 17 | 0 | 2 / 10 |
+
+Both pairs defeated every resident once or more, survived and received hunt credit. The first pair passed the entrance patrols on the way in and finished on the west side. The second took the south flank, looped back north and cleared the returning patrols while the stag was down. The empty field is temporary. Players can return to Io as soon as the boss falls. The drill knows the path and can press a button every 125 ms. To separate action timing from movement, add `--interval=1000` to limit each player to one command button per second. Held movement, targeting decisions and evasion still update every 125 ms. The Bulwark pair took 107.75 seconds. The Kestrel pair took 157.75 seconds and needed 21 defeats to leave the field empty.
+
+Both pairs beat the boss and each of the ten patrols at all seven tested intervals. Leaving the field completely empty was more sensitive to timing. The Kestrel pair managed that at 125, 1,000, 1,250 and 2,000 ms. At 500 ms a returning moth defeated the Kestrel after 208.75 seconds. At 750 and 1,500 ms the pair was still fighting after 210 seconds and 27 defeats. Changing the time of a pull also changes where the next patrol will be. Compare the results with a first visit by two friends, especially the cost of drawing a second patrol and returning from the inn.
 
 ## A whole trip from level one
 
 Run `node multiplayer/bellward/scripts/measure-journey.cjs` or add `--trace` to see each transaction and hunt. This [itinerary](../../../multiplayer/bellward/scripts/measure-journey.cjs) starts a new world and feeds one Bulwark normal movements and actions at 125 ms intervals. The simulation clock advances faster than real time. All experience, equipment, marks and clues come from play. The route knows the geography, waits for health and Hold Fast before each frontier pull, and camps by a single kite and a single eel.
 
-With the level-based [EXP rule](battle.md#sharing-a-field), the courier reached level two in the Downs at 0:33 and three on the lower pans at 2:12. Levels four and five followed at 4:28 and 11:48. Eels supplied levels six and seven at 22:14 and 35:52. By **39:49** the courier had returned through Oakfold Rise, completed the first five one-time requests and equipped both frontier crafts, with 308 marks left. This is a repeatable route for comparison. A first visit includes exploration and time reading.
+With the level-based [EXP rule](battle.md#sharing-a-field), the courier reached level two in the Downs at 0:33 and three on the lower pans at 2:32. Levels four and five followed at 4:47 and 12:17. Eels supplied levels six and seven at 22:43 and 36:20. By **40:18** the courier had returned through Oakfold Rise, completed the first five one-time requests and equipped both frontier crafts, with 308 marks left. This is a repeatable route for comparison. A first visit includes exploration and time reading.
 
 | Part of the itinerary | Simulated seconds |
 | --- | ---: |
-| Waiting for full health and a ready signature | 1,079 |
-| Waiting for the chosen prey after recovery | 237 |
+| Waiting for full health and a ready signature | 1,080 |
+| Waiting for the chosen prey after recovery | 267 |
 | Combat after reaching attack range | 345 |
-| Walking, approaching prey, errands and other actions | 728 |
+| Walking, approaching prey, errands and other actions | 727 |
 
 The 34 defeats included two hens, eight kites and sixteen eels. Equal-level hares now give 100 EXP instead of 12. An eel at six pays 150 instead of 240. The opening levels come sooner while the last stretch takes longer. Most of the waiting comes from this particular cautious strategy. Compare a pair moving between patrols before retuning the pace. In early attempts, resting on the direct road put the player within sight when the kite returned. The Hart was back on the return from the lamps. Both hazards have safe alternatives.
+
+### Continue to level ten
+
+Run `node multiplayer/bellward/scripts/measure-journey.cjs --court` to keep going with the same character. The measured Bulwark carried one wax from the lamp shore, gathered ore and silk on the west trail and took three shells in Rushbank. The courier reached eight at **54:49**, finished Jori’s net and Nessa’s signal, entered the Swift & Crown, traded at all three stalls and equipped Senn’s sabre and brigandine at **57:29**.
+
+The courier accepted all three court requests, spoke to both witnesses on a circuit of the keep, collected both rewards and returned to Stillwood for Io’s sentries. At the edge of Thornhush the courier alternated between a Cinderback and the northern Shroud moth, resting between the entrance pines. The courier reached level nine at **1:12:30** and ten at **1:31:00**. Having defeated 18 of each species, the courier returned to the Marshal. At **1:33:48** the saved courier had 13,700 EXP, 623 marks, a home in Rookfast and the second watch request active. This route ends before the boss fight. Test the boss with a partner.
 
 ## Materials change the result
 

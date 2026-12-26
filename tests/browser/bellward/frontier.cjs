@@ -119,7 +119,7 @@ async function run() {
     await fight('mere', 0, 'eel');
     assert.equal(p.mere.oil, true);
     assert.equal(p.bag.wax, 1);
-    assert.equal(p.xp.Cinder, levels.at(-1));
+    assert.equal(p.xp.Cinder, levels[6], 'the eel unlocks Lampguard at level seven');
     await press('i');
     await tab('skills-page');
     await option('art-lampguard').scrollIntoViewIfNeeded();

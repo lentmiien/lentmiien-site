@@ -43,7 +43,9 @@ function use(zone, key, visitor = p) {
 
 test('the chart has 500 distinct outdoor sites, including the actual fields but no private room or towns', () => {
   const fields = atlas.plan();
-  const built = Object.keys(zones).filter((id) => !zones[id].private && id !== 'city');
+  const built = Object.keys(zones).filter(
+    (id) => !zones[id].private && !zones[id].settlement && !zones[id].interior && !zones[id].nest
+  );
   expect(fields).toHaveLength(500);
   expect(new Set(fields.map((f) => f.id)).size).toBe(500);
   expect(new Set(fields.map((f) => f.x + ',' + f.z)).size).toBe(500);
@@ -53,7 +55,7 @@ test('the chart has 500 distinct outdoor sites, including the actual fields but 
       .map((f) => f.id)
       .sort()
   ).toEqual(built.sort());
-  expect(Object.keys(origins).sort()).toEqual([...built, 'city'].sort());
+  expect(Object.keys(origins).sort()).toEqual([...built, 'city', 'rookfast', 'court', 'nest'].sort());
   expect(atlas.cities.length).toBeGreaterThan(10);
   expect(atlas.villages.length).toBeGreaterThan(atlas.cities.length * 2);
   expect(atlas.cities).toContainEqual(['Rookfast', ...landmarks.keep]);
@@ -63,7 +65,7 @@ test('the chart has 500 distinct outdoor sites, including the actual fields but 
   expect(
     fields.filter((f) => !zones[f.id]).every(({ x, z }) => !atlas.traveled.some((a) => inside(a.outline, x, z)))
   ).toBe(true);
-  expect(zones.rookfast).toBeUndefined();
+  expect(zones.rookfast.settlement).toBe(true);
   const planned = fields.filter((f) => !zones[f.id]);
   const settled = [...atlas.cities, ...atlas.villages];
   expect(new Set(settled.map(([name]) => name)).size).toBe(settled.length);
@@ -95,7 +97,7 @@ test('the skyline starts in Glassmere, approaches a single gate and crosses the 
     Object.entries(zones)
       .filter(([id, z]) => seesKeep(id, z.outline))
       .map(([id]) => id)
-  ).toEqual(route);
+  ).toEqual([...route, 'rookfast']);
   expect(route.map((id) => project(id, landmarks.gate))).toEqual([
     [0, -321],
     [0, -220],
@@ -151,22 +153,16 @@ test('the road is walkable both ways without gear or progression and the courtya
   }
 });
 
-test.each([-2.2, 0, 2.2])('holding north against the gate at x = %d or using it cannot enter the city', (x) => {
-  const gate = zones.mead.sites.find((s) => s.name === 'Rookfast gate');
-  expect(gate.to).toBeUndefined();
+test.each([-2, 0, 2])('walk through the open gate at x = %d without a quest, then return', (x) => {
   Object.assign(p, { zone: 'mead', x, z: -36 });
-  for (let i = 0; i < 34; i++) play('', { z: -1 });
-  expect(p.zone).toBe('mead');
-  expect(p.z).toBeLessThan(-42);
-  expect(p.z).toBeGreaterThan(-44);
-  expect(free(zones.mead, p.x, p.z)).toBe(true);
-  expect(play('use').message).toMatch(/can’t let anyone into Rookfast/);
-  expect(use('mead', 'Guard Aven').message).toMatch(/can’t let anyone into Rookfast/);
+  for (let i = 0; i < 11; i++) play('', { z: -1 });
+  expect(p).toMatchObject({ zone: 'rookfast', x, z: 35, home: 'city' });
+  for (let i = 0; i < 8; i++) play('', { z: 1 });
+  expect(p).toMatchObject({ zone: 'mead', x, z: -38, home: 'city' });
   expect(p.signal).toBeUndefined();
-  expect(play('use').zone).toBe('mead');
 });
 
-test('Nessa sends a private message to Aven, pays once and never opens the gate', () => {
+test('Nessa sends a private message to Aven, pays once independently of the gate', () => {
   expect(use('scar', 'rope').signal).toBeUndefined();
   expect(use('scar', 'Nessa').signal).toBe('waiting');
   expect(use('mead', 'Guard Aven').marks).toBe(0);
@@ -180,18 +176,16 @@ test('Nessa sends a private message to Aven, pays once and never opens the gate'
   expect(use('mead', 'Guard Aven')).toMatchObject({ signal: 'done', marks: 36, zone: 'mead' });
   expect(use('mead', 'Guard Aven').marks).toBe(36);
   expect(use('scar', 'Nessa').signal).toBe('done');
-  expect(use('mead', 'Rookfast gate').zone).toBe('mead');
+  expect(use('mead', 'Rookfast').zone).toBe('rookfast');
   expect(world.snapshot(friend, now).party.every((a) => !('signal' in a))).toBe(true);
 });
 
-test('pressing use up against the bars can reach Aven, but the gate cannot relay a message at a distance', () => {
+test('the crossing does not deliver a message remotely', () => {
   use('scar', 'Nessa');
   use('scar', 'rope');
-  Object.assign(p, { zone: 'mead', x: -2.7, z: -43.5 });
-  expect(play('use')).toMatchObject({ zone: 'mead', signal: 'rung', marks: 0 });
-  p.x = 0;
-  expect(play('use')).toMatchObject({ zone: 'mead', signal: 'done', marks: 36 });
-  expect(play('use').message).toMatch(/can’t let anyone into Rookfast/);
+  Object.assign(p, { zone: 'mead', x: -2, z: -43.5 });
+  expect(play('use')).toMatchObject({ zone: 'rookfast', signal: 'rung', marks: 0 });
+  expect(use('mead', 'Guard Aven')).toMatchObject({ zone: 'mead', signal: 'done', marks: 36 });
 });
 
 test('Jori requires fresh local help, the net and a hand-in, independent of the battle drop', () => {
@@ -298,7 +292,7 @@ test.each(['Brogues', 'Whorl', 'Clasp'])(
 
 test('bosses get both the HP and attack premium at their own level', () => {
   const bosses = Object.entries(creatures).filter(([, foe]) => foe.boss);
-  expect(bosses.map(([name]) => name).sort()).toEqual(['Hollow Hart', 'Old Bellwether']);
+  expect(bosses.map(([name]) => name).sort()).toEqual(['Hollow Hart', 'Old Bellwether', 'The White Bough']);
   for (let level = 1; level <= 40; level++) {
     const ordinary = vitals(level),
       elite = vitals(level, { boss: true });
@@ -310,6 +304,9 @@ test('bosses get both the HP and attack premium at their own level', () => {
     }
     if (level > 1) expect(ordinary.hp).toBeGreaterThan(vitals(level - 1).hp);
   }
-  for (const [, boss] of bosses) expect(boss).toMatchObject(vitals(boss.level, { boss: true }));
+  for (const [, boss] of bosses)
+    expect(boss).toMatchObject(
+      vitals(boss.level, { boss: true, ...(boss.level === 12 ? { health: 248, force: 1 } : {}) })
+    );
   for (const n of [-1, 0, 1.7, 41, NaN]) expect(() => vitals(n)).toThrow(RangeError);
 });

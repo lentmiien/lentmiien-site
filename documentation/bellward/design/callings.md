@@ -6,8 +6,8 @@ A calling is a job. A player who likes their character should be able to keep th
 
 ## Progression model
 
-- **Signed-in playtest.** Change jobs at Orrin. Each starts at level one. At 240, 640, 1,300, 2,400, 3,700 and 5,300 total EXP it gains a level, eight HP, four MP and one attack. Stop earning EXP at level seven. See [the current trees and equipment](starter-guide.md). Every job remembers its outfit, branch order, active action set and all 30 bindings.
-- **Skill choices.** Learn a signature at level one. The first branch grants its trait at two and its active at three. The second grants its trait at four and its active at five. Reorder them for free at Orrin. Changing the first branch removes newly locked actions from all sets. It preserves cooldowns and clamps current HP, so crossing between branches cannot heal the character.
+- **Signed-in playtest.** Change jobs at Orrin or Captain Ren. Each starts at level one. At 240, 640, 1,300, 2,400, 3,700, 5,300, 7,500, 10,300 and 13,700 total EXP it gains a level, eight HP, four MP and one attack. Stop earning EXP at level ten. See [the current trees and equipment](starter-guide.md). Every job remembers its outfit, branch order, active action set and all 30 bindings.
+- **Skill choices.** Learn a signature at level one. The first branch grants its trait at two and its active at three. The second grants its trait at four and its active at five. Reorder them for free at either instructor. Changing the first branch removes newly locked actions from all sets. It preserves cooldowns and clamps current HP, so crossing between branches cannot heal the character.
 - **Courier techniques.** After both branches each job can earn Updraft at six and Lampguard at seven. They give every pair a way to make time for the slower partner and cover a short retreat. Unlocks depend on that job’s EXP, independent of quest order. See [combat rules](battle.md#resonance).
 - **Expansion proposal.** Add a related mentor and roughly five useful levels per regional arc, ending near 40. Set the level cap and active EXP limit per content version. At a cap show mastery and stop banking unbounded progress. A future expansion should begin with a fresh choice. Do not silently erase character history.
 - **Cross-training proposal.** After two jobs reach five and the player completes Orrin's escort trial, equip one support lesson at an inn. A lesson is a specific passive or limited field action. It cannot grant full access to the second job, its strongest heal, a pet or another major cooldown. The supporting job earns no automatic EXP.
@@ -18,13 +18,13 @@ Recommended progression for playtests after the opening. Start with an unassiste
 | --- | --- | ---: | --- |
 | 1–5 | Downs, Oakfold Rise, Stillwood investigation | 3 hares to 2, 4 copperbacks to 3, 7 moths to 4 and 11 hens to 5 | These are separate examples. Excess EXP carries to the next level. |
 | 5–7 | Salt pans, lamp shore and south gate road | 9 kites at level five, then 11 eels at six | Updraft and Lampguard. Hunt in pairs or try a prepared solo pull. |
-| 8–10, planned | Upper Salt Stair, upper Stillwood | 22, 28 and 34 even fights | Support lesson, first craft specialization |
+| 8–10 | West trail in Stillwood and Thornhush | 22, 28 and 34 even fights | Marshal Io’s watch opens at eight. Prepare at Senn’s forge. |
 | 11–15 | Glassmere ice roads and Ossa piers | To test | Route tool and first advanced mentor |
-| 16–25 | Rookfast beyond the gate and Low Choir | To test | Second weapon technique, new equipment sidegrades |
+| 16–25 | Eastern road beyond Rookfast and Low Choir | To test | Second weapon technique, new equipment sidegrades |
 | 26–35 | Kilns, glacier and archive | To test | Field mastery, trials and specialist gear |
 | 36–40 | Final approaches and Hinge | To test | Equipment choices and optional coordinated hunts |
 
-The current cap stays at seven. Future steps in [progression](../../../services/bellward/progression.js) cost 600 EXP more than the previous step, beginning at 2,200 for 7 → 8. At even strength, a pair takes 37 shared victories to earn that step. Test later bands with other sources of progress before authoring their final thresholds.
+The current cap is ten. Later steps in [progression](../../../services/bellward/progression.js) cost 600 EXP more than the previous step, beginning at 2,200 for 7 → 8. At even strength, a pair takes 37 shared victories to earn that step. Test later bands with other sources of progress before authoring their final thresholds.
 
 In a later expansion, try a modest training bonus for a new job from revisiting personal landmarks up to the highest cleared band. End the bonus at the existing highest job level. Keep dangerous fields fixed. For friends at different levels offer a voluntary ceiling at a camp with explicitly previewed temporary effects. Scale high gear down to the local ceiling, retain its identity and return to the actual job on leaving. Never pull a remote member into a ceiling.
 

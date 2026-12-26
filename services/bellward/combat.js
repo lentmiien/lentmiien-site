@@ -1,6 +1,6 @@
 const { zones, creatures } = require('./catalog');
 const { rules, stats, level, maxHp, build } = require('./inventory');
-const { distance, clearLine } = require('../../multiplayer/bellward/js/field');
+const { distance, clearLine, targetRange } = require('../../multiplayer/bellward/js/field');
 const { pursue } = require('./actors');
 
 const alive = (e) => e && e.hp > 0 && e.phase !== 'return';
@@ -101,10 +101,11 @@ function engage(world, p, input, now) {
   }
   if (art?.support) return cast(world, p, null, art, now);
   const reach = stats(p).range;
-  const inReach = (e) => alive(e) && distance(p, e) <= reach && clearLine(zones[p.zone], p, e);
+  const selectable = (e) =>
+    alive(e) && distance(p, e) <= (attacking ? targetRange : reach) && clearLine(zones[p.zone], p, e);
   const enemy = input.target
-    ? enemies.find((e) => e.key === input.target && inReach(e))
-    : enemies.filter(inReach).sort((a, b) => distance(p, a) - distance(p, b))[0];
+    ? enemies.find((e) => e.key === input.target && selectable(e))
+    : enemies.filter(selectable).sort((a, b) => distance(p, a) - distance(p, b))[0];
   // Refrain always heals and can only add damage to an existing engagement.
   if (art?.refrain && (!enemy?.focus || enemy.phase === 'toll')) return cast(world, p, null, art, now);
   if (!enemy) {
@@ -112,6 +113,10 @@ function engage(world, p, input, now) {
     return;
   }
   p.target = enemy.id;
+  if (attacking && distance(p, enemy) > reach) {
+    p.message = 'Auto-attack · ' + enemy.name;
+    return;
+  }
   if (enemy.phase === 'toll') {
     p.message = enemy.name + ' is braced. Step outside the gold ring.';
     return;

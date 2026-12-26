@@ -154,7 +154,8 @@
 <g transform="translate(1470 485)">
 <polygon points="-45,-198 45,-198 63,-162 144,-135 153,-63 202.5,-13.5 184.5,67.5 99,117 40.5,198 -40.5,198 -94.5,135 -157.5,117 -135,40.5 -189,-9 -166.5,-81 -76.5,-139.5" stroke="#8c9c92" stroke-width="2" fill="url(#pasture)"/>
 <polygon points="-45,-198 45,-198 63,-162 144,-135 153,-63 202.5,-13.5 184.5,67.5 99,117 40.5,198 -40.5,198 -94.5,135 -157.5,117 -135,40.5 -189,-9 -166.5,-81 -76.5,-139.5" fill="url(#grid)"/>
-<rect x="-193.5" y="-211.9" width="387" height="13.5" fill="#202930" stroke="#998c77"/>
+<rect x="-195.7" y="-211.9" width="184.5" height="13.5" fill="#202930" stroke="#998c77"/>
+<rect x="11.3" y="-211.9" width="184.5" height="13.5" fill="#202930" stroke="#998c77"/>
 <circle cx="-31.5" cy="-202.5" r="19.3" fill="#233039" stroke="#849494"/>
 <circle cx="31.5" cy="-202.5" r="19.3" fill="#233039" stroke="#849494"/>
 <rect x="-71.1" y="-65.2" width="25.2" height="22.5" fill="#202930" stroke="#998c77"/>
@@ -178,6 +179,7 @@
 <polyline points="0,-198 0,-193.5 0,-189 0,-184.5 0,-180 0,-175.5 0,-171 0,-166.5 0,-162 0,-157.5 0,-153 0,-148.5 0,-144 0,-139.5 0,-135 0,-130.5 0,-126 0,-121.5 0,-117 0,-112.5 -0.1,-108 -0.3,-103.5 -0.7,-99 -1.2,-94.5 -1.8,-90 -2.4,-85.5 -3,-81 -3.6,-76.5 -4.2,-72 -4.7,-67.5 -5.1,-63 -5.4,-58.5 -5.5,-54 -5.6,-49.5 -5.5,-45 -5.2,-40.5 -4.9,-36 -4.4,-31.5 -3.9,-27 -3.2,-22.5 -2.6,-18 -1.9,-13.5 -1.2,-9 -0.6,-4.5 0,0 0.5,4.5 1,9 1.4,13.5 1.7,18 2,22.5 2.2,27 2.3,31.5 2.4,36 2.4,40.5 2.3,45 2.2,49.5 2,54 1.7,58.5 1.4,63 1.1,67.5 0.7,72 0.3,76.5 -0.1,81 -0.5,85.5 -1,90 -1.4,94.5 -1.9,99 -2.3,103.5 -2.8,108 -3.2,112.5 -3.5,117 -3.8,121.5 -4.1,126 -4.4,130.5 -4.6,135 -4.7,139.5 -4.7,144 -4.7,148.5 -4.7,153 -4.5,157.5 -4.3,162 -4,166.5 -3.6,171 -3.2,175.5 -2.7,180 -2.1,184.5 -1.5,189 -0.8,193.5 0,198" stroke="#f1d299" stroke-opacity=".28" stroke-width="10" fill="none"/>
 <polyline points="0,-198 0,-193.5 0,-189 0,-184.5 0,-180 0,-175.5 0,-171 0,-166.5 0,-162 0,-157.5 0,-153 0,-148.5 0,-144 0,-139.5 0,-135 0,-130.5 0,-126 0,-121.5 0,-117 0,-112.5 -0.1,-108 -0.3,-103.5 -0.7,-99 -1.2,-94.5 -1.8,-90 -2.4,-85.5 -3,-81 -3.6,-76.5 -4.2,-72 -4.7,-67.5 -5.1,-63 -5.4,-58.5 -5.5,-54 -5.6,-49.5 -5.5,-45 -5.2,-40.5 -4.9,-36 -4.4,-31.5 -3.9,-27 -3.2,-22.5 -2.6,-18 -1.9,-13.5 -1.2,-9 -0.6,-4.5 0,0 0.5,4.5 1,9 1.4,13.5 1.7,18 2,22.5 2.2,27 2.3,31.5 2.4,36 2.4,40.5 2.3,45 2.2,49.5 2,54 1.7,58.5 1.4,63 1.1,67.5 0.7,72 0.3,76.5 -0.1,81 -0.5,85.5 -1,90 -1.4,94.5 -1.9,99 -2.3,103.5 -2.8,108 -3.2,112.5 -3.5,117 -3.8,121.5 -4.1,126 -4.4,130.5 -4.6,135 -4.7,139.5 -4.7,144 -4.7,148.5 -4.7,153 -4.5,157.5 -4.3,162 -4,166.5 -3.6,171 -3.2,175.5 -2.7,180 -2.1,184.5 -1.5,189 -0.8,193.5 0,198" stroke="#f6dfac" stroke-width="2.5" fill="none"/>
 <path d="M-27,198H27" stroke="#f4f0df" stroke-width="4"/>
+<path d="M-9,-198H9" stroke="#f4f0df" stroke-width="4"/>
 <polygon points="54,-72 40.5,-54 40.5,-18 54,-36" stroke="#f8c66c" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
 <path d="M-67.5,117L-85.8,80.9 A40.5 40.5 0 0 0 -99.9,141.3Z" stroke="#ff9876" stroke-width="1.6" fill="#ff9876" fill-opacity=".14"/>
 <use xlink:href="#sight" transform="translate(-67.5,117) rotate(283)"/>
@@ -186,10 +188,6 @@
 <use xlink:href="#passive" transform="translate(126,31.5)"/>
 <use xlink:href="#passive" transform="translate(-108,-58.5)"/>
 <use xlink:href="#passive" transform="translate(90,-36)"/>
-<path d="M0,-194.8 L-43,-232.8 h-5" stroke="#afbfbe" fill="none"/>
-<text x="-54" y="-226.8" text-anchor="end" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Rookfast gate</text>
-<text x="-54" y="-226.8" text-anchor="end" font-size="18" fill="#ff9876">Rookfast gate</text>
-<use xlink:href="#closed" transform="translate(0,-194.8)"/>
 <path d="M5.2,-185.4 L93.2,-159.4 h5" stroke="#afbfbe" fill="none"/>
 <text x="104.2" y="-153.4" text-anchor="start" font-size="18" stroke="#141e24" stroke-width="5" stroke-linejoin="round">Guard Aven</text>
 <text x="104.2" y="-153.4" text-anchor="start" font-size="18" fill="#f8c66c">Guard Aven</text>
@@ -206,6 +204,7 @@
 <use xlink:href="#reed" transform="translate(139.5,-40.5)"/>
 <use xlink:href="#reed" transform="translate(162,40.5)"/>
 </g>
+<text x="1470" y="256" text-anchor="middle" font-size="18" fill="#f4f0df">To Rookfast</text>
 <text x="1470" y="725" text-anchor="middle" font-size="18" fill="#f4f0df">To Brasswind Scar</text>
 <text x="38" y="791" text-anchor="start" font-size="18" fill="#83daf1">A NET CAST UPHILL</text>
 <use xlink:href="#person" transform="translate(50,824)"/>
@@ -234,8 +233,8 @@
 <text x="1257" y="867" text-anchor="start" font-size="18" fill="#f4f0df">Salt hen and Giltwing · peaceful</text>
 <use xlink:href="#ore" transform="translate(1231,898)"/>
 <text x="1257" y="904" text-anchor="start" font-size="18" fill="#f4f0df">Ore in the southwest</text>
-<use xlink:href="#closed" transform="translate(1231,935)"/>
-<text x="1257" y="941" text-anchor="start" font-size="18" fill="#f4f0df">Gate · tell Aven what you heard</text>
-<text x="1218" y="991" text-anchor="start" font-size="18" fill="#f4f0df">The gate stays shut after the hand-in.</text>
+<use xlink:href="#person" transform="translate(1231,935)"/>
+<text x="1257" y="941" text-anchor="start" font-size="18" fill="#f4f0df">Aven · report the signal</text>
+<text x="1218" y="991" text-anchor="start" font-size="18" fill="#f4f0df">Walk through the arch into Rookfast.</text>
 </g>
 </svg>

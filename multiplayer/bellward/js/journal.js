@@ -19,6 +19,50 @@ function entries(p, catalog, vanes) {
     const task = catalog.story[p.stage][0] + (p.stage === 1 ? ' · ' + p.hares + '/2' : '');
     add('objective', 'The missing note', task, p.stage === 1 ? 'downs' : p.stage === 3 ? 'wood' : 'city');
   }
+  if (p.swifts && p.swifts !== 'done') {
+    const back = p.swifts === 'return';
+    add(
+      'swifts-note',
+      'An empty spire',
+      back
+        ? 'Report to Regent Elin in the audience chamber.'
+        : 'Ask Tavia in the north orchard of Rookfast about the swifts.',
+      back ? 'court' : 'rookfast'
+    );
+  }
+  if (p.founder && p.founder !== 'done') {
+    const back = p.founder === 'return';
+    add(
+      'founder-note',
+      'Count backwards',
+      back
+        ? 'Tell Archivist Vale in the audience chamber.'
+        : 'Find the Bellfounder west of the north orchard in Rookfast.',
+      back ? 'court' : 'rookfast'
+    );
+  }
+  if (['sentries', 'iron', 'rime', 'report'].includes(p.hunt)) {
+    const missing = { sentries: 'Rime moth and Ironback', iron: 'Rime moth', rime: 'Ironback' };
+    add(
+      'watch-note',
+      'The west watch',
+      p.hunt === 'report'
+        ? 'Return to Marshal Io in the audience chamber.'
+        : 'Defeat the ' + missing[p.hunt] + ' on Stillwood’s west trail. Stay within 12 m.',
+      p.hunt === 'report' ? 'court' : 'wood'
+    );
+  }
+  if (p.hunt === 'bough' || p.hunt === 'return') {
+    const back = p.hunt === 'return';
+    add(
+      'hunt-note',
+      'A call in the thorns',
+      back
+        ? 'Return to Marshal Io in the audience chamber.'
+        : 'Hunt the White Bough in Thornhush, west of Stillwood. Bring a friend and evade three rings.',
+      back ? 'court' : 'nest'
+    );
+  }
   if (p.thread === 'active') {
     add(
       'thread-note',

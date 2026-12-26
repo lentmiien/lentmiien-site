@@ -29,7 +29,7 @@ Assess the individual courier before applying sight, sound or territory. At four
 | Tuft hare · 1 | Sunlit tussocks. Hops a short way and stops. Ears lead a turn. | Indifferent. Kicks when struck. | Choose the first fight, see an auto-attack and learn the loot rules. |
 | Copperback · 2 | Searches exposed ore. A low armoured back, visible snout and planted feet. | Sight, approximately 8 m and a 100° full cone. | Observe from behind. Let the player take an ore route without fighting every animal. |
 | Hush moth · 3 | Circles a small opening. Large pale wings announce its range. | Sound, about 6 m while running. Can be passed at a quiet walk. | Show why changing gait can be stronger than another level. |
-| Hollow Hart · 5 | Holds an open glade with antler-scraped trunks. A long silhouette through the trees. | Defends the centre. Short approach warning. [Two notes](battle.md#the-two-notes) force a choice between moving and absorbing a hit. Pursuit stays local. | Test preparation, distance and recovery. Always leave a view of the animal from a safe point. |
+| Hollow Hart · 5 | Holds an open glade with antler-scraped trunks. A long silhouette through the trees. | Defends the centre. Short approach warning. [Two notes](battle.md#the-two-notes) force a choice between moving and absorbing a hit. Pursuit stays in this field. | Test preparation, distance and recovery. Always leave a view of the animal from a safe point. |
 | Salt hen · 4 | White breast, short wings, scratches between pans | Indifferent, answers a hit. | Try a single even fight for down before braving the centre track. |
 | Mill kite · 6 | Long wings, hooked beak and a dark tail against the clay | Sight, 10 m, 100° cone. Low pans leave the courier exposed. | Judge the turn, wait in a mill’s shadow or take a longer line. |
 | Wax eel · 7 | A row of amber plates bends along the back | Sound, running within 9 m. | Walk quietly between pools or lead just one toward the causeway. |
@@ -37,6 +37,8 @@ Assess the individual courier before applying sight, sound or territory. At four
 | Tor ram · 6 | Cream fleece and ridged horns | Sight, 9 m in a 100° cone. | Read the head turn at a low wall. |
 | Giltwing · 5 | Green and gold plumage along the stock enclosures | Peaceful until attacked. | A safer hunt near the market. |
 | Old Bellwether · 8 | A larger ram with a red collar and brass bell | Defends 8 m around its home. Braces twice with a 5 m ring. | Practise range, retreat and support on a side ledge before crossing the ridge. |
+
+The [western trail and nest](swift-court.md#thornhush) add two level-eight sentries, three stronger strains inside and a level-twelve stag with three warning rings. The animals inherit the sense and element of their local relatives.
 
 Protect both ends of a crossing in the published layout. A chase can approach the boundary, but a newcomer standing in the arrival lane should be able to open the map. Keep predators away from essential service points. Let each species range over a recognizably different shape. A moth can arc over ferns while an animal with hooves follows the ground.
 
@@ -52,7 +54,8 @@ stateDiagram-v2
     Notice --> Pursue: attacked
     Pursue --> Strike: in reach
     Strike --> Pursue: target moves
-    Pursue --> Return: target lost or too far from home
+    Strike --> Pursue: companion takes over after defeat
+    Pursue --> Return: target lost or too far away
     Strike --> Return: no valid target
     Pursue --> Absent: defeated
     Strike --> Absent: defeated
@@ -63,10 +66,12 @@ stateDiagram-v2
 - **Roam.** Provide authored waypoints or a deterministic circuit around a home. Alternate a short walk and a pause. Keep looking in the last direction when stopped. Validate the entire route against solids and the field perimeter. Every client sees the same side of the same creature.
 - **Notice.** Choose the nearest eligible character with a stable tie break. A warning of roughly a second gives time to stop or step behind cover. If the stimulus vanishes, cancel. An attack skips the warning. A distant observer should be able to see a change in posture.
 - **Pursue and strike.** Stay committed to the selected target while valid. A deliberate intervention can change that. Avoid switching every step as distances fluctuate. Stop just outside the model. Check actual reach at each hit. A rooted creature can still strike within reach.
-- **Return.** On loss of the target, excessive distance from home or sustained failure to approach, withdraw visibly. Reset the fight and old targeting. A returning enemy is unavailable for rewards and cannot attack on its way back. Avoid bouncing through the state because a player still stands in front of it.
+- **Return.** Lose a pursuer by opening a gap over 28 m or leaving the area. The distance from its spawn no longer matters. Forty consecutive blocked steps also end a chase. If another courier is attacking within 12 m, the creature can follow them instead. On defeat of the original target, even a nearby bystander can inherit pursuit. Choose the nearest local survivor within 12 m, breaking ties by company number. Preserve the current wounds and attack timer. Without a successor, clear targeting and walk back along the recorded trail. A returning enemy is unavailable for rewards and cannot attack on its way back. Avoid bouncing through the state because a player still stands in front of it.
 - **Absent.** Resolve one kill. Stop advertising it as a target. A brief death or departure animation is visual only. A new life has clean health, hate, motion and ability history. Give new arrivals a grace interval. Do not let a stale command intended for the old life open on the replacement.
 
-**Current respawn times.** A hare waits 35 seconds, a hen 42, a Giltwing 43, a copperback 45, a Tor ram 50, a moth 55, a crab 56, a kite 58, an eel 65, Old Bellwether 150 and the Hart 300. Each spawn has its own deadline measured from defeat, even with no one present. The next simulation tick after the deadline can bring it back. A new rare species can use `respawnSeconds: 86400` for a day or a larger integer for longer. Leave those timers for optional rare encounters. A new courier should have a reasonable chance to finish the opening story with friends in one visit. A saved respawn deadline survives maintenance and server restarts. Live fights end on restart.
+**Wounds.** Start a 30-second clock on disengagement. Each full interval restores a fifth of maximum HP rounded up, capped at full. Empty fields and saved games catch up by deadline. Pursuit stops recovery. A new retreat starts a fresh interval. Living enemies return to patrol at restart with wounds intact. A fight interrupted by restart starts recovery on restore.
+
+**Current respawn times.** Ordinary enemies wait 60 seconds except Wax eels at 65. Old Bellwether waits 150 seconds. The Hollow Hart and the White Bough each wait 300. Each spawn has its own deadline measured from defeat, even with no one present. The next simulation tick after the deadline can bring it back. A new rare species can use `respawnSeconds: 86400` for a day or a larger integer for longer. Leave those timers for optional rare encounters. A new courier should have a reasonable chance to finish the opening story with friends in one visit. A saved respawn deadline survives maintenance and server restarts. Live fights end on restart.
 
 Use a bounded server step with a stable time source and explicit spawn IDs. Animation, camera, zoom and client frame rate cannot decide whether a player was seen. Cover used by the simulation must have a readable representation. Decorative grass can bend without hiding a player from a sight check. Test both sides of the cone, the rear, through a trunk, at zero distance, and after a crossing or disconnect.
 

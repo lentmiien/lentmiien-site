@@ -77,11 +77,20 @@ export function makeRelief(id, zones) {
     const road = lanes.length && continuation(z);
     return road ? trackDistance(road.to, x, z + road.offset) : trackDistance(id, x, z);
   }
-  const city = id === 'city',
-    wood = id === 'wood';
+  const city = !!zone.settlement,
+    wood = id === 'wood' || id === 'nest';
   const rim = perimeter(zone);
   const view = seesKeep(id, zone.outline);
-  const water = id === 'mere' || northRoad(id) ? 0 : id === 'stair' ? -3 : city ? -1.9 : wood ? -5.45 : -8.6;
+  const water =
+    id === 'rookfast' || id === 'mere' || northRoad(id)
+      ? 0
+      : id === 'stair'
+        ? -3
+        : city
+          ? -1.9
+          : wood
+            ? -5.45
+            : -8.6;
   const keep = project(id, landmarks.keep);
   const gate = project(id, landmarks.gate);
   const pier = project(id, arches.end);
@@ -204,6 +213,7 @@ export function makeRelief(id, zones) {
       const marsh = 1 - smooth(0.62, 1.06, Math.hypot((x + 17 * Math.sin(z * 0.043)) / 42, (z + 86) / 57));
       far = mix(far, water - 1.43 + Math.sin(z * 0.37 + x * 0.12) * 1.05 + ridge * 0.21, marsh);
     }
+    if (id === 'rookfast') return mix(y, far, smooth(2, 22, d));
     if (city && z < -30) {
       // The road climbs to Pell's pasture before the valley opens up.
       const shelf = (1 - smooth(7, 32, Math.abs(x))) * smooth(31, 54, -z) * (1 - smooth(83, 122, -z));
@@ -275,6 +285,7 @@ export function makeRelief(id, zones) {
     gate,
     reserved,
     nearby,
+    rooftops: view && zones.rookfast.solids.filter((o) => ['house', 'forge', 'hall'].includes(o.kind)),
     view,
     mills:
       id === 'downs' || id === 'stair'
@@ -461,16 +472,24 @@ export function land(relief, maps) {
       field = mix(field,stone,max(ledge,vBlend.z*0.76));
       field *= mix(vec3(1.),vec3(0.99,0.95,1.14),1.0-vBlend.y);
       ${
-        city
-          ? foundryMark +
-            `
+        id === 'rookfast'
+          ? `
+        vec2 lanes=abs(p-vec2(8.,-2.5))-vec2(35.,23.5);
+        float plaza=min(abs(max(lanes.x,lanes.y)),length(vec2(p.x,min(0.,p.y-21.))));
+        float edge=abs(plaza-2.35);
+        field=mix(field,field*vec3(1.18,0.72,0.60),1.-smoothstep(0.07,0.15,edge));
+        field=mix(field,grass, smoothstep(29.,31.,-p.y)*(1.-smoothstep(36.,38.,-p.y)));
+      `
+          : id === 'city'
+            ? foundryMark +
+              `
         // A short stretch of the Downs is visible from the last flagstones.
         float beyond=smoothstep(32.,36.,-p.y)*(1.-smoothstep(65.,90.,-p.y));
         float lane=abs(p.x-3.1*sin((-p.y-34.)*0.101));
         float track=1.-smoothstep(1.12,2.43,lane-0.68*grain-0.83*fleck);
         field=mix(field,texture2D(trail,p*0.231).rgb*vec3(1.29,1.53,1.87),beyond*track);
       `
-          : ''
+            : ''
       }
       ${
         id === 'stair' || id === 'downs'

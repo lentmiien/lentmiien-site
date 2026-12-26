@@ -2,7 +2,7 @@
 
 [Design book](README.md) · [Field design](fields.md) · [People and story](story.md)
 
-The playtest opens Larkspire and eight outdoor fields. Follow the amber road from the village to the closed south gate of Rookfast, or branch west from Linnet Downs to Salt Stair. The rest of this chart gives writers, artists and field designers common ground. Numbers below are suggested **job** levels, never entry requirements.
+The playtest opens Larkspire, Rookfast, eight outdoor fields and one nest. Follow the amber road through the south gate of Rookfast. Branch west from Linnet Downs to Salt Stair or from Stillwood to [Thornhush](swift-court.md#thornhush). The rest of this chart gives writers, artists and field designers common ground. Numbers below are suggested **job** levels, never entry requirements.
 
 [![World atlas of the Sea of Hours. The travelled roads are amber. Faint diamonds reserve unbuilt outdoor fields across both coasts and the islands.](../../../multiplayer/bellward/assets/sea-of-hours.svg)](../../../multiplayer/bellward/assets/sea-of-hours.svg)
 
@@ -10,7 +10,7 @@ The playtest opens Larkspire and eight outdoor fields. Follow the amber road fro
 
 ## Reading and growing the survey
 
-The north-up chart spans **4,400 × 3,460 metres**. The original five outdoor fields account for **1% of the 500 outdoor sites** by count. The north road brings the playable total to eight. The remaining [492 reserved centres](future-fields.csv) have permanent survey numbers F009–F500. They were chosen by spacing points across dry land, away from existing towns, coasts and waterways. Treat them as starting points for field briefs. A diamond implies neither an exit nor a playable polygon.
+The north-up chart spans **4,400 × 3,460 metres**. The original five outdoor fields account for **1% of the 500 outdoor sites** by count. The north road brings the playable total to eight. The city, audience chamber, private room and monster nest are outside this count. The remaining [492 reserved centres](future-fields.csv) have permanent survey numbers F009–F500. They were chosen by spacing points across dry land, away from existing towns, coasts and waterways. Treat them as starting points for field briefs. A diamond implies neither an exit nor a playable polygon.
 
 The [geography file](../../../multiplayer/bellward/scripts/atlas-data.cjs) places **16 cities and 57 villages**, including Larkspire. V19–V57 are village survey numbers waiting for names. Six land masses carry 28 woodland patches, 12 ranges of low peaks, eight inland water shapes including the Weir, and eleven other river courses. Settlements, interiors, later dungeons and nests have separate budgets. A place on this chart cannot confer travel, EXP or access to a server area.
 
@@ -29,7 +29,8 @@ flowchart TB
   GM --- RB[Rushbank · 6–7]
   RB --- BS[Brasswind Scar · 5–8]
   BS --- CM[Crownmead · 4–6]
-  CM ---|gate closed| RF[Rookfast and east road · planned 16–22]
+  CM --- RF[Rookfast · safe]
+  SW --- TH[Thornhush · 10–12]
   NK[Nine Kilns · 23–31] --- SS[Salt Stair · 4–6 pans · 6–11 upper]
   SS --- LD[Linnet Downs · 1–4]
   SW --- OAK[Oakfold Rise · 1–3]
@@ -99,7 +100,7 @@ A safe town on stilt foundations, a tidal apron outside it and a second city bel
 
 ### 5. Rookfast and the Seven Arches
 
-**The south road · playable.** Three [approach fields](rookfast.md) take the lamp path up through the reed pools and past the watch bell to a guarded market gate. Look east from the Scar to see the crossing. No part of the city interior or the span is open.
+**The south road · playable.** Three [approach fields](rookfast.md) take the lamp path up through the reed pools and past the watch bell to a guarded market gate. Look east from the Scar to see the crossing. Walk through to the shops, inn and audience chamber. The span remains a future route.
 
 **The city and eastern landing · planned.** A border keep and aqueduct laid over the Weir's drowned shore. Bird colonies use the arches as sounding chambers. Packs link on an audible call, with cover beneath each pier. Watch for the silhouette of one circling high before attempting the exposed span. The upper walk is shorter and more dangerous than following the repair gang.
 
@@ -133,7 +134,7 @@ After resolution the company chooses a road to maintain first. The rest remain e
 
 | Journey | First attempt | Prepared return | Long-term convenience |
 | --- | --- | --- | --- |
-| Larkspire to Rookfast | Downs → Oakfold Rise → Stillwood → Glassmere → Rushbank → Brasswind Scar → Crownmead. Turn back at Aven’s gate. | Approach from Ossa with a light that interrupts the call, or bring partners from the ridge. | Repaired weir lift after personal survey |
+| Larkspire to Rookfast | Downs → Oakfold Rise → Stillwood → Glassmere → Rushbank → Brasswind Scar → Crownmead → Swift Court. | Approach from Ossa with a light that interrupts the call, or bring partners from the ridge. | Repaired weir lift after personal survey |
 | Salt Stair to Ossa | Descend the terraces and return via the foundry quay. | Follow the dry sluice from the kilns for specialist materials on the way. | Mail boat and tram |
 | Foundry to Rime Library | Bring cold provisions and travel with the convoy. | Scout the high route during a clear spell and survive the patrols. | Heated track between the two known shelters |
 

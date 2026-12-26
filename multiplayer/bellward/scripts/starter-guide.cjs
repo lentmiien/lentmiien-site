@@ -59,7 +59,7 @@ table(
 lines.push(
   '## Skills',
   '',
-  'Basic attacks are free. A successful ability spends MP once per use, even when several friends or enemies are affected. Outside combat, recover 2 MP every two seconds, or 8 in town or at home. Each job has its own levels and three calling abilities plus two courier techniques. Branches are shown in the default order. Train the other one first at Orrin to switch the levels at which they unlock.',
+  'Basic attacks are free. A successful ability spends MP once per use, even when several friends or enemies are affected. Outside combat, recover 2 MP every two seconds, or 8 in town or at home. Each job has its own levels and three calling abilities plus two courier techniques. Branches are shown in the default order. Train the other one first at Orrin or Captain Ren to switch the levels at which they unlock.',
   ''
 );
 table(
@@ -75,7 +75,7 @@ table(
       'Second passive',
       'Second active',
       ...catalog.techniques.map((art) => art.name)
-    ][i]
+    ][i] || (i === 7 ? 'West watch request' : '—')
   ])
 );
 for (const [name] of all) {
@@ -115,7 +115,7 @@ table(
 lines.push(
   '## Gear and crafting',
   '',
-  'Issued gear and keepsakes take no space. Crafting consumes only carried ingredients at Vey. Put on the result in Gear. A bow or spear occupies both hands and accepts only its matching accessory.',
+  'Issued gear and keepsakes take no space. Crafting consumes only carried ingredients at Vey or Senn. Only Senn in Rookfast works rooksteel and ivory. Put on the result in Gear. A bow or spear occupies both hands and accepts only its matching accessory.',
   ''
 );
 const ingredients = (id) =>
@@ -139,13 +139,13 @@ for (const [slot, title] of Object.entries(slots)) {
         ]
           .filter(Boolean)
           .join(', ') || '—',
-        item.issued ? 'Issued' : item.quest ? 'Sela' : ingredients(id)
+        item.issued ? 'Issued' : item.quest ? 'Sela' : (item.forge ? 'Senn only · ' : '') + ingredients(id)
       ])
   );
 }
 lines.push('### Drinks', '');
 table(
-  ['Item', 'At Vey', 'Nim charges', 'Sell for', 'Use'],
+  ['Item', 'At either forge', 'Nim charges', 'Sell for', 'Use'],
   Object.values(catalog.medicines).map(({ item, effect }) => [
     item,
     ingredients(item),

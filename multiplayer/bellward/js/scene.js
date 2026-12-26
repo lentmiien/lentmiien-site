@@ -187,7 +187,8 @@ export async function makeScene(canvas, catalog) {
         'player',
         member,
         [weapon, style.tempered, style.body, style.feet, style.charm, style.offhand, style.look].join('/'),
-        () => makePerson({ ...style, town: me.zone === 'city' || me.zone === 'room' }),
+        () =>
+          makePerson({ ...style, town: area.field.city || area.field.zone.interior || me.zone === 'room' }),
         local ? oldHeading : Math.PI,
         1.93
       );
@@ -295,7 +296,8 @@ export async function makeScene(canvas, catalog) {
     const body = hero.model.root;
     if (locked && focus) {
       const target = focus.model.root.position;
-      camera.face(body.position, target, still ? 1 : dt, target.y);
+      // Keep tall antlers in the frame at melee range without lifting the view for small prey.
+      camera.face(body.position, target, still ? 1 : dt, target.y + Math.max(0, focus.height - 2.55));
     }
     body.visible = camera.follow(body.position, relief, dt);
     const active = hero.speed > 0.25 || me.target !== null || state.events.length > 0;

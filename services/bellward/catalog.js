@@ -25,7 +25,7 @@ const creatures = {
   'Tuft hare': {
     roam: 1.2,
     ...vitals(1),
-    respawnSeconds: 35,
+    respawnSeconds: 60,
     sense: 'passive',
     notice: 0,
     space: 1.1,
@@ -37,7 +37,7 @@ const creatures = {
   Copperback: {
     roam: 2.6,
     ...vitals(2),
-    respawnSeconds: 45,
+    respawnSeconds: 60,
     sense: 'sight',
     notice: 8,
     space: 1.58,
@@ -49,7 +49,7 @@ const creatures = {
   'Hush moth': {
     roam: 1.1,
     ...vitals(3),
-    respawnSeconds: 55,
+    respawnSeconds: 60,
     sense: 'sound',
     notice: 6,
     space: 1.26,
@@ -61,7 +61,7 @@ const creatures = {
   'Salt hen': {
     roam: 1.5,
     ...vitals(4),
-    respawnSeconds: 42,
+    respawnSeconds: 60,
     sense: 'passive',
     notice: 0,
     space: 1.2,
@@ -73,7 +73,7 @@ const creatures = {
   'Mill kite': {
     roam: 2.4,
     ...vitals(6, { health: 28, force: 2 }),
-    respawnSeconds: 58,
+    respawnSeconds: 60,
     sense: 'sight',
     notice: 10,
     space: 1.7,
@@ -97,7 +97,7 @@ const creatures = {
   'Sedge crab': {
     ...vitals(7),
     roam: 1.7,
-    respawnSeconds: 56,
+    respawnSeconds: 60,
     sense: 'sound',
     notice: 7,
     space: 1.48,
@@ -109,7 +109,7 @@ const creatures = {
   'Tor ram': {
     ...vitals(6),
     roam: 2,
-    respawnSeconds: 50,
+    respawnSeconds: 60,
     sense: 'sight',
     notice: 9,
     space: 1.68,
@@ -121,7 +121,7 @@ const creatures = {
   Giltwing: {
     ...vitals(5),
     roam: 1.55,
-    respawnSeconds: 43,
+    respawnSeconds: 60,
     sense: 'passive',
     notice: 0,
     space: 1.22,
@@ -157,10 +157,63 @@ const creatures = {
     pulse: { at: [80, 36], radius: 4, duration: 3000, power: 12 }
   }
 };
+// The west trail teaches the two senses before both patrols overlap inside.
+for (const [name, base, rank, loot] of [
+  ['Rime moth', 'Hush moth', 8, ['silk']],
+  ['Ironback', 'Copperback', 8, ['ore']],
+  ['Shroud moth', 'Hush moth', 10, ['silk', 'wax']],
+  ['Cinderback', 'Copperback', 10, ['shell', 'ore']],
+  ['Briar hind', 'Hollow Hart', 11, ['antler', 'fleece']]
+]) {
+  const { sense, element, space } = creatures[base];
+  creatures[name] = {
+    ...vitals(rank),
+    sense,
+    element,
+    space: space * 1.12,
+    affinity: 15,
+    loot,
+    roam: 1.55,
+    notice: sense === 'territory' ? 6 : 8,
+    speed: 4.7,
+    respawnSeconds: 60
+  };
+}
+creatures['The White Bough'] = {
+  ...vitals(12, { boss: true, health: 248, force: 1 }),
+  sense: 'territory',
+  element: 'Lightning',
+  affinity: 15,
+  space: 2.14,
+  roam: 1.6,
+  notice: 8,
+  speed: 5,
+  respawnSeconds: 300,
+  loot: ['ivory', 'antler'],
+  pulse: { at: [480, 280, 100], radius: 5.5, duration: 3000, power: 46 }
+};
 const zones = require('./fields');
 
 // Prices are per unit, from the courier's point of view. Common stock only.
 const merchants = {
+  Lio: {
+    zone: 'rookfast',
+    role: 'Chandler',
+    location: 'West arcade',
+    stock: { Tonic: 6, Ether: 8, wax: 38 }
+  },
+  Fara: {
+    zone: 'rookfast',
+    role: 'Draper',
+    location: 'West arcade',
+    stock: { fleece: 25, silk: 18, hide: 7 }
+  },
+  Meret: {
+    zone: 'rookfast',
+    role: 'Ironmonger',
+    location: 'Forge lane',
+    stock: { ore: 10, Buckler: 44, Boots: 48 }
+  },
   Nim: { role: 'Apothecary', location: 'West stall, north of Orrin', stock: { Tonic: 6, Ether: 8, reed: 3 } },
   Daro: { role: 'Materials', location: 'East stall, north of Vey', stock: { hide: 7, ore: 10 } },
   Kes: {
@@ -170,6 +223,11 @@ const merchants = {
   }
 };
 const salePrices = {
+  ivory: 60,
+  Brigandine: 58,
+  Surcoat: 52,
+  Diadem: 94,
+  ...Object.fromEntries(Object.values(jobs).map(({ weapon }) => ['Rook' + weapon, 57])),
   reed: 1,
   hide: 2,
   ore: 4,
@@ -222,7 +280,7 @@ const story = [
 
 // EXP, evidence and every battle drop use the same circle at defeat.
 const rewardRadius = 12;
-const levels = thresholds(7);
+const levels = thresholds(10);
 // Each calling earns the courier techniques on its own EXP track.
 const techniques = [
   {

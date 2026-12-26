@@ -2,7 +2,7 @@
 // live attack state, merchant offers, edit tokens or transient messages.
 const { randomUUID } = require('node:crypto');
 const { World, character, inn, enterRoom, DEFAULT_HOME, MAX_CHARACTERS } = require('./world');
-const { createEnemy } = require('./actors');
+const { createEnemy, recover, RECOVERY_MS } = require('./actors');
 const { rules, stats } = require('./inventory');
 const { uuid } = require('./commands');
 const { free } = require('../../multiplayer/bellward/js/field');
@@ -51,6 +51,9 @@ const keys = [
   'net',
   'signal',
   'flock',
+  'swifts',
+  'founder',
+  'hunt',
   'cooldowns',
   'recast',
   'harvest',
@@ -69,7 +72,11 @@ function encode(world) {
     members: Array.from(members, ([p, roll]) => [owners.get(p), roll])
   }));
   const spawns = Object.entries(world.foes).flatMap(([field, enemies]) =>
-    enemies.map((e) => [field, e.id, e.name, e.life, e.hp > 0 ? 0 : e.respawn])
+    enemies.map((e) => {
+      const row = [field, e.id, e.name, e.life, e.hp > 0 ? 0 : e.respawn];
+      if (e.hp > 0 && e.hp < creatures[e.name].hp) row.push(e.hp, e.healAt || 0);
+      return row;
+    })
   );
   const raw = JSON.stringify({ characters, open, serial: world.loot.serial, spawns });
   check(Buffer.byteLength(raw) <= MAX_BYTES);
@@ -95,7 +102,10 @@ const questSteps = {
   stair: ['started', 'secured', 'done'],
   net: ['hunting', 'found', 'raised', 'done'],
   signal: ['waiting', 'rung', 'done'],
-  flock: ['hunting', 'return', 'done']
+  flock: ['hunting', 'return', 'done'],
+  swifts: ['asked', 'return', 'done'],
+  founder: ['asked', 'return', 'done'],
+  hunt: ['sentries', 'rime', 'iron', 'report', 'invited', 'bough', 'return', 'done']
 };
 const vanes = Object.values(zones).flatMap((zone) =>
   zone.sites.filter((s) => s.kind === 'vane').map((s) => s.id)
@@ -259,7 +269,9 @@ function decode(raw, now) {
     world.loot.open.set(entry.id, { ...entry, members });
   }
   const seen = new Set();
-  for (const [field, index, name, life, respawn] of spawns) {
+  for (const row of spawns) {
+    check(list(row, 7) && (row.length === 5 || row.length === 7));
+    const [field, index, name, life, respawn, hp, healAt] = row;
     check(known(zones, field) && integer(index, zones[field].spawns.length - 1));
     check(zones[field].spawns[index].name === name && integer(life, 9999999999, 1) && integer(respawn));
     const key = field + '/' + index;
@@ -269,6 +281,11 @@ function decode(raw, now) {
     const waiting = respawn > now;
     const enemy = createEnemy(field, index, waiting ? life : life + 1, now);
     if (waiting) Object.assign(enemy, { hp: 0, respawn });
+    if (row.length === 7) {
+      check(!respawn && integer(hp, creatures[name].hp - 1, 1) && integer(healAt));
+      Object.assign(enemy, { hp, healAt: healAt || now + RECOVERY_MS });
+      recover(enemy, now);
+    }
     world.foes[field][index] = enemy;
   }
   return world;

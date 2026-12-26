@@ -267,7 +267,32 @@ function legs(root, stag, ram = false) {
   }
 }
 
-function hart(root) {
+// The crown is attached to the head joint, so the hanging bells lift with the warning.
+function crown(head) {
+  const p = new Parts();
+  const bark = 0x713d2a, gilt = 0xf6bd50;
+  for (const s of [-1,1]) {
+    const base = [s*0.097,0.193,0], fork=[s*0.5,0.51,-0.07], tip=[s*1.08,0.85,-0.27];
+    p.beam(bark,base,fork,0.087,0.058);
+    p.beam(bark,fork,tip,0.06,0.027);
+    p.beam(gilt,tip,[s*1.35,1.08,-0.26],0.032,0.002);
+    for (let i=0;i<4;i++) {
+      const t=i/3, x=s*(0.5+0.58*t), y=0.51+0.34*t, z=-0.07-0.2*t;
+      const peak = [x-s*0.09,y+0.41,z+0.1];
+      p.beam(bark,[x,y,z],peak,0.044,0.025);
+      p.beam(gilt,peak,[x-s*0.22,y+0.65,z+0.13],0.028,0.003);
+      p.beam(bone,[x,y+0.13,z],[x+s*0.065,y+0.41,z-0.19],0.024,0.003);
+    }
+    const x=s*0.89;
+    p.beam(bark,[x,0.75,-0.2],[x,0.39,-0.2],0.014);
+    p.beam(gilt,[x,0.24,-0.2],[x,0.4,-0.2],0.097,0.046,9);
+    p.beam(gilt,[x,0.21,-0.2],[x,0.24,-0.2],0.122,0.106,9);
+    p.add(new T.OctahedronGeometry(0.039),bark,x,0.18,-0.2);
+  }
+  fasten(head,p,eye);
+}
+
+function hart(root, hind = false) {
   const p = new Parts();
   profile(
     p,
@@ -320,7 +345,7 @@ function hart(root) {
   oval(face, soot, 0, -0.08, 0.436, 0.098, 0.059, 0.043);
   for (const s of [-1, 1]) {
     oval(face, 0xb18457, s * 0.142, 0.084, 0.129, 0.023, 0.022, 0.062, 0.26);
-    antler(face, s);
+    if (!hind) antler(face, s);
   }
   fasten(head, face);
   eyes(head, 0.132, 0.057, 0.149, 0.029);
@@ -719,6 +744,15 @@ function ram(root, old) {
   fasten(head, face);
 }
 
+// Local strains reuse the rig and own their vertex colours.
+const strains = {
+  'Rime moth': [moth, 1.16, 0x73bce9],
+  'Shroud moth': [moth, 1.33, 0xb080dc],
+  Ironback: [boar, 1.12, 0x536782],
+  Cinderback: [boar, 1.26, 0xd74720],
+  'Briar hind': [(root) => hart(root, true), 1.09, 0x68804b],
+  'The White Bough': [hart, 1.38, 0xfff1cc]
+};
 const animals = {
   'Sedge crab': crab,
   'Tor ram': (root) => ram(root, false),
@@ -733,6 +767,12 @@ const animals = {
   'Hush moth': moth
 };
 export const animalHeight = {
+  'Rime moth': 2.14,
+  'Shroud moth': 2.46,
+  Ironback: 1.3,
+  Cinderback: 1.46,
+  'Briar hind': 2.31,
+  'The White Bough': 4.39,
   'Sedge crab': 0.91,
   'Tor ram': 1.71,
   'Old Bellwether': 2.36,
@@ -745,14 +785,31 @@ export const animalHeight = {
   'Hollow Hart': 2.66,
   'Hush moth': 1.85
 };
-export const aimHeight = (name) => animalHeight[name] * (['Hush moth', 'Mill kite'].includes(name) ? 0.71 : 0.45);
+export const aimHeight = (name) =>
+  animalHeight[name] * (['Hush moth', 'Rime moth', 'Shroud moth', 'Mill kite'].includes(name) ? 0.71 : 0.45);
 
 // Template geometry and materials are shared. Only clones with their own
 // joint state enter a live field.
 export function animalTemplate(name) {
   if (!stock.has(name)) {
     const template = new T.Group();
-    animals[name](template);
+    if (strains[name]) {
+      const [make, , tint] = strains[name];
+      make(template);
+      const dye = new T.Color(tint);
+      const tone = new T.Color();
+      template.traverse((part) => {
+        if (!part.isMesh || part.material === eye) return;
+        const rgb = part.geometry.attributes.color;
+        for (let i = 0; i < rgb.count; i++) {
+          tone.fromBufferAttribute(rgb, i);
+          const value = tone.r + tone.g + tone.b;
+          tone.lerp(dye, Math.min(0.79, value * (name === 'The White Bough' ? 2.8 : 1.4)));
+          rgb.setXYZ(i, tone.r, tone.g, tone.b);
+        }
+      });
+    } else animals[name](template);
+    if (name === 'The White Bough') crown(template.getObjectByName('head'));
     stock.set(name, template);
   }
   return stock.get(name);
@@ -768,7 +825,8 @@ export function wildlife(data) {
     if (o.name) joints[o.name] = o;
   });
   const rabbit = name === 'Tuft hare',
-    flying = name === 'Hush moth';
+    flying = name === 'Hush moth' || strains[name]?.[0] === moth;
+  if (strains[name]) root.scale.setScalar(strains[name][1]);
   if (rabbit) root.scale.setScalar(0.82);
   if (name === 'Old Bellwether') root.scale.setScalar(1.34);
   const random = randomSequence(7723 + data.id * 4353);
@@ -848,7 +906,7 @@ export function wildlife(data) {
         return;
       }
       // Rotate about the hind hooves and fold both front legs as the note rises.
-      if (name === 'Hollow Hart' || name === 'Old Bellwether') {
+      if (name === 'Hollow Hart' || name === 'The White Bough' || name === 'Old Bellwether') {
         rear = T.MathUtils.damp(rear, phase === 'toll' ? 1 : 0, phase === 'toll' ? 4.1 : 13, dt);
         const pitch = 0.54 * rear;
         body.rotation.x -= pitch;

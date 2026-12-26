@@ -105,10 +105,10 @@ test('a live restart clears the old fight and rejects the next in-flight interac
   const [p, friend] = world.party;
   const enemy = world.foes.downs[0];
   Object.assign(p, { alias: 'Iris', stage: 4, zone: 'downs', target: 0, marks: 54, bag: { ore: 1 } });
-  Object.assign(enemy, { focus: p.id, phase: 'pursue', chain: { id: p.id, until: start + 3000 } });
+  Object.assign(enemy, { hp: 14, focus: p.id, phase: 'pursue', chain: { id: p.id, until: start + 3000 } });
   const reset = { visit: p.visit, job: 'Bulwark', from: 1, confirm: true };
   expect(edit(world, 'reset', reset, start)).toBe(200);
-  expect(enemy).toMatchObject({ focus: null, chain: null });
+  expect(enemy).toMatchObject({ focus: null, chain: null, hp: 14, healAt: start + 30000 });
   const { me, party } = world.play('a', { ...idle, action: 'use' }, start + 125).state;
   expect(me).toMatchObject({ restarted: true, id: p.id, marks: 0, zone: 'city', stage: 0, target: null });
   expect(me.alias).toBeUndefined();

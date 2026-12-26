@@ -15,6 +15,7 @@ import { northRoad } from './north-road.js';
 import { surveyPosts } from './survey.js';
 import { grove } from './grove.js';
 import { sheepfold } from './fold.js';
+import { audience, cityWalls, thornhush } from './rookfast.js';
 import { makeRoom } from './room.js';
 import { animalTemplate } from './wildlife.js';
 
@@ -30,6 +31,11 @@ class Landscape {
   *build(zones, maps) {
     const { id, root } = this;
     const zone = zones[id];
+    if (zone.interior) {
+      this.field = { id, zone, surface: () => 0, height: () => 0 };
+      this.story = audience(root, maps, zone);
+      return;
+    }
     if (zone.private) {
       this.field = {
         id,
@@ -52,6 +58,8 @@ class Landscape {
     this.listen = surveyPosts(root, field);
     yield;
     crossings(root, field, maps);
+    if (id === 'rookfast' || id === 'mead') cityWalls(root, field, maps, zones.rookfast);
+    if (id === 'wood' || id === 'nest') thornhush(root, field, maps);
     if (field.city) this.story = yield* larkspire(root, field, maps);
     if (field.wood || id === 'rise') this.ferns = grove(root, field, maps);
     if (id === 'rise') sheepfold(root, field, maps);
@@ -60,13 +68,13 @@ class Landscape {
       field.nearby.some((o) => o.kind === 'beacon')
     )
       this.works = frontier(root, field, maps);
-    if (field.view) this.road = northRoad(root, field, maps);
+    if (field.view && !field.city) this.road = northRoad(root, field, maps);
     if (id === 'downs') {
       distantTown(root, field, maps);
       this.story = pasture(root, field, maps);
     }
     yield;
-    this.plants = meadow(root, field, maps);
+    if (id !== 'rookfast') this.plants = meadow(root, field, maps);
   }
 
   advance() {

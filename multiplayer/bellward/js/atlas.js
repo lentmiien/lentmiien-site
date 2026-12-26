@@ -44,7 +44,10 @@ export function worldAtlas({ zones }) {
     const distance = Math.round(Math.hypot(here[0] - gx, here[1] - gz));
     text(
       'atlas-locator',
-      (indoor ? zones[me.home || 'city'].name + ' · At the inn' : zones[me.zone].name) + ' · ' + distance + ' m to Rookfast gate · Closed'
+      (indoor ? zones[me.home || 'city'].name + ' · At the inn' : zones[me.zone].name) +
+        ' · ' +
+        distance +
+        ' m to Rookfast gate'
     );
     mark();
   }

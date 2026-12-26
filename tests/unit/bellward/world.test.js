@@ -222,7 +222,7 @@ test('a defeat returns the player home, and fallen enemies respawn', () => {
   expect(world.foes.downs[0].hp).toBeLessThanOrEqual(0);
   now += 22000;
   expect(play('a').enemies).toHaveLength(zones.downs.spawns.length - 1);
-  now += 14000;
+  now += 40000;
   const refreshed = play('a');
   expect(refreshed.enemies).toHaveLength(zones.downs.spawns.length);
   expect(refreshed.enemies[0]).toMatchObject({ key: 'downs-0-2', hp: 30, phase: 'roam', focus: null });

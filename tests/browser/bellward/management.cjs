@@ -111,11 +111,11 @@ async function run() {
     await desk.setViewportSize({ width: 375, height: 740 });
     assert.ok(await desk.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await shoot(desk, 'narrow');
-    await player.locator('.level select').selectOption('7');
+    await player.locator('.level select').selectOption('10');
     await player.locator('.level button').click();
     await player.locator('.cap').waitFor();
     await game.locator('#xp').filter({ hasText: 'Max' }).waitFor();
-    await peer.locator('.companion-hp').filter({ hasText: 'HP 138' }).waitFor();
+    await peer.locator('.companion-hp').filter({ hasText: 'HP 162' }).waitFor();
     await game.reload();
     await game.locator('#alias').filter({ hasText: '星のミラ' }).waitFor();
     await game.keyboard.press('i');

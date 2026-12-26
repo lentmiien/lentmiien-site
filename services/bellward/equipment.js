@@ -64,6 +64,31 @@ const recipes = {
   Horn: { antler: 1, silk: 1 }
 };
 
+equipment.Brigandine = piece(
+  'Watch brigandine',
+  'body',
+  'Leather',
+  { defense: 6, hp: 16 },
+  { forge: 'rookfast' }
+);
+equipment.Surcoat = piece(
+  'Swift surcoat',
+  'body',
+  'Cloth',
+  { defense: 4, potency: 4, healing: 3 },
+  { forge: 'rookfast' }
+);
+equipment.Diadem = piece(
+  'Ivory diadem',
+  'charm',
+  'Charms',
+  { power: 3, potency: 3, hp: 12 },
+  { forge: 'rookfast' }
+);
+recipes.Brigandine = { shell: 2, fleece: 1, ore: 3 };
+recipes.Surcoat = { silk: 2, wax: 1, fleece: 2 };
+recipes.Diadem = { ivory: 1, antler: 1, silk: 1 };
+
 const weaponTypes = {
   Sabre: 'Sabres',
   Chime: 'Chimes',
@@ -89,6 +114,14 @@ for (const [job, { weapon, range }] of Object.entries(jobs)) {
     { power: 4 },
     { ...rules, tempered: true }
   );
+  equipment['Rook' + weapon] = piece(
+    'Rooksteel ' + weapon.toLowerCase(),
+    'weapon',
+    category,
+    { power: 8, potency: 2 },
+    { ...rules, tempered: true, forge: 'rookfast' }
+  );
+  recipes['Rook' + weapon] = { ore: 3, shell: 1, wax: 1, silk: 1 };
   recipes[weapon] = { ore: 2, hide: 1 };
 }
 

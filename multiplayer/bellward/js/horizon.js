@@ -267,7 +267,7 @@ function spire(p, x, y, z, h, r, trim, roof = true) {
   }
 }
 
-function keep(p, x, z) {
+export function keep(p, x, z) {
   for (const [u, v, w, h, d] of [
     [0, -4, 24, 11, 13],
     [-7, 5, 17, 8, 9],
@@ -357,6 +357,10 @@ function stonework(group, relief, maps) {
   if (view) {
     const city = new Parts();
     keep(city, x, z);
+    if (id === 'rookfast' || id === 'mead') {
+      // Close the gap below the curtain, normally hidden by the distant hill.
+      city.add(new T.CylinderGeometry(1, 1, 8, 12).scale(24, 1, 16), sandstone, x, 17, z);
+    }
     bridge(city, id);
     const mesh = city.finish(weatheredStone(maps));
     mesh.name = 'Rookfast · Seven Arches';

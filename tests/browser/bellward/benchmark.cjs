@@ -181,7 +181,15 @@ async function run() {
       packets.length / 4
     );
     if (captures) await page.screenshot({ path: join(captures, name + '.png') });
-    const resident = { stair: 'Iven', mere: 'Una', rush: 'Jori', scar: 'Nessa', gate: 'Guard Aven' }[name];
+    const resident = {
+      stair: 'Iven',
+      mere: 'Una',
+      rush: 'Jori',
+      scar: 'Nessa',
+      gate: 'Guard Aven',
+      rookfast: 'Pip',
+      court: 'Herald'
+    }[name];
     if (company && resident) await checkNames(resident);
     const crowded = name === 'eight' || (company && name !== 'city');
     assert.equal(await page.locator('#companions .companion').count(), crowded ? 7 : 0);
@@ -220,7 +228,7 @@ async function run() {
   const travel = async (name, key = 'w') => {
     if (company) {
       const from = position.zone;
-      const motion = { w: { z: -1 }, a: { x: -1 }, d: { x: 1 } }[key];
+      const motion = { w: { z: -1 }, a: { x: -1 }, d: { x: 1 }, e: { action: 'use' } }[key];
       course = (me) => (me.zone === from ? motion : undefined);
     }
     const start = await page.evaluate(() => window.bellwardTest.samples.length);
@@ -343,6 +351,19 @@ async function run() {
       await walkTo('z', -33);
       await formation('z', -36);
       await sample('gate');
+      direct('x', 0);
+      await regroup();
+      await travel('Rookfast');
+      await formation('z', 30);
+      await sample('rookfast');
+      direct('x', 0);
+      await regroup();
+      await walkTo('z', 21);
+      await walkTo('x', 10);
+      await walkTo('z', 18.5);
+      await travel('Audience chamber', 'e');
+      await formation('z', 7);
+      await sample('court');
     }
     assert.equal(position.hp, position.maxHp);
     log('final static response bytes', total);

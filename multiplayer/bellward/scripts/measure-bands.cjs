@@ -34,7 +34,11 @@ process.stdout.write(
 );
 for (const [species, foe] of Object.entries(creatures)) {
   if (foe.boss) continue;
-  if (foe.level > levels.length) continue;
+  if (foe.level > levels.length) {
+    const { duo } = compare(species, levels.length, { equipped: 'rookfast' });
+    assert.ok(duo.won && !duo.lost);
+    continue;
+  }
   for (const level of new Set([foe.level, Math.min(levels.length, foe.level + 1)])) {
     const { wins } = compare(species, level);
     assert.ok(wins >= 4, 'Most jobs should have a route through ' + species + ' at level ' + level);
@@ -47,6 +51,12 @@ for (const species of ['Hollow Hart', 'Old Bellwether']) {
   compare(species, level, { equipped });
   const trained = compare(species, level, { equipped, evade: true });
   assert.ok(trained.wins >= wins && trained.duo.won && !trained.duo.lost);
+}
+
+for (const evade of [false, true]) {
+  const { duo, wins } = compare('The White Bough', 10, { equipped: 'rookfast', evade });
+  assert.ok(wins < 3, 'The nest boss should challenge a solo courier');
+  if (evade) assert.ok(duo.won && !duo.lost);
 }
 
 // Keep the approach, sightlines, timing, skill list and equipment fixed.

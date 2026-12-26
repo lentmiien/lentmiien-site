@@ -5,6 +5,7 @@
 })(globalThis, function () {
   'use strict';
 
+  const targetRange = 24;
   const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   function smooth(t) {
@@ -17,6 +18,9 @@
   // them in one step. The inn has no public position.
   const origins = {
     city: [0, 0],
+    rookfast: [0, -894],
+    court: [16, -894],
+    nest: [-86, -375],
     downs: [0, -108],
     stair: [-169, -108],
     rise: [0, -250],
@@ -100,7 +104,7 @@
   // Select the distant model if the keep is within view of the field.
   // The inner wood and the southern shore are separated by the causeway.
   function seesKeep(id, outline) {
-    if (!origins[id]) return false;
+    if (!origins[id] || id === 'court') return false;
     const [x, z] = project(id, landmarks.keep);
     return edge(outline, x, z) <= 395;
   }
@@ -166,7 +170,12 @@
   }
 
   function relief(id, x, z) {
-    if (id === 'city' || id === 'room') return 0;
+    if (id === 'city' || id === 'room' || id === 'court') return 0;
+    if (id === 'rookfast') return 13.5;
+    if (id === 'nest') {
+      const inside = -1.4 + 0.5 * Math.cos(x / 6) + 0.38 * Math.sin(z / 4);
+      return inside + smooth((x - 19) / 10) * (relief('wood', x - 86, z) - inside);
+    }
     if (northRoad(id)) return highRoad(x, mile(id, z));
     if (id === 'rise') {
       const knoll = 2.8 - 0.022 * z + 1.17 * Math.cos(x / 13 + z / 16) + 0.51 * Math.sin(z / 7 - x / 12);
@@ -207,7 +216,7 @@
   }
 
   function pathX(id, z) {
-    if (id === 'city' || id === 'room') return 0;
+    if (id === 'city' || id === 'room' || id === 'court') return 0;
     if (northRoad(id)) return way(mile(id, z));
     if (id === 'rise') return blendRise(0, z, -2.65 * Math.sin(z / 11), (field, x, v) => pathX(field, v));
     if (id === 'mere') return 6 * Math.sin((z - 55) * 0.059) - 2.1 * Math.cos(z / 7);
@@ -218,6 +227,7 @@
   }
 
   function trackPoint(id, t) {
+    if (id === 'nest') return [t, 0];
     if (id === 'stair') return [t, 2.4 * Math.sin((t - 60) / 10) - 0.68 * Math.max(0, -t - 27)];
     return [pathX(id, t), t];
   }
@@ -228,6 +238,12 @@
   }
 
   function trackDistance(id, x, z) {
+    if (id === 'nest') return Math.abs(z);
+    if (id === 'wood' && x < -10) return Math.min(Math.abs(z), Math.abs(x - pathX(id, z)));
+    if (id === 'rookfast') {
+      const lane = Math.max(Math.abs(x - 8) - 35, Math.abs(z + 2.5) - 23.5);
+      return Math.min(Math.abs(lane), Math.hypot(x, Math.min(0, z - 21)));
+    }
     if (id === 'stair') return Math.abs(z - trackPoint(id, x)[1]);
     const main = Math.abs(x - pathX(id, z));
     return id === 'downs' && x < 0 ? Math.min(main, Math.abs(z - freightZ(x))) : main;
@@ -355,6 +371,7 @@
 
   return {
     lockedDirection,
+    targetRange,
     distance,
     clamp,
     woodland,

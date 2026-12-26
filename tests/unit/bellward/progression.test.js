@@ -80,10 +80,10 @@ test('eight friends split an equal-level award with a modest party bonus and a h
   for (const a of world.party) expect(a.xp.Bulwark).toBe(670);
   expect(world.snapshot(p, start).loot.open[0].choices).toHaveLength(8);
   p.xp.Bulwark = levels.at(-1) - 1;
-  const hart = world.foes.wood[3];
-  Object.assign(p, { x: hart.x, z: hart.z });
-  hart.hp = 1;
-  world.hit(p, hart, 10, start + 250, 'attack');
+  const guard = world.foes.nest[0];
+  Object.assign(p, { zone: 'nest', x: guard.x, z: guard.z });
+  guard.hp = 1;
+  world.hit(p, guard, 10, start + 250, 'attack');
   expect(p.xp.Bulwark).toBe(levels.at(-1));
   expect(rules.progress(p.xp.Bulwark)).toEqual({ level: levels.length, earned: 0, needed: 0 });
   expect(p.message).toContain('+1 EXP');
@@ -248,7 +248,7 @@ test('level advantage is halved before the group bonus and a stronger foe pays a
 
 test('a later cap preserves the seven opening levels and grows the cost of each new level', () => {
   const { thresholds } = require('../../../services/bellward/progression');
-  expect(levels).toEqual([0, 240, 640, 1300, 2400, 3700, 5300]);
-  expect(thresholds(10)).toEqual([...levels, 7500, 10300, 13700]);
-  expect(levels).toHaveLength(7);
+  expect(levels).toEqual([0, 240, 640, 1300, 2400, 3700, 5300, 7500, 10300, 13700]);
+  expect(thresholds(11)).toEqual([...levels, 17700]);
+  expect(levels).toHaveLength(10);
 });

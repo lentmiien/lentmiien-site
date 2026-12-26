@@ -4,7 +4,7 @@
 
 ## Order of work
 
-**Current milestone · saved signed-in playtest.** One company can explore Larkspire and eight outdoor fields, complete eight one-time requests and two repeatable errands and reach level seven in each job. The [two frontier routes](frontier.md) and [north road](rookfast.md) bring forward parts of milestones 5 and 6. The [first save format](online.md#persistence-design) preserves characters and shared deadlines between deployments. The desk supports individual restarts, levels and gifts while friends play, plus a saved maintenance pause. [Run the checks](../verification.md) on synthetic accounts. Explicit membership, migration from an earlier durable schema and a production recovery rehearsal remain ahead.
+**Current milestone · saved signed-in playtest.** One company can explore Larkspire, Rookfast, eight outdoor fields and [a monster nest](swift-court.md), complete twelve one-time requests and two repeatable errands and reach level ten in each job. The [two frontier routes](frontier.md) and [north road](rookfast.md) bring forward parts of milestones 5 and 6. The [first save format](online.md#persistence-design) preserves characters and shared deadlines between deployments. The desk supports individual restarts, levels and gifts while friends play, plus a saved maintenance pause. [Run the checks](../verification.md) on synthetic accounts. Explicit membership, migration from an earlier durable schema and a production recovery rehearsal remain ahead.
 
 For a fresh playtest follow one new courier from an empty Journal through acceptance, return and closure. Ask the other to change their name at the inn and try a support job. Use the [playtest desk](../README.md#playtest-admin) to raise that job while observing the ordinary player view. Watch whether both can read a friend’s MP, predict a kill share and explain why a much weaker creature let the veteran through. Resume balance testing from an unraised job or restart only the intended test courier.
 
@@ -16,13 +16,13 @@ For a fresh playtest follow one new courier from an empty Journal through accept
 | 3. Complete the March | Foundry neighbourhoods and inn, shore path, second forest loop, useful map, expanded residents, a complete investigation and optional requests. Revisit the starter skill paths after the first group tests. | Blind first outing, solo clears for six jobs, paired and eight-person surveys and a route map with return times |
 | 4. Durable friends’ release | Hold a staged play evening. Review safety, balance, frame pacing, accessibility, reconnects and support procedure. Enable only the reviewed cohort. | Signed-off checklist below, documented rollback and explicit opening decision |
 | 5. First frontier | The lower Salt Stair and earned return lift are playable. Extend the upper terraces and verify the shortcut across a save and restore. | One new field brief with all budgets, proof of a shortcut and a reason to come back to the March |
-| 6. Branching travel | The road to Rookfast reaches Aven’s closed gate. Extend travel to Ossa and later open the city and eastern landing. Introduce the support lesson system and regional crafts. | Two different ways to reach the same place. A late player can still see the causeway story. |
+| 6. Branching travel | Rookfast, regional forging, the audience chamber and the first west hunt are playable. Extend travel to Ossa and the eastern landing. Introduce the support lesson system. | Two different ways to reach the same place. A late player can still see the causeway story. |
 | 7. Deep country | Low Choir, Nine Kilns and the Rime Library. Add specialized jobs in response to real encounter needs. | Evidence of learned avoidance, meaningful equipment choices and mixed groups solving the same route differently |
 | 8. Company trials | Hinge of Noon, optional challenging hunts and closure of the bell story | Sequential story completion, four-person and eight-person trials, an explicit recovery path and durable access to all previous places |
 
 A later row never justifies opening an unfinished crossing today. Schedule extra terrain and art only when there is a playable route brief, a safe return, an encounter, a reward source and a person with a stake in the place.
 
-**World scale.** Keep 500 [outdoor sites](atlas.md#reading-and-growing-the-survey) across the atlas, with cities and villages counted separately. [Dungeons and enemy nests](rookfast.md#later-dungeons-and-enemy-nests) are future briefs only. Put harder sentries on the approach and another step up inside. Leave the through road legible, especially near a settlement.
+**World scale.** Keep 500 [outdoor sites](atlas.md#reading-and-growing-the-survey) across the atlas, with cities and villages counted separately. [Thornhush](swift-court.md#thornhush) is the first shared nest. Use its approach to plan [later nests and dungeons](rookfast.md#later-dungeons-and-enemy-nests). Put harder sentries on the approach and another step up inside. Leave the through road legible, especially near a settlement.
 
 ## Blind playtest cards
 
@@ -98,7 +98,13 @@ Have everyone choose a name in their room. Bring at least two different jobs. Wa
 
 **Prompt.** Walk out of the foundry court and take a friend as far north as you can go. Tell them when you first see the city. Draw the direction of the arches and try to reach the gate. Find your position on the atlas, then walk back together without its help.
 
-Look for the first recognition at Glassmere. Count how often someone thinks they have passed the keep. Check for a sightline jump at each field line and look back after crossing. Can the group identify the safe market, the optional ram and the next objective after the refusal? Let one courier skip Jori and roll for the shell. Ask who can still raise the net.
+Look for the first recognition at Glassmere. Count how often someone thinks they have passed the keep. Check for a sightline jump at each field line and look back after crossing. Can the group identify the safe market, the optional ram and the entrance to the keep? Let one courier skip Jori and roll for the shell. Ask who can still raise the net.
+
+### M. The first company hunt
+
+**Prompt.** Find out what happened to the birds in Rookfast. Bring a partner, pick up the watch’s work and report back after exploring the western woods.
+
+Give one friend a level-seven job and another a level-eight job. Ask who could start the watch and whether changing jobs lost anything. For the deeper hunt, try two level-ten couriers. Observe how they find the room, change smiths, choose a route past the patrols, react to the first returning enemy and deal with each ring. Can one fall, find their way back and explain the other’s continued fight? Record clear time, use of supplies, defeated lives and which players earned credit.
 
 ## Measurement sheet
 

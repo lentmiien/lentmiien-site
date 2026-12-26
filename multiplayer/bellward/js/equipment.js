@@ -45,7 +45,7 @@ function blade(parts, length, wide, silver) {
 
 function forge(kind, tempered, bound) {
   const p = new Parts();
-  const silver = tempered ? 0xa2e2ed : 0xd2d8df;
+  const silver = tempered === 'rooksteel' ? 0xffda8a : tempered ? 0xa2e2ed : 0xd2d8df;
   const gold = tempered ? glint : brass;
   if (kind === 'Bow') {
     for (const s of [-1, 1]) {
@@ -113,7 +113,10 @@ function forge(kind, tempered, bound) {
 }
 
 export function weapon(kind, tempered, bound) {
-  const mesh = piece(kind + (tempered ? '+' : '') + (bound ? '-grip' : ''), () => forge(kind, tempered, bound));
+  const mesh = piece(
+    kind + (tempered === 'rooksteel' ? '++' : tempered ? '+' : '') + (bound ? '-grip' : ''),
+    () => forge(kind, tempered, bound)
+  );
   mesh.name = kind;
   mesh.rotation.x = Math.PI / 2;
   if (kind === 'Bow') mesh.rotateY(Math.PI);
@@ -311,6 +314,27 @@ function laces(style, side, female) {
   return p.finish(metal);
 }
 
+function diadem(female) {
+  const p = new Parts();
+  const h = female ? 1.69 : 1.735;
+  p.add(new T.TorusGeometry(0.105, 0.009, 6, 20).rotateX(Math.PI / 2).scale(1, 1, 1.19), brass, 0, h, -0.005);
+  // Five pieces of ivory fanned out from the brow, above the brass circlet.
+  for (let i = -2; i <= 2; i++) {
+    const z = 0.12 - i * i * 0.006;
+    p.beam(
+      0xffefc6,
+      [i * 0.023, h, z],
+      [i * 0.036, h + 0.083 - 0.019 * Math.abs(i), z - 0.016],
+      0.015,
+      0.002,
+      6
+    );
+  }
+  p.add(new T.OctahedronGeometry(0.027), glint, 0, h + 0.009, 0.126);
+  p.add(new T.OctahedronGeometry(0.017), 0x18665c, 0, h + 0.009, 0.14);
+  return p.finish(metal);
+}
+
 function charmPin(style) {
   const p = new Parts();
   if (style === 'Wick') {
@@ -388,7 +412,12 @@ export function outfit(root, { mantle, pack, offhand, charm, feet, female }, sto
       piece(offhand, () => beltTool(offhand)),
       'pelvis'
     );
-  if (charm)
+  if (charm === 'Diadem')
+    mount(
+      piece('diadem' + !!female, () => diadem(female)),
+      'Head'
+    );
+  else if (charm)
     mount(
       piece(charm, () => charmPin(charm)),
       'spine_03'

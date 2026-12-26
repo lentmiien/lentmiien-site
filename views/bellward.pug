@@ -126,7 +126,7 @@ html(lang='en')
       dialog#kit(aria-labelledby='kit-heading')
         .row
           h2#kit-heading Field kit
-          button#purse(type='button', data-panel='market', title='View the Larkspire market')
+          button#purse(type='button', data-panel='market', title='View the markets')
           button#close(type='button') Close ×
         nav#pages(aria-label='Field kit pages')
           button(data-panel='kit-page') Gear
@@ -227,7 +227,7 @@ html(lang='en')
           p#trainer
           #callings
         section#craft(hidden)
-          h3 Vey’s forge
+          h3#forge-title Forge
           p#smith
           .filters
             input#recipe-search(type='search', placeholder='Find an item or ingredient', aria-label='Search recipes', maxlength=64)
@@ -313,7 +313,7 @@ html(lang='en')
               button#atlas-out(type='button' aria-label='Zoom out') −
               button#atlas-in(type='button' aria-label='Zoom in') +
             #atlas-view(tabindex='0', role='group', aria-label='Sea of Hours, north up. Drag or use arrow keys, plus and minus to explore.', aria-describedby='atlas-locator atlas-key')
-              img#atlas-sheet(alt='The Sea of Hours. The amber road runs north from Larkspire to the closed gate of Rookfast. A western branch reaches Salt Stair.' draggable='false')
+              img#atlas-sheet(alt='The Sea of Hours. The amber road runs north from Larkspire to the open gate of Rookfast. Western branches reach Salt Stair and Thornhush.' draggable='false')
               span#atlas-marker(aria-hidden='true')
             p#atlas-locator
             p#atlas-key Only the amber roads are open. Faint diamonds mark future fields. Drag to pan, scroll or pinch to zoom.
@@ -336,7 +336,7 @@ html(lang='en')
             dt Shift
             dd Walk quietly past moths. Walk behind a copperback to stay out of sight.
             dt E
-            dd Speak, trade, gather, sound a vane, light a lamp or work a lift. Enter your room at any inn to set where you wake after defeat. In Larkspire, find the blue door south of Sela. Use E inside to change your name or manage storage. Use E at the door to leave.
+            dd Speak, trade, gather, sound a vane, light a lamp or work a lift. Enter your room at any inn to set where you wake after defeat. Look south of Sela in Larkspire or west of the south gate in Rookfast. Use E inside to change your name or manage storage. Use E at the door to leave.
             dt Click or T
             dd Choose a creature within 24 m. T cycles and Shift + T cycles back. Escape clears a choice and releases lock-on.
             dt R
@@ -344,7 +344,7 @@ html(lang='en')
             dt G
             dd Assess a creature’s danger, elements, drops and EXP without attacking. You can also tap the distance under its health bar.
             dt F
-            dd Start or stop attacking. Move away to break pursuit.
+            dd Lock on and ready automatic attacks within 24 m. Move into weapon reach to hit. Press F again to disengage and release the lock. Pursuers can follow until you leave the field or get over 28 m away.
             dt 1–9 and 0
             dd Use a quick action. Open Actions in the field kit to assign abilities and switch sets.
             dt [ and ]
@@ -367,11 +367,11 @@ html(lang='en')
           p Everyone joins one company. At each defeat, the friends within 12 m of the enemy in that field share EXP and loot. Press G for a preview.
           p An even foe gives 100 EXP against the highest job in the circle. Each level above that adds 50, up to 500. Each level below halves the pool. Below 10 it drops to zero. Each extra friend adds 20% before the split.
           p Enemies four or more levels below your current job leave you alone until attacked. You can still earn their drops and quest credit.
-          p Normal attacks are free. Blue numbers on abilities show MP costs. Rest outside combat or use Ether (key 9 by default) to restore MP. Buy it from Nim or bring a reed and an ore to Vey.
+          p Normal attacks are free. Blue numbers on abilities show MP costs. Rest outside combat or use Ether (key 9 by default) to restore MP. Buy it from Nim or Lio, or bring a reed and an ore to either forge.
           p#element-guide
           p Press G to see a foe’s weakness and resistance. An ↑ beside damage means a weakness and ↓ marks resistance. Other elements and plain attacks do normal damage. Your companions’ HP and MP appear above your own while you share an area.
           p Two friends landing offensive abilities on the same foe within three seconds trigger Resonance for 12 bonus damage. Watch for the countdown on your target. Updraft gives a friend six seconds to answer.
-          p Each job learns a signature at level 1. Visit Orrin to choose your first skill path. Check Skills after a level and assign learned actions to your bar.
+          p Each job learns a signature at level 1. Visit Orrin in Larkspire or Captain Ren in Rookfast to choose your first skill path. Check Skills after a level and assign learned actions to your bar.
           h3#view-settings(tabindex='-1') View
           label
             input#adaptive(type='checkbox', checked)

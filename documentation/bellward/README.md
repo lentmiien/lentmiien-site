@@ -1,14 +1,14 @@
 # Bellward · The Missing Note
 
-**Signed-in playtest for one to eight friends.** Open [Games](/games) and choose **Bellward · Multiplayer**. You join the same company automatically. Each person needs their own account. Explore Larkspire and eight outdoor fields, take eight one-time requests and two repeatable errands, train six jobs to level seven and keep your supplies in a private room. Use a browser with WebGL 2.
+**Signed-in playtest for one to eight friends.** Open [Games](/games) and choose **Bellward · Multiplayer**. You join the same company automatically. Each person needs their own account. Explore two settlements, eight open-country fields and a monster nest, take twelve one-time requests and two repeatable errands, train six jobs to level ten and keep your supplies in a private room. Use a browser with WebGL 2.
 
-**Progress saves automatically on your signed-in account.** Come back after an update with the same courier, jobs, shortcuts, quests, marks, inventory and room. The world also remembers pending loot and enemy respawn times. A sudden interruption may take you back a few steps. A fight in progress ends on a server restart. If you see a maintenance notice, reload after the world reopens.
+**Progress saves automatically on your signed-in account.** Come back after an update with the same courier, jobs, shortcuts, quests, marks, inventory and room. The world also remembers pending loot, wounded monsters and enemy respawn times. A sudden interruption may take you back a few steps. A fight in progress ends on a server restart. If you see a maintenance notice, reload after the world reopens.
 
 [Equipment and skills](design/starter-guide.md) · [Design book](design/README.md) · [World atlas](../../multiplayer/bellward/assets/sea-of-hours.svg) · [Regional map](design/sea-of-hours.svg) · [Starter fields to scale](design/foundry-march.svg) · [Salt Stair and Glassmere](design/two-roads.svg) · [North road to scale](design/south-gate.svg) · [World guide](world.md) · [Development](expansion-development.md) · [Verification](verification.md) · [Security](security.md) · [Asset credits](../../multiplayer/bellward/ASSETS.md)
 
 ![A courier on the paved road through Crownmead, with the three spires of Rookfast above the gate.](Crownmead.webp)
 
-[Walk to the gate](#the-north-road-to-rookfast) · [The view from Oakfold Rise](OakfoldRise.webp) · [Fighting Old Bellwether](Bellwether.webp)
+[Enter Rookfast](#swift-court) · [Hunt the White Bough](#thornhush) · [Walk to the gate](#the-north-road-to-rookfast) · [The view from Oakfold Rise](OakfoldRise.webp) · [Fighting Old Bellwether](Bellwether.webp)
 
 [First pines](FirstPines.webp) · [Active quests](Journal.webp) · [Helping a friend](Companions.webp) · [All eight couriers](GlassmereCompany.webp) · [The western crossing](ReturnWind.webp) · [Two roads out of the March](#two-roads-out-of-the-march) · [Mill kite](MillKite.webp) · [Locking onto a hare](LockOn.webp)
 
@@ -51,9 +51,9 @@ For a quick balance check, raise two Bulwarks to level five and hunt the Hollow 
 
 Speak to Sela with **E** for a 12-mark advance. Walk north to Nim on the left or Daro on the right. Stand within three metres and press **E** to buy supplies or sell from your pack. Kes sells clothing south of Orrin. Select an item, adjust the quantity and confirm the total. Open **I → Market** from anywhere to check your balance and the stall locations.
 
-Try buying two reeds from Nim for six marks. At Vey’s forge, open **I → Craft**, search for ‘reed’ and check **Ready to craft**. Brew a tonic. Keep it for the Downs or sell it for three marks. Gather your own ingredients to turn a profit. All three merchants buy loot and crafted gear. Unequip a piece on every job before selling it. Issued gear and Sela’s pin stay with you.
+Try buying two reeds from Nim for six marks. At Vey’s forge, open **I → Craft**, search for ‘reed’ and check **Ready to craft**. Brew a tonic. Keep it for the Downs or sell it for three marks. Gather your own ingredients to turn a profit. All six merchants buy loot and crafted gear. Unequip a piece on every job before selling it. Issued gear and Sela’s pin stay with you.
 
-Wildlife drops items. Sela, Pell, Toll, Iven, Una, Jori, Nessa’s watch and Hal pay for one-time work. Miri and Anet also pay for small errands. [Prices and quest rewards](design/craft.md#a-small-company-economy) are playtest values.
+Wildlife drops items. Sela, Pell, Toll, Iven, Una, Jori, Nessa’s watch, Hal and the court in Rookfast pay for one-time work. Miri and Anet also pay for small errands. [Prices and quest rewards](design/craft.md#a-small-company-economy) are playtest values.
 
 ## Following a request
 
@@ -70,10 +70,10 @@ The people of Larkspire set their clocks by a bronze bell. This morning the clap
 
 1. **Take the job.** Press **E** by Sela in the brass ring. Each friend accepts separately. Try another appearance under **I → Gear** in town. Orrin, west of Sela, lets you switch jobs. [Compare each job’s MP and opening move](Jobs.webp) in **Jobs**. Each remembers its own experience. Bulwark is a good first choice for a solo trip.
 2. **Leave by the north road.** Walk between the stalls and past the tower. Keep going to enter Linnet Downs. The road continues across the field line. Press **M** if you lose your bearings or **C** to face north. Look west for the mills and north for the first trees. You’ll see Rookfast after you’ve crossed Stillwood’s causeway.
-3. **Meet Pell and investigate two hares.** Look left along the fence for the kite maker. Use **E** to hear about the torn kite. Choose a hare with a click or **T**, assess it with **G**, press **R** to lock on and hold **W** to approach. Press **F** for automatic attacks or **1** to open with a job ability. A peaceful hare only fights back after a hit. A copperback can spot you and charge. Watch its head, approach from behind or break sight behind a tree.
+3. **Meet Pell and investigate two hares.** Look left along the fence for the kite maker. Use **E** to hear about the torn kite. Choose a hare with a click or **T**, assess it with **G**, press **F** to lock on and ready your attacks, then hold **W** to approach. To open with a job ability instead, use **R** to lock on and **1** once you’re in reach. A peaceful hare only fights back after a hit. A copperback can spot you and charge. Watch its head, approach from behind or break sight behind a tree.
 4. **Prepare for the grove.** Press **E** by a reed bed or exposed ore. A node replenishes for you in 12 seconds. Copperbacks also drop ore. Take two hides and one reed to Vey at the east forge. Choose **I → Craft → Hide coat**. Two ore and another hide temper one weapon. Pick the recipe for your job. **Equip both pieces in Gear.** A new item stays in your pack until you choose it. Two reeds make a tonic. Shared drops take a minute, so friends may want to alternate who takes each hide.
 5. **Return to Sela before hunting the Hart.** After two hare defeats she gives the next lead. Follow the north road through the Downs and Oakfold Rise to Stillwood. Speak to Anet. Stop running or hold **Shift** when a Hush moth hears you. Fight one for Pell's silk. Keep a way back as you approach the clearing in the north. The Hollow Hart defends it even against a quiet walker.
-6. **Watch the antlers.** Twice during the fight the Hart rears, stops taking damage and sounds a note three seconds later. Get more than four metres away before the note sounds. If your swings stopped, use **F** again when the Hart closes. Staying within 12 metres at the defeat keeps you eligible for EXP and loot.
+6. **Watch the antlers.** Twice during the fight the Hart rears, stops taking damage and sounds a note three seconds later. Get more than four metres away before the note sounds. If you’re still attacking, your swings resume as soon as the Hart is back in reach. Staying within 12 metres at the defeat keeps you eligible for EXP and loot.
 7. **Bring the note home.** A prepared solo Bulwark can win with a coat, tempered sabre, well-timed guards and a tonic. Retreat or bring a friend if needed. Defeat returns you to your private room at full HP and MP with EXP intact. On success, return one silk to Pell to fly the red kite and receive two tonics and four pack spaces. Report to Sela for a bell pin. Equip it in **Gear → Charm** for eight extra HP. Any job can wear it. Look up at the tower.
 
 The Ossa ferry is still under repair. Both the western bridge in the Downs and the northern causeway in Stillwood are open from the start.
@@ -126,10 +126,37 @@ Look north from **Glassmere**. The three spires belong to one keep. The [Seven A
 **M → World atlas → North road** fits the route from Larkspire to Rookfast. **Find me** centres on your position. Drag, use the arrow keys, pinch, scroll or press + and −. The readout gives the straight-line distance to the gate. Amber roads are open. Faint diamonds and distant settlements are plans. Go back to **Field map** to find people, gathering spots and wildlife.
 
 - **A net cast uphill** starts with Jori by the [drying racks on the left](Rushbank.webp) in southern Rushbank. Help defeat one level-seven [Sedge crab](SedgeCrab.webp) within 12 m, take the float to the east drawnet and return for **42 marks and an Ether**. The shell has its own roll. Walk quietly around the crabs and eels.
-- **Yesterday’s echo** starts with Nessa on the right near the south end of Brasswind Scar. Leave the track eastward at the north end of the low wall. Ring the [watch bell](WatchBell.webp) and tell [Guard Aven](GuardAven.webp) at the far end of Crownmead for **36 marks**. The city gates remain shut.
+- **Yesterday’s echo** starts with Nessa on the right near the south end of Brasswind Scar. Leave the track eastward at the north end of the low wall. Ring the [watch bell](WatchBell.webp) and tell [Guard Aven](GuardAven.webp) at the far end of Crownmead for **36 marks**. You can pass through the arch with or without a message for Aven.
 - **The ninth bell** starts with Hal at the west stall in Crownmead. Return south to the high ground west of the road in Brasswind Scar. Bring friends to fight level-eight **Old Bellwether**. He braces twice. Step more than **5 m** away before each strike, then get back within **12 m** before he falls. Return to Hal for **72 marks and a fleece**. The horn curl and the boss’s fleece are two independent battle drops.
 
-Back in Larkspire, Vey can make **Plume brogues** from plume, fleece and hide, a **Shell clasp** from shell, fleece and ore, and a **Shepherd’s whorl** from curl, plume and silk. Look for Giltwings near the drovers for plumes and Tor rams on the ridge for extra fleece. See the [field notes and recipes](design/rookfast.md).
+Vey in Larkspire and Senn in Rookfast can both make **Plume brogues** from plume, fleece and hide, a **Shell clasp** from shell, fleece and ore, and a **Shepherd’s whorl** from curl, plume and silk. Look for Giltwings near the drovers for plumes and Tor rams on the ridge for extra fleece. See the [field notes and recipes](design/rookfast.md).
+
+## Swift Court
+
+Walk north through the open arch beside **Guard Aven**. The road behind you leads back to Crownmead. Open **M** for the streets and each resident’s current position. See the [city, chamber and nest map](design/west-watch.svg).
+
+- **Sleep at the Swift & Crown.** Turn left just inside the gate. Look for the blue door south of Wren. Press **E** to enter your room and set Rookfast as your new home.
+- **Restock along the west arcade.** Go north past Lio for drinks and wax, Fara for silk, hide and fleece, then Meret for ore, bucklers and boots. Captain Ren patrols between the arcade and the keep. Stand near Ren to change jobs or training paths.
+- **Find Senn at the northwest forge.** Open **I → Craft**. Both forges offer the original 23 recipes. Rookfast adds nine, including a rooksteel weapon for each job. Bring **three ore, one shell, one wax and one silk** for yours. Look for Sedge crabs in Rushbank for shell. Check **Gear** to equip it.
+- **Meet the court.** Turn right at the keep’s south face. Press **E** at the brass doors to enter the audience chamber. The same doors lead out. The hall is shared, so you can meet friends here.
+
+![Regent Elin and the court under the rose window in Rookfast](SwiftCourt.webp)
+
+**An empty spire** starts with Regent Elin, under the rose window. Find Tavia in the north orchard, then bring the news back for **36 marks**. For **Count backwards**, speak to Archivist Vale on the right, seek out the Bellfounder west of the orchard and report back for **38 marks**. Both requests work at any level.
+
+## Thornhush
+
+**The west watch** starts with Marshal Io on the left of the audience chamber. Bring an active job of **level 8 or higher**. Return to Stillwood and follow the west trail halfway along the north road. Help defeat both the level-eight Rime moth and Ironback, in either order. Report for **80 marks**, then talk to Io again to accept **A call in the thorns**. Check **8** for your next step. Each friend accepts their own request.
+
+![The White Bough under the pines in the west of Thornhush](WhiteBough.webp)
+
+Follow the trail under the thorn arch into **Thornhush**. You can enter without taking the hunt. Bring two well-equipped level-ten jobs, tonics and Ether. The way out is east. The entry lane gives you room to pick your first target.
+
+1. Walk quietly around Shroud moths. Watch the Cinderbacks’ facing. Briar hinds defend their clearings even if you walk. Fight in pairs and watch for returning patrols behind you.
+2. In the west, the **level-twelve White Bough** rears three times. Back out **past 5.5 m** before each [gold ring](BoughRing.webp) sounds. Keep the lane to the east clear for your retreat. A Briar hind guards the ground south of the stag. Move together so you can reach each other with heals. Earth attacks have an advantage.
+3. Stay within **12 m** when it falls. Everyone with the hunt gets credit regardless of the rolls for ivory and antler. Bring both drops and silk to Senn for the **Ivory diadem**. Return to Io for **180 marks**.
+
+See the [court and nest field notes](design/swift-court.md) for armour recipes and encounter details.
 
 ## Controls
 
@@ -140,8 +167,8 @@ Back in Larkspire, Vey can make **Plume brogues** from plume, fleece and hide, a
 | Wheel or − / + | Zoom out or in. C restores the initial north-facing view. |
 | Click a creature, T / Shift+T | Select a visible creature within 24 m, or cycle forward / backward. Keep your lock as the target changes. |
 | R / G | Toggle continuous lock-on / assess level, senses, elemental matchups and possible rewards without pulling. |
-| E | Talk, trade, gather, enter your room, sound a vane or operate a mechanism within three metres. Roads also cross automatically when you walk along them. |
-| F | Start or stop attacking. Select another foe in reach and press F to switch attacks. |
+| E | Talk, trade, gather, enter your room or the castle, sound a vane or operate a mechanism within three metres. Roads also cross automatically when you walk along them. |
+| F | Lock on and ready attacks against a visible foe within 24 m. Press F again on the same foe to stop attacking and release the camera. Choose another foe first to switch targets. |
 | 1–9, 0 | Use the action in that slot or assign an empty slot. Set 1 starts with your job ability on 1 and a tonic on 2, Journal on 8 and Ether on 9. |
 | [ / ] | Switch between the three ten-key sets for the current job. |
 | P / Z | Show numerical stats / toggle full screen. If unavailable, Z hides the site controls. |
@@ -156,7 +183,7 @@ Touch controls include a movement stick, drag orbit, pinch zoom, a walk toggle, 
 
 Open **I → Gear**, pick a slot and check the stat changes before equipping. You can switch between issued and crafted weapons out of combat. A weapon that needs two hands puts away incompatible off-hand gear. Your outfit, skill path, experience and three action sets belong to the current job. Try **P** for the breakdown by job level, gear and passive traits.
 
-Each job starts with one signature. Choose which branch to train first at **Orrin → Skills**. One passive and one active unlock at levels 2 and 3. The other branch follows at 4 and 5. Switching the order is free and clears shortcuts to newly locked skills. Select a learned skill, a key and the highlighted action. You can also start in **I → Actions**, choose a set, select any slot and assign or clear it. Changing sets never resets a cooldown. See the [starter tables](design/starter-guide.md) for all six trees, equipment categories and recipes.
+Each job starts with one signature. Choose which branch to train first in **Skills** near Orrin or Captain Ren. One passive and one active unlock at levels 2 and 3. The other branch follows at 4 and 5. Switching the order is free and clears shortcuts to newly locked skills. Select a learned skill, a key and the highlighted action. You can also start in **I → Actions**, choose a set, select any slot and assign or clear it. Changing sets never resets a cooldown. See the [starter tables](design/starter-guide.md) for all six trees, equipment categories and recipes.
 
 Scroll below the two branches in **Skills** for two courier techniques. Each job learns them independently. Assign a key before you head out.
 
@@ -167,7 +194,7 @@ Scroll below the two branches in **Skills** for two courier techniques. Each job
 
 Each unit uses one space, including worn crafted gear. Issued pieces and Sela's pin take no space. You start with **20** spaces and can reach **28** with Toll and Pell. A full pack sends new items to your **240-space** room. Only the contents of your pack are available for use and crafting.
 
-Follow the road south from Sela to the **blue door of the Bell & Reed**. Press **E** to enter. **After defeat you wake in your room at the last inn you entered.** Larkspire is your first home and the only settlement open today. Entering your room in another town or village will set your return point there. Walking through a settlement keeps your old return point. The same chest travels with you. Check **Storage** to see where you’ll wake.
+Follow the road south from Sela to the **blue door of the Bell & Reed**. Press **E** to enter. **After defeat you wake in your room at the last inn you entered.** Larkspire is your first home. Enter the Swift & Crown in Rookfast to move there, or the Bell & Reed to move back. Walking through a settlement keeps your old return point. The same chest travels with you. Check **Storage** to see where you’ll wake.
 
 Open **I → Storage** or use the chest. You can store and withdraw one item or a fitted stack. Remove equipped pieces first. Storing gear also removes it from other jobs' outfits. Use the door or **Leave room** to step outside that inn. Friends can see that you are home, but each room and chest is private.
 
@@ -188,17 +215,19 @@ Open **I → Storage** or use the chest. You can store and withdraw one item or 
 | Dancer | Dirk | 3 m | 6 | Quickstep doubles attack speed for six seconds |
 | Gleaner | Spear | 4 m | 7 | Red Harvest draws up to 18 HP from a foe |
 
-**Basic attacks are free.** Abilities cost 4–14 MP. Your MP returns by two every two seconds outside combat, or eight in Larkspire and at home. **Ether** restores up to 24 MP even in battle. Buy one from Nim for eight marks or combine a reed and an ore at Vey’s forge. Drink from the pack or press **9** on a default action set.
+**Basic attacks are free.** Abilities cost 4–14 MP. Your MP returns by two every two seconds outside combat, or eight in either town, in the audience chamber and at home. **Ether** restores up to 24 MP even in battle. Buy one from Nim or Lio for eight marks or combine a reed and an ore at either forge. Drink from the pack or press **9** on a default action set.
 
 **G** shows the creature’s element and two matchups. Each element beats the next in the circle **Fire → Ice → Wind → Earth → Lightning → Water → Fire**. A Hush moth [takes 8% more from Fire](Weakness.webp) and 8% less from Wind. A Wax eel takes 15% more from Lightning and 15% less from Fire. Look for ↑ and ↓ beside the damage. Neutral attacks work normally everywhere. See [the field guide](design/starter-guide.md) for every ability and creature.
 
-The six signatures recharge in nine seconds. Other skills have individual timers. Abilities share a 1.25-second pause. Follow a friend’s offensive ability with one of your own on the same foe for **Resonance** and 12 bonus damage. You have three seconds, or six if your friend opened with Updraft. Use a Bulwark to take attention after a ranged pull. With friends online, **G** reports who is currently within EXP and loot range of the selected creature. Check again after it moves. Normal swings take 1.5 seconds. Moving out of reach stops your swings. The creature can continue to pursue.
+The six signatures recharge in nine seconds. Other skills have individual timers. Abilities share a 1.25-second pause. Follow a friend’s offensive ability with one of your own on the same foe for **Resonance** and 12 bonus damage. You have three seconds, or six if your friend opened with Updraft. Use a Bulwark to take attention after a ranged pull. With friends online, **G** reports who is currently within EXP and loot range of the selected creature. Check again after it moves. Normal swings take 1.5 seconds. Stepping out of reach or behind cover pauses your swings. They resume automatically with a clear line and enough reach. Moving more than 24 m away cancels the attack.
+
+**Stopping your attacks won’t end a pursuit.** Open a gap of more than **28 m** or leave the field. If a courier falls, pursuers turn on the nearest surviving courier within **12 m**, including a healer. With nobody nearby they walk home. Wounded enemies recover a fifth of their maximum HP every **30 seconds**, rounded up, until full. A fresh engagement interrupts recovery.
 
 At defeat, every active friend in the same field **within 12 metres of the enemy** qualifies for EXP, drops and applicable quest credit. This includes nearby healers. The highest current job in that group sets the base award. Equal levels give 100 EXP. Add 50 per higher enemy level up to 500. Halve for each lower enemy level, dropping a base below ten to zero. **Four or more levels below you**, wildlife lets you pass unless you attack. Watch where Flashfire lands.
 
 Add **20% per additional nearby courier** before dividing evenly. Round each share once, to the nearest whole point. Two level-five friends defeating the level-five Hart each earn **60 EXP**. Press **G** to check your likely share. Eligible couriers still receive quest credit and loot rights when EXP is zero.
 
-Each job reaches levels 2–7 at **240, 640, 1,300, 2,400, 3,700 and 5,300 total EXP**. Each level adds eight HP, four MP and one point of attack power. Enemies return after 35 seconds for a hare, 42 for a hen, 45 for a copperback, 55 for a moth, 58 for a kite, 65 for an eel and five minutes for the Hollow Hart.
+Each job reaches levels 2–10 at **240, 640, 1,300, 2,400, 3,700, 5,300, 7,500, 10,300 and 13,700 total EXP**. Each level adds eight HP, four MP and one point of attack power. Most enemies return after **one minute**. Wax eels take 65 seconds, Old Bellwether takes 2½ minutes, and the Hollow Hart and White Bough take five minutes.
 
 ### The loot box
 
@@ -207,4 +236,4 @@ Each job reaches levels 2–7 at **240, 640, 1,300, 2,400, 3,700 and 5,300 total
 - **At expiry** the highest roll wins. Tied leaders draw at random. With no roll, the game draws among everyone who did not pass, including anyone who stayed silent. If everyone passed, the item goes unclaimed. One copy is awarded exactly once.
 - **Leaving the field** keeps an existing claim. Joining the fight after a defeat gives no claim on its drops. Check recent results under Loot. A silent, disconnected friend can still win. With everyone offline the server applies expired results on the next world update, even after a restart.
 
-The [worked example](design/loot.md#a-worked-trip) follows two overlapping hunts with changing eligibility. Player-to-player trading, advanced jobs, Rookfast’s interior and travel beyond these eight outdoor fields remain future work.
+The [worked example](design/loot.md#a-worked-trip) follows two overlapping hunts with changing eligibility. Player-to-player trading, advanced jobs, further castle rooms and travel across the Seven Arches remain future work.

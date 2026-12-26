@@ -21,7 +21,7 @@ export function trainingMenu(catalog, rules, command, open) {
     const choices = actionsFor(catalog, rules, p);
     text('tree-heading', p.job + ' · Level ' + p.level);
     text('tree-hint', 'Passives take effect as you level up. Select a learned action to put it on your bar.');
-    const instructor = site?.name === 'Orrin';
+    const instructor = !!site?.trainer;
     const art = (id) => {
       const a = choices[id];
       const button = choice(
@@ -74,8 +74,8 @@ export function trainingMenu(catalog, rules, command, open) {
       mastered
         ? 'Both paths mastered.'
         : (instructor
-            ? 'Orrin can switch the first path for free.'
-            : 'Visit Orrin in Larkspire to change your first path.') +
+            ? site.name + ' can switch the first path for free.'
+            : 'Visit Orrin or Captain Ren to change your first path.') +
             ' The first unlocks at levels 2 and 3, the second at 4 and 5. Switching clears shortcuts to skills that become locked.'
     );
   }

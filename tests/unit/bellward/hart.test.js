@@ -84,12 +84,12 @@ test('the note checks current positions including the four metre rim and bystand
   expect(world.events.filter((e) => e.action === 'toll')).toHaveLength(1);
 });
 
-test('leaving the leash cancels the note and resets the encounter', () => {
+test('escaping pursuit cancels the note without healing the Hart', () => {
   const [leader, visitor] = party(2);
   brace(leader);
-  leader.z = hart.z + 16;
+  leader.z = hart.z + 29;
   world.tick(start + 250);
-  expect(hart).toMatchObject({ phase: 'return', tollEnd: 0, hp: 145, focus: null });
+  expect(hart).toMatchObject({ phase: 'return', tollEnd: 0, hp: 80, focus: null });
   expect(leader.target).toBeNull();
   world.tick(start + 3000);
   expect(visitor.hp).toBe(78);

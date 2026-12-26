@@ -3,7 +3,11 @@ const { merchants, salePrices, equipment } = require('./catalog');
 const { rules } = require('./inventory');
 
 function merchantAt(p, site) {
-  return p.zone === 'city' && site?.kind === 'npc' && Object.hasOwn(merchants, site.name) ? site.name : null;
+  return site?.kind === 'npc' &&
+    Object.hasOwn(merchants, site.name) &&
+    p.zone === (merchants[site.name].zone || 'city')
+    ? site.name
+    : null;
 }
 
 function wearing(p, item) {

@@ -113,8 +113,7 @@ async function fight(name, key) {
         assert.ok(s.me.hp >= hp);
         await until(() => distance(live()) < 2.7);
         assert.equal(await page.locator('#turn').getAttribute('aria-pressed'), 'true');
-        await press('f');
-        await wait(280);
+        assert.equal(s.me.target, e.id, 'automatic attacks stay ready after a dodge');
       }
     }
     if (!live()) break;
@@ -368,7 +367,7 @@ async function scout() {
 }
 
 // No inventory, level or location fixture. Start in the court, cross the
-// causeway quietly and carry a signal from the ridge to the closed gate.
+// causeway quietly and carry a signal from the ridge to the open gate.
 async function rookfast() {
   await cross('w', 'downs');
   await shoot('downs-north');
@@ -422,7 +421,7 @@ async function rookfast() {
   await shoot('drovers');
   await press('m');
   await page.locator('#map-title').filter({ hasText: 'Crownmead' }).waitFor();
-  assert.match(await page.locator('#routes').innerText(), /Rookfast gate.*closed/i);
+  assert.match(await page.locator('#routes').innerText(), /Rookfast/i);
   await shoot('gate-map');
   await page.locator('#world-chart').click();
   await page.waitForFunction(() => document.getElementById('atlas-sheet').naturalWidth === 4400);
@@ -437,7 +436,7 @@ async function rookfast() {
   assert.ok((await offset()) < 40);
   await page.locator('#atlas-here').click();
   assert.ok(Math.abs((await offset()) - 50) < 0.5);
-  assert.match(await page.locator('#atlas-locator').innerText(), /Crownmead.*Closed/);
+  assert.match(await page.locator('#atlas-locator').innerText(), /Crownmead.*Rookfast gate/);
   await page.locator('#local-chart').click();
   await page.locator('#map').waitFor();
   await press('Escape');
@@ -447,13 +446,10 @@ async function rookfast() {
   assert.equal(s.me.marks, 36);
   await shoot('guard');
   await clearedJournal();
-  await hold('w');
-  await wait(1600);
-  await release('w');
-  await press('e');
-  await until((p) => p.message.includes('can’t let anyone'));
-  assert.equal(s.me.zone, 'mead');
-  assert.ok(s.me.z > -44 && s.me.z < -43);
+  await cross('w', 'rookfast');
+  assert.equal(s.me.home, 'city');
+  await shoot('swift-court');
+  await cross('s', 'mead');
   await axis('z', -31);
   await view('gate-return', Math.PI);
   for (const field of ['scar', 'rush', 'mere']) {

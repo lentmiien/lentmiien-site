@@ -2,27 +2,33 @@ import { el, text, node, choice, describe } from './menu.js';
 
 const price = (value) => value + (value === 1 ? ' mark' : ' marks');
 const supplies = {
+  ivory: 'The White Bough in Thornhush',
   reed: 'Gather in the Downs',
   hide: 'Tuft hares',
-  ore: 'Outcrops and copperbacks',
-  silk: 'Hush moths',
-  antler: 'Hollow Hart',
+  ore: 'Outcrops, copperbacks and armoured boars',
+  silk: 'Hush, Rime and Shroud moths',
+  antler: 'Hollow Hart, Briar hinds and the White Bough',
   down: 'Salt hens on Salt Stair',
   quill: 'Mill kites on Salt Stair',
-  wax: 'Wax eels in Glassmere and Rushbank',
-  shell: 'Sedge crabs on Rushbank',
+  wax: 'Wax eels and Shroud moths',
+  shell: 'Sedge crabs in Rushbank or Cinderbacks in Thornhush',
   plume: 'Giltwings around Crownmead',
-  fleece: 'Tor rams on the way to Rookfast',
+  fleece: 'Tor rams and Briar hinds',
   curl: 'Old Bellwether on Brasswind Scar'
 };
 
-export function marketMenu({ merchants, salePrices, equipment, medicines }, rules, command) {
+export function marketMenu({ zones, merchants, salePrices, equipment, medicines }, rules, command) {
   const label = (key) => equipment[key]?.name || key[0].toUpperCase() + key.slice(1);
-  const stalls = Object.entries(merchants).map(([name, { role, location, stock }]) =>
+  const stalls = Object.entries(merchants).map(([name, { role, location, stock, zone }]) =>
     node(
       'div',
       'offer',
-      node('div', '', node('strong', '', name + ' · ' + role), node('small', '', location)),
+      node(
+        'div',
+        '',
+        node('strong', '', name + ' · ' + role),
+        node('small', '', zones[zone || 'city'].name + ' · ' + location)
+      ),
       node('span', '', Object.keys(stock).map(label).join(' · '))
     )
   );
@@ -35,7 +41,7 @@ export function marketMenu({ merchants, salePrices, equipment, medicines }, rule
     el('market-counter').hidden = !trade;
     el('market-stalls').hidden = !!trade;
     if (!trade) {
-      text('market-title', 'Larkspire market');
+      text('market-title', 'Markets · Larkspire and Rookfast');
       text(
         'market-guide',
         'Walk up to a merchant and press E to trade. Earn marks from local requests, or sell your loot and crafted goods.'

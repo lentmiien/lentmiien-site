@@ -196,7 +196,7 @@ test('the Hart warns, chooses the closer eligible player, strikes, then visibly 
   expect(strike).toHaveBeenCalledTimes(1);
   expect(strike).toHaveBeenCalledWith(second);
   expect(hart.phase).toBe('strike');
-  second.z = 19;
+  second.z = 35;
   updateEnemy(court, hart, [player, second], 6000, strike);
   expect(hart).toMatchObject({ phase: 'return', focus: null, trail: expect.any(Array) });
   const start = hart.z;
@@ -266,8 +266,11 @@ test('the Hart can attack first without moving through the courier, who can stil
   }
   for (let t = 6000; t <= 10000; t += 250) world.play('traveller', { ...idle, z: 1 }, t);
   expect(player.zone).toBe('wood');
+  expect(hart.focus).toBe(player.id);
+  expect(distance(hart, hart.home)).toBeGreaterThan(15);
+  for (let t = 10250; t <= 26000; t += 250) world.play('traveller', { ...idle, z: 1 }, t);
   expect(hart.focus).toBeNull();
-  expect(distance(player, hart)).toBeGreaterThan(14);
+  expect(distance(player, hart)).toBeGreaterThan(28);
 });
 
 test('a crowd cannot push a roaming resident away from the route', () => {

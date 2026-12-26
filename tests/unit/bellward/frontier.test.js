@@ -155,7 +155,7 @@ test('only accepted requests within the existing reward circle get oil, even at 
   Object.assign(friend, { x: next.x, z: next.z });
   world.hit(friend, next, next.hp, now, 'attack');
   expect(p.mere.oil).toBe(true);
-  expect(p.xp.Bulwark).toBe(5300);
+  expect(p.xp.Bulwark).toBe(levels.at(-1));
 });
 
 test.each([{ id: 'lift' }, { to: 'mere' }, { mere: { done: true } }, { stair: 'done' }, { oil: true }])(
@@ -381,5 +381,6 @@ test('the field population places a finite upper bound on simultaneous one-minut
     (sum, { respawnSeconds, loot }) => sum + loot.length * Math.ceil(60 / respawnSeconds),
     0
   );
-  expect(lots).toBe(137);
+  expect(lots).toBe(98);
+  expect(lots).toBeLessThanOrEqual(256);
 });

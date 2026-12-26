@@ -11,11 +11,18 @@ const {
   equipment,
   capacity
 } = require('./catalog');
-const { createEnemy, updateEnemy, residents, TICK_MS } = require('./actors');
+const { lostCourier, recover, pursue, createEnemy, updateEnemy, residents, TICK_MS } = require('./actors');
 const overflow = require('./overflow');
 const { LootBox } = require('./loot');
 const { offer, trade } = require('./market');
-const { restored, distance, stride, clearLine, interaction } = require('../../multiplayer/bellward/js/field');
+const {
+  restored,
+  targetRange,
+  distance,
+  stride,
+  clearLine,
+  interaction
+} = require('../../multiplayer/bellward/js/field');
 const { isVote, arts, validInput } = require('./commands');
 const {
   rules,
@@ -34,6 +41,7 @@ const {
 const { alive, sameField, effects, cooldowns, engage, applyHit } = require('./combat');
 
 const MAX_CHARACTERS = 64;
+const ACTIVE_MS = 8000;
 const DEFAULT_HOME = 'city';
 
 function character(id) {
@@ -275,6 +283,52 @@ function errand(p, site) {
 }
 
 function talk(p, site, now) {
+  if (site.name === 'Regent Elin') {
+    if (p.swifts === 'done') return 'Regent Elin — The shutters stay open until the last bird comes home.';
+    if (p.swifts === 'return') {
+      p.swifts = 'done';
+      return 'Regent Elin — West to Stillwood? Then the swifts heard the call before the watch.' + pay(p, 36);
+    }
+    p.swifts = 'asked';
+  }
+  if (site.name === 'Tavia' && p.swifts === 'asked') {
+    p.swifts = 'return';
+    return 'Tavia — ' + site.line + ' Tell the Regent.';
+  }
+  if (site.name === 'Archivist Vale') {
+    if (p.founder === 'done') return 'Archivist Vale — I’ve left a blank for the maker’s name.';
+    if (p.founder === 'return') {
+      p.founder = 'done';
+      return 'Archivist Vale — Of course. The first bell, still tolling under the water.' + pay(p, 38);
+    }
+    p.founder = 'asked';
+  }
+  if (site.name === 'Bellfounder' && p.founder === 'asked') {
+    p.founder = 'return';
+    return 'Bellfounder — An eighth? Count backwards. ' + site.line + ' Tell Vale.';
+  }
+  if (site.name === 'Marshal Io') {
+    if (!p.hunt) {
+      if (level(p) < 8) return 'Marshal Io — Bring a level 8 job to take the west watch.';
+      p.hunt = 'sentries';
+    }
+    if (p.hunt === 'report') {
+      p.hunt = 'invited';
+      return (
+        'Marshal Io — Silk in the armour joints. Both answer the same call. Speak to me again for the hunt.' +
+        pay(p, 80)
+      );
+    }
+    if (p.hunt === 'invited') p.hunt = 'bough';
+    if (p.hunt === 'return') {
+      p.hunt = 'done';
+      return 'Marshal Io — Listen. Wingbeats in the spire again. The watch owes you this.' + pay(p, 180);
+    }
+    if (p.hunt === 'done') return 'Marshal Io — The swifts have taken the watch.';
+    if (p.hunt === 'bough')
+      return 'Marshal Io — Hunt the White Bough in Thornhush west of Stillwood. Bring a friend. Dodge all three rings.';
+    return 'Marshal Io — Clear the Rime moth and Ironback on the west trail in Stillwood. Return when both fall.';
+  }
   if (site.name === 'Jori') {
     if (p.net === 'done') return 'Jori — I’ve tied it fast this time. Keep an eye on those arches.';
     if (p.net === 'raised') {
@@ -383,7 +437,7 @@ class World {
   }
 
   active(now) {
-    return [...this.characters.values()].filter((a) => now - a.last < 8000);
+    return [...this.characters.values()].filter((a) => now - a.last < ACTIVE_MS);
   }
 
   use(p, input, now) {
@@ -401,7 +455,7 @@ class World {
     if (['bind', 'selectSet', 'resetSet'].includes(action)) return customize(p, input);
     if (action === 'leave') return lodge(p);
     if (Object.hasOwn(portraits, action)) {
-      if (p.zone !== 'city') return 'Return to Larkspire to change appearance.';
+      if (!zones[p.zone].settlement) return 'Return to Larkspire or Rookfast to change appearance.';
       if (p.restyle > now) return 'Give the tailor a moment.';
       p.look = action;
       p.restyle = now + 1000;
@@ -410,7 +464,7 @@ class World {
     if (Object.hasOwn(medicines, action)) {
       const { item, stat, amount } = medicines[action];
       const current = stats(p);
-      if (!p.bag[item]) return 'No ' + item + ' in your pack. Visit Nim or Vey in Larkspire.';
+      if (!p.bag[item]) return 'No ' + item + ' in your pack. Visit Nim in Larkspire or Lio in Rookfast.';
       if (p[stat] >= current[stat]) return stat.toUpperCase() + ' already full.';
       const gain = Math.min(current[stat] - p[stat], amount + (stat === 'hp' ? current.healing : 0));
       p.bag[item]--;
@@ -422,11 +476,12 @@ class World {
     if (action === 'buy' || action === 'sell') return trade(p, site, input);
     if (!site) return 'Move within 3m of a person, resource or trail.';
     if (action === 'branch') {
-      if (site.name !== 'Orrin') return 'Visit Orrin in Larkspire to change your training path.';
+      if (!site.trainer)
+        return 'Visit Orrin in Larkspire or Captain Ren in Rookfast to change your training path.';
       return selectPath(p, input);
     }
     if (Object.hasOwn(jobs, action)) {
-      if (site.name !== 'Orrin') return 'Visit Orrin in Larkspire to change jobs.';
+      if (!site.trainer) return 'Visit Orrin in Larkspire or Captain Ren in Rookfast to change jobs.';
       p.job = action;
       this.event(p.zone, p.id, 'talk', now, site.name);
       p.guards = {};
@@ -436,13 +491,14 @@ class World {
       return action + ' · ' + jobs[action].signature.name;
     }
     if (Object.hasOwn(recipes, action)) {
-      if (site.name !== 'Vey') return 'Visit Vey in Larkspire to craft.';
+      if (!site.forge) return 'Visit Vey in Larkspire or Senn in Rookfast to craft.';
       const prior = p.bag[action];
       const result = craft(p, action);
       if (p.bag[action] !== prior) this.event(p.zone, p.id, 'craft', now, site.name);
       return result;
     }
     if (site.kind === 'inn' || site.kind === 'exit') return lodge(p, site);
+    if (site.kind === 'door') return arrive(p, site.destination, ...site.landing, now);
     if (site.kind === 'chest') return 'Storage chest · Move items between your pack and room.';
     if (site.kind === 'trail') return cross(p, site, now);
     if (site.kind === 'vane') {
@@ -481,7 +537,7 @@ class World {
       primary
     });
     if (enemy.hp > 0) {
-      // The two notes belong to the encounter. Reaching a threshold freezes
+      // Warning notes belong to the encounter. Reaching a threshold freezes
       // the boss even if a second friend is ready to strike in this same tick.
       if (result.pulse) {
         enemy.phase = 'toll';
@@ -510,10 +566,27 @@ class World {
         ally.hares++;
         if (ally.hares === 2) ally.stage = 2;
       }
+      let note = '';
+      if (ally.zone === 'wood') {
+        const before = ally.hunt;
+        if (enemy.name === 'Rime moth') {
+          if (ally.hunt === 'iron') ally.hunt = 'report';
+          else if (ally.hunt === 'sentries') ally.hunt = 'rime';
+        }
+        if (enemy.name === 'Ironback') {
+          if (ally.hunt === 'rime') ally.hunt = 'report';
+          else if (ally.hunt === 'sentries') ally.hunt = 'iron';
+        }
+        if (before !== ally.hunt)
+          note = ally.hunt === 'report' ? ' · Report to Marshal Io' : ' · West watch 1/2';
+      }
+      if (ally.zone === 'nest' && enemy.name === 'The White Bough' && ally.hunt === 'bough') {
+        ally.hunt = 'return';
+        note = ' · Report to Marshal Io';
+      }
       if (ally.stage === 3 && ally.zone === 'wood' && enemy.name === 'Hollow Hart') ally.stage = 4;
       if (ally.errands?.moth === 'hunting' && ally.zone === 'wood' && enemy.name === 'Hush moth')
         ally.errands.moth = 'return';
-      let note = '';
       if (ally.net === 'hunting' && ally.zone === 'rush' && enemy.name === 'Sedge crab') {
         ally.net = 'found';
         note = ' · Float found for Jori';
@@ -541,6 +614,13 @@ class World {
     engage(this, p, input, now);
   }
 
+  leaveEncounter(field, p, now, defeated) {
+    const survivors = this.party.filter((a) => a !== p && a.zone === field);
+    for (const foe of this.foes[field]) {
+      if (alive(foe) && foe.focus === p.id) lostCourier(foe, survivors, now, defeated);
+    }
+  }
+
   strike(field, e, p, now, wave = false) {
     const spec = creatures[e.name];
     const damage = Math.max(1, (wave ? spec.pulse.power : spec.power) - effects(p, now).guard - stats(p).defense);
@@ -549,6 +629,7 @@ class World {
     if (p.hp <= 0) {
       this.needsSave = true;
       enterRoom(p);
+      this.leaveEncounter(field, p, now, true);
       Object.assign(p, {
         hp: maxHp(p),
         mp: stats(p).mp,
@@ -563,9 +644,14 @@ class World {
     for (const p of this.party) {
       const enemy = this.foes[p.zone][p.target];
       const attacking = alive(enemy) && stats(p);
-      if (!attacking || distance(p, enemy) > attacking.range || !clearLine(zones[p.zone], p, enemy))
-        p.target = null;
-      else if (enemy.phase !== 'toll' && now >= p.swing) {
+      if (!attacking || distance(p, enemy) > targetRange) p.target = null;
+      else if (
+        enemy.phase !== 'toll' &&
+        now >= p.swing &&
+        distance(p, enemy) <= attacking.range &&
+        clearLine(zones[p.zone], p, enemy)
+      ) {
+        if (!enemy.focus) pursue(enemy, p.id);
         p.swing = now + (p.haste > now ? 750 : 1500);
         this.hit(p, enemy, attacking.power, now, 'attack');
       }
@@ -573,7 +659,7 @@ class World {
         // A killing swing may just have raised the job level and HP cap.
         const current = stats(p);
         p.regen = now + 2000;
-        const resting = p.zone === 'city' || p.zone === 'room';
+        const resting = zones[p.zone].settlement || zones[p.zone].interior || p.zone === 'room';
         p.hp = Math.min(current.hp, p.hp + (resting ? 12 : current.regen));
         p.mp = Math.min(current.mp, p.mp + (resting ? 8 : 2));
       }
@@ -587,7 +673,10 @@ class World {
           if (e.respawn <= now) enemies[e.id] = createEnemy(field, e.id, e.life + 1, now);
           continue;
         }
-        if (!local.length && e.phase === 'roam') continue;
+        if (!local.length && e.phase === 'roam') {
+          recover(e, now);
+          continue;
+        }
         const charging = e.phase === 'toll';
         updateEnemy(
           zone,
@@ -625,7 +714,7 @@ class World {
           charm: outfit.charm,
           offhand: outfit.offhand,
           weapon: weapon.model,
-          tempered: !!weapon.tempered,
+          tempered: weapon.forge === 'rookfast' ? 'rooksteel' : !!weapon.tempered,
           target: a.target
         };
       });
@@ -640,7 +729,14 @@ class World {
         }
         return enemy;
       });
-    const people = this.people[p.zone].map(({ name, x, z, angle }) => ({ name, x, z, angle }));
+    const people = this.people[p.zone].map(({ name, x, z, angle, forge, trainer }) => ({
+      name,
+      x,
+      z,
+      angle,
+      forge,
+      trainer
+    }));
     const events = this.events.filter(
       (e) => e.at > now - 1250 && e.zone === p.zone && (!zones[p.zone].private || e.source === p.id)
     );
@@ -681,6 +777,9 @@ class World {
       net: p.net,
       signal: p.signal,
       flock: p.flock,
+      swifts: p.swifts,
+      founder: p.founder,
+      hunt: p.hunt,
       errands: p.errands,
       level: level(p),
       maxHp: current.hp,
@@ -693,7 +792,18 @@ class World {
     return { me, party, looks, enemies, people, events, loot: this.loot.snapshot(p, now) };
   }
 
-  restart(p) {
+  refreshParty(now) {
+    const prior = this.party;
+    this.party = this.active(now);
+    // If the last tab closed there may be no simulation ticks for minutes.
+    // Start recovery when the seat actually expired, even if the owner is rejoining.
+    for (const p of prior)
+      if (!this.party.includes(p)) this.leaveEncounter(p.zone, p, p.last + ACTIVE_MS, false);
+  }
+
+  restart(p, now) {
+    this.refreshParty(now);
+    this.leaveEncounter(p.zone, p, now, false);
     for (const [key, entry] of this.loot.open) {
       entry.members.delete(p);
       if (!entry.members.size) this.loot.open.delete(key);
@@ -728,7 +838,7 @@ class World {
     if (!p && isVote(input.action)) return { status: 404 };
     if (p && now - p.attempt < 100) return { status: 429 };
     this.settle(now);
-    this.party = this.active(now);
+    this.refreshParty(now);
     const joining = !this.party.includes(p);
     if (joining && this.party.length >= 8) return { status: 409 };
     if (!p) {
@@ -777,6 +887,7 @@ class World {
       if (input.action === 'attack' || arts.has(input.action)) this.engage(p, input, now);
       else p.message = this.use(p, input, now);
     }
+    if (p.zone !== priorZone) this.leaveEncounter(priorZone, p, now, false);
     return { status: 200, state: this.snapshot(p, now) };
   }
 }

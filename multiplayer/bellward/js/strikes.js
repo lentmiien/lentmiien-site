@@ -24,6 +24,12 @@ const claws = {
   Giltwing: { ...steel, edge: 0xf6b62b, size: 0.69 },
   'Tor ram': { ...steel, edge: 0xf18b51, size: 0.95 },
   'Old Bellwether': { ...steel, edge: 0xa3e9ee, size: 1.18, cuts: 3 },
+  'The White Bough': { ...steel, edge: 0xffe9bb, size: 1.38, cuts: 3 },
+  'Briar hind': { ...steel, edge: 0xaccb6b, size: 1.1, cuts: 2 },
+  Ironback: { ...steel, edge: 0x87c2e3, cuts: 2 },
+  Cinderback: { ...steel, edge: 0xff5934, cuts: 3 },
+  'Rime moth': { ...steel, edge: 0x59ceff, cuts: 2 },
+  'Shroud moth': { ...steel, edge: 0xb861ee, cuts: 2 },
   'Hollow Hart': { ...steel, size: 1.08, cuts: 3 }
 };
 

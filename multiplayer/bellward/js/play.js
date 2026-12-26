@@ -6,7 +6,7 @@ import { hud } from './hud.js';
 import { fieldSound } from './sound.js';
 import { connection, request } from './connection.js';
 
-const { interaction, distance, clearLine } = globalThis.BellwardField;
+const { interaction, distance, clearLine, targetRange } = globalThis.BellwardField;
 const el = (id) => document.getElementById(id);
 const MAX_QUEUED = 4;
 const POLL_MS = 125;
@@ -129,7 +129,7 @@ async function start() {
     const { me, enemies } = state;
     const zone = catalog.zones[me.zone];
     return enemies
-      .filter((e) => e.phase !== 'return' && distance(e, me) < 24 && clearLine(zone, me, e))
+      .filter((e) => e.phase !== 'return' && distance(e, me) <= targetRange && clearLine(zone, me, e))
       .sort((a, b) => distance(me, a) - distance(me, b));
   }
 
@@ -185,7 +185,8 @@ async function start() {
     const zone = catalog.zones[me.zone];
     const near = interaction(me, residents(state, zone));
     const possible = candidates();
-    const specific = possible.find((e) => e.key === pinned);
+    const specific =
+      enemies.find((e) => e.key === pinned && e.id === me.target) || possible.find((e) => e.key === pinned);
     if (!specific) {
       pinned = null;
       locked = false;
@@ -277,11 +278,24 @@ async function start() {
     if (state && state.me.zone !== update.me.zone) {
       pinned = null;
       locked = false;
+      if (state.me.zone === 'court' || update.me.zone === 'court') {
+        el('kit').close();
+        scene.camera.reset(update.me.zone === 'court' ? 0 : Math.PI);
+        if (update.me.zone === 'court') scene.camera.turn(0, -0.17);
+      }
       if (state.me.zone === 'room' || update.me.zone === 'room') {
         el('kit').close();
-        scene.camera.reset(update.me.zone === 'room' ? 0 : Math.PI);
+        scene.camera.reset(update.me.zone === 'room' || update.me.zone === 'rookfast' ? 0 : Math.PI);
       }
       discardLocalActions();
+    }
+    if (next.action === 'attack') {
+      const foe = update.enemies.find((e) => e.id === update.me.target);
+      if (!foe) locked = false;
+      else if (!next.target || next.target === foe.key) {
+        pinned = foe.key;
+        locked = true;
+      }
     }
     state = update;
     sound.receive(state);

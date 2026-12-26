@@ -1,20 +1,18 @@
 import * as T from '../vendor/three.module.min.js';
-import { Parts, sheet, randomSequence } from './geometry.js';
-import { timber } from './country.js';
+import { Parts, sheet } from './geometry.js';
 
 const stone = 0xb5a890,
   cap = 0xe0d0af,
   shadow = 0x796653,
   roof = 0x303e53;
 const iron = 0x322f33,
-  oak = 0x794a31,
   brass = 0xe7ac4f,
   flag = 0x823428;
 const tau = Math.PI * 2;
 
 // A bell inside a split pennon. These colours recur on the drovers' tents
 // and on the guard's mantle.
-function standard(p, x, y, z, size) {
+export function standard(p, x, y, z, size) {
   const w = size * 0.48;
   p.beam(brass, [x - w * 0.7, y, z], [x + w * 0.7, y, z], 0.055);
   p.add(
@@ -63,14 +61,10 @@ function bastion(p, x, y, z, r, height, near) {
   }
 }
 
-function cityRoofs(p, x, y, z) {
-  const random = randomSequence(6709);
-  for (let i = 0; i < 28; i++) {
-    const u = x - 42 + random() * 69,
-      v = z - 9 - random() * 31;
-    const h = 6 + random() * 10,
-      w = 4 + random() * 4,
-      d = 3 + random() * 5;
+// Keep the road visible through the arch. Use the actual house footprints.
+function cityRoofs(p, relief, y) {
+  for (const [i, { x: u, z, width: w, depth: d, height: h }] of relief.rooftops.entries()) {
+    const v = relief.keep[1] + z;
     p.box(i % 2 ? shadow : stone, u, y + h / 2, v, w, h, d);
     p.add(
       new T.CylinderGeometry(0.03, 1, 4, 4).rotateY(Math.PI / 4).scale(w * 0.79, 1, d * 0.79),
@@ -107,8 +101,7 @@ function gate(p, x, y, z, near) {
   p.box(cap, x, y + 11.97, z - 1.46, 10.2, 0.53, 3.69);
   p.box(shadow, x, y + 11.32, z - 1.52, 10.2, 0.32, 3.42);
   p.box(roof, x, y + 12.62, z - 1.43, 9.7, 1.08, 4.04);
-  // The black reveal behind the voussoirs masks the door's square corners.
-  p.box(iron, x, y + 3.74, z - 0.72, 6.52, 7.72, 0.54);
+  // The portcullis is raised clear of the roadway.
   for (const side of [-1, 1]) {
     for (let i = 0; i < 6; i++)
       p.box(i % 2 ? stone : cap, x + side * 2.95, y + 0.32 + i * 0.77, z - 0.21, 0.83, 0.75, 1.04);
@@ -131,26 +124,14 @@ function gate(p, x, y, z, near) {
   for (let i = -2; i <= 2; i++) p.box(iron, x + i * 1.62, y + 10.09, z + 0.065, 0.38, 1.36, 0.15);
 }
 
-function portcullis(group, x, y, z, maps) {
-  const wood = new Parts(),
-    fixings = new Parts(),
+function portcullis(group, x, y, z) {
+  const fixings = new Parts(),
     lights = new Parts();
   for (let i = -7; i <= 7; i++) {
-    const u = i * 0.32;
-    const h = 4.53 + Math.sqrt(2.52 ** 2 - u * u);
-    wood.box(i % 2 ? oak : 0x66402e, x + u, y + h / 2 - 0.04, z - 0.385, 0.304, h + 0.14, 0.17);
-    if (i % 2 === 0) continue;
-    fixings.box(iron, x + u, y + h / 2 + 0.12, z - 0.135, 0.126, h - 0.2, 0.14);
-    fixings.beam(iron, [x + u, y + 0.39, z - 0.135], [x + u, y + 0.056, z - 0.135], 0.119, 0.011, 4);
-  }
-  for (let i = 0; i < 9; i++) {
-    const h = 0.69 + i * 0.72;
-    const w = 2 * Math.sqrt(2.53 ** 2 - Math.max(0, h - 4.56) ** 2);
-    fixings.box(iron, x, y + h, z - 0.104, w, 0.106, 0.152);
-    for (let j = -7; j <= 7; j += 2) {
-      if (Math.abs(j * 0.32) >= w / 2) continue;
-      fixings.beam(brass, [x + j * 0.32, y + h, z - 0.04], [x + j * 0.32, y + h, z + 0.035], 0.052, 0.029, 6);
-    }
+    const u = x + i * 0.32;
+    const low = y + 4.2 + Math.sqrt(2.52 ** 2 - (i * 0.32) ** 2);
+    fixings.beam(iron, [u, y + 7.6, z - 0.45], [u, low, z - 0.45], 0.08);
+    fixings.beam(brass, [u, low, z - 0.45], [u, low - 0.38, z - 0.45], 0.12, 0.01, 4);
   }
   for (const side of [-1, 1]) {
     standard(fixings, x + side * 6.99, y + 8.3, z + 3.41, 5.1);
@@ -162,20 +143,16 @@ function portcullis(group, x, y, z, maps) {
     for (const dx of [-0.18, 0.18]) fixings.box(iron, a + dx, y + 3.66, z + 1.43, 0.045, 0.76, 0.045);
   }
   const painted = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
-  group.add(
-    wood.finish(timber(maps.wood)),
-    fixings.finish(painted),
-    lights.finish(new T.MeshBasicMaterial({ vertexColors: true }))
-  );
+  group.add(fixings.finish(painted), lights.finish(new T.MeshBasicMaterial({ vertexColors: true })));
 }
 
 export function rampart(group, relief, maps, material) {
   const { ground, project, landmarks } = globalThis.BellwardField;
   const [x, z] = relief.gate,
     y = ground('mead', ...project('mead', landmarks.gate));
-  const near = relief.id === 'mead';
+  const near = relief.id === 'mead' || relief.id === 'rookfast';
   const p = new Parts();
-  cityRoofs(p, x, y, z);
+  if (relief.id !== 'rookfast') cityRoofs(p, relief, y);
   gate(p, x, y, z, near);
   const mesh = p.finish(material);
   mesh.name = 'Rookfast · South gate';
@@ -185,7 +162,7 @@ export function rampart(group, relief, maps, material) {
     relief.shade.blot(x, z, 15, 5, 0.78);
     for (const s of [-1, 1]) relief.shade.blot(x + s * 7, z - 1, 7, 7, 0.9);
   }
-  if (near || relief.id === 'scar') portcullis(group, x, y, z, maps);
+  if (near || relief.id === 'scar') portcullis(group, x, y, z);
   else {
     const cloth = new Parts();
     for (const s of [-1, 1]) standard(cloth, x + 6.99 * s, y + 8.3, z + 3.41, 5.1);

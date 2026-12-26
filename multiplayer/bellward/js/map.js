@@ -159,7 +159,16 @@ function survey(id, zone, width, palette) {
     line(ctx, points, palette.accent, 2.7 / k);
     ctx.setLineDash([]);
   }
-  if (!zone.private)
+  for (const street of zone.streets || []) track(street, 3);
+  if (id === 'wood')
+    track(
+      [
+        [-54, 0],
+        [0, 0]
+      ],
+      2.3
+    );
+  if (!zone.private && !zone.interior && id !== 'rookfast')
     track(
       Array.from({ length: extent * 2 + 1 }, (_, i) => trackPoint(id, i - extent)).filter(
         ([x]) => id !== 'stair' || x >= -48
@@ -182,7 +191,20 @@ function survey(id, zone, width, palette) {
       Array.from({ length: 72 }, (_, i) => [-i, freightZ(-i)]),
       2.3
     );
+  if (id === 'rookfast') {
+    path(
+      ctx,
+      zone.solids.filter((o) => o.kind === 'turret').map((o) => [o.x, o.z])
+    );
+    ctx.closePath();
+    ctx.fillStyle = palette['surface-3'];
+    ctx.fill();
+    ctx.strokeStyle = palette.accent;
+    ctx.lineWidth = 2 / k;
+    ctx.stroke();
+  }
   for (const o of zone.solids) {
+    if (o.kind === 'curtain' || o.kind === 'parapet') continue;
     const { x, z, kind } = o;
     if (o.radius) {
       const tree = kind === 'oak' || kind === 'pine';
@@ -407,7 +429,8 @@ export function fieldMap(canvas, catalog, rules) {
         const done = restored(me, s.id);
         mark(s, (done ? '✓ ' : '') + s.name, done ? palette.success : palette.accent, 'node');
       }
-      if (['inn', 'exit', 'chest'].includes(s.kind)) mark(s, s.name, palette.accent, 'node', s.kind === 'inn');
+      if (['inn', 'exit', 'chest', 'door'].includes(s.kind))
+        mark(s, s.name, palette.accent, 'node', s.kind === 'inn');
     }
     if (me.survey)
       for (const s of zone.sites)
@@ -415,7 +438,13 @@ export function fieldMap(canvas, catalog, rules) {
           const heard = me.survey.heard.includes(s.id);
           mark(s, (heard ? '✓ ' : '') + s.name, heard ? palette.success : palette.accent, s.kind);
         }
-    for (const p of people) mark(p, p.name, palette.accent);
+    if (me.zone === 'rookfast') mark({ x: 16, z: 0 }, 'Rookfast Keep', palette.text);
+    for (const p of people)
+      mark(
+        p,
+        p.name + (p.forge ? ' · Forge' : p.trainer ? ' · Jobs' : catalog.merchants[p.name] ? ' · Shop' : ''),
+        palette.accent
+      );
     for (const f of party)
       if (f.zone === me.zone && f.x !== undefined && f.id !== me.id)
         mark(f, '#' + f.id, palette.info, 'friend', true);

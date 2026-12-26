@@ -49,7 +49,11 @@ On [the shore](../LampShore.webp), a pale stripe along the eel’s back separate
 
 ### The keep belongs to the west bank
 
-The old ridge study above predates the [shared survey](rookfast.md#one-sightline-across-four-fields). Check the same camera heading from the Downs through Stillwood. The three spires and Seven Arches should first appear in [Glassmere](../FirstSpires.webp). They stay on the same line from the hanging nets through the [watch bell](../WatchBell.webp) to [Crownmead](../Crownmead.webp). From the east shoulder, the bridge leads sideways across the Weir. The road finishes at a barred arch between two round towers. Close up, match Aven’s mantle and brass shield to the gate pennons.
+The old ridge study above predates the [shared survey](rookfast.md#one-sightline-across-four-fields). Check the same camera heading from the Downs through Stillwood. The three spires and Seven Arches should first appear in [Glassmere](../FirstSpires.webp). They stay on the same line from the hanging nets through the [watch bell](../WatchBell.webp) to [Crownmead](../Crownmead.webp). From the east shoulder, the bridge leads sideways across the Weir. The road passes through an open arch between two round towers. Close up, match Aven’s mantle and brass shield to the gate pennons.
+
+Carry the same three spires and stone courses into [Rookfast](../Rookfast.webp). Follow the blue inn door to the coloured canopies of the [west arcade](../WestArcade.webp). The keep must read clearly from every street crossing. Repeat the split pennons, bell and brass on the double doors and in [the audience chamber](../SwiftCourt.webp). Frame the Regent between two lines of columns, under the amber and blue spokes of the rose window.
+
+In [Thornhush](swift-court.md#thornhush), repeat the fork of the broken boughs in the silhouettes of the hinds and the [white stag](../WhiteBough.webp). Keep the warning ring readable through low vegetation. The western moths shift from clear blue to violet as the player goes deeper. Read the armoured boars by the contrast of their spines against the ground.
 
 Read a [crab](../SedgeCrab.webp) by the separation of the pincers above the water, a Tor ram by the light wool and turned horn, and a Giltwing by its gold crest. The old ram has darker fleece, brass rings, a collar and a clapper. Check the [warning band](../Bellwether.webp) against the full slope. Trace combat circles over the water surface in the shallows.
 
