@@ -4,6 +4,21 @@
 
 **Scope.** These checks use synthetic principals. Browser scripts run on loopback with a fresh memory repository. The separate MongoDB drill uses a disposable Docker container. The Games listing uses the signed-in playtest policy. No test signs in to the live site. Run the browser scripts one at a time. Each starts and stops its own server and browser. The standalone [preview](../../tests/browser/bellward/preview.cjs) is for manual play.
 
+## Job mastery and maintenance backups · 27 December 2026
+
+On Node 26.13.0 all **521 focused checks in 22 suites** passed, including the Emberwake archive tests for the shared ZIP helper. The full coverage run passed **8,553 tests in 563 suites**. The repository skipped 338 tests in 23 suites under its [fixture rules](../testing-guide.md). No Bellward checks were skipped. Field maps, the atlas and the [starter tables](design/starter-guide.md) matched their generators.
+
+| Check | Observed result |
+| --- | --- |
+| [Skill progression](../../tests/unit/bellward/progression.test.js) | Every job earned exactly one skill per level in both branch orders. The twelve passives stacked with traits and equipment. All six arts checked level, job, costs, effects and recasts. Bindings survived a save and reload. |
+| Existing couriers | A synthetic checkpoint from `b1bd5dce` with all six level-ten jobs loaded with EXP and shortcuts unchanged. Each job knew its new action. |
+| [Browser combat](../../tests/browser/bellward/combat.cjs) | [Six distinct impacts](MasteryArts.webp) in Thornhush. Contact timing matched on reduced detail. Reduced motion skipped the delay. The repeated rendering test kept live resource counts level across four samples. |
+| [Desk and game](../../tests/browser/bellward/management.cjs) | [Mastery](Mastery.webp) fit at 390 pixels. Citadel could be bound on the tenth key. [World backup](Backups.webp) fit at 375 pixels and disappeared on reopen. The operator downloaded a ZIP, edited a courier, rejected a truncated file, cancelled one confirmation and restored the original level while paused. Two-player play, loadouts, frontier and court walks passed. |
+| [Access](../../tests/unit/bellward/security.test.js) | Enforced separate grants, maintenance, CSRF, origin, size, content type and rate limits. Reopening or revoking restore access during a streaming upload blocked the replacement. |
+| [Restore](../../tests/unit/bellward/backup.test.js) | Verified private data, pending votes, original deadlines, wounds, fresh references and stale edit rejection. Foreign or damaged files left the company untouched. Simulated database failures before and after commit recovered the stored winner without replay. |
+| [MongoDB drill](#repeat-the-mongodb-drill) | The ZIP restored into a third, empty database. The stored payload matched byte for byte. Both couriers kept their own data after a new process reopened play. Python’s ZIP reader also verified the single entry and its CRC. |
+| [Balance](design/calibration.md#the-first-nest) | Both prepared pairs defeated all eleven residents at 125 ms and one second per action. At 1.5 seconds, the Kestrel pair defeated the boss and all patrols before a returning Cinderback defeated the Kestrel. The solo route to the second hunt finished in 1 hour 31 minutes. |
+
 ## Swift Court and Thornhush · 26 December 2026
 
 This pass covers the [open gate, city and audience chamber](design/swift-court.md) and the [first nest](design/calibration.md#the-first-nest). Earlier reports below retain the results for their own builds.
@@ -50,7 +65,7 @@ With Docker running and `mongo:8.0` already available locally, run the following
 node tests/integration/bellward.cjs
 ```
 
-The script uses a random loopback port, temporary storage and two synthetic databases. It never reads a connection string from the environment. The container is removed in teardown. The [deployment procedure](expansion-development.md#deploy-pause-and-recover) covers the site backup and rollback.
+The script uses a random loopback port, temporary storage and three synthetic databases. It never reads a connection string from the environment. The container is removed in teardown. The [deployment procedure](expansion-development.md#deploy-pause-and-recover) covers the site backup and rollback.
 
 ## The south gate and atlas · 26 December 2026
 
@@ -234,7 +249,7 @@ Run from the repository root with the Volta version in `package.json` and depend
 
 ```sh
 node --version
-npm test -- tests/unit/bellward tests/unit/navbarLayout.test.js --coverage=false
+npm test -- tests/unit/bellward tests/unit/emberwake/harbormaster.test.js tests/unit/navbarLayout.test.js --coverage=false
 node tests/browser/bellward/expedition.cjs
 node tests/browser/bellward/expedition.cjs --lamps
 node tests/browser/bellward/expedition.cjs --gate
@@ -321,7 +336,7 @@ npm exec --yes --package=playwright@1.55.1 -- sh -ec '
 ```
 
 - [Playtest](../../tests/browser/bellward/playtest.cjs) walks two synthetic site members through Games, visible changes, custom keys, full screen, room privacy and rejoining.
-- [Playtest desk](../../tests/browser/bellward/management.cjs) starts a synthetic admin with a second active player. It follows the Games link, raises a level, renames twice in the room, verifies online and offline grants, restarts one courier, pauses both clients and reopens the company. Also check access refusals in [the route tests](../../tests/unit/bellward/security.test.js).
+- [Playtest desk](../../tests/browser/bellward/management.cjs) starts a synthetic admin with a second active player. It follows the Games link, raises a level, renames twice in the room, verifies online and offline grants, restarts one courier, pauses both clients, checks the backup and restore controls and reopens the company. Also check access refusals in [the route tests](../../tests/unit/bellward/security.test.js).
 - [Errands](../../tests/browser/bellward/errands.cjs) uses an isolated simulation for travel between residents. It checks active-only entries, payment, fresh acceptance, buying, brewing and drinking Ether, insufficient MP, a peaceful moth, retaliation and a Fire weakness in the WebGL client.
 - [Recovery and market](../../tests/browser/bellward/reconnect.cjs) intercepts requests in the browser while using the actual preview router and market. Test the reply lost after settlement, multiple failures, neutral rejoin and access denial.
 - [Combat](../../tests/browser/bellward/combat.cjs) replays simulation snapshots in the real WebGL client. Use `--capture` to inspect the charge, bolt, primary and splash impacts, embers and enemy hit at fixed times.

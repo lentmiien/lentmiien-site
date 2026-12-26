@@ -1,6 +1,5 @@
 const {
   jobs,
-  techniques,
   recipes,
   portraits,
   equipment,
@@ -12,7 +11,7 @@ const {
   medicines,
   salePrices
 } = require('./catalog');
-const { characterName } = require('./inventory').rules;
+const { characterName, abilities } = require('./inventory').rules;
 
 const isVote = (action) => action === 'roll' || action === 'pass';
 const uuid = (id) =>
@@ -20,10 +19,7 @@ const uuid = (id) =>
 const axis = (n) => Number.isFinite(n) && Math.abs(n) <= 1;
 const index = (limit) => (i) => Number.isInteger(i) && i >= 0 && i < limit;
 const set = index(actionSets);
-const arts = new Set([
-  ...techniques.map((art) => art.id),
-  ...Object.values(jobs).flatMap((job) => [job.signature.id, ...job.branches.map((branch) => branch.ability.id)])
-]);
+const arts = new Set(Object.keys(jobs).flatMap((job) => abilities(job, 0).map((art) => art.id)));
 const standard = new Set([
   '',
   'use',

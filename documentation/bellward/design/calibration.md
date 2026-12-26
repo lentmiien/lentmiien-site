@@ -15,7 +15,7 @@ The [script](../../../multiplayer/bellward/scripts/measure-combat.cjs) uses the 
 - **Fresh** means job level 1, no coat and the ordinary issue weapon.
 - **Prepared** means job level 3 with the first passive of the default path, the matching tempered weapon and either a hide coat or a silk robe for Cantor and Cinder. No feet, off hand or charm. Use the signature only so a newly learned second action is an extra option in real play.
 - **Stand** means remaining in place. Use the ability as soon as available. Wait to sing until an engaged friend or the singer has lost at least 24 HP. Use a tonic after losing 35 HP or coming within one unmitigated hit of defeat.
-- **Move** uses the same rules, stepping radially beyond the four-metre ring when the Hart braces. Stop outside it. Re-engage once back in reach. This simple script can lose time waiting for the animal to come back.
+- **Move** uses the same rules, stepping radially beyond the four-metre ring when the Hart braces. Wait outside it until the pulse ends, then move back into weapon reach. This matters when a root or another courier holds the foe on the far side.
 - The last solo column in the command output also tries starting 35 cm inside each weapon's reach. All results use a fixed action order, with no random accuracy, reaction time or connection jitter. Each fighter starts with their job’s MP pool. All casts check the normal MP and recast rules. The scripted trials use no Ether.
 
 ## One courier
@@ -24,12 +24,12 @@ Time to victory in seconds, rounded to one decimal. A dash means the courier ret
 
 | Calling | Hare | Copperback | Moth | Hart, fresh stand | Hart, fresh move | Hart, prepared stand | Hart, prepared move |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Bulwark | 1.6 | 7.6 | 9.0 | — | — | 15.6 | 16.6 |
+| Bulwark | 1.6 | 7.6 | 9.0 | — | — | 15.6 | 16.1 |
 | Cantor | 6.1 | 7.6 | 12.1 | — | — | 17.1 | 18.6 |
 | Kestrel | 0.1 | 4.6 | 7.6 | — | 19.8 | 15.6 | 15.6 |
 | Cinder | 1.6 | 4.6 | 7.6 | — | — | 15.4 | 15.4 |
-| Dancer | 0.9 | 3.1 | 4.6 | — | — | 11.9 | 14.4 |
-| Gleaner | 1.6 | 7.6 | 9.0 | — | — | 15.6 | 16.1 |
+| Dancer | 0.9 | 3.1 | 4.6 | — | — | 11.9 | 12.4 |
+| Gleaner | 1.6 | 7.6 | 9.0 | — | — | 15.6 | 15.6 |
 
 The impatient courier is in real danger in the glade. All six prepared jobs can win. A bow at long range can prevent some incoming hits, while the same bow at sword range gets less value out of Pinion. Only the fresh Kestrel wins by moving in this trial. A fresh Bulwark and Cantor together won in 13.9 seconds standing still. Leave room for that discovery. A ready archer can dispatch a hare before the first arrow lands on screen. Check the readability of that first hit and the pause between pulls before changing the animal's health.
 
@@ -39,10 +39,10 @@ Add one character at a time in the order below. Weapons, jobs and positioning ma
 
 | Group | Last to join | Prepared stand, seconds | Prepared move, seconds | Note hits, stand |
 | ---: | --- | ---: | ---: | ---: |
-| 1 | Bulwark | 15.6 | 16.6 | 2 |
-| 2 | Cantor | 9.6 | 13.6 | 4 |
-| 3 | Kestrel | 8.1 | 9.0 | 6 |
-| 4 | Dancer | 6.6 | 8.6 | 8 |
+| 1 | Bulwark | 15.6 | 16.1 | 2 |
+| 2 | Cantor | 9.6 | 10.1 | 4 |
+| 3 | Kestrel | 8.1 | 8.4 | 6 |
+| 4 | Dancer | 6.6 | 7.1 | 8 |
 | 5 | Cinder | 6.6 | 6.6 | 10 |
 | 6 | Gleaner | 6.4 | 6.6 | 12 |
 | 7 | Bulwark | 6.4 | 6.6 | 14 |
@@ -74,29 +74,29 @@ Run `node multiplayer/bellward/scripts/measure-bands.cjs` in a separate process.
 
 | Job vs foe | Solo with arts | Solo, auto-attack alone | Solo vs hardy with arts | Bulwark + Cantor vs ordinary |
 | --- | ---: | ---: | ---: | ---: |
-| 20 vs 19 | 6/6 | 0/6 | 4/6 | Both standing |
-| 24 vs 23 | 5/6 | 0/6 | 3/6 | Both standing |
-| 36 vs 35 | 2/6 | 0/6 | 1/6 | Both standing |
-| 40 vs 39 | 1/6 | 0/6 | 0/6 | Both standing |
+| 20 vs 19 | 6/6 | 0/6 | 6/6 | Both standing |
+| 24 vs 23 | 6/6 | 0/6 | 5/6 | Both standing |
+| 36 vs 35 | 2/6 | 0/6 | 2/6 | Both standing |
+| 40 vs 39 | 2/6 | 0/6 | 2/6 | Both standing |
 
-The wider check gives all fourteen ordinary species the same HP and strike one level below the job. Across 84 job and enemy pairings, solo wins fell from **84 at 20** to **75 at 24**, **32 at 32**, **28 at 36** and **14 at 40**. At 24 the Gleaner could still beat the Salt hen, Tor ram, Giltwing, Ironback and Cinderback. At 36 the winners were Kestrel and Dancer against every species. At 40 only Kestrel won. The Bulwark and Cantor stayed standing throughout.
+The wider check gives all fourteen ordinary species the same HP and strike one level below the job. Across 84 job and enemy pairings, all six jobs won every matchup at 20 and 24. At 32, Cantor, Kestrel and Dancer won all fourteen each for **42 wins**. At 36 and 40, Kestrel and Dancer accounted for all **28 wins** at each level. These forecasts hold skills at today’s level-ten set. Rerun them with the required new skills before shipping any higher cap. The Bulwark and Cantor stayed standing throughout.
 
 The late results favour the same jobs regardless of opponent. Before opening those levels, try different enemy reach, wind-ups and pressure on ranged attackers. Repeat with each real region’s roster, gear and recovery costs. Aim for changing advantages as a party travels.
 
 ## The first nest
 
-Test the [White Bough](swift-court.md#thornhush) with level-ten jobs and the matching rooksteel weapon, watch brigandine or swift surcoat, appropriate offhand, Fell boots and Shell clasp. No one starts with ivory. The isolated trials above use no consumables. Holding position lost all six solo fights. Dodging the warnings let the Kestrel win in 33 seconds. The Bulwark and Cantor won together in 19 seconds holding and 35 seconds dodging, both still standing in each case. A time advantage for staying put is only safe if a healer can keep up with all three hits.
+Test the [White Bough](swift-court.md#thornhush) with level-ten jobs and the matching rooksteel weapon, watch brigandine or swift surcoat, appropriate offhand, Fell boots and Shell clasp. No one starts with ivory. The isolated trials above use no consumables. Holding position lost all six solo fights. Dodging the warnings let the Kestrel win in 32 seconds. The Bulwark and Cantor won together in 18 seconds holding and 20 seconds dodging, both still standing in each case. A time advantage for staying put is only safe if a healer can keep up with all three hits.
 
-For the entire field, run `node multiplayer/bellward/scripts/measure-nest.cjs`. The [drill](../../../multiplayer/bellward/scripts/measure-nest.cjs) starts on the east landing with the second hunt accepted, full vitals and felt gaiters. Both take six tonics each. The slower pair wears Shell clasps and takes three Ethers each. The faster pair wears Shepherd’s whorls and takes five Ethers each. Each command passes through the normal play handler. Time advances 125 ms between turns. Enemies notice, pursue and return during the run.
+For the entire field, run `node multiplayer/bellward/scripts/measure-nest.cjs`. The [drill](../../../multiplayer/bellward/scripts/measure-nest.cjs) starts on the east landing with the second hunt accepted, full vitals and felt gaiters. Both take six tonics each. The slower pair wears Shell clasps and takes three Ethers each. The faster pair wears Shepherd’s whorls and takes five Ethers each. The Cantor holds restorative attacks until a friend has lost at least the base heal. Each command passes through the normal play handler. Time advances 125 ms between turns. Enemies notice, pursue and return during the run.
 
 | Level-ten pair | Time | Defeats | Still alive in the nest | Tonic / Ether used by the pair |
 | --- | ---: | ---: | ---: | ---: |
-| Bulwark and Cantor | 109.50 s | 11 | 6 | 6 / 6 |
-| Kestrel and Cantor | 115.25 s | 17 | 0 | 2 / 10 |
+| Bulwark and Cantor | 108.00 s | 11 | 6 | 2 / 6 |
+| Kestrel and Cantor | 121.25 s | 17 | 0 | 3 / 10 |
 
-Both pairs defeated every resident once or more, survived and received hunt credit. The first pair passed the entrance patrols on the way in and finished on the west side. The second took the south flank, looped back north and cleared the returning patrols while the stag was down. The empty field is temporary. Players can return to Io as soon as the boss falls. The drill knows the path and can press a button every 125 ms. To separate action timing from movement, add `--interval=1000` to limit each player to one command button per second. Held movement, targeting decisions and evasion still update every 125 ms. The Bulwark pair took 107.75 seconds. The Kestrel pair took 157.75 seconds and needed 21 defeats to leave the field empty.
+Both pairs defeated every resident once or more, survived and received hunt credit. The first pair passed the entrance patrols on the way in and finished on the west side. The second took the south flank, looped back north and cleared the returning patrols while the stag was down. The empty field is temporary. Players can return to Io as soon as the boss falls. The drill knows the path and can press a button every 125 ms. To separate action timing from movement, add `--interval=1000` to limit each player to one command button per second. Held movement, targeting decisions and evasion still update every 125 ms. The Bulwark pair took 105 seconds. The Kestrel pair took 115 seconds and needed 17 defeats to leave the field empty.
 
-Both pairs beat the boss and each of the ten patrols at all seven tested intervals. Leaving the field completely empty was more sensitive to timing. The Kestrel pair managed that at 125, 1,000, 1,250 and 2,000 ms. At 500 ms a returning moth defeated the Kestrel after 208.75 seconds. At 750 and 1,500 ms the pair was still fighting after 210 seconds and 27 defeats. Changing the time of a pull also changes where the next patrol will be. Compare the results with a first visit by two friends, especially the cost of drawing a second patrol and returning from the inn.
+Both pairs beat the boss and each of the ten patrols at all seven tested intervals. Leaving the field completely empty was more sensitive to timing. The Kestrel pair managed that at 125, 500, 750, 1,000, 1,250 and 2,000 ms. At 1,500 ms the pair still defeated the boss in 56.875 seconds, but a returning Cinderback defeated the Kestrel at 181.25 seconds. Changing the time of a pull also changes where the next patrol will be. Compare the results with a first visit by two friends, especially the cost of drawing a second patrol and returning from the inn.
 
 ## A whole trip from level one
 
@@ -117,7 +117,7 @@ The 34 defeats included two hens, eight kites and sixteen eels. Equal-level hare
 
 Run `node multiplayer/bellward/scripts/measure-journey.cjs --court` to keep going with the same character. The measured Bulwark carried one wax from the lamp shore, gathered ore and silk on the west trail and took three shells in Rushbank. The courier reached eight at **54:49**, finished Jori’s net and Nessa’s signal, entered the Swift & Crown, traded at all three stalls and equipped Senn’s sabre and brigandine at **57:29**.
 
-The courier accepted all three court requests, spoke to both witnesses on a circuit of the keep, collected both rewards and returned to Stillwood for Io’s sentries. At the edge of Thornhush the courier alternated between a Cinderback and the northern Shroud moth, resting between the entrance pines. The courier reached level nine at **1:12:30** and ten at **1:31:00**. Having defeated 18 of each species, the courier returned to the Marshal. At **1:33:48** the saved courier had 13,700 EXP, 623 marks, a home in Rookfast and the second watch request active. This route ends before the boss fight. Test the boss with a partner.
+The courier accepted all three court requests, spoke to both witnesses on a circuit of the keep, collected both rewards and returned to Stillwood for Io’s sentries. At the edge of Thornhush the courier alternated between a Cinderback and the northern Shroud moth, resting between the entrance pines. The courier reached level nine at **1:11:36** and ten at **1:28:27**. Having defeated 18 of each species, the courier returned to the Marshal. At **1:31:10** the saved courier had 13,700 EXP, 623 marks, a home in Rookfast and the second watch request active. This route ends before the boss fight. Test the boss with a partner.
 
 ## Materials change the result
 

@@ -2,7 +2,7 @@
 // second window, with no intercepted actions or private state changes.
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
-const { mkdtempSync } = require('node:fs');
+const { mkdtempSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { launch } = require('./launch.cjs');
@@ -31,6 +31,7 @@ async function run() {
     await desk.goto(address + '/games');
     await desk.getByRole('link', { name: /Bellward playtest admin/ }).click();
     await desk.locator('#empty').waitFor();
+    assert.ok(await desk.locator('#backups').isHidden());
     const opening = context.waitForEvent('page');
     await desk.locator('#open-game').click();
     const game = await opening;
@@ -121,6 +122,22 @@ async function run() {
     await game.keyboard.press('i');
     await game.locator('#pages [data-panel="skills-page"]').click();
     assert.ok(await game.locator('[data-choice="art-lampguard"]').isEnabled());
+    const choice = (key) => game.locator('[data-choice="' + key + '"]');
+    assert.equal(await game.locator('#skills-page .tree-node').count(), 10);
+    assert.equal(await game.locator('#mastery .learned').count(), 2);
+    await choice('art-citadel').filter({ hasText: 'Learned' }).scrollIntoViewIfNeeded();
+    await shoot(game, 'mastery');
+    await game.setViewportSize({ width: 390, height: 820 });
+    await choice('art-citadel').scrollIntoViewIfNeeded();
+    assert.ok(await game.locator('#mastery').evaluate((e) => e.scrollWidth <= e.clientWidth));
+    await shoot(game, 'mastery-narrow');
+    await game.setViewportSize({ width: 1120, height: 810 });
+    await choice('art-citadel').click();
+    await choice('key-9').click();
+    await choice('bind-citadel').click();
+    await choice('key-9').filter({ hasText: 'Citadel' }).waitFor();
+    await game.keyboard.press('Escape');
+    await game.locator('#slots [data-binding="citadel"]').waitFor();
     await player.locator('summary').click();
     await player.locator('.marks input').fill('325');
     await player.locator('.marks button').click();
@@ -165,13 +182,50 @@ async function run() {
     await desk.getByRole('link', { name: /Bellward.*under maintenance/ }).waitFor();
     await desk.getByRole('link', { name: /Bellward playtest admin/ }).click();
     await desk.locator('#count').filter({ hasText: '0 / 8 online · 2 saved' }).waitFor();
+    await desk.locator('#backups').waitFor();
+    assert.ok(await desk.locator('#replace').isDisabled());
+    await desk.setViewportSize({ width: 1120, height: 860 });
+    await shoot(desk, 'backups');
+    const [download] = await Promise.all([desk.waitForEvent('download'), desk.locator('#download').click()]);
+    const nameZip = download.suggestedFilename();
+    assert.match(nameZip, /^bellward-[0-9TZ-]+\.zip$/);
+    const buffer = readFileSync(await download.path());
+    assert.ok(buffer.includes(Buffer.from('bellward.json')));
+    await download.delete();
+    const select = (data) =>
+      desk.locator('#archive').setInputFiles({ name: nameZip, mimeType: 'application/zip', buffer: data });
+    await select(buffer);
+    await player.locator('.level select').selectOption('6');
+    await player.locator('.level button').click();
+    await player.locator('.job').filter({ hasText: 'Lv. 6' }).waitFor();
+    assert.ok(await desk.locator('#replace').isDisabled());
+    await select(buffer.subarray(0, -1));
+    desk.once('dialog', (dialog) => dialog.accept());
+    await desk.locator('#replace').click();
+    await desk.locator('#status').filter({ hasText: 'No changes made' }).waitFor();
+    await select(buffer);
+    await desk.setViewportSize({ width: 375, height: 740 });
+    assert.ok(await desk.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await desk.locator('#backups').scrollIntoViewIfNeeded();
+    await shoot(desk, 'backups-narrow');
+    desk.once('dialog', (dialog) => dialog.dismiss());
+    await desk.locator('#replace').click();
+    assert.match(await player.locator('.job').innerText(), /Lv. 6/);
+    desk.once('dialog', (dialog) => dialog.accept());
+    await desk.locator('#replace').click();
+    await desk.locator('#status').filter({ hasText: 'Company restored' }).waitFor();
+    await player.locator('.job').filter({ hasText: 'Lv. 1' }).waitFor();
+    assert.equal(await desk.locator('#archive').inputValue(), '');
+    assert.ok(await desk.locator('#replace').isDisabled());
+    await desk.locator('#mode').filter({ hasText: 'Play closed' }).waitFor();
     await desk.locator('#maintenance').click();
     await desk.locator('#mode').filter({ hasText: 'World open' }).waitFor();
+    assert.ok(await desk.locator('#backups').isHidden());
     await peer.reload();
     await peer.locator('#party').filter({ hasText: '1/8' }).waitFor();
     assert.deepEqual(errors, []);
     process.stdout.write(
-      'Games to playtest admin, two live characters, active quests, room renames, job increases, cap, online marks, offline items, reset, maintenance and rejoin passed.\n'
+      'Games to playtest admin, two live characters, active quests, room renames, mastery and binding, online marks, offline items, reset, maintenance, ZIP backup, restore and rejoin passed.\n'
     );
   } finally {
     await browser?.close();

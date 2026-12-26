@@ -1,9 +1,20 @@
 const express = require('express');
 const path = require('node:path');
+const { rateLimit } = require('express-rate-limit');
+const { MAX_ZIP } = require('../services/bellward/backup');
 const { createRequireCapabilities, PRIVATE_NO_STORE } = require('../middleware/requireCapabilities');
 const { createSessionCsrf } = require('../middleware/sessionCsrf');
 const logger = require('../utils/logger');
-const { PLAY, MANAGE, RESET, MAINTAIN, BUNDLES, MAINTENANCE } = require('../services/bellward/policy');
+const {
+  PLAY,
+  MANAGE,
+  RESET,
+  MAINTAIN,
+  EXPORT,
+  RESTORE,
+  BUNDLES,
+  MAINTENANCE
+} = require('../services/bellward/policy');
 const { Company } = require('../services/bellward/company');
 const { hasCapabilities } = require('../utils/authorization');
 const catalog = require('../services/bellward/catalog');
@@ -50,7 +61,10 @@ function createBellwardRouter({
   router.get('/admin', csrf.issueToken, async (req, res) =>
     res.render('bellwardAdmin', {
       canReset: await hasCapabilities(req.user, [RESET], policy),
-      canMaintain: await hasCapabilities(req.user, [MAINTAIN], policy)
+      canMaintain: await hasCapabilities(req.user, [MAINTAIN], policy),
+      canExport: await hasCapabilities(req.user, [MAINTAIN, EXPORT], policy),
+      canRestore: await hasCapabilities(req.user, [MAINTAIN, RESTORE], policy),
+      maxZip: MAX_ZIP
     })
   );
   router.get('/admin/players', async (req, res) => res.json(await company.players(owner(req))));
@@ -73,6 +87,60 @@ function createBellwardRouter({
       return res.sendStatus(400);
     res.json(await company.maintenance(owner(req), body.paused));
   });
+  const limit = rateLimit({
+    windowMs: 60000,
+    limit: 12,
+    keyGenerator: owner,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false
+  });
+  let transferring = false;
+  async function transfer(req, res, next) {
+    if (res.destroyed) return;
+    if (transferring) return res.sendStatus(409);
+    transferring = true;
+    res.once('close', () => {
+      transferring = false;
+    });
+    if (!(await company.status()).paused) return res.sendStatus(409);
+    if (!res.destroyed) next();
+  }
+  router.get('/admin/backup', requireCap(MAINTAIN), requireCap(EXPORT), limit, transfer, async (req, res) => {
+    const { status, savedAt, zip } = await company.backup();
+    if (!zip) return res.sendStatus(status);
+    const stamp = new Date(savedAt).toISOString().replace(/[:.]/g, '-');
+    res
+      .attachment('bellward-' + stamp + '.zip')
+      .type('application/zip')
+      .send(zip);
+  });
+  const upload = express.raw({ type: 'application/zip', limit: MAX_ZIP, inflate: false });
+  router.post(
+    '/admin/restore',
+    requireCap(MAINTAIN),
+    requireCap(RESTORE),
+    csrf.requireToken,
+    limit,
+    transfer,
+    (req, res, next) => {
+      if (!req.is('application/zip')) return res.sendStatus(415);
+      const match = /^"([1-9]\d{0,15})"$/.exec(req.get('If-Match'));
+      if (!match || !Number.isSafeInteger(Number(match[1]))) return res.sendStatus(400);
+      res.locals.revision = Number(match[1]);
+      const timer = setTimeout(() => req.destroy(), 60000);
+      upload(req, res, (error) => {
+        clearTimeout(timer);
+        next(error);
+      });
+    },
+    // Uploading can take time. Check delegated grants again before a replacement.
+    createRequireCapabilities({ capabilities: [PLAY, MANAGE, MAINTAIN, RESTORE], ...policy }),
+    async (req, res) => {
+      const { status, state } = await company.restore(owner(req), req.body, res.locals.revision);
+      if (!state) return res.sendStatus(status);
+      res.json(state);
+    }
+  );
   router.use('/admin', assets('bellward', 'admin'));
 
   // The runtime gate covers the page, catalog and every protected game asset.

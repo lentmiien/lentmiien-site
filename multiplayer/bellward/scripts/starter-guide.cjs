@@ -40,7 +40,7 @@ const all = Object.entries(jobs);
 lines.push(
   '## Jobs and equipment categories',
   '',
-  'Values are for level one with the issued weapon. Each level adds 8 HP, 4 MP and 1 attack. Other weapons replace the starting reach. Equipment bonuses and learned traits then add to these values.',
+  'Values are for level one with the issued weapon. Each level adds 8 HP, 4 MP and 1 attack before passives. Other weapons replace the starting reach. Equipment bonuses and learned traits then add to these values.',
   ''
 );
 table(
@@ -59,40 +59,44 @@ table(
 lines.push(
   '## Skills',
   '',
-  'Basic attacks are free. A successful ability spends MP once per use, even when several friends or enemies are affected. Outside combat, recover 2 MP every two seconds, or 8 in town or at home. Each job has its own levels and three calling abilities plus two courier techniques. Branches are shown in the default order. Train the other one first at Orrin or Captain Ren to switch the levels at which they unlock.',
+  'Basic attacks are free. A successful ability spends MP once per use, even when several friends or enemies are affected. Outside combat, recover 2 MP every two seconds, or 8 in town or at home. Every job earns one skill per level. Passives take effect immediately. Assign an active skill to a key in Skills or Actions. Branches are shown in the default order. Train the other one first at Orrin or Captain Ren to switch the levels at which they unlock.',
   ''
 );
+function unlocks(name) {
+  const skills = [...rules.abilities(name, 0), ...rules.passives(name, 0)].sort((a, b) => a.at - b.at);
+  if (skills.length !== levels.length || skills.some((skill, index) => skill.at !== index + 1))
+    throw new Error(name + ' needs one skill per job level');
+  return skills;
+}
+
+const labels = ['Signature', 'First passive', 'First active', 'Second passive', 'Second active'];
 table(
   ['Level', 'Total EXP', 'EXP since last level', 'Unlock'],
-  levels.map((xp, i) => [
-    i + 1,
-    xp,
-    xp - (levels[i - 1] || 0),
-    [
-      'Signature',
-      'First passive',
-      'First active',
-      'Second passive',
-      'Second active',
-      ...catalog.techniques.map((art) => art.name)
-    ][i] || (i === 7 ? 'West watch request' : '—')
+  unlocks(all[0][0]).map((skill, i) => [
+    skill.at,
+    levels[i],
+    levels[i] - (levels[i - 1] || 0),
+    labels[i] ||
+      catalog.techniques.find((a) => a.at === skill.at)?.name ||
+      (skill.stats ? 'Job passive' : 'Job combat skill')
   ])
 );
 for (const [name] of all) {
-  const path = rules.tree(name, 0);
+  const paths = rules.tree(name, 0);
   lines.push('### ' + name, '');
   table(
-    ['Path', 'Passive', 'Action', 'MP', 'Base damage', 'Recast', 'Effect'],
-    rules.abilities(name, 0).map((a, i) => {
-      const b = path[i - 1];
+    ['Level', 'Path', 'Skill', 'MP', 'Base damage', 'Recast', 'Effect'],
+    unlocks(name).map((skill) => {
+      const branch = paths.find((b) => b.passiveAt === skill.at || b.activeAt === skill.at);
+      const path = skill.at === 1 ? 'Signature' : catalog.techniques.includes(skill) ? 'Courier' : 'Mastery';
       return [
-        b?.name || (a.at === 1 ? 'Signature' : 'Courier'),
-        b ? b.trait + ' (' + stats(b.stats) + ')' : '—',
-        a.name,
-        a.mp,
-        a.damage ? a.damage + ' ' + (a.element || 'neutral') : '—',
-        a.seconds + ' s',
-        a.effect
+        skill.at,
+        branch?.name || path,
+        skill.name,
+        skill.mp || '—',
+        skill.damage ? skill.damage + ' ' + (skill.element || 'neutral') : '—',
+        skill.seconds ? skill.seconds + ' s' : '—',
+        skill.stats ? 'Passive · ' + stats(skill.stats) : skill.effect
       ];
     })
   );

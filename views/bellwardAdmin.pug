@@ -25,6 +25,21 @@ html(lang='en')
           p#saved
         if canMaintain
           button#maintenance(type='button', disabled) Pause for maintenance
+      if canMaintain && (canExport || canRestore)
+        section#backups(hidden, aria-labelledby='backups-title')
+          .backup-head
+            div
+              h2#backups-title World backup
+              p#revision
+            if canExport
+              button#download(type='button') Download backup ZIP
+          p The ZIP contains every courier’s private progress and account ID. Keep it secure.
+          if canRestore
+            form#restore
+              label(for='archive') Restore a Bellward ZIP
+              input#archive(type='file', accept='.zip,application/zip', required, data-max=maxZip, aria-describedby='restore-help')
+              button#replace(type='submit', disabled) Restore backup…
+            p#restore-help This replaces the entire company and keeps play closed. Download the current save first if you want to undo the restore.
       .toolbar
         strong#count Connecting…
         span#updated

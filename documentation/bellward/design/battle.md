@@ -48,7 +48,9 @@ For the first release aim for ordinary prey in 5–12 seconds, a fair solo fight
 
 ## MP and elemental damage
 
-Automatic attacks stay free and neutral. Each [active ability](starter-guide.md#skills) has an MP cost between 4 and 14. Pay once on a valid cast, even if it protects the whole company or catches several enemies. Rejected attempts spend nothing. A valid support cast still costs MP at full HP. Check Refrain separately. It can always be sung for healing when ready and funded, but its attack requires an engaged, unbraced target.
+Automatic attacks stay free and neutral. Each [active ability](starter-guide.md#skills) has an MP cost between 4 and 16. Pay once on a valid cast, even if it protects the whole company or catches several enemies. Rejected attempts spend nothing. A valid support cast still costs MP at full HP. Check Refrain separately. It can always be sung for healing when ready and funded, but its attack requires an engaged, unbraced target.
+
+A [level-ten art](../README.md#gear-skills-and-shortcuts) deals 28–35 base damage, costs 12–16 MP and recharges in 24–28 seconds. All six require a valid enemy in reach, including High Chorus. Its heal, Citadel’s guard and Blade Reel’s haste centre on the caster. Starfall splashes around the enemy. Deep Furrow’s drain cannot exceed the actual hit. Gale Arrow stops movement without stopping strikes. All six keep the same boss thresholds and single Resonance bonus on the main target.
 
 The starting pool depends on the job. Gain four MP per level and recover two every two seconds outside combat, or eight inside town and the inn. A change of jobs clamps current MP to the new maximum. A level gain adds only the increase in capacity. Ether restores up to 24 MP without a healing bonus.
 
@@ -123,7 +125,7 @@ Keep [MP and cooldowns](#mp-and-elemental-damage) as the shared limits on active
 
 ### Resonance
 
-In the playtest a damaging action opens a three-second window on its main target. Updraft opens six seconds. Only other couriers see the countdown. A different courier’s next damaging ability against that target before expiry gains 12 damage and replaces the opening. Normal swings and support alone do neither. The Hart’s warning clears the window. Lampguard heals and applies a four-second guard in a six-metre radius without a pull. Only the strongest unexpired guard reduces a given hit.
+In the playtest a damaging action opens a three-second window on its main target. Updraft and Gale Arrow open six seconds. Only other couriers see the countdown. A different courier’s next damaging ability against that target before expiry gains 12 damage and replaces the opening. Normal swings and support alone do neither. The Hart’s warning clears the window. Lampguard heals and applies a four-second guard in a six-metre radius without a pull. Only the strongest unexpired guard reduces a given hit.
 
 Later test a two-step exchange. A weapon technique establishes a **high** or **low** note for four seconds. Answer with the opposite note to stagger, or repeat the same note to increase damage. A compatible spell within three more seconds extends the chosen outcome. A single target carries one opening. A response consumes it, a third player cannot repeatedly retrigger one window, and latency feedback distinguishes an expired note from a missed target. Provide an audible cue and a readable text signal. One player can use techniques productively without a chain.
 

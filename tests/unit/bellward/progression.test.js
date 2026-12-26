@@ -127,30 +127,83 @@ test.each(Object.keys(jobs))('%s has two ordered paths with real stat and abilit
       expect(active.includes(a.ability.id)).toBe(i >= (first === 0 ? 2 : 4));
       expect(active.includes(b.ability.id)).toBe(i >= (first === 1 ? 2 : 4));
       const passive = rules.breakdown(job, i + 1, build(p)).traits;
-      expect(passive).toEqual({
+      const expected = {
         ...(i >= 1 ? branches[first].stats : {}),
         ...(i >= 3 ? branches[1 - first].stats : {})
-      });
+      };
+      for (const skill of jobs[job].mastery) {
+        if (skill.stats && i + 1 >= skill.at)
+          for (const [key, n] of Object.entries(skill.stats)) expected[key] = (expected[key] || 0) + n;
+      }
+      expect(passive).toEqual(expected);
       expect(me.maxHp).toBe(stats(p).hp);
       expect(me.reach).toBe(stats(p).range);
     }
   }
 });
 
+test.each(Object.keys(jobs))('%s unlocks one skill at every level on either path', (job) => {
+  for (const first of [0, 1]) {
+    const arts = rules.abilities(job, first);
+    const passives = rules.passives(job, first);
+    const unlocks = [...arts, ...passives].map((skill) => skill.at).sort((a, b) => a - b);
+    expect(unlocks).toEqual(levels.map((_, i) => i + 1));
+    expect(new Set(arts.map((a) => a.id)).size).toBe(arts.length);
+    expect(passives.map((s) => s.at)).toEqual(expect.arrayContaining([8, 9]));
+    const capstone = arts.find((a) => a.at === 10);
+    expect(capstone.damage).toBeGreaterThan(
+      Math.max(...arts.filter((a) => a.at < 10).map((a) => a.damage || 0))
+    );
+  }
+});
+
+test.each(Object.keys(jobs))('%s mastery is job-bound, level-gated and saved on the action bar', (job) => {
+  const { encode, decode } = require('../../../services/bellward/checkpoint');
+  const { id } = jobs[job].mastery.find((a) => a.at === 10);
+  p.job = job;
+  p.xp[job] = levels[8];
+  p.hp = p.mp = friend.hp = 10;
+  expect(rules.bindingAllowed(job, build(p), 9, id)).toBe(false);
+  world.engage(p, { action: id }, start);
+  expect(p.message).toMatch(/locked/);
+  expect(world.snapshot(p, start).me.cooldowns).not.toHaveProperty(id);
+  p.xp[job] = levels[9];
+  for (const name of Object.keys(jobs)) {
+    expect(rules.bindingAllowed(name, build(p), 10, id)).toBe(name === job);
+    if (name !== job) {
+      friend.job = name;
+      friend.xp[name] = levels[9];
+      friend.message = '';
+      world.engage(friend, { action: id }, start);
+      expect(friend.message).toMatch(/locked/);
+    }
+  }
+  const result = world.play('a', { ...idle, action: 'bind', set: 1, slot: 9, key: id }, start + 250);
+  expect(result.state.me.kit.sets[1][9]).toBe(id);
+  const saved = decode(encode(world), start + 500).characters.get('a');
+  expect(build(saved).sets[1][9]).toBe(id);
+  expect(stats(saved)).toEqual(stats(p));
+});
+
 const choices = Object.entries(jobs).flatMap(([job, details]) =>
-  [details.signature, ...details.branches.map((b) => b.ability)].map((art) => [job, art.id, art])
+  [details.signature, ...details.branches.map((b) => b.ability), ...details.mastery.filter((a) => a.id)].map(
+    (art) => [job, art.id, art]
+  )
 );
 test.each(choices)('%s action %s applies its own effects and cooldown once', (job, id, art) => {
   p.job = job;
-  p.xp[job] = 2400;
+  p.xp[job] = levels[(art.at || 5) - 1];
   const target = world.foes.wood[0];
   const second = world.foes.wood[1];
   Object.assign(second, { x: target.x + 1, z: target.z });
   Object.assign(p, { zone: 'wood', x: target.x, z: target.z + 1.8, hp: 10 });
   Object.assign(friend, { zone: 'wood', x: p.x + 1, z: p.z, hp: 10 });
   if (art.refrain) target.focus = friend.id;
-  // This Ice target is weak to Fire. The rest of these arts are neutral here.
-  const adjusted = (amount) => Math.round((amount + stats(p).potency) * (art.element === 'Fire' ? 1.08 : 1));
+  // This Ice target is weak to Fire. It resists Wind.
+  const adjusted = (amount) =>
+    Math.round(
+      (amount + stats(p).potency) * (art.element === 'Fire' ? 1.08 : art.element === 'Wind' ? 0.92 : 1)
+    );
   const command = { action: id, target: target.key };
   const initial = p.mp;
   world.engage(p, command, start);
@@ -171,6 +224,10 @@ test.each(choices)('%s action %s applies its own effects and cooldown once', (jo
       : 0;
   expect(p.hp).toBe(10 + recovery);
   expect(friend.hp).toBe(10 + (art.heal ? art.heal + stats(p).healing : 0));
+  if (art.at === 10) {
+    expect(world.snapshot(friend, start).me.effects).toEqual({ guard: art.guard || 0, haste: !!art.haste });
+    expect(target.chain.until).toBe(start + (job === 'Kestrel' ? 6000 : 3000));
+  }
   world.engage(p, command, start + 2000);
   expect(p.message).toMatch(/recharging/);
   expect(p.mp).toBe(initial - art.mp);
@@ -237,7 +294,9 @@ test('daily and longer timers survive an empty world without short tick or timer
 
 test('level advantage is halved before the group bonus and a stronger foe pays at most 500 base', () => {
   expect([1, 2, 3, 4, 5, 6, 7].map((n) => rules.baseExp(1, n))).toEqual([100, 50, 25, 12.5, 0, 0, 0]);
-  expect([1, 2, 3, 8, 9, 10, 80].map((n) => rules.baseExp(n, 1))).toEqual([100, 150, 200, 450, 500, 500, 500]);
+  expect([1, 2, 3, 8, 9, 10, 80].map((n) => rules.baseExp(n, 1))).toEqual([
+    100, 150, 200, 450, 500, 500, 500
+  ]);
   expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => rules.share(5, 5, n))).toEqual([
     0, 100, 60, 47, 40, 36, 33, 31, 30
   ]);

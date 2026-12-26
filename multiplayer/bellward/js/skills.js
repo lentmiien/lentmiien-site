@@ -15,6 +15,16 @@ export function trainingMenu(catalog, rules, command, open) {
   }
 
   function skills(p, site) {
+    const passive = (at, name, stats) => {
+      const learned = p.level >= at;
+      return node(
+        'div',
+        'tree-node ' + (learned ? 'learned' : 'unlearned'),
+        node('small', 'tier', 'Lv. ' + at + ' · Passive · ' + (learned ? 'Learned' : 'Locked')),
+        node('strong', '', name),
+        node('span', '', describe(stats))
+      );
+    };
     const { first } = p.kit;
     const paths = rules.tree(p.job, first);
     const mastered = paths.every((branch) => p.level >= branch.activeAt);
@@ -38,22 +48,20 @@ export function trainingMenu(catalog, rules, command, open) {
     };
     el('signature').replaceChildren(art('skill'));
     el('techniques').replaceChildren(...catalog.techniques.map(({ id }) => art(id)));
+    text('mastery-heading', p.job + ' mastery');
+    el('mastery').replaceChildren(
+      ...catalog.jobs[p.job].mastery.map(({ at, name, stats, id }) =>
+        stats ? passive(at, name, stats) : art(id)
+      )
+    );
     el('paths').replaceChildren(
       ...paths.map((branch, i) => {
-        const learned = p.level >= branch.passiveAt;
-        const passive = node(
-          'div',
-          'tree-node ' + (learned ? 'learned' : 'unlearned'),
-          node('small', 'tier', 'Lv. ' + branch.passiveAt + ' · Passive · ' + (learned ? 'Learned' : 'Locked')),
-          node('strong', '', branch.trait),
-          node('span', '', describe(branch.stats))
-        );
         const firstPath = i === first;
         const path = node(
           'div',
           'path' + (firstPath ? ' chosen-path' : ''),
           node('h4', '', branch.name),
-          passive,
+          passive(branch.passiveAt, branch.trait, branch.stats),
           art(branch.ability.id)
         );
         if (!mastered) {
@@ -150,7 +158,9 @@ export function trainingMenu(catalog, rules, command, open) {
           'span',
           '',
           node('strong', '', action.name),
-          ...(action.at ? [node('small', '', action.locked ? 'Unlocks at level ' + action.at : action.help)] : [])
+          ...(action.at
+            ? [node('small', '', action.locked ? 'Unlocks at level ' + action.at : action.help)]
+            : [])
         )
       );
       if (key === id) button.classList.add('selected');

@@ -481,3 +481,176 @@ test('runtime maintenance closes admission and assets, leaves the desk reachable
   expect(joined.party).toHaveLength(1);
   expect(joined.me.bag).toEqual({ Tonic: 1 });
 });
+
+const download = () => fetch(origin + '/admin/backup');
+function upload(zip, revision, headers = {}) {
+  return fetch(origin + '/admin/restore', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/zip',
+      'X-CSRF-Token': token,
+      'If-Match': '"' + revision + '"',
+      ...headers
+    },
+    body: zip
+  });
+}
+
+test('world export and restore independently require play, manage, maintain and the transfer grant', async () => {
+  const { PLAY, MANAGE, MAINTAIN, EXPORT, RESTORE } = require('../../../services/bellward/policy');
+  user.type_user = 'admin';
+  const { revision } = await (await manage('maintenance', { paused: true })).json();
+  const { zip } = await company.backup();
+  for (const role of ['user', 'family', 'visitor']) {
+    user.type_user = role;
+    expect((await download()).status).toBe(403);
+    expect((await upload(zip, revision)).status).toBe(403);
+  }
+  const required = [PLAY, MANAGE, MAINTAIN];
+  for (const cap of required) {
+    grant = [...required.filter((name) => name !== cap), EXPORT, RESTORE];
+    expect((await download()).status).toBe(403);
+    expect((await upload(zip, revision)).status).toBe(403);
+  }
+  grant = required;
+  const panel = async () => (await fetch(origin + '/admin')).text();
+  expect(await panel()).not.toContain('id="backups"');
+  grant = [...required, EXPORT];
+  expect(await panel()).not.toContain('id="archive"');
+  expect((await download()).status).toBe(200);
+  expect((await upload(zip, revision)).status).toBe(403);
+  grant = [...required, RESTORE];
+  expect(await panel()).not.toContain('id="download"');
+  expect((await download()).status).toBe(403);
+  expect((await upload(zip, revision)).status).toBe(200);
+  grant = false;
+  expect((await upload(zip, revision + 1)).status).toBe(403);
+  user.type_user = 'admin';
+  origin = origin.replace('bellward', 'closed');
+  expect((await download()).status).toBe(503);
+  expect((await upload(zip, revision + 1)).status).toBe(503);
+  session = null;
+  expect((await download()).status).toBe(401);
+  expect((await upload(zip, revision)).status).toBe(401);
+});
+
+test('only maintenance can download the private ZIP or replace the current save and reopen is separate', async () => {
+  user.type_user = 'admin';
+  await post({ ...body, action: 'use' });
+  expect((await download()).status).toBe(409);
+  expect((await upload(Buffer.from('zip'), 1)).status).toBe(409);
+  expect((await fetch(origin + '/admin/restore')).status).toBe(404);
+  const { revision, players } = await (await manage('maintenance', { paused: true })).json();
+  const saved = company.repository.row.payload;
+  const res = await download();
+  expect(res.status).toBe(200);
+  expect(res.headers.get('cache-control')).toContain('private, no-store');
+  expect(res.headers.get('content-type')).toBe('application/zip');
+  expect(res.headers.get('content-disposition')).toMatch(
+    /^attachment; filename="?bellward-[0-9TZ-]+\.zip"?$/
+  );
+  const zip = Buffer.from(await res.arrayBuffer());
+  expect(zip.includes(Buffer.from(saved))).toBe(true);
+  expect(zip.includes(Buffer.from(token))).toBe(false);
+  const { visit, job, level: from } = players[0];
+  const { revision: current } = await (await promote({ visit, job, from, to: 10 })).json();
+  expect((await upload(zip, revision)).status).toBe(409);
+  const restored = await upload(zip, current);
+  expect(restored.status).toBe(200);
+  expect(restored.headers.get('cache-control')).toContain('no-store');
+  const state = await restored.json();
+  expect(JSON.stringify(state)).not.toContain(user._id);
+  expect(state).toMatchObject({ paused: true, revision: current + 1, players: [{ level: 1, marks: 12 }] });
+  expect(company.repository.row.payload).toBe(saved);
+  expect((await post()).status).toBe(503);
+  await manage('maintenance', { paused: false });
+  expect((await download()).status).toBe(409);
+  expect((await upload(zip, current + 2)).status).toBe(409);
+});
+
+test('restore requires CSRF, origin, a current revision and a bounded uncompressed ZIP body', async () => {
+  const { MAX_ZIP } = require('../../../services/bellward/backup');
+  user.type_user = 'admin';
+  const { revision } = await (await manage('maintenance', { paused: true })).json();
+  const { zip } = await company.backup();
+  const row = company.repository.row;
+  for (const [headers, status] of [
+    [{ 'X-CSRF-Token': '' }, 403],
+    [{ Origin: 'https://example.invalid' }, 403],
+    [{ 'Content-Type': 'application/json' }, 415],
+    [{ 'Content-Encoding': 'gzip' }, 415],
+    [{ 'If-Match': '*' }, 400],
+    [{ 'If-Match': '"9007199254740992"' }, 400]
+  ])
+    expect((await upload(zip, revision, headers)).status).toBe(status);
+  expect((await upload(Buffer.alloc(MAX_ZIP + 1), revision)).status).toBe(413);
+  expect((await upload(Buffer.from('not an archive'), revision)).status).toBe(400);
+  expect(company.repository.row).toBe(row);
+  expect((await upload(zip, revision)).status).toBe(200);
+});
+
+test('a transfer in progress excludes others and the per-principal rate limit covers both directions', async () => {
+  user.type_user = 'admin';
+  const { revision } = await (await manage('maintenance', { paused: true })).json();
+  const { zip } = await company.backup();
+  let finish, started;
+  const pending = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const locked = new Promise((resolve) => {
+    started = resolve;
+  });
+  jest.spyOn(company, 'backup').mockImplementationOnce(() => {
+    started();
+    return pending;
+  });
+  const first = download();
+  await locked;
+  try {
+    expect((await upload(zip, revision)).status).toBe(409);
+  } finally {
+    finish({ status: 200, zip, savedAt: Date.now() });
+    await first;
+  }
+  for (let i = 0; i < 10; i++) expect((await download()).status).toBe(200);
+  expect((await upload(zip, revision)).status).toBe(429);
+  user._id = 'another-admin';
+  expect((await download()).status).toBe(200);
+  expect(company.revision).toBe(revision);
+});
+
+test.each(['reopen', 'revoke'])('a mid-upload change (%s) prevents replacement', async (action) => {
+  const { PLAY, MANAGE, MAINTAIN, RESTORE } = require('../../../services/bellward/policy');
+  user.type_user = 'visitor';
+  grant = [PLAY, MANAGE, MAINTAIN, RESTORE];
+  const { revision } = await (await manage('maintenance', { paused: true })).json();
+  const { zip } = await company.backup();
+  const status = company.status.bind(company);
+  const ready = Promise.withResolvers();
+  jest.spyOn(company, 'status').mockImplementationOnce(async () => {
+    const state = await status();
+    ready.resolve();
+    return state;
+  });
+  const stream = new TransformStream();
+  const writer = stream.writable.getWriter();
+  const response = fetch(origin + '/admin/restore', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/zip', 'X-CSRF-Token': token, 'If-Match': '"' + revision + '"' },
+    body: stream.readable,
+    duplex: 'half'
+  });
+  try {
+    await writer.write(zip.subarray(0, 100));
+    await ready.promise;
+    if (action === 'reopen') await manage('maintenance', { paused: false });
+    else grant = [PLAY, MANAGE, MAINTAIN];
+    const row = company.repository.row;
+    await writer.write(zip.subarray(100));
+    await writer.close();
+    expect((await response).status).toBe(action === 'reopen' ? 409 : 403);
+    expect(company.repository.row).toBe(row);
+  } finally {
+    await writer.abort();
+  }
+});

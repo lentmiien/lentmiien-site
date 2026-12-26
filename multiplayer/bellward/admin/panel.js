@@ -2,7 +2,7 @@ const el = (id) => document.getElementById(id);
 const csrf = document.querySelector('meta[name="csrf-token"]').content;
 const rows = new Map();
 let updating = false;
-let revision = 0;
+let requestId = 0;
 let timer;
 
 el('open-game').onclick = (event) => {
@@ -18,6 +18,60 @@ function message(value, failed = false) {
 }
 
 const maintenance = el('maintenance');
+const backups = el('backups');
+const archive = el('archive');
+let savedRevision;
+
+function showBackups(paused, revision) {
+  if (!backups) return;
+  backups.hidden = !paused;
+  if (archive && (!paused || revision !== savedRevision)) {
+    if (archive.files.length && paused)
+      message('The saved world changed. Review it and select the ZIP again.', true);
+    archive.value = '';
+    el('replace').disabled = true;
+  }
+  savedRevision = paused ? revision : undefined;
+  el('revision').textContent = paused ? 'Paused · Save ' + revision : '';
+}
+
+if (el('download')) el('download').onclick = () => request('backup');
+if (archive) {
+  archive.onchange = () => {
+    const file = archive.files[0];
+    const valid =
+      file && /\.zip$/i.test(file.name) && file.size > 0 && file.size <= Number(archive.dataset.max);
+    el('replace').disabled = !valid;
+    message(file && !valid ? 'Select a nonempty Bellward ZIP with up to 12 MiB of save data.' : '', true);
+  };
+  el('restore').onsubmit = (event) => {
+    event.preventDefault();
+    if (!savedRevision || el('replace').disabled) return;
+    const file = archive.files[0];
+    if (
+      file &&
+      confirm(
+        'Replace save ' +
+          savedRevision +
+          ' for every courier with “' +
+          file.name +
+          '”? All progress since this backup will be lost. Bellward will stay closed.'
+      )
+    )
+      request('restore', file, 'Company restored. Check the roster before reopening Bellward.');
+  };
+}
+
+async function download(response) {
+  if (response.headers.get('content-type') !== 'application/zip') throw new Error('Unexpected backup');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(await response.blob());
+  link.download =
+    response.headers.get('content-disposition')?.match(/filename="?(bellward-[\dT-]+Z\.zip)"?$/)?.[1] ||
+    'bellward.zip';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
 
 function filter() {
   const term = el('search').value.trim().toLowerCase();
@@ -25,7 +79,8 @@ function filter() {
 }
 el('search').oninput = filter;
 
-function display({ players, cap, items, maxMarks, paused, savedAt }) {
+function display({ players, cap, items, maxMarks, paused, savedAt, revision }) {
+  showBackups(paused, revision);
   el('mode').textContent = paused ? 'Maintenance · Play closed' : 'World open';
   el('mode').classList.toggle('paused', paused);
   el('saved').textContent = savedAt
@@ -138,24 +193,36 @@ function display({ players, cap, items, maxMarks, paused, savedAt }) {
 async function request(action = 'players', change, success) {
   if (updating || (!change && document.hidden)) return;
   clearTimeout(timer);
-  const current = ++revision;
-  updating = !!change;
-  if (change) {
+  const current = ++requestId;
+  const restoring = action === 'restore';
+  const transfer = restoring || action === 'backup';
+  updating = !!change || transfer;
+  if (updating) {
+    if (backups) backups.inert = true;
     el('players').inert = true;
     if (maintenance) maintenance.disabled = true;
-    message('Saving…');
+    message(restoring ? 'Checking and restoring the ZIP…' : transfer ? 'Preparing backup…' : 'Saving…');
   }
   try {
-    const options = { cache: 'no-store', signal: AbortSignal.timeout(6000) };
-    if (change)
+    const options = { cache: 'no-store', signal: AbortSignal.timeout(transfer ? 60000 : 6000) };
+    if (restoring) {
+      options.method = 'POST';
+      options.headers = {
+        'Content-Type': 'application/zip',
+        'X-CSRF-Token': csrf,
+        'If-Match': '"' + savedRevision + '"'
+      };
+      options.body = change;
+    } else if (change)
       Object.assign(options, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
         body: JSON.stringify(change)
       });
     const res = await fetch('/bellward/admin/' + action, options);
-    if (current !== revision) return;
+    if (current !== requestId) return;
     if ([401, 403].includes(res.status)) {
+      showBackups(false);
       el('players').replaceChildren();
       rows.clear();
       el('count').textContent = el('mode').textContent = 'Unavailable';
@@ -166,9 +233,25 @@ async function request(action = 'players', change, success) {
       document.onvisibilitychange = null;
       return;
     }
-    if (res.ok) {
+    if (transfer && !res.ok) {
+      if (res.status === 409)
+        message('The world changed or a transfer is in progress. Refresh and check maintenance.', true);
+      else if (res.status === 429) message('Too many backup requests. Wait a minute and try again.', true);
+      else if ([400, 413, 415].includes(res.status))
+        message('No changes made. Select an original Bellward backup ZIP.', true);
+      else throw new Error('Backup request failed');
+    } else if (action === 'backup') {
+      await download(res);
+      message('Backup download started. Keep the ZIP private.');
+    } else if (res.ok) {
       const state = await res.json();
-      if (current !== revision) return;
+      if (current !== requestId) return;
+      if (restoring) {
+        archive.value = '';
+        el('players').replaceChildren();
+        rows.clear();
+        el('search').value = '';
+      }
       display(state);
       if (change) message(success);
     } else if (change && [404, 409].includes(res.status)) {
@@ -180,20 +263,25 @@ async function request(action = 'players', change, success) {
       );
     } else throw new Error('Request failed');
   } catch {
-    if (current !== revision) return;
+    if (current !== requestId) return;
+    showBackups(false);
     el('updated').textContent = 'Update interrupted';
     el('mode').textContent = 'World status unavailable';
     if (maintenance) maintenance.disabled = true;
+    if (action === 'backup')
+      message('Download interrupted. Refresh and check maintenance before retrying.', true);
     if (change)
       message(
         'Save unconfirmed. Check the latest state before repeating an edit or stopping the server.',
         true
       );
   } finally {
-    if (current === revision) {
+    if (current === requestId) {
       updating = false;
+      if (backups) backups.inert = false;
       el('players').inert = false;
-      if (!el('refresh').hidden && !document.hidden) timer = setTimeout(() => request(), change ? 600 : 3000);
+      if (!el('refresh').hidden && !document.hidden)
+        timer = setTimeout(() => request(), change || transfer ? 600 : 3000);
     }
   }
 }

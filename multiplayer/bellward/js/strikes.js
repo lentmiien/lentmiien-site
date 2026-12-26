@@ -13,6 +13,15 @@ const song = { edge: 0x39d7c8, core: 0xdcfff4, size: 0.74 };
 const mend = { ...song, size: 0.92, rising: true, spell: true };
 const steel = { edge: 0xffaf46, core: 0xffefd3, size: 0.82, cuts: 1 };
 const feather = { ...steel, size: 0.64, cuts: 0 };
+// Mastery cues use the same bounded particle batches as ordinary attacks.
+const mastery = {
+  citadel: { ...steel, size: 1.12, edge: 0xe99748, motif: 'wall' },
+  highChorus: { ...mend, size: 1.04, edge: 0x47aef9, motif: 'chords' },
+  galeArrow: { ...feather, size: 0.95, edge: 0x6ffad3, core: 0xeafffb, motif: 'wind' },
+  starfall: { ...flash, edge: 0xff5614, motif: 'star' },
+  bladeReel: { ...steel, size: 1.04, edge: 0xfa67ac, core: 0xffe0f0, motif: 'blades' },
+  deepFurrow: { ...steel, size: 1.08, edge: 0x94ca47, core: 0xffef92, motif: 'roots' }
+};
 const claws = {
   'Tuft hare': { ...steel, edge: 0xff6943, size: 0.55 },
   Copperback: { ...steel, edge: 0xff4627, cuts: 2 },
@@ -38,6 +47,7 @@ function style(event, source, pose) {
   if (source.kind === 'animal') return claws[source.data.name] || steel;
   if (event.skill === 'ether') return { ...mend, edge: 0x47afff, core: 0xdff8ff };
   if (event.action === 'drink' || event.action === 'heal' || !event.amount) return mend;
+  if (mastery[event.skill]) return mastery[event.skill];
   if (event.element === 'Wind') return { ...steel, edge: 0xa3e7eb, cuts: 2 };
   if (event.element === 'Fire') return event.skill === 'whiteCoal' ? coal : flash;
   if (event.element === 'Ice') return frost;
@@ -122,6 +132,7 @@ export function strikes(scene, camera) {
       const height = target.kind === 'animal' ? aimHeight(target.data.name) : target.height * 0.51;
       impacts.push({
         look,
+        splash,
         time: -delay,
         point: target.model.root.position,
         at: new T.Vector3(),
@@ -162,6 +173,7 @@ export function strikes(scene, camera) {
       f.shaft.position.y += 0.58 * k * (1 - k);
       f.shaft.lookAt(f.end);
       f.shaft.translateZ(-0.72);
+      if (f.look.motif === 'wind') light.halo(f.shaft.position, edge, size);
       return;
     }
     // A tapered arc remains continuous at low frame rates. Sample by
@@ -185,6 +197,40 @@ export function strikes(scene, camera) {
       }
     }
     light.halo(pos, core, size * 0.49);
+  }
+
+  function flourish({ at, height, look, size }, k) {
+    const { edge, core, motif } = look;
+    const fade = 1 - k;
+    // Keep the cue in front of the animal's body, including broad antlers and tusks.
+    const offset = Math.min(1.15, height + 0.25);
+    pos.copy(at).addScaledVector(front, offset);
+    if (motif === 'star') {
+      for (let i = 0; i < 5; i++)
+        light.halo(pos, i % 2 ? edge : core, 0.11, size * (1.6 + k), (i * Math.PI) / 5 + k, fade);
+    } else if (motif === 'blades' || motif === 'wind') {
+      // Opposed crescents for the reel, three following gusts for the arrow.
+      const blades = motif === 'blades';
+      for (let i = 0; i < (blades ? 2 : 3); i++) {
+        const angle = blades ? k * 4 + i * Math.PI : -0.6 + k;
+        const width = size * (1.85 + k - i * (blades ? 0 : 0.35));
+        light.arc(pos, i ? edge : core, width, width, angle, fade);
+      }
+    } else {
+      // The guard rises in a line. Roots spread out of the ground and
+      // the Cantor's notes rise from the impact at different speeds.
+      for (let i = -2; i <= 2; i++) {
+        const angle = motif === 'roots' ? -i * 0.46 : 0;
+        const h = 0.8 + (i % 2 ? 0 : 0.45);
+        pos
+          .copy(at)
+          .addScaledVector(front, offset)
+          .addScaledVector(side, i * (angle ? 0.4 : 0.28));
+        pos.y += motif === 'chords' ? k * h + i * 0.1 : h * 0.44 - height + k * 0.32;
+        light.fleck(pos, i % 2 ? core : edge, 0.14, motif === 'chords' ? 0.28 : h, angle, fade);
+        light.halo(pos, edge, 0.32, h, angle, fade);
+      }
+    }
   }
 
   function burst(hit, low) {
@@ -229,6 +275,7 @@ export function strikes(scene, camera) {
         }
       }
     }
+    if (look.motif && !low && !hit.splash) flourish(hit, k);
     const count = (spell ? 28 : 12) / (low ? 2 : 1);
     for (let i = 0; i < count; i++) {
       const v = sparks[(hit.seed + i) % sparks.length];

@@ -6,6 +6,7 @@ const { mkdtempSync } = require('node:fs');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { World } = require('../../../services/bellward/world');
+const { jobs, levels } = require('../../../services/bellward/catalog');
 const { launch } = require('./launch.cjs');
 const app = require('./preview.cjs');
 
@@ -15,7 +16,12 @@ function duel(zone, id, action, distance, job = 'Cinder') {
   const p = w.party[0],
     target = w.foes[zone][id];
   Object.assign(p, { zone, x: target.x - (zone === 'wood' ? 4 : 0), z: target.z + distance, job, target: id });
-  if (action === 'skill') w.engage(p, { action, target: target.key }, 1100);
+  if (action === 'mastery') {
+    p.xp[job] = levels[9];
+    action = jobs[job].mastery.find((art) => art.at === 10).id;
+    w.engage(p, { action, target: target.key }, 1100);
+    assert.ok(w.events.some((e) => e.skill === action && e.amount > 0));
+  } else if (action === 'skill') w.engage(p, { action, target: target.key }, 1100);
   if (action === 'attack') w.hit(p, target, 9, 1100, action);
   if (action === 'enemy') w.strike(zone, target, p, 1100);
   return w.snapshot(p, 1100);
@@ -113,9 +119,19 @@ async function run() {
       wand
     );
     assert.deepEqual(restarted, [0]);
+    for (const [job, { range }] of Object.entries(jobs)) {
+      const state = duel('nest', 0, 'mastery', Math.min(range - 0.4, 5), job);
+      const times = await start(state);
+      assert.ok(times.length && times.every((delay) => delay > 0 && delay < 0.8));
+      await shoot(job, Math.round(Math.max(...times) * 60) + 8);
+      await shoot(null, 42);
+      assert.deepEqual(await start(state, true), times);
+      await shoot(null, 90);
+      assert.deepEqual(await start(state, false, true), times.map(() => 0));
+    }
     assert.deepEqual(errors, []);
     process.stdout.write(
-      'Flashfire timing, duplicate suppression, wand, enemy and blade contact, reduced detail and reduced motion verified.\n'
+      'Flashfire timing, duplicate suppression, weapon contact and all six mastery skills, reduced detail and reduced motion verified.\n'
     );
   } finally {
     await browser?.close();

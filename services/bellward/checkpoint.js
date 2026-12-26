@@ -202,7 +202,7 @@ function checkDrop(entry, serial) {
   check(known(creatures, entry.source) && creatures[entry.source].loot.includes(entry.item));
 }
 
-function restoreCharacter(data, serial) {
+function restoreCharacter(data, serial, strict) {
   fields(data, keys);
   check(integer(data.id, MAX_CHARACTERS, 1) && known(jobs, data.job) && known(portraits, data.look));
   check(data.alias === undefined || (data.alias && rules.characterName(data.alias) === data.alias));
@@ -220,36 +220,49 @@ function restoreCharacter(data, serial) {
         (result.winner === data.id && ['room', 'extra'].includes(result.delivery))
     );
   }
+  if (strict) check(typeof data.home === 'string');
   const p = Object.assign(character(data.id), data, { visit: randomUUID(), message: 'Welcome back.' });
   check(typeof p.home === 'string' && typeof p.zone === 'string');
-  if (!inn(p.home)) p.home = DEFAULT_HOME;
+  if (!inn(p.home)) {
+    check(!strict);
+    p.home = DEFAULT_HOME;
+  }
   if (
     !known(zones, p.zone) ||
     !Number.isFinite(p.x) ||
     !Number.isFinite(p.z) ||
     !free(zones[p.zone], p.x, p.z)
   ) {
+    check(!strict);
     enterRoom(p);
     p.message = 'The road has changed. You’re back in your room in ' + zones[p.home].name + '.';
   }
   return p;
 }
 
-function decode(raw, now) {
+// Disk upgrades can add spawns or move a courier to safety. An uploaded
+// replacement must already be a complete, valid save of this world.
+function decode(raw, now, { strict = false } = {}) {
   check(typeof raw === 'string' && Buffer.byteLength(raw) <= MAX_BYTES);
   const data = JSON.parse(raw);
+  if (strict) check(JSON.stringify(data) === raw);
   fields(data, ['characters', 'serial', 'open', 'spawns']);
   const { characters, serial, open, spawns } = data;
   check(list(characters, MAX_CHARACTERS) && integer(serial) && list(open, 256) && list(spawns, 10000));
   const world = new World();
-  for (const [owner, saved] of characters) {
+  for (const pair of characters) {
+    check(list(pair, 2) && pair.length === 2);
+    const [owner, saved] = pair;
     check(
       typeof owner === 'string' && owner.length > 0 && owner.length <= 128 && !world.characters.has(owner)
     );
-    const p = restoreCharacter(saved, serial);
+    const p = restoreCharacter(saved, serial, strict);
     check(p.id === world.characters.size + 1);
     world.characters.set(owner, p);
   }
+  // Leave room for newly opened lots after a replacement. A poisoned
+  // counter must not make the next ordinary save fail validation.
+  if (strict) check(serial < Number.MAX_SAFE_INTEGER - 256);
   world.loot.serial = serial;
   for (const entry of open) {
     fields(entry, ['id', 'lot', 'item', 'source', 'expires', 'members']);
@@ -261,7 +274,9 @@ function decode(raw, now) {
         entry.members.length
     );
     const members = new Map();
-    for (const [owner, roll] of entry.members) {
+    for (const pair of entry.members) {
+      check(list(pair, 2) && pair.length === 2);
+      const [owner, roll] = pair;
       const player = world.characters.get(owner);
       check(player && !members.has(player) && (roll === null || integer(roll, 100)));
       members.set(player, roll);
@@ -274,6 +289,7 @@ function decode(raw, now) {
     const [field, index, name, life, respawn, hp, healAt] = row;
     check(known(zones, field) && integer(index, zones[field].spawns.length - 1));
     check(zones[field].spawns[index].name === name && integer(life, 9999999999, 1) && integer(respawn));
+    if (strict) check(life < 9999999999);
     const key = field + '/' + index;
     check(!seen.has(key));
     seen.add(key);
@@ -288,7 +304,10 @@ function decode(raw, now) {
     }
     world.foes[field][index] = enemy;
   }
+  if (strict) {
+    check(seen.size === Object.values(world.foes).reduce((n, foes) => n + foes.length, 0));
+  }
   return world;
 }
 
-module.exports = { VERSION, encode, decode };
+module.exports = { VERSION, MAX_BYTES, encode, decode };

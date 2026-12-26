@@ -4,7 +4,9 @@ const PLAY = 'bellward.world.play';
 const MANAGE = 'bellward.playtest.manage';
 const RESET = 'bellward.courier.reset';
 const MAINTAIN = 'bellward.world.maintain';
-const BUNDLES = { admin: [PLAY, MANAGE, RESET, MAINTAIN], family: [PLAY], user: [PLAY] };
+const EXPORT = 'bellward.world.export';
+const RESTORE = 'bellward.world.restore';
+const BUNDLES = { admin: [PLAY, MANAGE, RESET, MAINTAIN, EXPORT, RESTORE], family: [PLAY], user: [PLAY] };
 // Emergency lock, including the desk. Routine deployment pauses are stored with the company.
 const MAINTENANCE = false;
 async function listing(req, roleModel, company) {
@@ -23,4 +25,4 @@ async function listing(req, roleModel, company) {
   };
 }
 
-module.exports = { PLAY, MANAGE, RESET, MAINTAIN, BUNDLES, MAINTENANCE, listing };
+module.exports = { PLAY, MANAGE, RESET, MAINTAIN, EXPORT, RESTORE, BUNDLES, MAINTENANCE, listing };

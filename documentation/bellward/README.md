@@ -47,6 +47,15 @@ In the loopback fixture only, append `--admin` to the preview command and visit 
 
 For a quick balance check, raise two Bulwarks to level five and hunt the Hollow Hart. Both should see 60 EXP if they stay in range. To compare awareness, try passing a copperback as a level-five Bulwark, then at six. See the [playtest cards](design/roadmap.md#blind-playtest-cards) for trips that leave the solution up to the players.
 
+### Back up or restore a company
+
+Choose **Save and pause** on the [admin page](/bellward/admin). The [World backup panel](Backups.webp) appears once play is closed. Both tools require maintenance and the corresponding administrator permissions.
+
+1. Choose **Download backup ZIP** and keep the original file private. It contains account IDs and every courier’s saved progress, including offline players, room storage, shortcuts, quests, pending loot and monster timers.
+2. To roll back, first download the current save so you can undo the change. Select a trusted, unmodified Bellward ZIP from the same site and a compatible game version. Choose **Restore backup…** and confirm the filename and save number. **This replaces the whole company.** Any progress since that backup will be lost.
+3. Check the restored roster while play is still closed. If someone edits the save while you are choosing a file, review the updated roster and select the file again. After an interrupted restore, refresh and check the last save before retrying.
+4. Choose **Reopen Bellward** when ready. Everyone must reload. Loot, recovery and respawn deadlines still use their original times. A backup does not rewind the clock or restore an active fight.
+
 ## Try the market
 
 Speak to Sela with **E** for a 12-mark advance. Walk north to Nim on the left or Daro on the right. Stand within three metres and press **E** to buy supplies or sell from your pack. Kes sells clothing south of Orrin. Select an item, adjust the quantity and confirm the total. Open **I → Market** from anywhere to check your balance and the stall locations.
@@ -190,6 +199,19 @@ Scroll below the two branches in **Skills** for two courier techniques. Each job
 - **Level 6 · Updraft** costs 8 MP, deals 24 base Wind damage and gives a friend six seconds to trigger Resonance. Watch the countdown on the foe. Recharges in 18 seconds.
 - **Level 7 · Lampguard** costs 14 MP. It heals you and nearby friends within six metres for 14 HP plus healing and absorbs five damage per hit for four seconds. You can cast it without a target. Recharges in 32 seconds.
 
+Below Lampguard, [job mastery](Mastery.webp) completes the tree. **Every job unlocks one skill at each level.** The level 8 and 9 passives apply automatically. At level 10, select the combat skill in **I → Skills**, pick a key and confirm the highlighted action. Existing high-level jobs already know these skills. Your current shortcuts stay in place.
+
+| Job | Level 8 | Level 9 | Level 10 |
+| --- | --- | --- | --- |
+| Bulwark | Tempered hide · +1 defense | Watchman’s breath · +5 MP | **Citadel** draws the foe and guards nearby allies. |
+| Cantor | Perfect pitch · +3 healing | Deep lungs · +6 MP | **High Chorus** hits a foe and heals nearby allies. |
+| Kestrel | Steady draw · +1 attack | Hawkeye · +0.5 m reach | **Gale Arrow** pins a foe and opens six seconds of Resonance. |
+| Cinder | Banked coals · +5 MP | White heat · +2 potency | **Starfall** scorches the target and nearby foes. |
+| Dancer | Light feet · +1 defense | Keen edge · +1 attack | **Blade Reel** cuts a foe and speeds up nearby allies’ attacks. |
+| Gleaner | Field rest · +1 HP per field recovery | Rich soil · +2 potency | **Deep Furrow** roots a foe and drains HP. |
+
+[![Citadel, High Chorus and Gale Arrow above Starfall, Blade Reel and Deep Furrow in Thornhush](MasteryArts.webp)](MasteryArts.webp)
+
 ## Pack and personal room
 
 Each unit uses one space, including worn crafted gear. Issued pieces and Sela's pin take no space. You start with **20** spaces and can reach **28** with Toll and Pell. A full pack sends new items to your **240-space** room. Only the contents of your pack are available for use and crafting.
@@ -215,15 +237,15 @@ Open **I → Storage** or use the chest. You can store and withdraw one item or 
 | Dancer | Dirk | 3 m | 6 | Quickstep doubles attack speed for six seconds |
 | Gleaner | Spear | 4 m | 7 | Red Harvest draws up to 18 HP from a foe |
 
-**Basic attacks are free.** Abilities cost 4–14 MP. Your MP returns by two every two seconds outside combat, or eight in either town, in the audience chamber and at home. **Ether** restores up to 24 MP even in battle. Buy one from Nim or Lio for eight marks or combine a reed and an ore at either forge. Drink from the pack or press **9** on a default action set.
+**Basic attacks are free.** Abilities cost 4–16 MP. Your MP returns by two every two seconds outside combat, or eight in either town, in the audience chamber and at home. **Ether** restores up to 24 MP even in battle. Buy one from Nim or Lio for eight marks or combine a reed and an ore at either forge. Drink from the pack or press **9** on a default action set.
 
 **G** shows the creature’s element and two matchups. Each element beats the next in the circle **Fire → Ice → Wind → Earth → Lightning → Water → Fire**. A Hush moth [takes 8% more from Fire](Weakness.webp) and 8% less from Wind. A Wax eel takes 15% more from Lightning and 15% less from Fire. Look for ↑ and ↓ beside the damage. Neutral attacks work normally everywhere. See [the field guide](design/starter-guide.md) for every ability and creature.
 
-The six signatures recharge in nine seconds. Other skills have individual timers. Abilities share a 1.25-second pause. Follow a friend’s offensive ability with one of your own on the same foe for **Resonance** and 12 bonus damage. You have three seconds, or six if your friend opened with Updraft. Use a Bulwark to take attention after a ranged pull. With friends online, **G** reports who is currently within EXP and loot range of the selected creature. Check again after it moves. Normal swings take 1.5 seconds. Stepping out of reach or behind cover pauses your swings. They resume automatically with a clear line and enough reach. Moving more than 24 m away cancels the attack.
+The six signatures recharge in nine seconds. Other skills have individual timers. Abilities share a 1.25-second pause. Follow a friend’s offensive ability with one of your own on the same foe for **Resonance** and 12 bonus damage. You have three seconds, or six if your friend opened with Updraft or Gale Arrow. Use a Bulwark to take attention after a ranged pull. With friends online, **G** reports who is currently within EXP and loot range of the selected creature. Check again after it moves. Normal swings take 1.5 seconds. Stepping out of reach or behind cover pauses your swings. They resume automatically with a clear line and enough reach. Moving more than 24 m away cancels the attack.
 
 **Stopping your attacks won’t end a pursuit.** Open a gap of more than **28 m** or leave the field. If a courier falls, pursuers turn on the nearest surviving courier within **12 m**, including a healer. With nobody nearby they walk home. Wounded enemies recover a fifth of their maximum HP every **30 seconds**, rounded up, until full. A fresh engagement interrupts recovery.
 
-At defeat, every active friend in the same field **within 12 metres of the enemy** qualifies for EXP, drops and applicable quest credit. This includes nearby healers. The highest current job in that group sets the base award. Equal levels give 100 EXP. Add 50 per higher enemy level up to 500. Halve for each lower enemy level, dropping a base below ten to zero. **Four or more levels below you**, wildlife lets you pass unless you attack. Watch where Flashfire lands.
+At defeat, every active friend in the same field **within 12 metres of the enemy** qualifies for EXP, drops and applicable quest credit. This includes nearby healers. The highest current job in that group sets the base award. Equal levels give 100 EXP. Add 50 per higher enemy level up to 500. Halve for each lower enemy level, dropping a base below ten to zero. **Four or more levels below you**, wildlife lets you pass unless you attack. Watch where Flashfire or Starfall lands.
 
 Add **20% per additional nearby courier** before dividing evenly. Round each share once, to the nearest whole point. Two level-five friends defeating the level-five Hart each earn **60 EXP**. Press **G** to check your likely share. Eligible couriers still receive quest credit and loot rights when EXP is zero.
 

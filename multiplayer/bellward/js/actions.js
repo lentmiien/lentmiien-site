@@ -23,6 +23,12 @@ const strokes = {
   ringDance: 'M12 2a10 10 0 1 1-10 10 M12 6a6 6 0 1 1-6 6M10 2l2 4-5 1 M2 4l2-2',
   thresh: 'M2 18Q17 17 20 3l2 8Q15 22 2 18zM4 8l14 14',
   greenRain: 'M12 22V10M12 16Q1 16 2 5q10 1 10 11 M12 12Q12 3 22 2q1 8-10 10 M18 16v5M22 13v4',
+  citadel: 'M3 4h4v4h3V4h4v4h3V4h4v7q0 6-9 11-9-5-9-11zM12 12v7M8 14h8',
+  highChorus: 'M5 17a3 2 0 1 0 3 2V6l12-3v13a3 2 0 1 1-3-2h3M8 10l12-3M3 6v6M0 9h6',
+  galeArrow: 'M3 21 20 4M12 4h8v8M2 15l6-6m1 13 6-6M2 8l4-4m10 18 5-5',
+  starfall: 'M9 9l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM9 5l3-3m1 8 8-8m-6 11 7-7m-4 10 4-4',
+  bladeReel: 'M2 13Q4 1 16 3l-5 3q-5 1-9 7zM22 11Q20 23 8 21l5-3q5-1 9-7zM4 21 20 3M7 12l5 5',
+  deepFurrow: 'M12 2l4 6-4 4-4-4zM12 12v10M3 10l3 6 6 3 6-3 3-6M2 16l5 5m10 0 5-5',
   updraft: 'M3 19Q13 21 12 4M5 10l7-7 7 7M17 21q4-2 4-7M3 15q4 1 5-3',
   lampguard: 'M3 6l9-4 9 4v6q0 6-9 10-9-4-9-10zM12 6q8 11 0 11T12 6z',
   tonic: 'M8 2h8v3H8zM9 5v4a7 7 0 1 0 6 0V5M6 13q3-2 6 0t6 0M12 15v4m-2-2h4',
@@ -55,7 +61,7 @@ export function artInfo(art) {
   return [
     art.mp + ' MP',
     art.damage && art.damage + ' ' + (art.element || 'neutral') + ' damage',
-    art.effect,
+    art.effect.replace(/\.$/, ''),
     art.seconds + 's recast'
   ]
     .filter(Boolean)

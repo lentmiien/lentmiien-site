@@ -154,7 +154,7 @@ test('all three protected rings resolve before the company can win ivory and mak
     const outside = peer.hp;
     now += 3000;
     world.tick(now);
-    expect(p.hp).toBe(before - 45); // Iron skin absorbs one point at the exact rim.
+    expect(p.hp).toBe(before - 44); // Iron skin and Tempered hide absorb two points at the exact rim.
     expect(peer.hp).toBe(outside);
     expect(boss.phase).toBe('pursue');
   }

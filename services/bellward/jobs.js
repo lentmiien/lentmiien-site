@@ -7,7 +7,10 @@ function art(id, name, effect, seconds, rules) {
 function branch(name, trait, stats, ability) {
   return { name, trait, stats, ability };
 }
-function calling(weapon, hp, mp, power, range, training, signature, left, right) {
+function trait(at, name, stats) {
+  return { at, name, stats };
+}
+function calling(weapon, hp, mp, power, range, training, signature, left, right, mastery) {
   return {
     weapon,
     hp,
@@ -16,7 +19,8 @@ function calling(weapon, hp, mp, power, range, training, signature, left, right)
     range,
     categories: [...common, ...training],
     signature,
-    branches: [left, right]
+    branches: [left, right],
+    mastery
   };
 }
 
@@ -61,7 +65,28 @@ const jobs = {
         taunt: true,
         root: 3
       })
-    )
+    ),
+    [
+      trait(8, 'Tempered hide', { defense: 1 }),
+      trait(9, 'Watchman’s breath', { mp: 5 }),
+      art(
+        'citadel',
+        'Citadel',
+        'Draw the foe and guard allies within 7 m against 5 damage per hit for 5s.',
+        26,
+        {
+          at: 10,
+          mp: 13,
+          cue: 'guard',
+          element: 'Earth',
+          damage: 29,
+          taunt: true,
+          guard: 5,
+          duration: 5,
+          radius: 7
+        }
+      )
+    ]
   ),
   Cantor: calling(
     'Chime',
@@ -103,7 +128,20 @@ const jobs = {
         duration: 5,
         radius: 9
       })
-    )
+    ),
+    [
+      trait(8, 'Perfect pitch', { healing: 3 }),
+      trait(9, 'Deep lungs', { mp: 6 }),
+      art('highChorus', 'High Chorus', 'Strike a foe and heal allies within 9 m for 28 HP.', 26, {
+        at: 10,
+        mp: 16,
+        cue: 'cast',
+        element: 'Water',
+        damage: 28,
+        heal: 28,
+        radius: 9
+      })
+    ]
   ),
   Kestrel: calling(
     'Bow',
@@ -136,7 +174,20 @@ const jobs = {
         haste: true,
         duration: 5
       })
-    )
+    ),
+    [
+      trait(8, 'Steady draw', { power: 1 }),
+      trait(9, 'Hawkeye', { range: 0.5 }),
+      art('galeArrow', 'Gale Arrow', 'Pin a foe for 3s and leave a 6s opening for Resonance.', 24, {
+        at: 10,
+        mp: 12,
+        cue: 'strike',
+        element: 'Wind',
+        damage: 32,
+        root: 3,
+        chainSeconds: 6
+      })
+    ]
   ),
   Cinder: calling(
     'Wand',
@@ -175,7 +226,19 @@ const jobs = {
         root: 5,
         drain: 12
       })
-    )
+    ),
+    [
+      trait(8, 'Banked coals', { mp: 5 }),
+      trait(9, 'White heat', { potency: 2 }),
+      art('starfall', 'Starfall', 'Scorch other foes within 5 m for 16 damage.', 26, {
+        at: 10,
+        mp: 15,
+        cue: 'cast',
+        element: 'Fire',
+        damage: 35,
+        splash: 16
+      })
+    ]
   ),
   Dancer: calling(
     'Dirk',
@@ -215,7 +278,20 @@ const jobs = {
         radius: 7,
         duration: 4
       })
-    )
+    ),
+    [
+      trait(8, 'Light feet', { defense: 1 }),
+      trait(9, 'Keen edge', { power: 1 }),
+      art('bladeReel', 'Blade Reel', 'Cut a foe and double attack speed for allies within 7 m for 5s.', 28, {
+        at: 10,
+        mp: 14,
+        cue: 'cut',
+        damage: 29,
+        haste: true,
+        duration: 5,
+        radius: 7
+      })
+    ]
   ),
   Gleaner: calling(
     'Spear',
@@ -224,7 +300,12 @@ const jobs = {
     7,
     4,
     ['Spears', 'Grips', 'Leather', 'Shields'],
-    art('skill', 'Red Harvest', 'Drain up to 18 HP from a foe.', 9, { mp: 7, cue: 'cut', damage: 18, drain: 18 }),
+    art('skill', 'Red Harvest', 'Drain up to 18 HP from a foe.', 9, {
+      mp: 7,
+      cue: 'cut',
+      damage: 18,
+      drain: 18
+    }),
     branch(
       'Furrow',
       'Long haft',
@@ -249,7 +330,20 @@ const jobs = {
         heal: 15,
         radius: 7
       })
-    )
+    ),
+    [
+      trait(8, 'Field rest', { regen: 1 }),
+      trait(9, 'Rich soil', { potency: 2 }),
+      art('deepFurrow', 'Deep Furrow', 'Root a foe for 3s and drain up to 22 HP.', 24, {
+        at: 10,
+        mp: 12,
+        cue: 'cut',
+        element: 'Earth',
+        damage: 30,
+        root: 3,
+        drain: 22
+      })
+    ]
   )
 };
 

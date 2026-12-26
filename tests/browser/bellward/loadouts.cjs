@@ -79,6 +79,8 @@ async function run() {
     await shoot('breakdown');
     await tab('skills-page');
     assert.ok(await option('art-bellRush').isDisabled());
+    assert.ok(await option('art-citadel').isDisabled());
+    assert.equal(await page.locator('#mastery .unlearned').count(), 2);
     for (let round = 0; round < 2; round++) {
       await choose('branch-1');
       await option('art-bellRush').filter({ hasText: 'Learned' }).waitFor();

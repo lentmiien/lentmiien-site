@@ -307,3 +307,70 @@ body {
     width: 100%;
   }
 }
+
+#backups {
+  padding: 1.1rem 1.4rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface-1);
+  margin: -0.8rem 0 1.6rem;
+}
+#backups p {
+  font-size: 0.9rem;
+}
+#revision {
+  margin: 0;
+}
+.backup-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: center;
+}
+#download {
+  background: var(--brand);
+  color: var(--text-inverse);
+  font-weight: bold;
+}
+#download:hover {
+  background: var(--brand-hover);
+}
+#restore {
+  border-top: 1px solid var(--divider);
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+#archive {
+  flex: 1 1 16rem;
+  max-width: 100%;
+}
+#archive::file-selector-button {
+  background: var(--surface-3);
+  color: var(--accent);
+  border: none;
+  padding: 0.35rem 0.7rem;
+  margin-right: 0.6rem;
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
+#restore button {
+  background: var(--surface-2);
+  color: var(--danger);
+}
+#replace:enabled {
+  border-color: var(--danger);
+}
+#backups button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+@media (max-width: 42rem) {
+  #backups {
+    padding: 1rem;
+  }
+  #backups button,
+  #restore label {
+    width: 100%;
+  }
+}

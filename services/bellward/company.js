@@ -2,6 +2,7 @@ const { randomUUID } = require('node:crypto');
 const { World } = require('./world');
 const { encode, decode, VERSION } = require('./checkpoint');
 const { Repository } = require('./repository');
+const { backup, readBackup } = require('./backup');
 const { uuid, validInput } = require('./commands');
 const { roster, edit, validEdit } = require('./playtest');
 
@@ -25,15 +26,15 @@ class Company {
 
   // Serialize reads as well as writes. Never publish an in-flight reward,
   // including to a different player's poll or the admin desk.
-  run(operation, task) {
+  run(operation, task, { fresh = false } = {}) {
     if (this.stopping || this.queued >= 64) return Promise.reject(unavailable());
     this.queued++;
     const result = this.tail
       .then(async () => {
         if (this.now() < this.retryAt) throw unavailable();
         try {
-          await this.load();
-          return await task();
+          const row = await this.load(fresh);
+          return await task(row);
         } catch (error) {
           // Even a lost acknowledgement may represent a committed write. Never
           // retry the command or save this uncertain simulation over the winner.
@@ -56,9 +57,9 @@ class Company {
     return result;
   }
 
-  async load() {
+  async load(fresh) {
     const now = this.now();
-    if (this.world && (now < this.until || now < this.readUntil)) return;
+    if (!fresh && this.world && (now < this.until || now < this.readUntil)) return;
     const row = await this.repository.read();
     if (!row) {
       if (this.revision) throw new Error('Missing Bellward checkpoint');
@@ -89,6 +90,7 @@ class Company {
     // Coalesce cold asset loads. A writer still has to win the revision
     // comparison before publishing the first simulation result.
     this.readUntil = now + 1000;
+    return row;
   }
 
   async flush(release = false) {
@@ -98,19 +100,24 @@ class Company {
     const now = this.now();
     // Prove that this exact payload can be restored before replacing a good save.
     const restored = decode(payload, now);
+    await this.write(payload, now, release);
+    this.world.needsSave = false;
+    return restored;
+  }
+
+  async write(payload, now, release, epoch = this.epoch) {
     this.until = await this.repository.save({
       revision: this.revision,
       paused: this.paused,
-      epoch: this.epoch,
+      epoch,
       payload,
       now,
       release
     });
     this.revision++;
     this.savedAt = now;
-    this.world.needsSave = false;
+    this.epoch = epoch;
     if (!release && this.until <= this.now()) throw new Error('Bellward lease expired');
-    return restored;
   }
 
   status() {
@@ -143,6 +150,7 @@ class Company {
     return {
       ...roster(this.world, this.now(), owner),
       paused: this.paused,
+      revision: this.revision,
       savedAt: this.savedAt
     };
   }
@@ -182,6 +190,51 @@ class Company {
       });
       return this.desk(owner);
     });
+  }
+
+  // A paused company releases its writer. Read through the short asset cache
+  // so another process reopening the game or editing a courier wins immediately.
+  backup() {
+    return this.run(
+      'export',
+      (row) => {
+        if (!this.paused || !row?.paused) return { status: 409 };
+        const zip = backup(row.payload);
+        this.log.notice('Bellward paused checkpoint exported', {
+          category: 'bellward.maintenance',
+          metadata: { revision: this.revision }
+        });
+        return { status: 200, zip, savedAt: this.savedAt };
+      },
+      { fresh: true }
+    );
+  }
+
+  restore(owner, zip, revision) {
+    return this.run(
+      'restore',
+      async (row) => {
+        if (!this.paused || !row?.paused || this.revision !== revision) return { status: 409 };
+        const now = this.now();
+        let restored;
+        try {
+          restored = readBackup(zip, now);
+        } catch {
+          // A rejected upload must not evict the working company or trip storage recovery.
+          return { status: 400 };
+        }
+        // The repository compares the current revision atomically. Admission
+        // and edit tokens are always local to the newly restored company.
+        await this.write(restored.payload, now, true, randomUUID());
+        this.world = restored.world;
+        this.log.notice('Bellward checkpoint restored under maintenance', {
+          category: 'bellward.maintenance',
+          metadata: { revision: this.revision }
+        });
+        return { status: 200, state: this.desk(owner) };
+      },
+      { fresh: true }
+    );
   }
 
   async shutdown() {

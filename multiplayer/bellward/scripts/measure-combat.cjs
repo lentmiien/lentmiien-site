@@ -126,6 +126,11 @@ function trial(
       if (evade && tolling && d < creatures[species].pulse.radius + 0.55) {
         input.x = (p.x - target.x) / d;
         input.z = (p.z - target.z) / d;
+      } else if (evade && !tolling && !inReach) {
+        // Close back to weapon range after a pulse, even if a root or
+        // someone else's taunt keeps the boss on the far side of the ring.
+        input.x = (target.x - p.x) / d;
+        input.z = (target.z - p.z) / d;
       }
       if (act === 'attack' || art) input.target = target.key;
       const reply = world.play(id, input, time);

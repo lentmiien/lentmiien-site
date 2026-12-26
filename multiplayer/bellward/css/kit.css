@@ -240,12 +240,21 @@
 #kit .tree-node.unlearned {
   color: var(--text-secondary);
 }
-:is(#paths, #techniques) {
+:is(#paths, #techniques, #mastery) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   text-align: center;
   gap: 1rem;
   position: relative;
+}
+#kit #mastery-heading {
+  margin: 1rem 0 0.45rem;
+}
+#mastery {
+  margin-bottom: 0.7rem;
+}
+#mastery button {
+  grid-column: 1 / -1;
 }
 #paths::before {
   content: '';
@@ -424,7 +433,7 @@
   #stat-table :is(td, th) {
     padding-inline: 0.3em;
   }
-  :is(#paths, #techniques) {
+  :is(#paths, #techniques, #mastery) {
     gap: 0.42rem;
   }
   #binding-choices {

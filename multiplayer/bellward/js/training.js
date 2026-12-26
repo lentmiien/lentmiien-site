@@ -65,11 +65,19 @@
     }));
   }
 
+  function passives(job, first) {
+    return [
+      ...tree(job, first).map(({ trait, passiveAt, stats }) => ({ name: trait, at: passiveAt, stats })),
+      ...jobs[job].mastery.filter((skill) => skill.stats)
+    ];
+  }
+
   function abilities(job, first) {
     return [
       { ...jobs[job].signature, at: 1 },
       ...tree(job, first).map(({ ability, activeAt }) => ({ ...ability, at: activeAt })),
-      ...catalog.techniques
+      ...catalog.techniques,
+      ...jobs[job].mastery.filter((skill) => skill.id)
     ];
   }
 
@@ -153,9 +161,9 @@
     );
     gear.range = (gear.range || 0) + equipment[outfit.weapon].reach - base.range;
     const traits = sum(
-      tree(job, first)
-        .filter((path) => path.passiveAt <= level)
-        .map((path) => path.stats)
+      passives(job, first)
+        .filter((skill) => skill.at <= level)
+        .map((skill) => skill.stats)
     );
     return { base, gear, traits, total: sum([base, gear, traits]) };
   }
@@ -175,6 +183,7 @@
     damage,
     characterName,
     tree,
+    passives,
     abilities,
     freshSet,
     training,

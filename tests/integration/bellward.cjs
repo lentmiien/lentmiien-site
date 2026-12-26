@@ -55,6 +55,7 @@ async function drill() {
     await grant('item', { item: 'RookSabre', amount: 1 });
     await grant('level', { to: 10 });
     assert.equal((await second.maintenance('two', true)).paused, true);
+    const { zip } = await second.backup();
     await second.shutdown();
     const backup = await model.findById(WORLD).lean();
     assert.equal(backup.writer, null);
@@ -85,8 +86,27 @@ async function drill() {
     assert.equal(restoredCourier.bag.RookSabre, 1);
     assert.equal(restoredCourier.level, 10);
     await recovery.shutdown();
+    // The operator ZIP alone must also restore the game into a fresh company.
+    const blank = mongoose.connection.useDb('bellward_archive').model('BellwardWorld', model.schema);
+    const destination = new Company({ repository: new Repository(blank), log });
+    const paused = await destination.maintenance('two', true);
+    const result = await destination.restore('two', zip, paused.revision);
+    assert.equal(result.status, 200);
+    const imported = await blank.findById(WORLD).lean();
+    assert.equal(imported.payload, backup.payload);
+    assert.equal(imported.revision, paused.revision + 1);
+    assert.notEqual(imported.epoch, backup.epoch);
+    assert.equal(imported.writer, null);
+    assert.equal(imported.paused, true);
+    await destination.shutdown();
+    const resumed = new Company({ repository: new Repository(blank), log });
+    assert.equal((await resumed.play('one', idle)).closed, true);
+    await resumed.maintenance('two', false);
+    assert.equal((await resumed.play('one', idle)).state.me.bag.RookSabre, 1);
+    assert.equal((await resumed.play('two', idle)).state.me.level, 1);
+    await resumed.shutdown();
     process.stdout.write(
-      'MongoDB writer fence, shutdown, offline grant, maintenance, restart and restore passed.\n'
+      'MongoDB writer fence, shutdown, offline grant, maintenance, restart, collection and ZIP restores passed.\n'
     );
   } finally {
     try {

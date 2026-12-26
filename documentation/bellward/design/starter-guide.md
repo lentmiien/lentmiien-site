@@ -6,7 +6,7 @@ This page follows the playable catalog. Run `node multiplayer/bellward/scripts/s
 
 ## Jobs and equipment categories
 
-Values are for level one with the issued weapon. Each level adds 8 HP, 4 MP and 1 attack. Other weapons replace the starting reach. Equipment bonuses and learned traits then add to these values.
+Values are for level one with the issued weapon. Each level adds 8 HP, 4 MP and 1 attack before passives. Other weapons replace the starting reach. Equipment bonuses and learned traits then add to these values.
 
 | Job | Starts with | HP | MP | Attack | Reach | Allowed categories |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Values are for level one with the issued weapon. Each level adds 8 HP, 4 MP and 
 
 ## Skills
 
-Basic attacks are free. A successful ability spends MP once per use, even when several friends or enemies are affected. Outside combat, recover 2 MP every two seconds, or 8 in town or at home. Each job has its own levels and three calling abilities plus two courier techniques. Branches are shown in the default order. Train the other one first at Orrin or Captain Ren to switch the levels at which they unlock.
+Basic attacks are free. A successful ability spends MP once per use, even when several friends or enemies are affected. Outside combat, recover 2 MP every two seconds, or 8 in town or at home. Every job earns one skill per level. Passives take effect immediately. Assign an active skill to a key in Skills or Actions. Branches are shown in the default order. Train the other one first at Orrin or Captain Ren to switch the levels at which they unlock.
 
 | Level | Total EXP | EXP since last level | Unlock |
 | --- | --- | --- | --- |
@@ -30,69 +30,99 @@ Basic attacks are free. A successful ability spends MP once per use, even when s
 | 5 | 2400 | 1100 | Second active |
 | 6 | 3700 | 1300 | Updraft |
 | 7 | 5300 | 1600 | Lampguard |
-| 8 | 7500 | 2200 | West watch request |
-| 9 | 10300 | 2800 | — |
-| 10 | 13700 | 3400 | — |
+| 8 | 7500 | 2200 | Job passive |
+| 9 | 10300 | 2800 | Job passive |
+| 10 | 13700 | 3400 | Job combat skill |
 
 ### Bulwark
 
-| Path | Passive | Action | MP | Base damage | Recast | Effect |
+| Level | Path | Skill | MP | Base damage | Recast | Effect |
 | --- | --- | --- | --- | --- | --- | --- |
-| Signature | — | Hold Fast | 6 | 18 neutral | 9 s | Draw the foe and block 6 damage per hit for 6s. |
-| Bastion | Iron skin (+1 defense) | Shelter | 10 | — | 22 s | Guard nearby allies against 4 damage per hit for 8s. |
-| Vanguard | Stalwart (+12 HP) | Bell Rush | 7 | 23 Lightning | 15 s | Draw the foe and stop its movement for 3s. |
-| Courier | — | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
-| Courier | — | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
+| 1 | Signature | Hold Fast | 6 | 18 neutral | 9 s | Draw the foe and block 6 damage per hit for 6s. |
+| 2 | Bastion | Iron skin | — | — | — | Passive · +1 defense |
+| 3 | Bastion | Shelter | 10 | — | 22 s | Guard nearby allies against 4 damage per hit for 8s. |
+| 4 | Vanguard | Stalwart | — | — | — | Passive · +12 HP |
+| 5 | Vanguard | Bell Rush | 7 | 23 Lightning | 15 s | Draw the foe and stop its movement for 3s. |
+| 6 | Courier | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
+| 7 | Courier | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
+| 8 | Mastery | Tempered hide | — | — | — | Passive · +1 defense |
+| 9 | Mastery | Watchman’s breath | — | — | — | Passive · +5 MP |
+| 10 | Mastery | Citadel | 13 | 29 Earth | 26 s | Draw the foe and guard allies within 7 m against 5 damage per hit for 5s. |
 
 ### Cantor
 
-| Path | Passive | Action | MP | Base damage | Recast | Effect |
+| Level | Path | Skill | MP | Base damage | Recast | Effect |
 | --- | --- | --- | --- | --- | --- | --- |
-| Signature | — | Refrain | 10 | 18 neutral | 9 s | Heal allies within 9 m for 24 HP. Strike only an engaged foe. |
-| Chorus | Clear voice (+6 healing) | Daybreak | 14 | — | 24 s | Restore 38 HP to allies within 9 m. |
-| Echo | Long note (+1 m reach) | Undertone | 8 | 16 Water | 16 s | Hurt one foe and guard allies within 9 m for 5s. |
-| Courier | — | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
-| Courier | — | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
+| 1 | Signature | Refrain | 10 | 18 neutral | 9 s | Heal allies within 9 m for 24 HP. Strike only an engaged foe. |
+| 2 | Chorus | Clear voice | — | — | — | Passive · +6 healing |
+| 3 | Chorus | Daybreak | 14 | — | 24 s | Restore 38 HP to allies within 9 m. |
+| 4 | Echo | Long note | — | — | — | Passive · +1 m reach |
+| 5 | Echo | Undertone | 8 | 16 Water | 16 s | Hurt one foe and guard allies within 9 m for 5s. |
+| 6 | Courier | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
+| 7 | Courier | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
+| 8 | Mastery | Perfect pitch | — | — | — | Passive · +3 healing |
+| 9 | Mastery | Deep lungs | — | — | — | Passive · +6 MP |
+| 10 | Mastery | High Chorus | 16 | 28 Water | 26 s | Strike a foe and heal allies within 9 m for 28 HP. |
 
 ### Kestrel
 
-| Path | Passive | Action | MP | Base damage | Recast | Effect |
+| Level | Path | Skill | MP | Base damage | Recast | Effect |
 | --- | --- | --- | --- | --- | --- | --- |
-| Signature | — | Pinion | 6 | 22 neutral | 9 s | Pin a foe in place for 4s. |
-| Horizon | Far sight (+1.5 m reach) | Felling Shot | 8 | 27 Lightning | 16 s | A heavy blow that pins the foe for 2s. |
-| Falcon | Windreader (+1 attack) | Tailwind | 4 | — | 19 s | Hasten your attacks for 5s without drawing a foe. |
-| Courier | — | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
-| Courier | — | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
+| 1 | Signature | Pinion | 6 | 22 neutral | 9 s | Pin a foe in place for 4s. |
+| 2 | Horizon | Far sight | — | — | — | Passive · +1.5 m reach |
+| 3 | Horizon | Felling Shot | 8 | 27 Lightning | 16 s | A heavy blow that pins the foe for 2s. |
+| 4 | Falcon | Windreader | — | — | — | Passive · +1 attack |
+| 5 | Falcon | Tailwind | 4 | — | 19 s | Hasten your attacks for 5s without drawing a foe. |
+| 6 | Courier | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
+| 7 | Courier | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
+| 8 | Mastery | Steady draw | — | — | — | Passive · +1 attack |
+| 9 | Mastery | Hawkeye | — | — | — | Passive · +0.5 m reach |
+| 10 | Mastery | Gale Arrow | 12 | 32 Wind | 24 s | Pin a foe for 3s and leave a 6s opening for Resonance. |
 
 ### Cinder
 
-| Path | Passive | Action | MP | Base damage | Recast | Effect |
+| Level | Path | Skill | MP | Base damage | Recast | Effect |
 | --- | --- | --- | --- | --- | --- | --- |
-| Signature | — | Flashfire | 8 | 18 Fire | 9 s | Scorch other foes within 5 m for 14 damage. |
-| Kiln | Firebrand (+3 potency) | White Coal | 7 | 29 Fire | 15 s | A hot, concentrated blast against one foe. |
-| Ash | Cinder heart (+10 HP) | Cold Ash | 8 | 16 Ice | 18 s | Stop a foe for 5s and drain up to 12 HP. |
-| Courier | — | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
-| Courier | — | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
+| 1 | Signature | Flashfire | 8 | 18 Fire | 9 s | Scorch other foes within 5 m for 14 damage. |
+| 2 | Kiln | Firebrand | — | — | — | Passive · +3 potency |
+| 3 | Kiln | White Coal | 7 | 29 Fire | 15 s | A hot, concentrated blast against one foe. |
+| 4 | Ash | Cinder heart | — | — | — | Passive · +10 HP |
+| 5 | Ash | Cold Ash | 8 | 16 Ice | 18 s | Stop a foe for 5s and drain up to 12 HP. |
+| 6 | Courier | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
+| 7 | Courier | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
+| 8 | Mastery | Banked coals | — | — | — | Passive · +5 MP |
+| 9 | Mastery | White heat | — | — | — | Passive · +2 potency |
+| 10 | Mastery | Starfall | 15 | 35 Fire | 26 s | Scorch other foes within 5 m for 16 damage. |
 
 ### Dancer
 
-| Path | Passive | Action | MP | Base damage | Recast | Effect |
+| Level | Path | Skill | MP | Base damage | Recast | Effect |
 | --- | --- | --- | --- | --- | --- | --- |
-| Signature | — | Quickstep | 6 | 18 neutral | 9 s | Double your attack speed for 6s. |
-| Measure | Footwork (+1 attack) | Cross Step | 7 | 21 neutral | 14 s | Cut and guard yourself against 5 damage per hit for 5s. |
-| Reel | Second wind (+2 field recovery) | Ring Dance | 12 | — | 24 s | Double nearby allies’ attack speed for 4s. |
-| Courier | — | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
-| Courier | — | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
+| 1 | Signature | Quickstep | 6 | 18 neutral | 9 s | Double your attack speed for 6s. |
+| 2 | Measure | Footwork | — | — | — | Passive · +1 attack |
+| 3 | Measure | Cross Step | 7 | 21 neutral | 14 s | Cut and guard yourself against 5 damage per hit for 5s. |
+| 4 | Reel | Second wind | — | — | — | Passive · +2 field recovery |
+| 5 | Reel | Ring Dance | 12 | — | 24 s | Double nearby allies’ attack speed for 4s. |
+| 6 | Courier | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
+| 7 | Courier | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
+| 8 | Mastery | Light feet | — | — | — | Passive · +1 defense |
+| 9 | Mastery | Keen edge | — | — | — | Passive · +1 attack |
+| 10 | Mastery | Blade Reel | 14 | 29 neutral | 28 s | Cut a foe and double attack speed for allies within 7 m for 5s. |
 
 ### Gleaner
 
-| Path | Passive | Action | MP | Base damage | Recast | Effect |
+| Level | Path | Skill | MP | Base damage | Recast | Effect |
 | --- | --- | --- | --- | --- | --- | --- |
-| Signature | — | Red Harvest | 7 | 18 neutral | 9 s | Drain up to 18 HP from a foe. |
-| Furrow | Long haft (+0.75 m reach) | Thresh | 8 | 21 Earth | 16 s | Strike hard and sweep nearby foes for 9 damage. |
-| Seed | Good soil (+4 healing) | Green Rain | 10 | 17 Water | 18 s | Hurt one foe and heal allies within 7 m for 15 HP. |
-| Courier | — | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
-| Courier | — | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
+| 1 | Signature | Red Harvest | 7 | 18 neutral | 9 s | Drain up to 18 HP from a foe. |
+| 2 | Furrow | Long haft | — | — | — | Passive · +0.75 m reach |
+| 3 | Furrow | Thresh | 8 | 21 Earth | 16 s | Strike hard and sweep nearby foes for 9 damage. |
+| 4 | Seed | Good soil | — | — | — | Passive · +4 healing |
+| 5 | Seed | Green Rain | 10 | 17 Water | 18 s | Hurt one foe and heal allies within 7 m for 15 HP. |
+| 6 | Courier | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
+| 7 | Courier | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
+| 8 | Mastery | Field rest | — | — | — | Passive · +1 field recovery |
+| 9 | Mastery | Rich soil | — | — | — | Passive · +2 potency |
+| 10 | Mastery | Deep Furrow | 12 | 30 Earth | 24 s | Root a foe for 3s and drain up to 22 HP. |
 
 ## Action sets
 

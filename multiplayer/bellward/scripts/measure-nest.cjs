@@ -60,7 +60,8 @@ function command(p, party, target, now, ready) {
       for (const art of rules.abilities(p.job, build(p).first)) {
         if (p.cooldowns[p.job + '/' + art.id] > now || p.mp < art.mp) continue;
         if (art.support && art.haste && p.haste > now) continue;
-        if (art.support && art.heal && party.every((a) => a.hp >= stats(a).hp - 32)) continue;
+        // Save restorative attacks for injuries, so the Cantor has MP left for returning patrols.
+        if (art.heal && party.every((a) => a.hp >= stats(a).hp - art.heal)) continue;
         input.action = art.id;
         break;
       }

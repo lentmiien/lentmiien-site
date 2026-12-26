@@ -364,12 +364,12 @@ test('both new techniques use the active outfit and Lampguard cannot stack with 
   expect(act('lampguard', { target }).me.hp).toBe(67);
   expect(eel.focus).toBeNull();
   expect(act('updraft', { target }).me.message).toContain('recharging');
-  expect(stats(p).defense).toBe(2); // Iron skin and felt gaiters.
+  expect(stats(p).defense).toBe(3); // Iron skin, Tempered hide and felt gaiters.
   p.guards[6] = now + 500;
   world.strike('mere', eel, p, now);
-  expect(p.hp).toBe(67 - (21 - 2 - 6));
+  expect(p.hp).toBe(67 - (21 - 3 - 6));
   world.strike('mere', eel, p, now + 800);
-  expect(p.hp).toBe(67 - 13 - 14);
+  expect(p.hp).toBe(67 - 12 - 13);
   const before = eel.hp;
   world.engage(p, { action: 'updraft', target }, now + 1500);
   expect(eel.hp).toBe(before - 27);
