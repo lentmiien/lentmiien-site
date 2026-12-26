@@ -65,7 +65,7 @@ test('Kit tracks only scoring designs and remaining building bonuses in the real
 test('residents appear on clear floors, respect obstructions, stay visible offline and are owner-only', () => {
   const { sea, a, b, status, meet, clock } = village();
   const people = status().people;
-  expect(people.map(p => p.role)).toEqual(Object.keys(H.residents));
+  expect(people.map(p => p.role)).toEqual(Object.keys(H.residents).filter(id => id !== 'prospector'));
   expect(new Set(people.map(p => W.key(p.x, p.y, p.z))).size).toBe(6);
   for (const p of people) {
     expect(sea.world.solid(p.x, p.y - 1, p.z)).toBe(true);
@@ -146,7 +146,8 @@ test('production counts elapsed time at each rate, pauses, caps, and survives of
   expect(stock.gardener.count).toBe(11);
   expect(stock.gatherer.count).toBe(H.capacity);
   expect(stock.fisher.count).toBe(15);
-  for (const role of H.workers) {
+  expect(stock.prospector.count).toBe(0);
+  for (const role of H.workers.filter(id => id !== 'prospector')) {
     face(g, people.find(p => p.role === role));
     g.state.inventory = { stone: 12000, log: 12000 };
     expect(next.action(g, { op: 'use' }).ok).toBe(false);
@@ -233,4 +234,42 @@ test('a concert needs a live challenge at an owned instrument and pays only once
   expect(answer(play(a)).ok).toBe(true);
   expect(a.state.inventory.pearl).toBe(4);
   expect(State.decode(sea.checkpoint()).crew[0].data.homestead.concert).toBe(11);
+});
+
+test('Mica waits for both crossings and level 34, banks rare material slowly and pays only the owner', () => {
+  const { sea, a, b, status, meet, clock } = village();
+  const q = a.state.quest;
+  q.highwaterOpen = ['bloom', 'deep'];
+  q.frontierOpen = ['glass', 'loom', 'ash', 'frost', 'spire', 'ink', 'cap'];
+  const art = D.blocks.filter(b => b.category && b.quality > 0 && !b.generatedOnly).sort((a, b) => b.quality - a.quality);
+  let n = 0;
+  while (a.luxury().points < 660) {
+    put(sea, 86 + n % 8, 61, 6 + Math.floor(n / 8), art[n].key);
+    n++;
+  }
+  expect(a.campStats().level).toBe(28);
+  expect(status().stock.prospector.rate).toBe(0);
+  clock.now += 5 * day;
+  q.frontierOpen.push('bone');
+  expect(status().stock.prospector).toEqual({ count: 0, minutes: 240, rate: .25 });
+  expect(status().people.map(p => p.role)).toContain('prospector');
+  clock.now += 2 * H.hour;
+  put(sea, 86, 61, 6, null);
+  expect(a.campStats().level).toBeLessThan(34);
+  expect(status().stock.prospector.rate).toBe(0);
+  clock.now += day;
+  put(sea, 86, 61, 6, art[0].key);
+  expect(status().stock.prospector.minutes).toBe(120);
+  clock.now += 2 * H.hour;
+  expect(meet('prospector', b).ok).toBe(false);
+  a.state.inventory = { stone: 12000, log: 12000 };
+  expect(meet('prospector').ok).toBe(false);
+  expect(status().stock.prospector.count).toBe(1);
+  a.state.inventory = {};
+  expect(meet('prospector').ok).toBe(true);
+  expect(G.total(a.state.inventory)).toBe(1);
+  expect(H.residents.prospector.pool).toContain(Object.keys(a.state.inventory)[0]);
+  expect(meet('prospector').ok).toBe(false);
+  clock.now += 8 * day;
+  expect(status().stock.prospector.count).toBe(H.capacity);
 });

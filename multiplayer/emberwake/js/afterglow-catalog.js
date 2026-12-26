@@ -5,7 +5,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
 
-  // The second gallery is a preview. No recipes, drops or offerings grant these.
+  // Permanent plinth order for the Gallery of Echoes.
   const legends = [
     ['lastHorizon', 'Last Horizon', '#ffa65f', {
       weapon: 166, range: 36, swing: .9, breach: 'all',

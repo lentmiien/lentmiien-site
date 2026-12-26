@@ -78,7 +78,7 @@ test('both doors, all ten finds, wards and mirrored offerings persist, but galle
     expect(use(g, g.world.dewWell)).toBe(true);
     expect(use(g, g.world.dewWell)).toBe(false);
     expect(use(g, g.world.wardLock)).toBe(false);
-    for (const c of g.world.wayCaches) {
+    for (const c of g.world.wayCaches.filter(c => !c.gate)) {
       expect(use(g, c.chest)).toBe(true);
       expect(use(g, c.chest)).toBe(false);
     }
@@ -89,7 +89,9 @@ test('both doors, all ten finds, wards and mirrored offerings persist, but galle
       face(g, g.world.exhibits[i]);
       expect(g.sea.action(g, { op: 'use' }).legend).toBe(item);
       expect(claim()).toBe(false);
-      expect(validAction({ op: 'assign', item, slot: 0 })).toBe(false);
+      const assign = { op: 'assign', item, slot: 0 };
+      expect(validAction(assign)).toBe(true);
+      expect(g.sea.action(g, assign).ok).toBe(false);
     }
     g = new Simulation(State.decode(g.sea.checkpoint())).connect(alice);
     expect(g.state.realm).toBe(name);

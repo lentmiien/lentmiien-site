@@ -10,10 +10,11 @@
     typeof module === 'object' ? require('./house-catalog.js') : root.EWHouseCatalog,
     typeof module === 'object' ? require('./event-catalog.js') : root.EWEventCatalog,
     typeof module === 'object' ? require('./afterglow-catalog.js') : root.EWAfterglowCatalog,
+    typeof module === 'object' ? require('./understory-catalog.js') : root.EWUnderstoryCatalog,
     typeof module === 'object' ? require('./events.js') : root.EWEvents,
     typeof module === 'object' ? require('./provisions.js') : root.EWProvisions);
   if (typeof module === 'object') module.exports = api;else root.EWData = api;
-})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach, expedition, frontier, highwater, solstice, house, eventCatalog, afterglow, events, provisions) {
+})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach, expedition, frontier, highwater, solstice, house, eventCatalog, afterglow, understory, events, provisions) {
   'use strict';
 
   const C = {
@@ -29,7 +30,7 @@
     pack: 24000,
     stack: 12000,
     maxEdits: 45000,
-    version: 11
+    version: 12
   };
   // Only generated chunks use packed cells. Checkpoints and deltas store numeric IDs.
   function createChunk() {
@@ -578,7 +579,7 @@
   }
   block('baseMarker', 'Harbor pennant', '#ed9750', { shape: 'pennant', grain: 'sail' });
   block('tideCoffer', 'Salvager’s coffer', '#64c4bb', { shape: 'coffer', grain: 'coffer', tier: 99 });
-  for (const pack of [reach, expedition, frontier, highwater, solstice, house, eventCatalog, afterglow]) {
+  for (const pack of [reach, expedition, frontier, highwater, solstice, house, eventCatalog, afterglow, understory]) {
     if (blocks.length !== pack.firstBlock) throw new Error('Expedition block IDs changed');
     for (const args of pack.blocks) {
       if (args) block(...args);
@@ -591,6 +592,7 @@
   provisions.recipes.forEach(args => recipe(...args));
 
   const directional = new Set([
+    ...understory.statues.map(p => p.reward), 'jaw',
     'thinWall', 'wallCorner', 'wallTee', 'bayWindow', 'doorJamb', 'doorArch', 'oakBeam',
     'roofSlope', 'roofRidge', 'gableSlope', 'gableRidge', 'roofHip', 'roofEave', 'cometHearth', 'skimmerMobile',
     'annealer', 'galvanicLoom', 'warpScreen', 'windHarp', 'vault', 'armillary', 'archiveOrgan',
@@ -613,6 +615,7 @@
     events,
     provisions,
     legends: highwater.legends,
+    statues: understory.statues,
     afterglowLegends: afterglow.legends,
     destinations: [...islands, ...sky.sites],
     expansions,

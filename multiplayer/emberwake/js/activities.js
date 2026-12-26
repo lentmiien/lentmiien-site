@@ -18,6 +18,154 @@ export function activityPages({ content, el, button, icon, paragraph, recipe, ac
     deliver.disabled = !ready;
     parent.append(deliver);
   }
+  let pinned = null, row = 1, shown = '';
+  function project(game, notice) {
+    const s = game.state;
+    if (pinned !== s.statues) return notice('Pin a plan in J → Statues first.');
+    if (game.outline) {
+      game.outline = null;
+      return notice('Outline cleared. Aim at a new starting block and press V.');
+    }
+    const plan = D.statues[pinned], hit = game.target();
+    const start = plan.cells.find(c => c.y === 0);
+    if (!hit || s.placed[window.EWWorld.key(hit.x, hit.y, hit.z)] !== D.ids[start.key])
+      return notice('Aim at a placed ' + D.items[start.key].name + ' for the leftmost block of row 1.');
+    if (hit.y + plan.rows.length >= D.C.height) return notice('Start lower so the whole statue fits.');
+    const angle = Math.round(s.player.yaw * 2 / Math.PI) * Math.PI / 2;
+    const dx = Math.round(Math.cos(angle)), dz = -Math.round(Math.sin(angle));
+    game.outline = plan.cells.map(c => ({
+      x: hit.x + dx * (c.x - start.x), y: hit.y + c.y, z: hit.z + dz * (c.x - start.x), key: c.key
+    }));
+    shown = '';
+    row = 1;
+    notice('Fill the outlines. Red means blocked. Press V again to reset.');
+  }
+  function grid(plan, focus, cells) {
+    let index = 0;
+    const board = el('div', undefined, 'statue-grid');
+    board.style.setProperty('--columns', plan.rows[0].length);
+    plan.rows.forEach((line, i) => {
+      const n = plan.rows.length - i;
+      const band = el('div', undefined, focus === n ? 'current' : '');
+      band.append(el('b', n));
+      for (const symbol of line) {
+        const key = plan.palette[symbol];
+        const pixel = el('span', key ? symbol : '');
+        if (key) {
+          pixel.title = D.items[key].name;
+          const cell = cells?.[index++];
+          if (cell?.done || cell?.blocked) {
+            pixel.textContent = cell.done ? '✓' : '!';
+            pixel.className = cell.done ? 'filled' : 'blocked';
+          } else pixel.style.backgroundColor = D.items[key].color;
+        }
+        band.append(pixel);
+      }
+      board.append(band);
+    });
+    return board;
+  }
+  function showPlan(game) {
+    const s = game.state;
+    if (pinned !== s.statues) {
+      pinned = null;
+      game.outline = null;
+    }
+    const cells = game.outline;
+    const signature = pinned + '/' + row + '/' + (cells ? game.world.revision : '-');
+    if (signature === shown) return;
+    shown = signature;
+    const hud = document.getElementById('blueprint');
+    hud.hidden = pinned === null;
+    hud.replaceChildren();
+    if (hud.hidden) return;
+    const plan = D.statues[pinned], remaining = { ...plan.cost };
+    if (cells) {
+      let count = 0;
+      for (const cell of cells) {
+        const { x, y, z, key } = cell;
+        cell.done = s.placed[window.EWWorld.key(x, y, z)] === D.ids[key];
+        cell.blocked = !cell.done && !!game.world.get(x, y, z);
+        cell.highlight = y === cells.at(-1).y + row - 1;
+        if (cell.done) {
+          count++;
+          remaining[key]--;
+        }
+      }
+      game.outlineRevision = (game.outlineRevision || 0) + 1;
+      hud.append(el('small', count === cells.length ? 'Replace any one block to finish this plan.' :
+        count + ' / ' + cells.length + ' placed · V reset'));
+    } else hud.append(el('small', 'V · aim at first block to trace'));
+    hud.append(el('strong', plan.name), grid(plan, row, cells), el('small', '[   Row ' + row + '   ] · J → Statues'));
+    for (const [symbol, key] of Object.entries(plan.palette))
+      hud.append(el('small', symbol + ' · ' + D.items[key].name + ' × ' + remaining[key]));
+  }
+  function stepPlan(game, delta) {
+    if (pinned !== game.state.statues) return;
+    row = Math.max(1, Math.min(D.statues[pinned].rows.length, row + delta));
+    showPlan(game);
+  }
+  function finishedPlans(count) {
+    if (!count) return;
+    const archive = el('details', undefined, 'statue-archive');
+    archive.append(el('summary', 'Finished plans · ' + count));
+    paragraph('Build these again for fun. The crew earns each reward once.', archive);
+    const list = el('div', undefined, 'grid');
+    for (const plan of D.statues.slice(0, count)) {
+      const card = el('article', undefined, 'card');
+      card.append(el('strong', plan.name), grid(plan));
+      for (const [symbol, key] of Object.entries(plan.palette))
+        paragraph(symbol + ' · ' + plan.cost[key] + ' × ' + D.items[key].name, card);
+      list.append(card);
+    }
+    archive.append(list);
+    content.append(archive);
+  }
+  function statues(game) {
+    const s = game.state;
+    const index = s.statues, plan = D.statues[index];
+    const pending = s.quest.nextMiniature;
+    if (pending < index) {
+      const prize = D.statues[pending].reward;
+      const claim = button('', () => act({ op: 'claimMiniature' }, () => audio.effect('craft')), 'primary');
+      claim.append(icon(prize), el('strong', 'Collect ' + D.items[prize].name + ' · +' + D.items[prize].quality + ' comfort'));
+      content.append(claim);
+    }
+    if (!plan) {
+      content.append(el('h3', 'Every statue complete!'));
+      paragraph('The crew has finished all ' + index + ' designs. You can take the blocks back. New plans will appear here when available.');
+      return finishedPlans(index);
+    }
+    const split = el('div', undefined, 'statue-plan'), copy = el('div');
+    copy.append(el('span', 'CREW BUILD ' + (index + 1) + ' / ' + D.statues.length, 'eyebrow'), el('h3', plan.name));
+    paragraph('Build upright on any chart, one block thick. Start at row 1 and count left to right. One square per block. Use dirt as temporary steps or as a wall behind your work.', copy);
+    for (const [symbol, key] of Object.entries(plan.palette)) {
+      const line = el('div', undefined, 'statue-material');
+      line.append(icon(key), el('strong', symbol + ' · ' + plan.cost[key] + ' × ' + D.items[key].name),
+        el('small', (s.inventory[key] || 0) + ' in pack'));
+      if (D.recipes.some(r => r.out === key)) line.append(button('Recipe', () => recipe(key)));
+      copy.append(line);
+    }
+    const pin = button(pinned === index ? 'Unpin plan' : 'Pin plan while building', () => {
+      pinned = pinned === index ? null : index;
+      row = 1;
+      pin.textContent = pinned === null ? 'Pin plan while building' : 'Unpin plan';
+      showPlan(game);
+    }, 'primary');
+    copy.append(pin);
+    const start = plan.cells.find(c => c.y === 0);
+    paragraph('Start with ' + D.items[start.key].name + ' at row 1, column ' + (start.x + 1) +
+      '. Face that block and press V to trace. Use [ and ] for rows. ✓ means filled and ! means blocked. Press G to call friends.', copy);
+    const preview = el('div');
+    preview.append(grid(plan), el('strong', plan.rows[0].length + ' wide × ' + plan.rows.length + ' tall'));
+    const reward = el('div', undefined, 'statue-material');
+    reward.append(icon(plan.reward), el('span', D.items[plan.reward].name));
+    preview.append(reward);
+    split.append(preview, copy);
+    content.append(split);
+    paragraph('Only player-placed blocks count. Everyone on the crew when the last block goes in earns a miniature, even offline or without building. Later arrivals start with the next plan. Collect here and dismantle whenever you like.');
+    finishedPlans(index);
+  }
   function camp(s) {
     const life = s.campLife;
     content.append(el('h3', 'Camp residents'));
@@ -172,14 +320,14 @@ export function activityPages({ content, el, button, icon, paragraph, recipe, ac
       'First win today · ' + supplies(H.concertReward));
     content.append(line, keys, replay);
   }
-  function celebrate({ id, mm, previous }) {
+  function celebrate({ id, mm, previous, statue }) {
     document.getElementById('recordFlash')?.remove();
     const burst = el('div');
     burst.id = 'recordFlash';
     burst.setAttribute('role', 'status');
-    burst.append(icon(id), el('span', '★ NEW DAILY RECORD ★', 'eyebrow'),
-      el('strong', D.items[id].name + ' · ' + D.provisions.size(mm)),
-      el('small', previous ? 'Previous lead · ' + D.provisions.size(previous) : 'First of the day'));
+    burst.append(icon(id), el('span', statue ? '★ CREW BUILD COMPLETE ★' : '★ NEW DAILY RECORD ★', 'eyebrow'),
+      el('strong', statue ? statue.name : D.items[id].name + ' · ' + D.provisions.size(mm)),
+      el('small', statue ? 'J → Statues · Collect your miniature' : previous ? 'Previous lead · ' + D.provisions.size(previous) : 'First of the day'));
     for (let i = 0; i < 20; i++) {
       const spark = el('i');
       spark.style.setProperty('--angle', i * 18 + 'deg');
@@ -190,5 +338,5 @@ export function activityPages({ content, el, button, icon, paragraph, recipe, ac
     burst.addEventListener('animationend', e => { if (e.target === burst) burst.remove(); });
     [523, 659, 784, 1047].forEach((f, n) => setTimeout(() => audio.tone(f, .5), n * 105));
   }
-  return { camp, talk, angling, concert, celebrate };
+  return { project, statues, showPlan, stepPlan, camp, talk, angling, concert, celebrate };
 }

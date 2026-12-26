@@ -5,7 +5,7 @@ const State = require('../../../services/emberwake/state');
 const { Simulation } = require('../../../services/emberwake/simulation');
 const highwater = require('./fixtures/highwater-v6.json');
 const { beforeAfterglow } = require('./legacy');
-const laterRealms = ['ash', 'frost', 'spire', 'ink'];
+const laterRealms = ['ash', 'frost', 'spire', 'ink', 'cap', 'bone'];
 
 test('the Highwater checkpoint retains every original block ID and all eight edited realms', () => {
   // Synthetic checkpoint and ordered catalog fingerprint from f88e95db, before widening.
@@ -24,11 +24,11 @@ test('the Highwater checkpoint retains every original block ID and all eight edi
     expect(world.get(47, 79, 47)).toBe(D.ids.orchidLamp);
   }
   const saved = JSON.parse(sea.checkpoint());
-  expect(saved.version).toBe(11);
+  expect(saved.version).toBe(12);
+  expect(saved.crew[0].data.homestead).toEqual(H.fresh());
   for (const realm of laterRealms) expect(saved[realm]).toEqual(State.initial(1)[realm]);
   expect(saved.crew[0].data.quest).toMatchObject({ godTide: false, sunMantle: false, eclipseRing: false });
   const { ash, frost, ...original } = beforeAfterglow(saved);
-  expect(original.crew[0].data.homestead).toEqual(H.fresh());
   delete original.crew[0].data.homestead;
   expect(original.eventSite).toEqual(State.initial(1).eventSite);
   expect(original.crew[0].data.eventProgress).toBeNull();
@@ -66,7 +66,7 @@ test('unregistered and out-of-range IDs cannot wrap into valid edits', () => {
 test('wide catalog IDs survive live edits, chart sampling, replication, remeshing and reload', () => {
   jest.isolateModules(() => {
     // Extend only this module graph through the first atlas width change.
-    const pack = require('../../../multiplayer/emberwake/js/afterglow-catalog');
+    const pack = require('../../../multiplayer/emberwake/js/understory-catalog');
     for (let id = pack.firstBlock + pack.blocks.length; id <= 2057; id++) {
       pack.blocks.push(['fixture' + id, 'Fixture', '#123456']);
     }

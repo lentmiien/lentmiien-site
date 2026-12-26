@@ -205,3 +205,71 @@ test.each(charts)('%s skimmer alternates four dives and grants just one weekly m
   expect(peer.state.inventory.skimmerMobile).toBe(1);
   expect(g.state.inventory.skimmerMobile).toBeUndefined();
 });
+
+test.each(['cap', 'bone'])('%s can be countered solo from full health using movement, jumps and Godtide', realm => {
+  const { sea, p, g, boss, record } = court(realm, 22);
+  let fierce = false;
+  const phases = new Set();
+  for (let i = 1; i <= 2000 && boss.alive; i++) {
+    let target = boss, keys = 0;
+    if (boss.mark) {
+      const cast = boss.cast, shapes = castShapes(cast);
+      fierce ||= cast.fierce;
+      phases.add(cast.double);
+      const zone = shapes.at(-1);
+      if (realm === 'cap') {
+        expect(shapes).toHaveLength(2);
+        expect(insideCast(boss, shapes[0])).toBe(false);
+        expect(insideCast(boss, shapes[1])).toBe(false);
+        expect(insideCast(boss, boss)).toBe(true);
+      }
+      const z = zone.inner ? zone.z + 12 : zone.z;
+      if (Math.hypot(p.x - zone.x, p.z - z) > .3) {
+        target = { x: zone.x, z };
+        keys = 1 | 32;
+      } else if (zone.leap && cast.impactAt - g.state.time < .4) {
+        expect(tacticalHint(boss, p, g.state.time)).toMatch(/JUMP/);
+        keys = 16;
+      }
+    } else if (g.state.time < boss.exposedUntil) keys = 128;
+    sea.input(g, { keys, seq: i, yaw: Math.atan2(p.x - target.x, p.z - target.z), pitch: 0 }, 50 * i);
+    sea.tick(.05, 50 * i);
+  }
+  expect(phases.size).toBe(2);
+  expect(fierce).toBe(true);
+  expect(p.health).toBe(181);
+  expect(record).toEqual({ health: 0, recoveryAt: now + day });
+  expect(g.state.expedition.guardianDefeated).toBe(true);
+  expect(g.state.inventory[realm + 'Heart']).toBe(1);
+});
+
+test('the Kiln Whale alternates grounded and airborne counters on the same ring', () => {
+  const { g, p, boss, advance } = court('bone', 12);
+  expect(insideCast(boss, p)).toBe(false);
+  expect(insideCast(boss, { ...p, y: p.y + 1.2 })).toBe(true);
+  advance(boss.cast.impactAt);
+  advance(boss.nextCast);
+  expect(insideCast(boss, p)).toBe(true);
+  expect(insideCast(boss, { ...p, y: p.y + 1.2 })).toBe(false);
+  expect(insideCast(boss, { ...p, y: p.y + 1.2, z: p.z + 5 })).toBe(true);
+  expect(tacticalHint(boss, { ...p, z: p.z + 5 }, g.state.time)).toContain('gold ring');
+  advance(boss.cast.impactAt);
+  expect(p.health).toBeLessThan(181);
+  expect(boss.exposedUntil).toBe(g.state.time);
+});
+
+test('Last Horizon pierces the new shell and the Crown multiplies the exposed hit', () => {
+  const { g, p, boss, record, advance } = court('bone', 12);
+  g.give({ lastHorizon: 1, starCrown: 1, nightwatch: 1 });
+  g.state.hotbar[0] = 'lastHorizon';
+  expect(g.equipAccessory(0, 'starCrown')).toBe(true);
+  expect(g.equipArmor('nightwatch')).toBe(true);
+  expect(g.creatureDamage(100)).toBe(6); // 86% armor, 54% camp and 10% Pearl Guard
+  advance(boss.cast.impactAt);
+  expect(boss.exposedUntil).toBeGreaterThan(g.state.time);
+  expect(g.encounters.target()).toBe(boss);
+  expect(g.mine(.05)).toBe(true);
+  const power = 166 * 2 * 1.81 * 1.35;
+  expect([Math.floor(power), Math.ceil(power)]).toContain(boss.species.health - record.health);
+  expect(p.health).toBe(175);
+});

@@ -68,6 +68,51 @@ module.exports = async function staged({ a, b, host, aim, until, wait, capture }
     sea.world.set(x, 61, z, D.ids[id]);
     sea.shared.placed[W.key(x, 61, z)] = D.ids[id];
   };
+  // Stage the foundation and all but one pixel. Use the live outline,
+  // place the final plank, then collect from the non-building account.
+  shelf(-120, -80);
+  shelf(-120, -71);
+  block(-120, -80, 'plank');
+  await shift(a, ga, -119.5, 61, -76.5);
+  await steer(a, ga, -120, 61, -80);
+  await a.keyboard.press('j');
+  await a.getByRole('button', { name: 'Crew build · Prospector’s pickaxe' }).click();
+  await a.getByRole('button', { name: 'Pin plan while building' }).click();
+  await steer(a, ga, -120, 61, -80);
+  await a.keyboard.press('v');
+  await a.locator('#blueprint').getByText('1 / 18 placed', { exact: false }).waitFor();
+  await a.keyboard.press(']');
+  await shift(a, ga, -122.5, 61, -70.5);
+  await aim(a, -119.5, 64, -79.5);
+  await a.waitForFunction(() => crewQA.scene.trace?.geometry.drawRange.count === 17 * 24);
+  assert.equal(await a.locator('#blueprint .filled').count(), 1);
+  sea.world.set(-120, 62, -80, D.ids.sand);
+  await a.locator('#blueprint .blocked').waitFor();
+  sea.world.set(-120, 62, -80, 0);
+  await a.locator('#blueprint .blocked').waitFor({ state: 'detached' });
+  await capture(a, 'statue-outline');
+  for (const cell of D.statues[0].cells.filter(c => c.y > 1)) {
+    const pos = [-123 + cell.x, 61 + cell.y, -80];
+    assert(sea.world.set(...pos, D.ids[cell.key]));
+    sea.shared.placed[W.key(...pos)] = D.ids[cell.key];
+  }
+  await a.locator('#blueprint').getByText('17 / 18 placed', { exact: false }).waitFor();
+  await shift(a, ga, -119.5, 61, -76.5);
+  await steer(a, ga, -120, 61, -80);
+  await aim(a, -119.5, 62, -79.5);
+  await until(() => ga.target()?.prev?.[1] === 62, 'missing plank top face');
+  assert.deepEqual(ga.target().prev, [-120, 62, -80]);
+  assert((await act(a, { op: 'place' })).ok);
+  await b.locator('#recordFlash').getByText(/CREW BUILD COMPLETE/).waitFor();
+  await capture(a, 'statue-complete');
+  await b.bringToFront();
+  await b.keyboard.press('j');
+  await b.getByRole('button', { name: 'Statues · 1 miniature waiting' }).click();
+  await b.getByRole('button', { name: /Collect Miniature/ }).click();
+  await until(() => gb.state.inventory.littlePick === 1, 'peer award missing');
+  await capture(b, 'next-statue');
+  await b.getByText('Finished plans · 1').click();
+  await b.locator('.statue-archive').getByText('Prospector’s pickaxe').waitFor();
   shelf(-100, -90);
   shelf(100, 0);
   block(-100, -90, 'chest');
@@ -231,7 +276,8 @@ module.exports = async function staged({ a, b, host, aim, until, wait, capture }
   );
   assert.equal(ga.state.salvaged.length, 1);
   return {
-    setup: 'Staged locations, platforms, storage stock and portal pads',
+    setup: 'Staged locations, platforms, 17 of 18 statue blocks, storage stock and portal pads',
+    pickaxe: 'Pinned a plan, traced the statue, cleared an obstruction, placed the final plank and collected from the other account.',
     activities: 'Staged furnishings, stock, ingredients, melody answer, rod, clock and approaches. Met Kit, collected crops, filled an order, played a concert, caught a daily record and claimed yesterday’s prize.',
     personalClaims: 2,
     sharedWithdrawals: receipts.filter(r => r.ok).length,

@@ -136,7 +136,7 @@ test.each(['ash', 'frost'])('%s cache claims are atomic and a locked ward blocks
   expect(b.state.player.z).toBe(-139.5);
 });
 
-test('Solstice recipes resolve, the second gallery stays sealed and Winter cold responds to food', () => {
+test('Solstice recipes resolve, the second gallery stays bound and Winter cold responds to food', () => {
   const pack = require('../../../multiplayer/emberwake/js/solstice-catalog');
   for (const [id, count, cost, station] of pack.recipes) {
     const g = new G.Game();
@@ -149,7 +149,7 @@ test('Solstice recipes resolve, the second gallery stays sealed and Winter cold 
     expect(g.craft(id)).toBe(true);
     expect(g.state.inventory).toEqual({ [id]: count });
   }
-  for (const id of D.afterglowLegends) expect(State.carry(id)).toBe(false);
+  for (const id of D.afterglowLegends) expect(State.boundRelics.has(id)).toBe(true);
   const sea = new Simulation(State.initial(17)), g = sea.connect(alice);
   sea.enterRealm(g, 'frost');
   const p = g.state.player;

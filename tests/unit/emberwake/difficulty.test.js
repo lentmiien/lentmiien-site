@@ -186,6 +186,7 @@ test('v10 defaults to Normal, invalid modes and timers fail, and no socket actio
   const sea = new Simulation(State.initial(123));
   const g = sea.connect(alice);
   const old = JSON.parse(sea.checkpoint());
+  require('./legacy').beforeUnderstory(old);
   old.version = 10;
   delete old.crew[0].data.difficulty;
   delete old.crew[0].data.reviveUntil;

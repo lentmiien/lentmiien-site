@@ -19,6 +19,8 @@ const skies = {
   ash: { day: '#ffc794', dusk: '#dd5944', night: '#4a2e40', water: '#547b81', storm: '#ad4328' },
   frost: { day: '#c9e8ff', dusk: '#afa6ef', night: '#182948', water: '#447da3', storm: '#7365a8' },
   spire: { day: '#a4e0eb', dusk: '#e59861', night: '#14334b', water: '#398f9d', storm: '#c05a35' },
+  cap: { day: '#71b7a5', dusk: '#d16697', night: '#161338', water: '#167972', storm: '#872862' },
+  bone: { day: '#ffe0ae', dusk: '#ee824e', night: '#28295f', water: '#297fba', storm: '#b54228' },
   ink: { day: '#9b99dd', dusk: '#b666a4', night: '#201a40', water: '#343678', storm: '#873f7b' },
   deep: { day: '#266675', dusk: '#744072', night: '#1e1c3d', water: '#246184', storm: '#9f426e' }
 };
@@ -67,7 +69,7 @@ export class Renderer {
     this.scene.add(this.sun);
     this.headlight = new THREE.PointLight('#ffe4b2', 16, 16, 1.1);
     this.scene.add(this.headlight);
-    if (game.world.exhibits.length) this.highwater = new HighwaterEffects(this.scene, game);
+    if (game.world.exhibits.length || W.realms.understory[game.world.realm]) this.highwater = new HighwaterEffects(this.scene, game);
     this.waterRevision = -1;
     this.refinedWater = new Set();
     this.changedColumns = new Map();
@@ -410,8 +412,12 @@ export class Renderer {
         if (x !== actor.x || z !== actor.z) group.rotation.y = Math.atan2(x - actor.x, z - actor.z);
       } else {
         const p = this.game.state.player;
-        if (!this.game.isSanctuary(p.x, p.z))
-          group.rotation.y = Math.atan2(p.x - actor.x, p.z - actor.z) + Math.PI;
+        if (!this.game.isSanctuary(p.x, p.z)) {
+          // Orro banks around the centre. Keep the flukes and vent visible
+          // from the ring while leaving the body over its actual hit box.
+          const bank = actor.species.form === 'whale' ? .85 + .27 * Math.sin(this.game.state.time * 1.9) : 0;
+          group.rotation.y = Math.atan2(p.x - actor.x, p.z - actor.z) + Math.PI + bank;
+        }
       }
       group.rotation.x += ((actor.winding ? -.28 : 0) - group.rotation.x) * .3;
       group.position.set(actor.x, actor.y + Math.sin(this.game.state.time * 5 + actor.home.x) * .035, actor.z);
@@ -485,7 +491,61 @@ export class Renderer {
     };
   }
   shapeGuardian(form, box, group) {
-    if (form === 'roc') {
+    if (form === 'moth') {
+      const wings = [];
+      box(0, .61, 0, .32, .75, .34, 0);
+      box(0, .85, -.03, .47, .26, .46, 1);
+      box(0, 1, -.04, .38, .3, .36, 0);
+      for (const side of [-1, 1]) {
+        box(.13 * side, 1, -.23, .095, .15, .08, 1);
+        box(.18 * side, 1.23, -.04, .045, .35, .045, 1).rotation.z = -side * .55;
+        const wing = new THREE.Group();
+        wing.position.set(side * .15, .7, 0);
+        for (const lobe of [-1, 1]) {
+          const span = lobe === 1 ? .88 : .63;
+          wing.add(box(side * span / 2, lobe * .22, 0, span, .43, .1, 0),
+            box(side * span * .7, lobe * .46, 0, span * .6, .16, .1, 1),
+            box(side * span * .63, lobe * .22, -.06, .24, .24, .05, 1),
+            box(side * span * .63, lobe * .22, -.1, .12, .12, .04, 2));
+        }
+        wing.add(box(side * .49, -.65, 0, .1, .25, .08, 0));
+        wings.push({ wing, side });
+        group.add(wing);
+      }
+      group.userData.animate = (t, charged) => {
+        for (const { wing, side } of wings) wing.rotation.y = side * (.48 + .55 * Math.sin(t * (charged ? 14 : 6)));
+      };
+    } else if (form === 'whale') {
+      const tail = new THREE.Group(), jaw = box(0, .38, -.4, .89, .16, .91, 1);
+      box(0, .73, -.19, .96, .53, 1.22, 0);
+      box(0, .99, -.29, .73, .18, .81, 0);
+      box(0, .75, .55, .65, .42, .56, 0);
+      box(0, 1.12, -.28, .26, .13, .27, 1);
+      const plume = new THREE.Group();
+      plume.position.set(0, 1.12, -.28);
+      plume.add(box(0, .26, 0, .08, .55, .08, 1));
+      tail.position.set(0, .79, .77);
+      group.add(tail, plume);
+      tail.add(box(0, 0, .22, .32, .32, .52, 0));
+      for (const side of [-1, 1]) {
+        box(side * .31, .76, -.82, .16, .15, .08, 1);
+        box(side * .31, .76, -.87, .065, .09, .04, 2);
+        box(side * .3, .88, -.82, .25, .05, .05, 1).rotation.z = side * .22;
+        box(side * .48, .78, -.55, .08, .15, .14, 1);
+        box(side * .53, .78, -.55, .04, .08, .08, 2);
+        box(side * .65, .54, 0, .58, .14, .31, 1).rotation.z = -side * .42;
+        plume.add(box(side * .12, .54, 0, .28, .09, .1, 1),
+          box(side * .29, .46, 0, .09, .1, .09, 1));
+        for (let i = 0; i < 4; i++) box(side * (.05 + i * .1), .44, -.78, .046, .18, .06, 2);
+        tail.add(box(side * .33, 0, .48, .66, .14, .27, 1));
+      }
+      group.userData.animate = (t, charged) => {
+        plume.visible = charged;
+        plume.scale.y = .8 + .27 * Math.sin(t * 9);
+        tail.rotation.x = (charged ? -.87 : -.25) + .42 * Math.sin(t * 4);
+        jaw.rotation.x = charged ? -.32 : -.05;
+      };
+    } else if (form === 'roc') {
       box(0, .54, .02, .51, .55, .64, 0);
       box(0, .72, -.09, .61, .21, .56, 1);
       box(0, .89, -.22, .45, .36, .4, 0);
@@ -1001,6 +1061,72 @@ export class Renderer {
       }
     });
   }
+  // Rising pennant sparks. One shared mesh for the eight possible sailors.
+  updateFlares({ signals = [], time }) {
+    if (this.flares) this.flares.visible = !!signals.length;
+    if (!signals.length) return;
+    const steps = 24;
+    if (!this.flares) {
+      this.flares = new THREE.InstancedMesh(new THREE.BoxGeometry(),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: .85, depthWrite: false }), 8 * steps);
+      this.flares.frustumCulled = false;
+      this.scene.add(this.flares);
+    }
+    const matrix = new THREE.Matrix4(), color = new THREE.Color();
+    let n = 0;
+    for (const point of signals) {
+      for (let j = 0; j < steps; j++) {
+        const t = (j / steps + time * .36) % 1;
+        const angle = t * Math.PI * 4 + (j % 2) * Math.PI;
+        const r = .15 + t * .7, size = .09 + .18 * Math.sin(t * Math.PI);
+        matrix.makeScale(size, size * 1.6, size).setPosition(
+          point.x + .5 + Math.cos(angle) * r, point.y + 2.5 + t * 13, point.z + .5 + Math.sin(angle) * r);
+        this.flares.setMatrixAt(n, matrix);
+        this.flares.setColorAt(n++, color.set(j % 4 ? point.color : '#fff2a8'));
+      }
+    }
+    this.flares.count = n;
+    this.flares.instanceMatrix.needsUpdate = this.flares.instanceColor.needsUpdate = true;
+  }
+  // One line batch for the entire local plan. These edges never enter
+  // the collision, sight or placement queries.
+  updateOutline() {
+    const { outline, outlineRevision } = this.game;
+    if (this.trace) this.trace.visible = !!outline;
+    if (!outline || !outlineRevision || this.traceRevision === outlineRevision) return;
+    this.traceRevision = outlineRevision;
+    if (!this.trace) {
+      const geometry = new THREE.BufferGeometry();
+      const size = Math.max(...D.statues.map(plan => plan.cells.length)) * 24 * 3;
+      for (const id of ['position', 'color'])
+        geometry.setAttribute(id, new THREE.BufferAttribute(new Float32Array(size), 3));
+      this.trace = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({
+        vertexColors: true, transparent: true, opacity: .85, depthWrite: false
+      }));
+      this.trace.frustumCulled = false;
+      this.scene.add(this.trace);
+    }
+    const { position, color } = this.trace.geometry.attributes;
+    const tint = new THREE.Color();
+    let n = 0;
+    for (const cell of outline) {
+      if (cell.done) continue;
+      tint.set(cell.blocked ? '#ff493b' : cell.highlight ? '#ffd45b' : '#80fff6');
+      const half = cell.blocked ? .508 : .46;
+      for (const axis of [0, 1, 2]) for (const a of [-half, half]) for (const b of [-half, half]) {
+        for (const end of [-half, half]) {
+          const point = [cell.x + .5, cell.y + .5, cell.z + .5];
+          point[axis] += end;
+          point[(axis + 1) % 3] += a;
+          point[(axis + 2) % 3] += b;
+          position.setXYZ(n, ...point);
+          color.setXYZ(n++, tint.r, tint.g, tint.b);
+        }
+      }
+    }
+    position.needsUpdate = color.needsUpdate = true;
+    this.trace.geometry.setDrawRange(0, n);
+  }
   render(dt = 0, eyeOffset = 0) {
     this.crew.update(this.game.peers || [],dt);
     if (this.game.residents?.length && !this.residents) this.residents = new Residents(this.scene);
@@ -1023,6 +1149,8 @@ export class Renderer {
     this.updateBoats();
     this.updateCrops();
     this.updateWater();
+    this.updateOutline();
+    this.updateFlares(s);
     this.updateActors();
     const elevation = this.updateDaylight(s.time, p);
     const site = this.game.world.eventIsland;
@@ -1131,6 +1259,7 @@ export class Renderer {
     this.residents?.dispose();
     this.festival?.dispose();
     this.highwater?.motes.dispose();
+    this.flares?.dispose();
     for (const mesh of this.cropGroup.children) mesh.dispose();
     for (const mesh of this.wildlife.batches) mesh.dispose();
     removeEventListener('resize', this.resize);

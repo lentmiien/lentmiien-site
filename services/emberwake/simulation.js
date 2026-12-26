@@ -73,6 +73,7 @@ class Simulation {
       data.crew.map(r => [r.user, { ...r, data: { ...r.data, player: { ...r.data.player, boat: null } } }])
     );
     this.camps = new Camps(this);
+    this.statues = data.statues;
     this.derby = new Derby(this, data.derby);
     this.habitats = new Map();
     this.order = 0;
@@ -140,6 +141,9 @@ class Simulation {
           }
         }
       }
+      // The cursor skips only awards made before this account joined.
+      // No roster sweep or inventory writes are needed at completion.
+      state.quest.nextMiniature = this.statues;
       crew = { user, number: this.crew.size + 1, data: State.personal(state) };
       this.crew.set(user, crew);
     }
@@ -187,6 +191,26 @@ class Simulation {
     g.inputMask = p.keys;
     g.state.player.yaw = p.yaw;
     g.state.player.pitch = p.pitch;
+  }
+  checkStatue(g, x, y, z) {
+    const plan = D.statues[this.statues];
+    if (!plan) return;
+    // Every newly completed pattern includes this placement. Try each
+    // matching pixel as the anchor in both directions along each axis.
+    const placed = g.state.placed, block = placed[W.key(x, y, z)];
+    for (const anchor of plan.cells) {
+      if (D.ids[anchor.key] !== block) continue;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (!plan.cells.every(cell => {
+          const u = cell.x - anchor.x;
+          return placed[W.key(x + u * dx, y + cell.y - anchor.y, z + u * dz)] === D.ids[cell.key];
+        })) continue;
+        this.statues++;
+        for (const sailor of this.online.values())
+          sailor.notify(plan.name + ' complete! Collect your miniature in J → Statues.');
+        return;
+      }
+    }
   }
   action(g, a) {
     this.refreshEvent();
@@ -260,6 +284,24 @@ class Simulation {
       case 'shortcut':
         ok = g.shortcut(a.realm);
         break;
+      case 'claimMiniature': {
+        const index = s.quest.nextMiniature;
+        if (index >= this.statues) return { ok: false, message: 'No miniature waiting.' };
+        const { reward } = D.statues[index];
+        if (!g.give({ [reward]: 1 })) return { ok: false, message: g.message };
+        s.quest.nextMiniature++;
+        g.notify('Collected ' + D.items[reward].name + '. Place it in your camp!');
+        break;
+      }
+      case 'signal': {
+        const now = this.now();
+        if (g.signal && g.signal.until > now + 50000)
+          return { ok: false, message: 'Give your flare ten seconds before firing another.' };
+        const { x, y, z } = s.player;
+        g.signal = { ...flag(g.crew.number), x: Math.floor(x), y: Math.floor(y), z: Math.floor(z), until: now + 60000 };
+        g.notify('Rally flare lit for one minute · your crew can follow it on this chart.');
+        break;
+      }
       case 'claimLegend':
         ok = g.claimLegend();
         break;
@@ -377,6 +419,7 @@ class Simulation {
   }
   enterRealm(g, name, gateId) {
     const { shared, world } = this.realms[name];
+    g.signal = null;
     g.world = world;
     Object.assign(g.state, shared, { realm: name });
     Object.assign(g.state.player, world.gateArrival(gateId), { boat: null });
@@ -393,6 +436,7 @@ class Simulation {
       eventSite: this.eventSite,
       version: State.VERSION,
       derby: this.derby.current(),
+      statues: this.statues,
       homeLayout: this.homeLayout,
       ...Object.fromEntries(State.EXPEDITIONS.map(name => {
         const { world, shared } = this.realms[name];
@@ -415,7 +459,8 @@ class Simulation {
   passageStatus() {
     return {
       utcDay: this.utcDay(),
-      victories: [...Object.keys(W.realms.highwater), ...Object.keys(W.realms.solstice), ...Object.keys(W.realms.afterglow)].filter(id => this.realms[id].shared.expedition.guardianDefeated)
+      statues: this.statues,
+      victories: [...Object.keys(W.realms.highwater), ...Object.keys(W.realms.solstice), ...Object.keys(W.realms.afterglow), ...Object.keys(W.realms.understory)].filter(id => this.realms[id].shared.expedition.guardianDefeated)
     };
   }
   homeStatus(g) {
@@ -485,7 +530,13 @@ class Simulation {
         armor: o.state.armor,
         ...State.fields(o.state.player, ['x', 'y', 'z', 'yaw', 'pitch', 'boat'])
       }));
+    const now = this.now();
+    const signals = [...this.online.values()]
+      .filter(o => o.world === g.world && o.signal?.until > now)
+      .sort((a, b) => b.signal.until - a.signal.until)
+      .map(({ signal: { until, ...point } }) => ({ ...point, seconds: Math.ceil((until - now) / 1000) }));
     const frame = {
+      signals,
       time: this.time,
       player: s.player,
       status: s.status,

@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const D = require('../../../multiplayer/emberwake/js/data');
 const W = require('../../../multiplayer/emberwake/js/world');
+const H = require('../../../multiplayer/emberwake/js/homestead');
 const { guardianWindowMs } = require('../../../multiplayer/emberwake/js/actors');
 
 module.exports = async function expedition({ page, observer, host, aim, until, capture }) {
@@ -147,7 +148,7 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
     await craftAtStation(chart.key, chart.keyFinds);
     await gate(g.world.gates[1], after);
     await page.keyboard.press('m');
-    await page.getByText(/Inspect seven sealed legends/).waitFor();
+    await page.getByText(/Inspect seven legends/).waitFor();
     await capture(page, after + '-chart');
     await page.getByRole('button', { name: 'Expedition', exact: true }).click();
     await page.getByText('Two galleries').waitFor();
@@ -157,10 +158,47 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
     await shift(plinth.x + .5, plinth.y - 1, plinth.z + 4.5);
     await target(plinth.x, plinth.y, plinth.z);
     await page.keyboard.press('e');
-    await page.locator('.legend').getByText(/Sealed/).waitFor();
-    assert.equal(await page.locator('.legend button').count(), 0);
+    await page.locator('.legend').getByText(/Understory offering/).waitFor();
+    assert(await page.locator('.legend button').isDisabled());
     await capture(page, after + '-legend');
     await play();
+    const under = g.world.gates[1].destination.realm, passage = W.realms.understory[under];
+    g.state.quest.finds.push(...chart.wardFinds);
+    g.state.quest.wards.push(after);
+    g.state.expedition.guardianDefeated = true;
+    g.state.expedition.creatures[g.world.regions.at(-1).id + ':0'] = { health: 0, recoveryAt: Date.now() + guardianWindowMs };
+    for (const id of passage.keyFinds) {
+      const { chest, dx } = g.world.wayCaches.find(c => c.id === id);
+      await shift(chest[0] + .5 + dx * 2, chest[1], chest[2] + .5);
+      await target(...chest);
+      assert((await act({ op: 'use' })).ok, id);
+    }
+    await craftAtStation(passage.key, passage.keyFinds);
+    await gate(g.world.gates[1], under);
+    await page.keyboard.press('j');
+    await page.getByRole('button', { name: 'Expedition', exact: true }).click();
+    await page.getByRole('heading', { name: 'Two more treasures' }).waitFor();
+    await capture(page, under + '-journal');
+    await page.keyboard.press('m');
+    await page.getByText(W.realms.names[under], { exact: true }).first().waitFor();
+    await capture(page, under + '-chart');
+    await play();
+    for (const c of g.world.wayCaches) await claim(c.id);
+    await craftAtStation(passage.writ, passage.wardFinds);
+    await approach(...g.world.wardLock);
+    assert((await act({ op: 'use' })).ok);
+    g.state.expedition.guardianDefeated = true;
+    g.state.expedition.creatures[g.world.regions.at(-1).id + ':0'] = { health: 0, recoveryAt: Date.now() + guardianWindowMs };
+    await gate(g.world.gates[0], after);
+    if (g.state.quest.wards.includes('cap') && g.state.quest.wards.includes('bone')) {
+      await shift(plinth.x + .5, plinth.y - 1, plinth.z + 4.5);
+      await target(plinth.x, plinth.y, plinth.z);
+      await page.keyboard.press('e');
+      await page.locator('.legend button').click();
+      await page.getByText(/Yours to carry/).waitFor();
+      await capture(page, 'understory-award');
+      await play();
+    }
     await gate(g.world.gates[0], destination);
     await gate(g.world.gates[0], next);
     await gate(g.world.gates[0], realm);
@@ -368,6 +406,33 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
   await page.waitForFunction(() => crewQA.game.state.realm === 'home' && crewQA.game.state.status === 'alive');
   assert(g.state.quest.restored);
   assert(Math.hypot(g.state.player.x - 100.5, g.state.player.z - .5) < 3);
+  // Supply a level floor, additional craftable decorations and four hours of
+  // work after opening both routes. Aim at the actual resident to collect.
+  for (let x = 94; x <= 106; x++) for (let z = -6; z <= 6; z++)
+    if (!sea.world.get(x, 60, z)) sea.world.set(x, 60, z, D.ids.sand);
+  const art = D.blocks.filter(b => b.quality && D.recipes.some(r => r.out === b.key));
+  for (let i = 0; g.luxury().points < 660; i++) {
+    const pos = [108 + i % 10, 61, Math.floor(i / 10)];
+    assert(sea.world.set(...pos, art[i].id));
+    sea.shared.placed[W.key(...pos)] = art[i].id;
+  }
+  assert.equal(g.campStats().level, 34);
+  assert.equal(g.state.inventory.lastHorizon, 1);
+  const village = sea.camps.status(g), mica = village.people.find(p => p.role === 'prospector');
+  assert(mica);
+  assert.equal(village.stock.prospector.count, 0);
+  g.state.homestead.since -= 4 * H.hour;
+  const rareCount = () => H.residents.prospector.pool.reduce((sum, k) => sum + (g.state.inventory[k] || 0), 0);
+  const before = rareCount();
+  await play();
+  await shift(mica.x + 3.5, mica.y, mica.z + 1.5);
+  await aim(page, mica.x + .5, mica.y + 1.1, mica.z + .5);
+  await page.locator('#targetLabel').filter({ hasText: H.residents.prospector.name }).waitFor();
+  await page.waitForFunction(() => !document.querySelector('#notice').textContent);
+  await capture(page, 'mica');
+  await page.keyboard.press('e');
+  await until(() => rareCount() === before + 1, 'prospector delivery missing');
+  assert.equal(sea.camps.status(g).stock.prospector.count, 0);
   // Stage crafted accessories and upgrade parts after the boundary respawn.
   assert(g.give({ wayfinder: 1, larkAnklet: 1, downPin: 1 }));
   await play();
@@ -389,5 +454,6 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
   await page.keyboard.press('j');
   return { highwater: g.state.quest.highwaterOpen, wayfinder: g.state.quest.wayfinder, sealsRecovered: 3, craftedKeyAndDrawer: true, quarterTurnSeenByPeer: true, localPeers: true,
     vault: cache.id, expeditionKey: true, armored: true, surveys, guardians: routes.length,
+    understory: { offering: 'lastHorizon', campLevel: 34, collectedRareMaterial: true },
     frontiers: g.state.quest.frontierOpen, wards: g.state.quest.wards, roundTrip: true, ashFrontRespawn: true, metrics };
 };

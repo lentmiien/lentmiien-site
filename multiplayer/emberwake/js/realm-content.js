@@ -107,9 +107,11 @@
 
   const names = { home: 'Emberwake Isles', reach: 'Wayfarer’s Reach', light: 'The Auroral Strand', dark: 'The Gloam Hollows',
     glass: 'The Hourglass Sea', loom: 'The Thunderloom', bloom: 'The Hanging Orchard', deep: 'The Pulse Reef',
-    ash: 'The Apricot Caldera', frost: 'The Winter Archive', spire: 'The Brass Aerie', ink: 'The Inksea Labyrinth' };
+    ash: 'The Apricot Caldera', frost: 'The Winter Archive', spire: 'The Brass Aerie', ink: 'The Inksea Labyrinth',
+    cap: 'The Lanternwild', bone: 'The Porcelain Expanse' };
   const portalKeys = { home: 'portal', reach: 'echoPortal', light: 'lightPortal', dark: 'darkPortal', glass: 'glassPortal', loom: 'loomPortal',
-    bloom: 'bloomPortal', deep: 'deepPortal', ash: 'ashPortal', frost: 'frostPortal', spire: 'spirePortal', ink: 'inkPortal' };
+    bloom: 'bloomPortal', deep: 'deepPortal', ash: 'ashPortal', frost: 'frostPortal', spire: 'spirePortal', ink: 'inkPortal',
+    cap: 'capPortal', bone: 'bonePortal' };
   const expeditionLimits = { extent: 352, warning: 279, danger: 308, border: 334 };
   const frontiers = {
     glass: { origin: 'light', key: 'glassKey', keyFinds: ['dawnSpindle', 'dawnWeight'], writ: 'glassWrit',
@@ -130,7 +132,13 @@
     ink: { origin: 'frost', key: 'inkKey', keyFinds: ['inkBow', 'inkBit'], writ: 'inkWrit', vault: gallery,
       wardFinds: ['inkPen', 'inkScroll', 'inkStamp'], arena: { x: 0, z: -145, radius: 42 } }
   };
-  const wardRoutes = { ...frontiers, ...solstice, ...afterglow };
+  const understory = {
+    cap: { origin: 'spire', heights: [41, 45, 55, 36, 48], key: 'capKey', keyFinds: ['capBow', 'capBit'], writ: 'capWrit',
+      wardFinds: ['capDrop', 'capWing', 'capVeil'], arena: { x: 0, z: -145, radius: 42 } },
+    bone: { origin: 'ink', tunnels: [[1, 3], [0, 2], [2, 4]], key: 'boneKey', keyFinds: ['boneBow', 'boneBit'], writ: 'boneWrit',
+      wardFinds: ['boneTooth', 'boneDisc', 'bonePearl'], arena: { x: 0, z: -145, radius: 42 } }
+  };
+  const wardRoutes = { ...frontiers, ...solstice, ...afterglow, ...understory };
   const vault = { x: 0, z: 0, name: 'The Treasury of Rain' };
   const highwater = {
     bloom: { origin: 'glass', key: 'bloomKey', vault, trial: [
@@ -145,13 +153,13 @@
     ] }
   };
   function isProtectedSite(realm, x, z, includeCourt = true) {
-    const course = highwater[realm] || afterglow[realm];
+    const course = highwater[realm] || afterglow[realm] || understory[realm];
     if (!course) return false;
     // Keep the guardian floor and the approach to its lock intact, even
     // after the first victory. The court itself offers no sanctuary.
     const arena = course.arena;
     if (includeCourt && arena && Math.hypot(x - arena.x, z - arena.z) <= arena.radius + 6) return true;
-    return Math.hypot(x - course.vault.x, z - course.vault.z) <= 17 ||
+    return !!course.vault && Math.hypot(x - course.vault.x, z - course.vault.z) <= 17 ||
       !!course.trial?.some(site => Math.hypot(x - site.x, z - site.z) <= 5);
   }
   function inArena(realm, x, z) {
@@ -251,6 +259,28 @@
       district('frostCourt', 'The Reading Room', 'Ice shelf', 'The Midnight Desk', 0, -145, 'blueIce',
         { name: 'The Midnight Owl', form: 'owl', colors: ['#484774', '#87faff'], speed: 4.4,
           health: 3400, damage: 108, loot: { owlHeart: 1, starQuartz: 12 }, guardian: true })
+    ],
+    cap: [
+      district('capDawn', 'Dew Nursery', 'Moss bog', 'The Cradle', -72, 102, 'velvetMoss',
+        { name: 'Lantern bat', form: 'wings', colors: ['#371f51', '#73ffcd'], speed: 5, health: 250, damage: 110, loot: { foxFire: 2 } }),
+      district('capFlame', 'Firefly Market', 'Red canopy', 'The Parasol', 78, 88, 'capSkin',
+        { name: 'Moss lynx', form: 'ears', colors: ['#267264', '#ff8e74'], speed: 5, health: 290, damage: 114, loot: { capSkin: 6 } }),
+      district('capWedding', 'The Bridal Walk', 'Spore clouds', 'Wedding Bells', 0, 0, 'capGill',
+        { name: 'Veil spider', form: 'claws', colors: ['#56377e', '#effda2'], speed: 5, health: 270, damage: 116, loot: { capGill: 4 } }),
+      district('capCourt', 'Court of Sparks', 'Fairy ring', 'Queen’s Dance', 0, -145, 'velvetMoss',
+        { name: 'Vela, Queen of Moths', form: 'moth', colors: ['#91345f', '#78ffca'], speed: 4,
+          health: 10800, damage: 620, loot: { capHeart: 1, foxFire: 12 }, guardian: true, timedShield: true })
+    ],
+    bone: [
+      district('boneJaw', 'The Grinning Gulf', 'Crackle flats', 'The Open Mouth', 66, 112, 'milkClay',
+        { name: 'Glaze crab', form: 'claws', colors: ['#314a96', '#fff1ce'], speed: 5, health: 285, damage: 112, loot: { cinnabar: 2 } }),
+      district('boneSpine', 'The Long Wake', 'Kiln hills', 'The Broken Back', -84, 58, 'kilnRock',
+        { name: 'Potter fox', form: 'ears', colors: ['#ea6238', '#fff1ce'], speed: 5, health: 255, damage: 119, loot: { blueGlaze: 5 } }),
+      district('boneShell', 'The Listening Pit', 'Shell beds', 'Sea’s End', 54, -12, 'blueGlaze',
+        { name: 'Shard kite', form: 'wings', colors: ['#23356d', '#ffba38'], speed: 5, health: 265, damage: 116, loot: { whaleBone: 4 } }),
+      district('boneCourt', 'The Last Kiln', 'Gilded porcelain', 'Whale Fall', 0, -145, 'boneTile',
+        { name: 'Orro, the Kiln Whale', form: 'whale', colors: ['#26449b', '#ffb345'], speed: 4,
+          health: 11600, damage: 650, loot: { boneHeart: 1, cinnabar: 12 }, guardian: true, timedShield: true })
     ],
     spire: [
       district('spireReeds', 'The Wind Organ', 'Amber pines', 'The Reed Tower', -96, 105, 'ochreTurf',
@@ -372,14 +402,26 @@
     spire: [
       { id: 'landing', name: 'The Windlass', x: 0, z: 170, future: false,
         destination: { realm: 'ash', gate: 'horizon' }, hint: 'Follow the smoke back to the Apricot Caldera.' },
-      { id: 'horizon', name: 'The Feather Door', x: 0, z: -172, future: true, guarded: true,
-        hint: 'A single feather hangs in the silent arch. The crossing remains dormant.' }
+      { id: 'horizon', name: 'The Feather Door', x: 0, z: -172, future: false, guarded: true,
+        destination: { realm: 'cap', gate: 'landing' }, hint: 'The Feather key leads to the Lanternwild.' }
     ],
     ink: [
       { id: 'landing', name: 'The First Stroke', x: 0, z: 170, future: false,
         destination: { realm: 'frost', gate: 'horizon' }, hint: 'Follow the ink trail to the Winter Archive.' },
-      { id: 'horizon', name: 'The Lacquer Door', x: 0, z: -172, future: true, guarded: true,
-        hint: 'A red seal covers the keyhole. The crossing remains dormant.' }
+      { id: 'horizon', name: 'The Lacquer Door', x: 0, z: -172, future: false, guarded: true,
+        destination: { realm: 'bone', gate: 'landing' }, hint: 'The Lacquer key leads to the Porcelain Expanse.' }
+    ],
+    cap: [
+      { id: 'landing', name: 'The Spore Gate', x: 0, z: 170, future: false,
+        destination: { realm: 'spire', gate: 'horizon' }, hint: 'Return to the Brass Aerie.' },
+      { id: 'horizon', name: 'The Chrysalis Door', x: 0, z: -172, future: true, guarded: true,
+        hint: 'Something is stirring in the silk. This crossing is still dormant.' }
+    ],
+    bone: [
+      { id: 'landing', name: 'The Potter’s Wheel', x: 0, z: 170, future: false,
+        destination: { realm: 'ink', gate: 'horizon' }, hint: 'Return to the Inksea Labyrinth.' },
+      { id: 'horizon', name: 'The Ivory Door', x: 0, z: -172, future: true, guarded: true,
+        hint: 'The tide has yet to return. This crossing is still dormant.' }
     ]
   };
   const expeditionVaults = [
@@ -544,6 +586,30 @@
       { id: 'frostAlmanac', name: 'The Winter Almanac', x: -143, z: -96, loot: { firBoards: 24, starTile: 16 },
         hint: 'North of the ark, an open book marks a buried reading room. Enter from the south.' }
     ],
+    cap: [
+      { id: 'capDrop', name: 'A Sip of Dawn', x: -72, z: 102, loot: { capDrop: 1, capDew: 2 },
+        hint: 'Follow the left fork up from the Spore Gate. Look inside the cup on the west cap.' },
+      { id: 'capWing', name: 'A Borrowed Flame', x: 78, z: 88, loot: { capWing: 1, capDew: 2 },
+        hint: 'Take the right fork up to the market under a striped parasol.' },
+      { id: 'capVeil', name: 'A Wedding in Rain', x: 0, z: 0, loot: { capVeil: 1, capDew: 2 },
+        hint: 'Walk north from either canopy to the tall bridal arch where the two paths meet.' },
+      { id: 'capSeed', name: 'The Sleeping Seed', x: -146, z: 48, loot: { capTile: 24, capLamp: 4 },
+        hint: 'From the west cup follow the narrow spur out to a closed bud.' },
+      { id: 'capNest', name: 'Midnight Picnic', x: 136, z: -26, loot: { foxFire: 12, capSkin: 24 },
+        hint: 'North of the market a second parasol shelters a picnic high above the bog.' }
+    ],
+    bone: [
+      { id: 'boneTooth', name: 'The First Bite', x: 66, z: 112, loot: { boneTooth: 1, boneDew: 2 },
+        hint: 'At the southeastern jaws take the south stair. Turn east at the gold seam.' },
+      { id: 'boneDisc', name: 'A Slipped Disc', x: -84, z: 58, loot: { boneDisc: 1, boneDew: 2 },
+        hint: 'West of the road go under the long spine. Turn west at the bottom of the south stair.' },
+      { id: 'bonePearl', name: 'Song in a Shell', x: 54, z: -12, loot: { bonePearl: 1, boneDew: 2 },
+        hint: 'Beneath the giant shell northeast of centre take the south stair, then east.' },
+      { id: 'boneHull', name: 'The Belly of the Ship', x: -151, z: -46, loot: { boneTile: 24, boneLamp: 4 },
+        hint: 'Northwest beyond the spine, descend between the ribs, then turn west.' },
+      { id: 'boneEye', name: 'The Lost Eye', x: 156, z: 38, loot: { cinnabar: 12, blueGlaze: 24 },
+        hint: 'Find the second skull on the far eastern flats. Turn east below its teeth.' }
+    ],
     spire: [
       { id: 'spireReed', name: 'The First Note', x: -96, z: 105, loot: { spireReed: 1 },
         hint: 'Take the west bridge from the Windlass. Climb the spiral stair to the tall organ pipes.' },
@@ -570,7 +636,7 @@
     ]
   };
   // New key parts lie inside the old protected plinths, clear of existing edits.
-  for (const { origin, keyFinds } of [...Object.values(solstice), ...Object.values(afterglow)]) {
+  for (const { origin, keyFinds } of [...Object.values(solstice), ...Object.values(afterglow), ...Object.values(understory)]) {
     for (const [i, id] of keyFinds.entries()) {
       const gate = gates[origin][i], dx = i ? 1 : -1;
       const treasure = caches[origin][i];
@@ -678,6 +744,19 @@
     const districts = regionsFor(realm);
     if (realm === 'ash' || realm === 'frost') {
       return [...districts, { id: realm + 'Comet', x: 0, z: 12, species: cometFox, enemies: true, count: 1 }];
+    }
+    if (understory[realm]) {
+      // The ordinary wildlife follows the land. These additional posts
+      // follow the canopy or the passages instead of the ground below/above.
+      const sites = caches[realm].filter(c => !c.gate);
+      const posts = realm === 'cap'
+        ? sites.map(({ x, z }, i) => [x, understory.cap.heights[i] + 1, z - 10])
+        : understory.bone.tunnels.map(([a, b]) => [
+          Math.round((sites[a].x + sites[b].x) / 2), 16, Math.round((sites[a].z + sites[b].z) / 2)
+        ]);
+      return [...districts, ...posts.map(([x, y, z], i) => ({
+        ...districts[i % 3], x, z, id: realm + 'Trail' + i, posts: [[x, y, z]], count: 1
+      }))];
     }
     if (afterglow[realm]) {
       const spire = realm === 'spire';
@@ -834,5 +913,5 @@
       '.'
     );
   }
-  return { names, highwater, isProtectedSite, frontiers, solstice, afterglow, wardRoutes, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue, eventRadius, eventSite, validEventSite };
+  return { names, highwater, isProtectedSite, frontiers, solstice, afterglow, understory, wardRoutes, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue, eventRadius, eventSite, validEventSite };
 });

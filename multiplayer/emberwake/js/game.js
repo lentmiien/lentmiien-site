@@ -159,7 +159,8 @@
   }
   function newPassage() {
     return { echoes: [], highwaterOpen: [], tuning: { bloom: 0, deep: 0 }, daily: {}, wayfinder: false, legendary: false, starBreaker: false,
-      godTide: false, sunMantle: false, eclipseRing: false };
+      godTide: false, sunMantle: false, eclipseRing: false, nextMiniature: 0,
+      ...Object.fromEntries(D.afterglowLegends.map(id => [id, false])) };
   }
   function destinations(quest) {
     return [
@@ -171,13 +172,23 @@
   const legendCost = { bloomDew: 2, deepDew: 2 };
   const afterglowCost = { spireDew: 1, inkDew: 1 };
   const offerings = {
+    ...Object.fromEntries(D.afterglowLegends.map(id => [id, { flag: id, cost: { capDew: 1, boneDew: 1 } }])),
     firstLight: { flag: 'legendary', cost: legendCost },
     starBreaker: { flag: 'starBreaker', cost: { ashDew: 2, frostDew: 2 } },
     sunMantle: { flag: 'sunMantle', cost: afterglowCost },
     godTide: { flag: 'godTide', cost: afterglowCost },
     eclipseRing: { flag: 'eclipseRing', cost: afterglowCost }
   };
+  // A later route may add key coffers without changing an earned legend.
+  function allTreasures(quest, realm) {
+    return W.realms.caches[realm].every(c => c.gate || quest.finds.includes(c.id));
+  }
   function legendTasks(quest, victories, id = 'firstLight') {
+    if (D.afterglowLegends.includes(id)) return Object.keys(W.realms.understory).flatMap(realm => [
+      [quest.wards.includes(realm), 'Open the ward in ' + W.realms.names[realm]],
+      [victories.includes(realm), 'Crew victory in ' + W.realms.names[realm]],
+      [allTreasures(quest, realm), 'Find all five treasures in ' + W.realms.names[realm]]
+    ]);
     const charts = Object.keys(W.realms.afterglow);
     if (id === 'sunMantle') return [
       [quest.starBreaker, 'Claim Starbreaker'],
@@ -191,7 +202,7 @@
       [quest.godTide, 'Claim Godtide'],
       ...charts.flatMap(realm => [
         [victories.includes(realm), 'Crew victory in ' + W.realms.names[realm]],
-        [W.realms.caches[realm].every(c => quest.finds.includes(c.id)), 'Find every treasure in ' + W.realms.names[realm]]
+        [allTreasures(quest, realm), 'Find every treasure in ' + W.realms.names[realm]]
       ])
     ];
     if (id === 'starBreaker') return [
@@ -206,10 +217,11 @@
       [victories.includes(realm), 'Crew victory over ' + W.realms.regionsFor(realm).find(r => r.species.guardian).species.name]
     ]);
   }
-  const comfortStep = 20, maxCampLevel = 28;
+  const comfortStep = 20, maxCampLevel = homestead.residents.prospector.level;
   function levelCap(quest) {
     if (quest?.highwaterOpen?.length !== 2) return 11;
-    if (Object.keys(W.realms.afterglow).every(id => quest.frontierOpen?.includes(id))) return maxCampLevel;
+    if (Object.keys(W.realms.understory).every(id => quest.frontierOpen?.includes(id))) return maxCampLevel;
+    if (Object.keys(W.realms.afterglow).every(id => quest.frontierOpen?.includes(id))) return 28;
     return 16 + 3 * Object.keys(W.realms.solstice).filter(id => quest.frontierOpen?.includes(id)).length;
   }
   function campBonuses(points, quest) {
@@ -383,7 +395,7 @@
       const { armor, inventory, player } = this.state;
       if (player.health <= 0) return 0;
       const reduction = inventory[armor] ? items[armor]?.armor || 0 : 0;
-      const normal = Math.max(1, Math.round(amount * (this.hasAccessory('defense') ? .9 : 1) * (1 - reduction / 100) * (1 - this.campStats().resistance / 100)));
+      const normal = Math.max(1, Math.round(amount * (this.hasAccessory('tideKnot') ? .8 : 1) * (this.hasAccessory('defense') ? .9 : 1) * (1 - reduction / 100) * (1 - this.campStats().resistance / 100)));
       const damage = this.state.difficulty === 'easy' ? normal / 2 : normal;
       player.health = Math.max(this.world.realm === 'home' ? 25 : 0, player.health - damage);
       return damage;
@@ -543,7 +555,8 @@
       return seeds[W.hash(x, z, this.world.seed) % seeds.length];
     }
     miningSpeed(b, tool) {
-      return 1 + (tool?.tool || 0) * .4 + (tool?.axe && b.key === 'log' ? 3 : 0) + (tool?.shovel && ['dirt', 'sand', 'clay', 'grass'].includes(b.key) ? 4 : 0);
+      const speed = 1 + (tool?.tool || 0) * .4 + (tool?.axe && b.key === 'log' ? 3 : 0) + (tool?.shovel && ['dirt', 'sand', 'clay', 'grass'].includes(b.key) ? 4 : 0);
+      return speed * (this.hasAccessory('deepCompass') ? 1.6 : 1);
     }
     mine(dt) {
       if (this.state.status !== 'alive') return false;
@@ -987,7 +1000,10 @@
       const wintertide = this.hasAccessory('wintertide'),
         swimming = this.world.waterAt(p.x, p.y, p.z),
         boat = s.boats.find(b => b.id === p.boat),
-        baseSpeed = boat ? items[boat.type].boat : swimming ? 4.2 * (wintertide ? 1.25 : 1) : input.sprint ? 7 : 4.7,
+        glide = input.sprint && s.realm === 'bone' && p.y < 17 && this.world.get(p.x, p.y - .2, p.z) === B.boneTile,
+        baseSpeed = boat ? items[boat.type].boat : swimming
+          ? 4.2 * (this.hasAccessory('tideKnot') ? 1.5 : 1) * (wintertide ? 1.25 : 1)
+          : glide ? 12 : input.sprint ? 7 : 4.7,
         radius = Math.hypot(p.x, p.z),
         speed = Math.min(baseSpeed, boat && radius > this.world.limits.danger ? 6 : boat && radius > this.world.limits.warning ? 8 : baseSpeed);
       let f = (input.forward ? 1 : 0) - (input.back ? 1 : 0),
@@ -1046,10 +1062,19 @@
           } else {
             // Gravity applies before each 50 ms step. These launches peak at 2.725 and 1.225 blocks.
             this.velocity = swimming ? 4 : this.hasAccessory('jump') ? 10.95 : 7.5;
+            // At 20 Hz the upgraded peaks are 3.225 (11 steps) and 4.725 (14 steps).
+            if (!swimming && this.hasAccessory('windGreaves')) this.velocity = this.hasAccessory('jump') ? 14.25 : 130.5 / 11;
           }
           this.grounded = false;
         }
-        if (swimming) {
+        // The seeded shafts catch a falling player and also work from
+        // the water. The normal swept collision check still applies.
+        const lift = s.realm === 'cap' && this.world.survey.liftAt(p);
+        if (lift) {
+          // Level out at the lip so releasing Space never drops a sailor
+          // back down the shaft while they are trying to step onto the cap.
+          this.velocity = input.down ? -7 : p.y >= lift.h + 1 ? 0 : input.jump ? 9 : -2.5;
+        } else if (swimming) {
           this.velocity += ((C.sea - .5 - p.y) * 9 - this.velocity * 4) * dt;
           if (input.down) this.velocity = -3;
         } else this.velocity -= 20 * dt;
@@ -1064,7 +1089,7 @@
               this.grounded = true;
               if (this.velocity < -13 && this.world.get(p.x, p.y - .2, p.z) !== B.springPetal)
                 p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health -
-                  Math.abs(this.velocity) * .6 * exposure * (this.hasAccessory('feather') ? .25 : 1));
+                  Math.abs(this.velocity) * .6 * exposure * (this.hasAccessory('windGreaves') ? .1 : 1) * (this.hasAccessory('feather') ? .25 : 1));
             }
             this.velocity = 0;
             break;
@@ -1077,13 +1102,13 @@
         s.discoveries.push(bi.id);
         this.notify(bi === this.world.eventIsland ? `Discovered ${bi.name} · protected event island` : `Discovered ${bi.name} · new recipes recorded`);
       }
-      p.food = Math.max(0, p.food - dt * .013 * (wintertide ? .5 : 1));
+      p.food = Math.max(0, p.food - dt * .013 * (this.hasAccessory('deepCompass') ? .5 : 1) * (wintertide ? .5 : 1));
       const cold = (bi?.id === 'frost' || s.realm === 'frost') && !s.inventory.coat && !this.hasAccessory('warmth') && s.buff === 0;
       p.warmth = clamp(p.warmth + dt * (cold ? -.5 : .9), 0, 100);
       if (s.difficulty !== 'easy' && (p.food < 10 || p.warmth < 10)) {
         p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - dt * .1 * exposure);
       } else {
-        const recovery = (this.hasAccessory('recovery') ? .3 : .2) * (this.hasAccessory('eclipse') ? 2 : 1);
+        const recovery = (this.hasAccessory('moonMoth') ? 3 : 1) * (this.hasAccessory('recovery') ? .3 : .2) * (this.hasAccessory('eclipse') ? 2 : 1);
         p.health = Math.min(maxHealth, p.health + dt * recovery);
       }
       if (s.realm !== 'home') {

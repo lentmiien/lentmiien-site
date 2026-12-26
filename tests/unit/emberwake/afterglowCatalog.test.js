@@ -9,10 +9,12 @@ const { legendArt } = require('../../../multiplayer/emberwake/scripts/legend-art
 const State = require('../../../services/emberwake/state');
 const { highwater } = require('./lateVoyage');
 
-test('Afterglow appends permanent tiles past the reserved bank and all recipes require the right station', () => {
+test.each([
+  ['Afterglow', pack], ['Understory', require('../../../multiplayer/emberwake/js/understory-catalog')]
+])('%s appends permanent tiles past the reserved bank and all recipes require the right station', (_, catalog) => {
   expect(D.ids.ochreTurf).toBe(D.eventCatalog.nextBlock);
   expect(D.ids.skimmerMobile).toBe(529);
-  for (const [id] of pack.blocks) {
+  for (const [id] of catalog.blocks) {
     const item = D.items[id];
     expect(State.carry(id)).toBe(true);
     if (!item.shape) continue;
@@ -23,7 +25,7 @@ test('Afterglow appends permanent tiles past the reserved bank and all recipes r
   }
   const g = new G.Game();
   Object.assign(g.state.player, { x: 50, y: 70, z: 50 });
-  for (const [id, count, cost, station] of pack.recipes) {
+  for (const [id, count, cost, station] of catalog.recipes) {
     g.state.inventory = { ...cost };
     g.state.placed = {};
     g.nearbyStations = null;
@@ -37,7 +39,7 @@ test('Afterglow appends permanent tiles past the reserved bank and all recipes r
   }
 });
 
-test('only an owned Solstice pick can mine all six hard strata, built from materials on the previous charts', () => {
+test('only an owned Solstice pick can mine all hard strata, built from materials on the previous charts', () => {
   const g = new G.Game();
   const earned = { rubySteel: 2, polarSilver: 2, silverFir: 2, charLog: 2 };
   Object.assign(g.state.player, { x: 20.5, y: 70, z: 22.5, yaw: 0, pitch: -.5 });
@@ -45,7 +47,8 @@ test('only an owned Solstice pick can mine all six hard strata, built from mater
   g.state.inventory = { ...earned };
   expect(g.craft('solsticePick')).toBe(true);
   expect(g.state.inventory).toEqual({ solsticePick: 1 });
-  const rock = ['dawnChalk', 'windstone', 'brassOre', 'inkSand', 'inkSlate', 'inkOre'];
+  const rock = ['dawnChalk', 'windstone', 'brassOre', 'inkSand', 'inkSlate', 'inkOre',
+    'peatStone', 'sporeOre', 'kilnRock', 'lacquerOre'];
   for (const id of rock) {
     const item = D.items[id];
     expect(item.tier).toBe(D.items.ironPick.tool + 1);
@@ -66,7 +69,7 @@ test('only an owned Solstice pick can mine all six hard strata, built from mater
   }
 });
 
-test('the seven gallery pieces have distinct shipped illustrations and stats, with no grant or crafting path', () => {
+test('the seven gallery pieces have distinct shipped illustrations and stats, with only a plinth grant', () => {
   const items = D.afterglowLegends.map(id => D.items[id]);
   expect(items).toHaveLength(7);
   expect(items.filter(item => item.weapon)).toHaveLength(1);
@@ -76,8 +79,8 @@ test('the seven gallery pieces have distinct shipped illustrations and stats, wi
   for (const item of items) {
     const id = item.key;
     expect(item.lore).toBeTruthy();
-    expect(State.carry(id)).toBe(false);
-    expect(G.offerings[id]).toBeUndefined();
+    expect(State.carry(id)).toBe(true);
+    expect(G.offerings[id]).toEqual({ flag: id, cost: { capDew: 1, boneDew: 1 } });
     expect(D.recipes.some(r => r.out === id)).toBe(false);
     expect(R.boundRelics).toContain(id);
     const svg = fs.readFileSync(path.join(__dirname, '../../../multiplayer/emberwake/assets/icons', id + '.svg'), 'utf8');

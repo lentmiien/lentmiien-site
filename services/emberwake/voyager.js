@@ -41,9 +41,9 @@ class Voyager extends Game {
     // The ray-selected creature is hit before anything behind it. A protected
     // arch behind a valid target must not block an outgoing shot.
     const target = actor || hit;
-    // Afterglow courts cannot be excavated, even after the ward is open.
+    // Shielded guardian courts cannot be excavated, even after the ward is open.
     // An aimed attack there still uses the normal ward and sanctuary checks.
-    const courtFight = actor && realms.afterglow[this.state.realm] && this.world.arenaAt(actor.x, actor.z) &&
+    const courtFight = actor && (realms.afterglow[this.state.realm] || realms.understory[this.state.realm]) && this.world.arenaAt(actor.x, actor.z) &&
       this.wardOpen() && !this.world.isSacred(actor.x, actor.z);
     if (target && !courtFight && !this.canBuild(target.x, target.z)) {
       this.mineProgress = 0;
@@ -118,6 +118,7 @@ class Voyager extends Game {
         return this.notify('Base territories must have 128 metres between their pennants.');
     }
     if (!super.place()) return false;
+    this.sea.checkStatue(this, x, y, z);
     if (D.items[item].rotatable && facing) this.setFacing(key(x, y, z), facing);
     if (item === 'baseMarker') {
       this.state.base = key(x, y, z);
@@ -208,6 +209,9 @@ class Voyager extends Game {
         return this.notify('Trace both key fragments in your Expedition journal before opening this arch.');
       if (!s.inventory[frontier.key]) return this.notify('Bring the crafted ' + D.items[frontier.key].name + ' to this keystone.');
       if (!this.give({ [frontier.key]: -1 })) return false;
+      // Settle the old rates before unlocking Mica, even if the owner
+      // disconnects before receiving the first frame of the next chart.
+      if (realms.understory[destination.realm]) this.sea.camps.settle(this);
       s.quest.frontierOpen.push(destination.realm);
     }
     if (route && !s.quest.highwaterOpen.includes(destination.realm)) {
@@ -282,7 +286,7 @@ class Voyager extends Game {
   }
   claimLegend() {
     const q = this.state.quest, id = this.exhibitAt(this.target()), offer = offerings[id];
-    if (!offer || q[offer.flag]) return this.notify('Face an unclaimed, open legend in the Treasury.');
+    if (!offer || q[offer.flag]) return this.notify('Face an unclaimed legend on its plinth.');
     if (!legendTasks(q, this.sea.passageStatus().victories, id).every(([done]) => done))
       return this.notify('Complete the tasks on this plinth before making an offering.');
     const delta = { [id]: 1 };

@@ -95,12 +95,16 @@ class Camps {
     }
     return this.maris;
   }
+  settle(g) {
+    if (!g.state.base) return;
+    bank(g.state.homestead, this.read(g.crew).rates, this.sea.now());
+    this.cache.delete(g.crew.number);
+  }
   invalidate(g, x, z) {
-    const { base, homestead } = g.state, number = g.crew.number;
+    const { base } = g.state, number = g.crew.number;
     if (!base || !inClaim(base, x, z)) return;
-    const camp = this.cache.get(number);
-    if (camp?.base === base) bank(homestead, camp.rates, this.sea.now());
-    this.cache.delete(number);
+    if (this.cache.get(number)?.base === base) this.settle(g);
+    else this.cache.delete(number);
     const water = this.waters.get(number), key = x + ',' + z;
     if (!water) return;
     if (water.has(key)) {
@@ -115,9 +119,11 @@ class Camps {
     // Existing v8 bases start earning at the owner's first visit after upgrade.
     if (g && base) s.homestead.since ??= this.sea.now();
     const cached = this.cache.get(number);
-    if (cached?.base === base) return cached;
+    const levelCap = G.levelCap(s.quest);
+    if (cached?.base === base && cached.levelCap === levelCap) return cached;
+    if (cached?.base === base && base) bank(s.homestead, cached.rates, this.sea.now());
     const rating = G.campComfort(shared.placed, base, shared.facings);
-    const camp = { base, rating, beds: 0, water: 0, people: [], rates: { gardener: 0, gatherer: 0, fisher: 0 } };
+    const camp = { base, rating, levelCap, beds: 0, water: 0, people: [], rates: Object.fromEntries(H.workers.map(id => [id, 0])) };
     if (base && shared.placed[base] === D.ids.baseMarker) {
       const [cx, , cz] = W.decodeKey(base);
       const { level } = G.campBonuses(rating.points, s.quest);
@@ -135,6 +141,7 @@ class Camps {
       camp.people = positions(world, base, number, roles);
       if (roles.includes('gardener')) camp.rates.gardener = Math.min(camp.beds, H.maxBeds);
       if (roles.includes('gatherer')) camp.rates.gatherer = 2;
+      if (roles.includes('prospector')) camp.rates.prospector = .25;
       if (roles.includes('fisher')) camp.rates.fisher = 1;
     } else this.waters.delete(number);
     this.cache.set(number, camp);
@@ -181,9 +188,11 @@ class Camps {
     const { count, minutes } = this.status(g, now).stock[id];
     if (!count) return g.notify(role.name + ' · My next delivery will be ready in ' + minutes + ' min.');
     const haul = {};
-    const start = Math.floor(Math.random() * role.pool.length);
+    const draw = () => Math.floor(Math.random() * role.pool.length);
+    let index = draw();
     for (let i = 0; i < count; i++) {
-      const item = role.pool[(start + i) % role.pool.length];
+      if (i && id === 'prospector') index = draw();
+      const item = role.pool[index++ % role.pool.length];
       haul[item] = (haul[item] || 0) + 1;
     }
     if (!g.give(haul)) return false;

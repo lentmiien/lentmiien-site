@@ -50,6 +50,15 @@ function skyGrain(grain, x, y) {
 function reachColor(block, x, y, radius) {
   const diagonal = Math.abs(x - 7.5) + Math.abs(y - 7.5);
   switch (block.grain) {
+    case 'spots': return Math.hypot(x - 5, y - 4) < 2.2 || Math.hypot(x - 12, y - 11) < 3 ? '#ffe0af' : null;
+    case 'wildGills': return (x + Math.floor(y / 4)) % 4 === 0 ? '#21a996' : null;
+    case 'foxFire': return diagonal < 3 || Math.abs(diagonal - 6) < 1 && x % 4 ? '#85ffcf' : null;
+    case 'cinnabar': return (x + y * 3) % 13 < 3 ? '#ff652f' : (x + y) % 7 === 0 ? '#ffae54' : null;
+    case 'goldCrack':
+    case 'craze': {
+      const seam = (x + Math.abs(y - 8) + Math.floor(y / 3)) % 12 === 0 || y === 4 + (x >> 2) && x > 6;
+      return seam ? block.grain === 'goldCrack' ? '#ffcd57' : '#b79a9d' : null;
+    }
     case 'jetstream': {
       const wave = (y + 8 + Math.round(1.5 * Math.sin(Math.PI * x / 8))) % 8;
       return wave === 2 ? '#a5b8b5' : wave === 3 ? '#4c657a' : null;

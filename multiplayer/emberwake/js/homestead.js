@@ -24,7 +24,10 @@
         { title: 'Patch the mainsail', cost: { cloth: 3, rope: 2 }, reward: { pearl: 4 } },
         { title: 'Caulk the hull', cost: { plank: 8, resin: 4 }, reward: { copper: 4, coal: 4 } },
         { title: 'Rig a spare mast', cost: { log: 6, rope: 3 }, reward: { crystal: 3 } }
-      ] }
+      ] },
+    prospector: { name: 'Mica the prospector', level: 34, icon: 'foxFire',
+      help: 'One rare find every four hours. Look for the glowing miner’s helmet.',
+      pool: ['fireRuby', 'starQuartz', 'stormBrass', 'irisOpal', 'foxFire', 'cinnabar', 'galeBronze', 'irisGlass'] }
   };
   const workers = Object.keys(residents).filter(id => residents[id].pool);
   const traders = Object.keys(residents).filter(id => residents[id].orders);

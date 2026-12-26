@@ -87,7 +87,7 @@ test('all Highwater recipes resolve at their stations and use every chart’s li
     }
   }
   expect(effects).toEqual(new Set(['warmth', 'jump', 'recovery', 'attack', 'defense', 'feather']));
-  expect(used).toEqual(new Set(Object.keys(R.names).filter(id => !R.solstice[id] && !R.afterglow[id]).map(realm => realm + 'Dew')));
+  expect(used).toEqual(new Set(Object.keys(R.names).filter(id => !R.solstice[id] && !R.afterglow[id] && !R.understory[id]).map(realm => realm + 'Dew')));
 });
 
 test('all five Treasury legends are carryable and have distinct shipped art', () => {

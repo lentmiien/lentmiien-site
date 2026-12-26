@@ -13,7 +13,7 @@ async function guardianPoses(page, out, metrics, realm) {
     Object.assign(state, { realm, time: 310 });
     if (EWRealms.wardRoutes[realm]) {
       state.quest.wards.push(realm);
-      state.armor = EWRealms.afterglow[realm] ? 'sunMantle' : 'abyssPlate';
+      state.armor = EWRealms.understory[realm] ? 'nightwatch' : EWRealms.afterglow[realm] ? 'sunMantle' : 'abyssPlate';
       state.inventory[state.armor] = 1;
     }
     if (realm in state.quest.tuning) state.quest.tuning[realm] = 3;
@@ -53,7 +53,7 @@ async function guardianPoses(page, out, metrics, realm) {
     }, phase);
     assert.equal(result.double, true);
     assert.equal(result.landed, phase === 'impact');
-    assert.equal(result.shapes, ['spire', 'ink'].includes(realm) ? 1 : realm === 'dark' ? 3 : 4);
+    assert.equal(result.shapes, realm === 'cap' ? 2 : ['spire', 'ink', 'bone'].includes(realm) ? 1 : realm === 'dark' ? 3 : 4);
     assert(result.shards >= 20 * result.shapes);
     metrics[realm + '-' + phase] = result.stats;
     await page.screenshot({ path: path.join(out, realm + '-' + phase + '.png') });
@@ -95,6 +95,38 @@ async function guardianPoses(page, out, metrics, realm) {
       metrics[realm + '-' + pose] = report.stats;
       await page.screenshot({ path: path.join(out, realm + '-' + pose + '.png') });
     }
+  }
+  if (realm === 'cap' || realm === 'bone') {
+    const pose = realm + '-approach';
+    metrics[pose] = await page.evaluate(async () => {
+      const { game, scene } = window.survey;
+      game.encounters.actors = [];
+      Object.assign(game.state.player, game.world.realm === 'cap'
+        ? { x: 66, y: 51, z: 115, yaw: -.42, pitch: -.18 }
+        : { x: -60, y: 29, z: 82, yaw: .75, pitch: .16 });
+      for (let i = 0; i < 100; i++) {
+        scene.render(1 / 60);
+        if (i > 1 && scene.queue.length === 0) break;
+        await new Promise(requestAnimationFrame);
+      }
+      return scene.stats();
+    });
+    await page.screenshot({ path: path.join(out, pose + '.png') });
+    const detail = realm === 'cap' ? 'spore-lift' : 'glazed-trail';
+    metrics[detail] = await page.evaluate(async () => {
+      const { game, scene } = window.survey;
+      const lift = game.world.survey.lifts[1];
+      Object.assign(game.state.player, lift
+        ? { x: lift.x + 3, y: lift.h + 2, z: lift.z + 5, yaw: .58, pitch: -.37 }
+        : { x: 66.5, y: 16.01, z: 105, yaw: .05, pitch: -.08 });
+      for (let i = 0; i < 100; i++) {
+        scene.render(1 / 60);
+        if (i > 1 && scene.queue.length === 0) break;
+        await new Promise(requestAnimationFrame);
+      }
+      return scene.stats();
+    });
+    await page.screenshot({ path: path.join(out, detail + '.png') });
   }
   if (preview) {
     // Look from the western bridge and the third canal at eye level. Pose
@@ -180,7 +212,7 @@ async function survey() {
     'frontier-catalog',
     'highwater-catalog',
     'solstice-catalog',
-    'house-catalog', 'event-catalog', 'afterglow-catalog', 'events',
+    'house-catalog', 'event-catalog', 'afterglow-catalog', 'understory-catalog', 'events',
     'provisions',
     'data',
     'sky-terrain',
@@ -190,7 +222,7 @@ async function survey() {
     'expedition-terrain',
     'frontier-terrain',
     'highwater-terrain',
-    'solstice-terrain', 'afterglow-terrain',
+    'solstice-terrain', 'afterglow-terrain', 'understory-terrain',
     'world',
     'mesher',
     'actors', 'homestead',
@@ -277,7 +309,7 @@ async function survey() {
       await page.screenshot({ path: path.join(out, pose + '.png') });
     }
     await page.evaluate(() => window.survey.scene.dispose());
-    for (const realm of ['light', 'dark', 'bloom', 'deep', 'ash', 'frost', 'spire', 'ink']) await guardianPoses(page, out, metrics, realm);
+    for (const realm of ['light', 'dark', 'bloom', 'deep', 'ash', 'frost', 'spire', 'ink', 'cap', 'bone']) await guardianPoses(page, out, metrics, realm);
     await winterPoses(page, out, metrics);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ out, metrics }, null, 2));

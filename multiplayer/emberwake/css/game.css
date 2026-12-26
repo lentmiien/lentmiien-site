@@ -740,3 +740,64 @@ dialog footer {
   color: var(--accent);
   line-height: 1.4;
 }
+.journal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.journal-actions button { display: flex; align-items: center; gap: 6px; padding: 6px 14px; }
+.journal-actions .icon { width: 32px; height: 32px; }
+.statue-plan {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 1.35fr;
+  gap: 24px;
+  margin-top: 10px;
+}
+.statue-material {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 8px 0;
+}
+.statue-material button { min-height: 32px; padding: 4px 8px; color: var(--accent); }
+.statue-archive summary { cursor: pointer; color: var(--accent); }
+.statue-material small { margin-left: auto; color: var(--text-secondary); }
+.statue-grid { margin: 10px auto; width: min(100%, 330px); }
+.statue-grid > div {
+  display: grid;
+  grid-template-columns: 1.2em repeat(var(--columns), 1fr);
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  margin: 2px 0;
+}
+.statue-grid span {
+  background: var(--surface-3);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  color: var(--text);
+  text-shadow: 0 1px 2px var(--bg), 1px 0 2px var(--bg), -1px 0 2px var(--bg);
+  font-weight: bold;
+}
+.statue-grid .filled { color: var(--success); }
+.statue-grid .blocked { color: var(--danger); outline: 1px solid var(--danger); }
+.statue-grid b, #rally { color: var(--accent); }
+.statue-grid .current { outline: 2px solid var(--accent); border-radius: 3px; }
+#blueprint {
+  position: absolute;
+  right: 24px;
+  bottom: 112px;
+  background: var(--surface-1);
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  width: min(210px, 27vh);
+  font-size: 12px;
+}
+#blueprint .statue-grid { line-height: 1; }
+#blueprint small { display: block; line-height: 1.5; }
+#blueprint .statue-grid span { font-size: min(12px, 1.5vh); }
+@media (max-height: 690px) {
+  #hud:has(#blueprint:not([hidden])) #miniChart { display: none; }
+}
+@media (max-width: 760px) {
+  .statue-plan { grid-template-columns: 1fr; }
+}

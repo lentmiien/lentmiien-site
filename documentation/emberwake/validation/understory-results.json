@@ -1,0 +1,117 @@
+{
+  "mongo": "exclusive writer, majority write, repeat acknowledgement and stale revision checked",
+  "festival": "Staged Christmas and position, claimed a gift, accepted a quest, checked clues and live expiry",
+  "peers": {
+    "name": "Tern",
+    "renderedAvatars": 1,
+    "drawCalls": 74
+  },
+  "fromSpawn": {
+    "walkedMetres": 6.8,
+    "mined": [
+      -208,
+      15,
+      92
+    ],
+    "planks": 4,
+    "peerReceivedEdit": true,
+    "placedPlank": true
+  },
+  "crewBuild": {
+    "signal": true,
+    "pinnedPlan": true
+  },
+  "fieldNotes": {
+    "trackedMaterials": true,
+    "filteredPack": true,
+    "waypoint": true
+  },
+  "stagedCooperation": {
+    "setup": "Staged locations, platforms, 17 of 18 statue blocks, storage stock and portal pads",
+    "pickaxe": "Pinned a plan, traced the statue, cleared an obstruction, placed the final plank and collected from the other account.",
+    "activities": "Staged furnishings, stock, ingredients, melody answer, rod, clock and approaches. Met Kit, collected crops, filled an order, played a concert, caught a daily record and claimed yesterday’s prize.",
+    "personalClaims": 2,
+    "sharedWithdrawals": 1,
+    "protectedBase": "100,61,0",
+    "visitorPortal": true,
+    "stormRespawn": true
+  },
+  "administration": "Set Easy live, rescued a staged knockout with F, saved Normal offline and restored the exact paused ZIP.",
+  "reachExpedition": {
+    "highwater": [
+      "deep",
+      "bloom"
+    ],
+    "wayfinder": true,
+    "sealsRecovered": 3,
+    "craftedKeyAndDrawer": true,
+    "quarterTurnSeenByPeer": true,
+    "localPeers": true,
+    "vault": "reachGlassCache",
+    "expeditionKey": true,
+    "armored": true,
+    "surveys": {
+      "dark": {
+        "restored": "gloamPipes",
+        "finalLedger": "nightArchiveSketch",
+        "interpreted": "nightArchiveRecord"
+      },
+      "light": {
+        "restored": "strandHeliostat",
+        "finalLedger": "parallaxSketch",
+        "interpreted": "parallaxRecord"
+      }
+    },
+    "guardians": 2,
+    "understory": {
+      "offering": "lastHorizon",
+      "campLevel": 34,
+      "collectedRareMaterial": true
+    },
+    "frontiers": [
+      "loom",
+      "frost",
+      "ink",
+      "bone",
+      "glass",
+      "ash",
+      "spire",
+      "cap"
+    ],
+    "wards": [
+      "loom",
+      "frost",
+      "ink",
+      "bone",
+      "glass",
+      "ash",
+      "spire",
+      "cap"
+    ],
+    "roundTrip": true,
+    "ashFrontRespawn": true,
+    "metrics": {
+      "chunks": 64,
+      "cached": 92,
+      "queued": 17,
+      "skyCached": 0,
+      "skyMeshes": 0,
+      "drawCalls": 79,
+      "triangles": 27766,
+      "geometries": 84,
+      "medianFrameMs": 93.7999999821186,
+      "p95FrameMs": 353.59999999403954,
+      "meanRenderMs": 64.57812499813735
+    }
+  },
+  "liveCapabilityRevocation": true,
+  "recovery": {
+    "pausedRevision": 7,
+    "characters": 2,
+    "activeTimeSeconds": 68,
+    "takeover": true,
+    "reopenedInFreshProcessState": true,
+    "finalRevision": 16
+  },
+  "browserErrors": []
+}

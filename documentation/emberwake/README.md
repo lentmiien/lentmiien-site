@@ -12,21 +12,32 @@ Each sailor starts on **Normal** with the original rules. The harbormaster can c
 - At **0 Life** you have **five real seconds** to press **F**. The prompt names the healing food you will eat, preferring the selected item, then a sunberry, then another healing food in your pack. You can also select food and right-click. One positive heal lets you continue. You cannot move, attack, travel or regenerate while down. Another hit cannot put you below zero or restart the countdown. Disconnecting does not stop the clock. If it expires you wake at home with your pack.
 - Falls, vents and reef shocks retain their usual damage. Reaching zero from one of these still gives you five seconds on Easy. The boundary storm sends you home directly on either difficulty.
 
+## Understory
+
+[News article](understory-news.md) · [Cover art prompt](understory-art-prompt.md) · [Player guide, build plans and release notes](understory.md) · [Printable statue plans](output/pdf/crew-statues.pdf) · [How to add the next statue](expansion-development.md#add-a-statue-challenge)
+
+Check **J → Expedition** in the Brass Aerie or the Inksea Labyrinth. The Feather Door opens into **The Lanternwild**, a wedding procession above a mushroom forest. The Lacquer Door leads to **The Porcelain Expanse**, where a lost sea lies buried beneath the glaze. Open both routes to raise your level cap to **34**. At **660 Comfort**, Mica joins your camp and gathers a rare material every four real hours.
+
+Find all ten Understory treasures, open both wards and defeat both guardians as a crew. The seven plinths in either Gallery of Echoes will then accept one Firefly dew and one Kiln dew apiece.
+
+- **J → Statues** shows a shared plan, block list and row numbers. Pin the plan, aim at the first placed block of row 1 and press **V** for an outline. The first build takes 13 Coastal stone and five Timber planks. Each completed design earns one miniature for every sailor who had already joined, even offline or with no blocks placed. New arrivals start with the active plan.
+- **G** lights a one-minute rally flare at your feet. Follow a crew member’s direction and elevation on the HUD, or open **M** to see all flares on this chart.
+
 ## Afterglow
 
 [Read the news article](afterglow-news.md) · [Cover art prompt](afterglow-art-prompt.md) · [Crossings, encounters, equipment and deployment](afterglow.md)
 
 The Smoke Door in the Apricot Caldera leads to **The Brass Aerie**. The Unwritten Door in the Winter Archive leads to **The Inksea Labyrinth**. Check **J → Expedition** on each Solstice chart for your personal key fragments. Forge a tier 5 Solstice pick before leaving. Opening both new charts raises your camp’s level cap to 28.
 
-Follow the turquoise marks to break the Tempest Roc’s and Inkheart Kraken’s shields. Return to the Treasury of Rain for the final three legends. Study the next seven at the Gallery of Echoes. Both galleries stand at **0, 0** on their respective charts.
+Follow the turquoise marks to break the Tempest Roc’s and Inkheart Kraken’s shields. Return to the Treasury of Rain for the final three legends. Visit the Gallery of Echoes for the seven [Understory offerings](understory.md#gallery-of-echoes). Both galleries stand at **0, 0** on their respective charts.
 
-On all twelve charts, use **I** to search your Pack by name and category, **B → Track materials** to follow a recipe and **M** to click a waypoint. The compass and recipe checklist update during play. These preferences last until you reload the page.
+On all fourteen charts, use **I** to search your Pack by name and category, **B → Track materials** to follow a recipe and **M** to click a waypoint. The compass and recipe checklist update during play. These preferences last until you reload the page.
 
 ## Life at the pennant
 
 [Read the news article](homestead-news.md) · [Cover art prompt](homestead-art-prompt.md) · [Activity guide and security contract](homestead.md)
 
-Open **J → Camp** to meet six camp residents, check worker deliveries and see today’s orders. Press **E** at your own music furnishings to play Echo the tide. **J → Angling** tracks fourteen species and daily length records. Visit Maris on the starter beach to collect yesterday’s prizes. All of these activities use the existing maps.
+Open **J → Camp** to meet seven camp residents, check worker deliveries and see today’s orders. Press **E** at your own music furnishings to play Echo the tide. **J → Angling** tracks fourteen species and daily length records. Visit Maris on the starter beach to collect yesterday’s prizes. All of these activities use the existing maps.
 
 ## Starfall Christmas
 
@@ -57,7 +68,7 @@ One fresh, seeded archipelago spans 3,072 × 3,072 horizontal blocks and 80 vert
 
 - WASD moves, the mouse looks, Space climbs or swims up, and C dives. Hold the left mouse button to mine. The server awards the block to the first player to finish it. Right click places the selected item. E opens a chest, boards a vessel, fishes or tends a garden. Player avatars take no combat damage from one another.
 - B opens the recipe book, I the pack, M the chart and J the journal. Each player has a permanent crew callsign and coat color. The world advances while anyone is aboard, including when field notes are open.
-- Each account can collect 34 home treasures, eight Reach caches, the Equinox and frontier finds and the Highwater, Solstice and Afterglow finds once. Each Highwater realm has three hidden treasures and two key fragments. Each Solstice realm has five treasures and two key fragments. Each Afterglow realm has five coffers. The home chart includes three flooded reef passages, two land chambers and the three personal seals. The journal gives clues. Shared storage contains actual item counts. A successful withdrawal immediately changes the contents for everyone using the box.
+- Each account can collect 34 home treasures, eight Reach caches, the Equinox and frontier finds and the Highwater, Solstice, Afterglow and Understory finds once. Each Highwater realm has three hidden treasures and two key fragments. Each Solstice and Afterglow realm has five treasures and two key fragments. Each Understory realm has five coffers. The home chart includes three flooded reef passages, two land chambers and the three personal seals. The journal gives clues. Shared storage contains actual item counts. A successful withdrawal immediately changes the contents for everyone using the box.
 - A new character has one harbor pennant in slot 8. Place it on a dry floor with headroom. It protects a 64-block horizontal radius at every elevation. Keep markers over 128 blocks apart, over 76 blocks from any treasure and over 84 blocks from the shared landing. Mine your pennant to move home. Visitors can enter and use portals. The owner controls blocks, stations, gardens, residents and storage inside the claim.
 - If you get trapped, press Esc and choose **Unstuck** in the field-notes footer. It takes you and your pack to your own pennant, or to the starter island if you have yet to plant one. It works on every chart while you have Life and no boundary disaster is underway.
 - At the outer storm line, a short disaster returns the sailor to their pennant with their pack. The shared landing is the fallback for a sailor without a base. A disconnect during a storm carries the same consequence. An abandoned vessel drifts back to the warning ring on its original bearing. Shared portal exits appear on the chart when a player stands on a placed pad.
@@ -102,7 +113,11 @@ One app process runs the shared world at up to 20 simulation steps per second an
 
 The Mongoose model uses collection `emberwake_worlds` and document `shared-archipelago`. One validated, schema-versioned checkpoint holds the seed, changed voxels, constructed objects, farms, storage, vessels and all character records. A single majority-acknowledged update commits them together. A revision and renewable 90-second writer lease guard competing processes. An operation ID allows a retry after a lost write acknowledgement. An invalid existing payload closes the harbor for investigation.
 
-**Version 11** adds difficulty and a recovery deadline per sailor. All earlier saves migrate to Normal with no pending rescue. Before installing the update, pause and save, confirm the checkpoint and back up the database. Deploy server and client together. The next write upgrades the checkpoint automatically. Roll back with the old code and pre-upgrade database backup.
+**Version 12** adds the Lanternwild and Porcelain Expanse maps, seven personal claims, crew statue progress, each sailor’s next miniature and Mica’s work balance. Existing crew start on plan one. A first-time sailor starts at the current plan. The placement check, rewards and the roster live in the same checkpoint. Flare positions and building guides are temporary. Harbormaster ZIP restore requires the current payload version. Restore older ZIPs with their matching release before upgrading.
+
+Before installing the update, pause and save, confirm the checkpoint and back up the database. Deploy server and client together. The next write upgrades the checkpoint automatically. Roll back with the old code and pre-upgrade database backup.
+
+**Version 11** added difficulty and a recovery deadline per sailor. Earlier saves migrate to Normal with no pending rescue.
 
 Version 10 added the Aerie and Inksea regions and three unclaimed Treasury flags per character. The four new coffers fit inside previously protected Solstice plinths.
 
@@ -133,7 +148,7 @@ Use **Pause and save**, confirm the checkpoint and keep a backup. Deploy the ser
 
 ### Capacity
 
-The small-crew design supports eight concurrent players and 64 persistent accounts in one world. Each map supports 45,000 changed voxel cells, 12,000 placed objects, 512 planted beds, 64 storage chests and 64 vessels. All twelve maps and their players share an 8 MiB checkpoint limit. The interface targets desktop keyboard/mouse and WebGL 2. It has no distributed simulation or client-side movement prediction.
+The small-crew design supports eight concurrent players and 64 persistent accounts in one world. Each map supports 45,000 changed voxel cells, 12,000 placed objects, 512 planted beds, 64 storage chests and 64 vessels. All fourteen maps and their players share an 8 MiB checkpoint limit. The interface targets desktop keyboard/mouse and WebGL 2. It has no distributed simulation or client-side movement prediction.
 
 ## Local verification
 
@@ -147,7 +162,7 @@ NODE_ENV=test EMBERWAKE_TEST_MONGO_URI=mongodb://127.0.0.1:37028 \
 docker stop emberwake-test-mongo
 ```
 
-Set `EVIDENCE_DIR` to write screenshots and a JSON report. The browser scenario starts with a pennant, walks to natural driftwood, mines it, crafts planks and places a block observed by a second browser. A separate fixture stages distant locations, two platforms, chest stock and portal pads to exercise the underwater coffer, contested withdrawal, base protection, shared travel and storm respawn. The fixture also stages camp furnishings, earned stock, delivery supplies, a melody answer, a rod, clock changes and approaches. Browser controls exercise the advisor, collection, delivery, performance, fishing record and prize claim. The expedition fixture stages earlier treasure receipts, ward access, crew victories, equipment, materials and positions. It exercises real key fragment claims, crafting, outbound and return crossings, charts, journals and sealed plinths on both Afterglow routes. The browser also checks combined Pack filters, waypoint placement and recipe tracking. Full-health Afterglow encounters run in the [combat suite](../../tests/unit/emberwake/afterglowCombat.test.js). The browser scenario also changes a live sailor to Easy, stages a knockout with a sunberry, recovers through F, changes the offline difficulty and restores the downloaded ZIP byte for byte. It tests account takeover, an active checkpoint, maintenance across a reconstructed host, restored progress, permission revocation and the final departure save. The simulation suite also tests mining races at different tool speeds. [Recorded run](validation/results.json)
+Set `EVIDENCE_DIR` to write screenshots and a JSON report. The browser scenario starts with a pennant, walks to natural driftwood, mines it, crafts planks and places a block observed by a second browser. A separate fixture stages distant locations, two platforms, chest stock and portal pads to exercise the underwater coffer, contested withdrawal, base protection, shared travel and storm respawn. The fixture also stages camp furnishings, earned stock, delivery supplies, a melody answer, a rod, clock changes and approaches. Browser controls exercise the advisor, collection, delivery, performance, fishing record and prize claim. The expedition fixture stages earlier treasure receipts, ward access, crew victories, equipment, materials and positions. It exercises real key fragment claims, crafting, outbound and return crossings, charts and journals through Afterglow and Understory, including both new writs and an actual Gallery claim after staged victories. The cooperation fixture supplies the platform and all but one pickaxe block, projects the outline and places the last block through the game. The second account collects the prize. Both clients exercise the rally flare. With both routes open, the harness stages additional furnishings and four hours of credit to test collection from Mica. The browser also checks combined Pack filters, waypoint placement and recipe tracking. Full-health Afterglow and Understory encounters run in the [combat suite](../../tests/unit/emberwake/afterglowCombat.test.js). The browser scenario also changes a live sailor to Easy, stages a knockout with a sunberry, recovers through F, changes the offline difficulty and restores the downloaded ZIP byte for byte. It tests account takeover, an active checkpoint, maintenance across a reconstructed host, restored progress, permission revocation and the final departure save. The simulation suite also tests mining races at different tool speeds. [Understory run](validation/understory-results.json) · [Understory screenshots](understory.md#screenshots-and-verification) · [Earlier run](validation/results.json)
 
 [Harbor](validation/harbor.jpg) · [Two sailors on Sunwake](validation/two-sailors.jpg) · [Shared chart](validation/shared-chart.jpg) · [Flooded coffer](validation/drowned-coffer.jpg) · [Portal to a protected base](validation/protected-portals.jpg) · [Harbor administration and backup controls](validation/maintenance.jpg)
 

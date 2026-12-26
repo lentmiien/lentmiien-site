@@ -5,6 +5,7 @@ const cream = 0xffefc9, gold = 0xffbf48, ink = 0x342537, leather = 0x754635;
 const colors = {
   builder: [0xd56a36, 0xb36e4d, gold],
   gardener: [0x549657, 0x8b4e35, 0xf3c571],
+  prospector: [0x673785, 0xa8583d, 0xf4a744],
   gatherer: [0x258883, 0xf3b68e, 0x9b3e36],
   fisher: [0x3772ae, 0xcb835b, 0x22405e],
   cook: [0x973847, 0xf6b589, cream],
@@ -42,6 +43,11 @@ function model(role) {
       [0x3c93b5, -.25, .87, .34, .15, .3, .13], [ink, .18, .9, .43, .05, .05, .03]);
     else parts.push([gold, 0, .89, .34, .73, .14, .11],
       ...[-3, -2, -1, 0, 1, 2, 3].map(i => [ink, i * .1, .93, .4, .02, .06, .02]));
+  } else if (role === 'prospector') {
+    parts.push([hat, 0, 1.78, .04, .67, .13, .64], [gold, 0, 1.88, 0, .47, .12, .47],
+      [ink, 0, 1.82, .35, .23, .22, .11], [0x72ffce, 0, 1.82, .42, .17, .16, .05],
+      [leather, .32, .96, .33, .08, .84, .08], [gold, .32, 1.36, .33, .51, .11, .11],
+      [0x72ffce, -.22, .92, .36, .22, .31, .22]);
   } else if (role === 'gatherer') {
     parts.push([hat, 0, 1.74, 0, .61, .11, .56], [cream, 0, 1.95, 0, .16, .1, .16],
       [leather, 0, .89, .34, .7, .22, .22], [leather, 0, 1.08, .34, .63, .16, .16],

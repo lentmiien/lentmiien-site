@@ -21,6 +21,17 @@
   ];
   // Box silhouettes are merged into chunk geometry, including every furnishing.
   const shapes = {
+    parasol: [
+      [.18,0,.18,.82,.13,.82,'capTile'], [.42,.13,.42,.58,.69,.58,'capStem'],
+      [.08,.6,.08,.92,.68,.92,'capGill'], [0,.68,0,1,.8,1], [.15,.8,.15,.85,.91,.85],
+      [.35,.91,.35,.65,1,.65,'capGill']
+    ],
+    jaw: [
+      [.07,0,.2,.93,.12,.8,'boneTile'], [.1,.12,.32,.9,.24,.68,'whaleBone'],
+      ...[.1,.75].map(x => [x,.24,.48,x+.15,.86,.65,'whaleBone']),
+      [.1,.78,.32,.9,.93,.68,'whaleBone'],
+      ...[.16,.36,.56,.76].flatMap(x => [[x,.24,.34,x+.08,.4,.44], [x,.57,.34,x+.08,.78,.44]])
+    ],
     hollyLantern: [
       [.17,0,.17,.83,.09,.83,'fernStone0'], [.21,.09,.21,.79,.14,.79,'sundialStone2'],
       [.26,.14,.26,.74,.61,.74],
@@ -253,6 +264,14 @@
     farm: [[0, 0, 0, 1, .22, 1]],
     trellis: [[.05, 0, .4, .15, 1, .6], [.85, 0, .4, .95, 1, .6], [.05, .45, .4, .95, .55, .6], [.05, .9, .4, .95, 1, .6]]
   };
+  for (const { reward, rows, cells } of D.statues) {
+    const scale = .86 / Math.max(rows.length, rows[0].length);
+    shapes[reward] = [[.05,0,.25,.95,.09,.75,'darkwood'], [.1,.09,.3,.9,.13,.7],
+      ...cells.map(({ x, y, key }) => {
+        const u = .5 + (x - rows[0].length / 2) * scale, v = .13 + y * scale;
+        return [u, v, .41, u + scale, v + scale, .59, key];
+      })];
+  }
   const cube = [[0, 0, 0, 1, 1, 1]];
   const orientations = {};
   for (const [shape, parts] of Object.entries(shapes)) {

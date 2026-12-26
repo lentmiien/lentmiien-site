@@ -27,7 +27,7 @@
       this.exhibits = [];
       this.decks = new Map();
       const [landing] = R.gates[realm], sites = R.caches[realm];
-      this.peaks = sites.map((site, i) => ({ ...site, h: [35, 41, 46, 32, 28][i] }));
+      this.peaks = sites.filter(s => !s.gate).map((site, i) => ({ ...site, h: [35, 41, 46, 32, 28][i] }));
       const lock = { x: 0, z: this.arena.z + this.arena.radius + 6 };
       const gallery = route.vault;
       if (this.spire) {
@@ -48,11 +48,12 @@
         // A swimmer or a boat can follow the channels below the main road.
         // Cross stairs descend at the point where each canal meets the road.
         for (const z of [40, 80, 120, -40, -80]) this.waterStairs(z);
-        for (const [i, site] of sites.entries()) this.pavilion(site, i);
+        for (const [i, site] of this.peaks.entries()) this.pavilion(site, i);
       }
       this.span(gallery, lock);
       this.gallery(gallery);
       for (const site of R.gates[realm]) this.gate(site, true, [this.masonry, this.trim], true);
+      for (const site of sites) if (site.gate) this.surveyVault(site);
       this.wardCircle();
     }
 

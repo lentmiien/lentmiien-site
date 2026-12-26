@@ -18,6 +18,7 @@
   const ExpeditionTerrain = typeof module === 'object' ? require('./expedition-terrain.js') : window.EWExpeditionTerrain;
   const FrontierTerrain = typeof module === 'object' ? require('./frontier-terrain.js') : window.EWFrontierTerrain;
   const SolsticeTerrain = typeof module === 'object' ? require('./solstice-terrain.js') : window.EWSolsticeTerrain;
+  const UnderstoryTerrain = typeof module === 'object' ? require('./understory-terrain.js') : window.EWUnderstoryTerrain;
   const AfterglowTerrain = typeof module === 'object' ? require('./afterglow-terrain.js') : window.EWAfterglowTerrain;
   const HighwaterTerrain = typeof module === 'object' ? require('./highwater-terrain.js') : window.EWHighwaterTerrain;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -158,7 +159,7 @@
         const [cx, cz] = ck.split(',').map(Number);
         for (const index of map.keys()) this.editedColumns.add(`${cx * 16 + index % 16},${cz * 16 + Math.floor(index / 16) % 16}`);
       }
-      const Terrain = realms.afterglow[realm] ? AfterglowTerrain : realms.solstice[realm] ? SolsticeTerrain : realms.highwater[realm] ? HighwaterTerrain :
+      const Terrain = realms.understory[realm] ? UnderstoryTerrain : realms.afterglow[realm] ? AfterglowTerrain : realms.solstice[realm] ? SolsticeTerrain : realms.highwater[realm] ? HighwaterTerrain :
         realms.frontiers[realm] ? FrontierTerrain : realms.surveys[realm] ? ExpeditionTerrain : RealmTerrain;
       this.survey = new Terrain(this, noise, hash, homeLayout);
       if (this.eventPortal) this.survey.put(...decodeKey(this.eventPortal), B.portal);

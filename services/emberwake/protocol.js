@@ -37,6 +37,8 @@ function validAction(a) {
         (typeof a.item === 'string' && carry(a.item) && !!D.items[a.item].accessory));
     case 'shortcut':
       return shape(a, ['op', 'realm']) && EXPEDITIONS.includes(a.realm);
+    case 'claimMiniature':
+    case 'signal':
     case 'claimLegend':
     case 'installCompass':
     case 'use':

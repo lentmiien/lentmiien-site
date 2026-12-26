@@ -1,4 +1,18 @@
+const D = require('../../../multiplayer/emberwake/js/data');
+
+function beforeUnderstory(save) {
+  delete save.cap;
+  delete save.bone;
+  delete save.statues;
+  for (const { data } of save.crew) {
+    delete data.homestead?.credit.prospector;
+    for (const key of [...D.afterglowLegends, 'nextMiniature']) delete data.quest[key];
+  }
+  save.version = 11;
+  return save;
+}
 function beforeAfterglow(save) {
+  beforeUnderstory(save);
   delete save.spire;
   delete save.ink;
   for (const { data } of save.crew) {
@@ -29,4 +43,4 @@ function beforeHighwater(save) {
   save.version = 5;
   return save;
 }
-module.exports = { beforeHighwater, beforeAfterglow };
+module.exports = { beforeUnderstory, beforeHighwater, beforeAfterglow };

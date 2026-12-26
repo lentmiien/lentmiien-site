@@ -1,6 +1,6 @@
 # Afterglow
 
-[News article](afterglow-news.md) · [Cover art prompt](afterglow-art-prompt.md) · [Previous expedition](solstice.md)
+[News article](afterglow-news.md) · [Cover art prompt](afterglow-art-prompt.md) · [Previous expedition](solstice.md) · [Next expedition](understory.md)
 
 ## Through the Smoke and Unwritten doors
 
@@ -38,7 +38,7 @@ Enter the court and approach within 25 m of its centre at **0, −145**. Keep yo
 - **Tempest Roc, The Weather Eye** · 8,400 health, 510 damage before protection. Follow the arrow toward the lightning beacon. It alternates sides. Ground the bolt by standing inside the disc when it strikes. Its radius shrinks from 2.4 to 1.8 m at half health.
 - **Inkheart Kraken, The Last Ripple** · 9,000 health, 530 damage before protection. Alternate between the inner ring at 8–12 m and the outer ring at 15–19 m. Land a shot from the active ring before impact. A sailor must also hold the ring when the wave lands. One player can do both. The rings narrow to 9–11 m and 16–18 m at half health.
 
-The first wound starts a shared 24-hour recovery clock, including after a defeat. Each victory opens the exit precinct permanently for the crew. The Feather Door and the Lacquer Door remain dormant. The hearts make two different astrolabes worth 32 Comfort each. Earlier guardians stop their pursuit 4.25 m from sailors, and models fade when you step too close.
+The first wound starts a shared 24-hour recovery clock, including after a defeat. Each victory opens the exit precinct permanently for the crew. The [Feather Door and Lacquer Door](understory.md) lead onward once you forge their keys. The key coffers under the two gates on each chart are separate from its five treasure sites and never count toward The Last Eclipse. The hearts make two different astrolabes worth 32 Comfort each. Earlier guardians stop their pursuit 4.25 m from sailors, and models fade when you step too close.
 
 ## Two hunts and two catches
 
@@ -58,9 +58,9 @@ Return to **0, 0** in the Hanging Orchard or Pulse Reef. Press **E** at the appr
 
 ## Gallery of Echoes
 
-At **0, 0** on either Afterglow chart, press **E** at each of the seven plinths for its illustration, story and stats. These items remain sealed for the next update. The links below open the in-game artwork.
+At **0, 0** on either Afterglow chart, press **E** at each of the seven plinths for its illustration, story and stats. [Understory](understory.md#gallery-of-echoes) unlocks all seven. Open both new wards and collect all ten new treasures personally, win both new guardian fights as a crew, then offer one Firefly dew and one Kiln dew per item. The links below open the in-game artwork.
 
-| Legend | Slot | Preview |
+| Legend | Slot | Effect |
 | --- | --- | --- |
 | [Last Horizon](../../multiplayer/emberwake/assets/icons/lastHorizon.svg) | Weapon | 166 damage at 36 m every 0.9 s, pierces all shells |
 | [The Eighth Sun](../../multiplayer/emberwake/assets/icons/nightwatch.svg) | Armor | 86% creature protection |
@@ -86,6 +86,6 @@ The two landscape views use the in-game renderer with the camera and skimmers po
 
 ## Security and deployment
 
-Afterglow extends the logged-in voyage for admin, family and user accounts with `emberwake.world.play`. There are no machine callers, admin gameplay overrides, new endpoints, commands, uploads or outbound services. Existing session, Origin, CSRF and capability checks apply to each voyage. The server resolves personal crossings, equipment, daily wells, treasure and claims from the caller’s pose and private record. Crew members share terrain, encounters, timers and victories. The gallery is display only. Pack filters, waypoints and recipe tracking use local browser memory, DOM text and the existing canvas. No personal files or new retained client data.
+Afterglow extends the logged-in voyage for admin, family and user accounts with `emberwake.world.play`. There are no machine callers, admin gameplay overrides, new endpoints, commands, uploads or outbound services. Existing session, Origin, CSRF and capability checks apply to each voyage. The server resolves personal crossings, equipment, daily wells, treasure and claims from the caller’s pose and private record. Crew members share terrain, encounters, timers and victories. The two galleries share the same per-character claims. Pack filters, waypoints and recipe tracking use local browser memory, DOM text and the existing canvas. No personal files or new retained client data.
 
 Existing socket and per-map work limits, private/no-store responses, room failure logs without personal data, eight concurrent players and 8 MiB shared checkpoint limit apply. Test denied, duplicate and forged claims, unreachable travel, invalid saves, cross-realm separation and locked gear alongside the existing authorization suite. Pause and save the harbor and back up before deploying server, client and assets together. The v10 migration adds two empty regions and three unclaimed legend flags for existing characters. See the [current checkpoint and rollback guide](README.md#checkpoints-and-maintenance) before deploying. The Mongo envelope, retention, proxy rules and credentials stay unchanged. Restore the backup for rollback.

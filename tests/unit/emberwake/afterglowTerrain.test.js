@@ -29,10 +29,14 @@ function reachable(world, start, [x, y, z]) {
 test.each([1, 741092, 2147483647])('Afterglow stairs, tunnels, ledges and gallery access work across seams at seed %i', seed => {
   for (const realm of ['spire', 'ink']) {
     const w = new W.World(seed, {}, undefined, realm);
-    expect(w.wayCaches).toHaveLength(5);
+    expect(w.wayCaches).toHaveLength(7);
     for (const [i, site] of w.wayCaches.entries()) {
       const { x, z, chest } = site;
       expect(w.get(...chest)).toBe(D.ids.wayCoffer);
+      if (site.gate) {
+        expect(standing(w, x + site.dx * 2, chest[1], z)).toBe(true);
+        continue;
+      }
       let entrance;
       if (realm === 'spire') {
         const ground = w.surfaceHeight(x, z);

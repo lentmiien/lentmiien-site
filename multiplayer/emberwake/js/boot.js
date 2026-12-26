@@ -160,7 +160,7 @@ function renderPanel() {
   $('emergencyHome').textContent = game.state.base ? 'Unstuck · Return to base' : 'Unstuck · Return to starter island';
   const tabs = $('tabs');
   tabs.replaceChildren();
-  for (const name of ['Journal', ...(festival ? ['Festival'] : []), 'Expedition', 'Pack', 'Craft', 'Chart', 'Angling', 'Camp', 'Crew', 'Help']) {
+  for (const name of ['Journal', ...(festival ? ['Festival'] : []), 'Expedition', 'Pack', 'Craft', 'Chart', 'Statues', 'Angling', 'Camp', 'Crew', 'Help']) {
     const b = button(
       name,
       () => {
@@ -182,6 +182,7 @@ function renderPanel() {
   if (tab === 'Festival') festivalPage(festival);
   if (tab === 'Expedition') expeditionPage();
   if (tab === 'Chart' || tab === 'Portal crossings') chartPage();
+  if (tab === 'Statues') activities.statues(game);
   if (tab === 'Angling') activities.angling(game.state, myNumber);
   if (tab === 'Camp') campPage();
   if (tab === 'Camp visit') activities.talk(game.state, residentRole);
@@ -252,7 +253,7 @@ function treasuryPage() {
     const tasks = G.legendTasks(s.quest, s.victories, viewingLegend);
     for (const [id, n] of Object.entries(offer.cost))
       tasks.push([(s.inventory[id] || 0) >= n, D.items[id].name + ' · ' + (s.inventory[id] || 0) + ' / ' + n]);
-    copy.append(el('h3', viewingLegend === 'firstLight' ? 'Dawn offering' : viewingLegend === 'starBreaker' ? 'Solstice offering' : 'Afterglow offering'));
+    copy.append(el('h3', D.afterglowLegends.includes(viewingLegend) ? 'Understory offering' : viewingLegend === 'firstLight' ? 'Dawn offering' : viewingLegend === 'starBreaker' ? 'Solstice offering' : 'Afterglow offering'));
     const list = el('ul', undefined, 'legend-tasks');
     for (const [done, label] of tasks) list.append(el('li', (done ? '✓ ' : '○ ') + label, done ? 'done' : ''));
     const claim = button('Offer dew and claim ' + item.name, () => act({ op: 'claimLegend' }, () => audio.effect('craft')), 'primary');
@@ -331,11 +332,31 @@ function afterglowNotes(route) {
   paragraph('Watch for a three-lobed patrol. Sidestep high dives and jump low sweeps. Strike while it hovers. After four passes it escapes. The first wound starts a seven-day hunt for a Dragonfly mobile.');
   const record = expedition.creatures[rare.id + ':0'];
   if (record?.recoveryAt) paragraph(record.health + ' HP · Full recovery ' + new Date(record.recoveryAt).toLocaleString());
+  nextCrossingNotes(game.state.quest);
   content.append(el('h3', 'Two galleries'));
-  paragraph('At 0, 0, press E at each plinth in the Gallery of Echoes to preview seven sealed legends.');
+  paragraph('At 0, 0, press E at each plinth in the Gallery of Echoes to claim seven legends. Open both Understory wards, find all ten treasures there and win both battles as a crew. Each plinth takes one Firefly dew and one Kiln dew.');
   paragraph('Return to the Treasury of Rain in either Highwater chart. After Starbreaker, open both new wards for the Mantle, win one new guardian fight with your crew for Godtide, then win both and find every Afterglow treasure for The Last Eclipse. Each costs one dew from each new land.');
   content.append(el('h3', 'Other hidden treasures'));
+  for (const c of game.world.wayCaches) if (!c.gate && !route.wardFinds.includes(c.id)) cacheClue(c.id);
+}
+function understoryNotes(route) {
+  const { realm, expedition } = game.state;
+  const forest = realm === 'cap';
+  content.append(el('h3', forest ? 'A wedding above the trees' : 'When the sea was fired'));
+  paragraph(forest
+    ? 'Vela invited the fireflies to her wedding. Follow their green paths up to the red caps. The west and east paths meet at the bridal arch. From there descend north to the ward. Look under the gills for foxfire. Each cap has a shaft of rising sparks on its southeast side. Hold Space to ride up from the bog or C to descend.'
+    : 'A potter fired the ocean into a single bowl. Take the central road north, looking out for bones on either side. At each fossil look for paired lanterns toward the road. Follow the gold tiles down and around the bend. Mine the red pockets for cinnabar. Underground passages link the western fossils to each other and the eastern skulls to the shell. Hold Shift on the gold strip to skate.');
+  paragraph('Use a Solstice pick for the seams. ' + recipeClue('solsticePick'));
+  wardNotes(route);
+  for (const id of [realm + 'Tile', realm + 'Portal', forest ? 'capSling' : 'boneLance', realm + 'Trophy'])
+    paragraph(recipeClue(id));
+  guardianNotes(realm, expedition);
+  content.append(el('h3', 'Two more treasures'));
   for (const c of game.world.wayCaches) if (!route.wardFinds.includes(c.id)) cacheClue(c.id);
+  content.append(el('h3', 'Gallery of Echoes'));
+  paragraph('Return to 0, 0 in the Aerie or Labyrinth. Each of the seven legends costs one dew from each Understory chart. Your first three finds and the well on each chart supply all seven drops.');
+  for (const [done, label] of G.legendTasks(game.state.quest, game.state.victories, 'lastHorizon'))
+    paragraph((done ? '✓ ' : '○ ') + label);
 }
 function dewNotes() {
   const { quest, utcDay, realm } = game.state;
@@ -343,12 +364,13 @@ function dewNotes() {
   const taken = quest.daily[realm] >= utcDay;
   paragraph((taken ? '✓ Collected ' : '○ Gather ') + D.items[realm + 'Dew'].name + ' · well at ' + x + ', ' + z +
     '. Press E at the arrival plinth. Each sailor gets one drop per chart per day, resetting at midnight UTC. ' +
-    (W.realms.afterglow[realm] ? 'Save these drops for the Treasury of Rain.' : 'See Craft → Accessories.'));
+    (W.realms.understory[realm] ? 'Save these drops for the Gallery of Echoes.' : W.realms.afterglow[realm] ? 'Save these drops for the Treasury of Rain.' : 'See Craft → Accessories.'));
 }
 function expeditionPage() {
   content.className = 'notes';
   const { quest, inventory, realm, expedition } = game.state;
   dewNotes();
+  if (W.realms.understory[realm]) return understoryNotes(W.realms.understory[realm]);
   if (W.realms.afterglow[realm]) return afterglowNotes(W.realms.afterglow[realm]);
   if (W.realms.highwater[realm]) return highwaterNotes();
   if (W.realms.solstice[realm]) return solsticeNotes(W.realms.solstice[realm]);
@@ -532,8 +554,12 @@ function guardianNotes(realm, expedition) {
   } else {
     paragraph('The first wound starts a 24-hour hunt for the whole crew. At the deadline, the guardian returns to full health, even if the harbor has been empty.');
   }
-  if (W.realms.afterglow[realm]) {
-    paragraph(realm === 'spire'
+  if (W.realms.afterglow[realm] || W.realms.understory[realm]) {
+    paragraph(realm === 'cap'
+      ? 'Two flowers open together. Follow the arrow to either turquoise bloom and stay on the ground inside it at impact.'
+      : realm === 'bone'
+      ? 'Stay about 12 m from Orro. Plant your feet in the turquoise ring for Ballast. For Breach the ring turns gold. Jump when the call appears and stay over the ring.'
+      : realm === 'spire'
       ? 'When the Roc calls lightning, run into the turquoise beacon before impact to ground it. The beacon switches sides. Stand on the arena floor.'
       : 'Move into the turquoise ring around the Kraken. Shoot it from the ring before impact and keep someone inside when the waves break. Alternate between 10 and 17 metres from the centre.');
     paragraph(game.state.difficulty === 'easy'
@@ -647,7 +673,18 @@ function journalPage(festival) {
       el('small', festival.dates), el('b', 'Festival quests →'));
     content.append(link);
   }
-  content.append(button('Open the expedition log', () => openPanel('Expedition')));
+  const waiting = game.state.statues - game.state.quest.nextMiniature;
+  const plan = D.statues[waiting ? game.state.quest.nextMiniature : game.state.statues];
+  const actions = el('div', undefined, 'journal-actions');
+  actions.append(button('Open the expedition log', () => openPanel('Expedition')));
+  if (plan) {
+    const link = button('', () => openPanel('Statues'), waiting ? 'primary' : '');
+    const title = waiting ? 'Statues · ' + waiting + (waiting === 1 ? ' miniature waiting' : ' miniatures waiting')
+      : 'Crew build · ' + plan.name;
+    link.append(icon(plan.reward), el('strong', title));
+    actions.append(link);
+  }
+  content.append(actions);
   if (onExpedition()) {
     content.append(el('h3', 'Field notes · ' + realmName()));
     paragraph('Consult Expedition for treasure clues and the chart for keystones. Place ' + D.blocks[game.portalBlock].name + ' pads outside sacred ground to link local stops.');
@@ -1146,6 +1183,27 @@ function chartPage() {
     }
     ctx.fillText(symbol, map(gate.x), map(gate.z));
   }
+  if (W.realms.understory[game.state.realm]) {
+    const forest = game.state.realm === 'cap';
+    ctx.save();
+    ctx.font = 'bold 20px system-ui';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 2;
+    for (const { id, x, z } of game.world.survey.guides) {
+      const found = game.state.quest.finds.includes(id);
+      ctx.strokeStyle = found ? '#7effcf' : '#ffda75';
+      ctx.fillStyle = '#182536';
+      ctx.beginPath();
+      ctx.arc(map(x), map(z), 12, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fillText(found ? '✓' : forest ? '↑' : '↓', map(x), map(z));
+    }
+    ctx.restore();
+    paragraph((forest ? '↑ Spore lifts · Hold Space to rise or C to descend.' :
+      '↓ Paired lamps · Take the stairs into the fossil galleries.') + ' A check marks a treasure you’ve collected.', notes);
+  }
   const p = game.state.player;
   ctx.save();
   const ward = W.realms.wardRoutes[game.state.realm]?.arena;
@@ -1179,7 +1237,7 @@ function chartPage() {
     ctx.fillStyle = '#ffcf65';
     ctx.font = 'bold 19px system-ui';
     ctx.fillText('✦', map(0), map(0));
-    paragraph('✦ Gallery of Echoes · 0, 0. Inspect seven sealed legends here.', notes);
+    paragraph('✦ Gallery of Echoes · 0, 0. Inspect seven legends here. See Expedition for offerings.', notes);
   }
   ctx.translate(map(p.x), map(p.z));
   ctx.rotate(-p.yaw);
@@ -1235,6 +1293,16 @@ function chartPage() {
     }));
   } else controls.append(el('small', 'Click the chart to set a waypoint for this voyage.'));
   wrap.append(controls);
+  controls.append(button('Light a rally flare here · G', () => act({ op: 'signal' })));
+  for (const f of game.state.signals || []) {
+    ctx.font = 'bold 25px system-ui';
+    ctx.strokeStyle = '#171a20';
+    ctx.lineWidth = 3;
+    ctx.fillStyle = f.color;
+    ctx.strokeText('✹', map(f.x), map(f.z));
+    ctx.fillText('✹', map(f.x), map(f.z));
+    paragraph('✹ ' + f.name + ' · ' + f.x + ', ' + f.z + ' · elevation ' + f.y, notes);
+  }
   if (exits.length)
     paragraph('Turquoise rings mark the crew’s shared portals. Step onto a pad to choose an exit.', notes);
   if (shoal)
@@ -1358,6 +1426,7 @@ function campPage() {
     ? `Next level at ${stats.level * G.comfortStep} camp comfort. Each level adds 3 maximum health, 3% strength and 2% resistance.`
     : stats.level === G.maxCampLevel ? 'Your camp grants the highest comfort level.' :
       stats.level < 16 ? 'Open both the Hanging Orchard and the Pulse Reef to unlock levels 12–16.' :
+      stats.level === 28 ? 'Open the Lanternwild and the Porcelain Expanse for levels 29–34. Mica arrives at 660 comfort.' :
       stats.level === 22 ? 'Open both the Brass Aerie and the Inksea Labyrinth to unlock levels 23–28.' :
       'Each Solstice crossing you open adds three more levels, up to 22. Each step takes another 20 comfort.');
   if (!game.state.base) paragraph('Plant your harbor pennant to start earning comfort from your furnishings.');
@@ -1443,6 +1512,8 @@ function helpPage() {
     ['Tab / I / B / M / J', 'Field notes / pack / recipes / chart / journal.'],
     ['I', 'Search the Pack by name and category. Clear filters to see everything.'],
     ['B', 'Choose a batch and select Track materials to see missing ingredients while exploring.'],
+    ['G', 'Light a rally flare here for one minute. Crew on this chart see your direction and can find all flares on M.'],
+    ['J → Statues', 'Build together on any chart. Pin the grid. Aim at your first block and press V to trace the plan. Use [ and ] to change rows.'],
     ['M', 'Click the chart to mark a waypoint. Follow its compass direction and distance as you travel.'],
     ['Esc', 'Release mouse and open field notes. Return to play captures the mouse.'],
     ['F', 'Eat selected food, or a sunberry if you have one.']
@@ -1605,6 +1676,10 @@ addEventListener('keydown', event => {
   keys[event.code] = true;
   if (['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(event.code)) event.preventDefault();
   if (game.paused) return;
+  if (event.code === 'KeyV') activities.project(game, notice);
+  if (event.code === 'KeyG') act({ op: 'signal' });
+  if (event.code === 'BracketLeft' || event.code === 'BracketRight')
+    activities.stepPlan(game, event.code === 'BracketLeft' ? -1 : 1);
   if (event.code === 'Space') jumpQueued = true;
   if (event.code === 'KeyE') {
     const instrument = D.blocks[game.target()?.id]?.key;
@@ -1693,6 +1768,17 @@ function hud(now) {
     bearing.textContent = distance <= 3 ? '◆ Waypoint reached' :
       '◆ ' + ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][(heading + 8) % 8] + ' · ' + distance + ' m';
   }
+  activities.showPlan(game);
+  const flare = s.signals?.find(signal => signal.number !== myNumber);
+  const rally = $('rally');
+  rally.hidden = !flare;
+  if (flare) {
+    const dx = flare.x + .5 - p.x, dz = flare.z + .5 - p.z;
+    const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][Math.round((Math.atan2(dx, -dz) + p.yaw) * 4 / Math.PI) & 7];
+    const distance = Math.round(Math.hypot(dx, dz));
+    rally.textContent = '✹ ' + flare.name + ' · ' + (distance <= 3 ? 'Here' : arrow + ' ' + distance + ' m') +
+      ' · elevation ' + flare.y + ' · ' + flare.seconds + 's';
+  }
   const checklist = $('checklist');
   checklist.hidden = !trackedRecipe;
   if (trackedRecipe) {
@@ -1716,7 +1802,7 @@ function hud(now) {
     if (sanctuary) details.push('Sanctuary · concealed from creatures');
     if (guardian) {
       details.push(`${guardian.species.name} · ${s.expedition.creatures[guardian.id]?.health ?? guardian.species.health}/${guardian.species.health} HP`);
-      const tactic = !sanctuary && window.EWActors.tacticalHint(guardian, p);
+      const tactic = !sanctuary && window.EWActors.tacticalHint(guardian, p, s.time);
       if (!game.canFightGuardian(guardian)) details.push(W.realms.highwater[s.realm] ? 'Tune all three buds to fight' : 'Enter the ward to fight');
       else if (tactic) details.push(tactic);
       else if (guardian.mark && window.EWActors.insideCast(guardian, p) && !sanctuary)
@@ -1773,6 +1859,10 @@ function hud(now) {
     $('targetLabel').textContent = D.items[s.realm + 'Dew'].name + (s.quest.daily[s.realm] >= s.utcDay ? ' · refills at midnight UTC' : ' · E to gather');
   if (target?.id === D.ids.reliquary) $('targetLabel').textContent = (W.realms.afterglow[s.realm] ? 'Gallery of Echoes' : 'Treasury of Rain') + ' · E to inspect legend';
   if (target?.id === D.ids.springPetal) $('targetLabel').textContent = 'Spring petal · Space to launch';
+  if (s.realm === 'cap' && game.world.survey.liftAt(p))
+    $('targetLabel').textContent = 'Spore lift · Hold Space to rise · Walk off at the top · C to descend';
+  if (s.realm === 'bone' && p.y < 17 && game.world.get(p.x, p.y - .2, p.z) === D.ids.boneTile && !target)
+    $('targetLabel').textContent = 'Glazed trail · Hold Shift to skate along the gold strip';
   if (target?.id === D.ids.tuningBud) {
     const i = game.world.trials.findIndex(t => t.x === target.x && t.z === target.z);
     const task = s.realm === 'deep' ? game.tuningWindow() ? 'Press E now' : i === 1 ? 'Wait for the pulse to pass' : 'Wait for the last 3 s'
@@ -1961,6 +2051,7 @@ function applyFrame(f) {
     peers.map(p => p.number).join() !== f.peers.map(p => p.number).join() ||
     JSON.stringify(bases) !== JSON.stringify(f.bases);
   peers = f.peers;
+  s.signals = f.signals;
   game.peers = peers;
   game.residents = f.residents;
   bases = f.bases;
@@ -1996,6 +2087,10 @@ function applyFrame(f) {
   }
   if (f.self) {
     const { skyFinds, chest, stock, ...personal } = f.self;
+    if (personal.statues > s.statues) {
+      const statue = D.statues[personal.statues - 1];
+      activities.celebrate({ id: statue.reward, statue });
+    }
     Object.assign(s, personal);
     s.sky.finds = skyFinds;
     game.openChest = chest;
@@ -2021,6 +2116,8 @@ function applyFrame(f) {
       s.armor,
       s.accessories,
       s.victories,
+      s.statues,
+      tab === 'Chart' && s.signals?.map(f => [f.number, f.x, f.z]),
       s.utcDay,
       s.homeComfort?.points,
       tab === 'Camp' && s.campLife,
@@ -2041,7 +2138,7 @@ function applyFrame(f) {
     ]);
     if (uiSignature !== signature || f.delta.blocks.length || rosterChanged || saved || movingChart) {
       if (tab === 'Craft' && refreshCraft) refreshCraft();
-      else if (['Journal', 'Festival', 'Pack', 'Crew', 'Expedition', 'Chart', 'Wayfinder', 'Treasury of Rain', 'Gallery of Echoes', 'Portal crossings', 'Camp', 'Camp visit', 'Angling', 'Help'].includes(tab)) renderPanel();
+      else if (['Journal', 'Festival', 'Pack', 'Crew', 'Expedition', 'Chart', 'Wayfinder', 'Treasury of Rain', 'Gallery of Echoes', 'Portal crossings', 'Camp', 'Camp visit', 'Statues', 'Angling', 'Help'].includes(tab)) renderPanel();
       uiSignature = signature;
     }
   }

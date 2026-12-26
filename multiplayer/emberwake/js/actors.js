@@ -27,6 +27,7 @@
         const margin = shape.safe ? dodgeMargin : -dodgeMargin;
         shape.radius = Math.max(.1, shape.radius + margin);
         if (shape.inner) shape.inner = Math.max(0, shape.inner - margin);
+        if (shape.leap) shape.leap *= .65;
         if (shape.clearance) shape.clearance *= .65;
       } else {
         shape.width = Math.max(.1, shape.width - 2 * dodgeMargin);
@@ -39,6 +40,16 @@
     const [ox, oy, oz] = cast.origin, [x, y, z] = cast.aim;
     // Afterglow shows the refuge instead of flooding the entire arena with
     // warning geometry. Both the shot check and the impact use this footprint.
+    if (cast.form === 'moth') {
+      // Two blooms straddle the target's bearing. Either can shelter the party.
+      return [cast.aim, cast.twin].map(([x, y, z]) =>
+        ({ kind: 'disc', safe: true, x, y, z, radius: cast.fierce ? 1.7 : 2.5 }));
+    }
+    if (cast.form === 'whale') {
+      const width = cast.fierce ? 1.5 : 2.5;
+      return [{ kind: 'disc', safe: true, x, y, z, inner: 12 - width, radius: 12 + width,
+        leap: cast.double ? .55 : 0 }];
+    }
     if (cast.form === 'roc') {
       return [{ kind: 'disc', safe: true, x, y, z, radius: cast.fierce ? 1.8 : 2.4 }];
     }
@@ -103,12 +114,19 @@
     return !!actor.mark && !!actor.cast && castHits(actor.cast, p);
   }
   function castHits(cast, p) {
-    return castShapes(cast).some(shape => {
+    const shapes = castShapes(cast);
+    const misses = shape => {
+      const distance = Math.hypot(p.x - shape.x, p.z - shape.z);
+      const height = p.y - shape.y;
+      const wrongHeight = shape.leap ? height < shape.leap || height > 6 : Math.abs(height) > (cast.easy ? 1 : .6);
+      return wrongHeight || distance < (shape.inner || 0) || distance > shape.radius;
+    };
+    if (shapes[0].safe) return shapes.every(misses);
+    return shapes.some(shape => {
       const dx = p.x - shape.x, dz = p.z - shape.z;
       if (shape.kind === 'disc') {
         if (shape.clearance && p.y >= shape.y + shape.clearance) return false;
         const r = Math.hypot(dx, dz);
-        if (shape.safe) return Math.abs(p.y - shape.y) > (cast.easy ? 1 : .6) || r < (shape.inner || 0) || r > shape.radius;
         return r >= (shape.inner || 0) && r <= shape.radius;
       }
       const sin = Math.sin(shape.angle), cos = Math.cos(shape.angle);
@@ -117,6 +135,8 @@
     });
   }
   function castWarning(cast) {
+    if (cast.form === 'moth') return 'Twin bloom! Shelter in either turquoise flower.';
+    if (cast.form === 'whale') return cast.double ? 'Breach! Jump inside the ring at impact.' : 'Ballast! Land inside the ring.';
     if (cast.form === 'roc') return 'Ground the bolt! Stand in the turquoise beacon when it strikes.';
     if (cast.form === 'kraken') return cast.primed ? 'Ink seal pierced! Hold the turquoise ring.' :
       'Enter the turquoise ring and shoot the Kraken before impact!';
@@ -129,23 +149,34 @@
     if (cast.bell) return cast.double ? 'Crossing faults! Cut diagonally between the lanes.' : 'Resonant fault! Break to the side.';
     return cast.double ? 'Three suns! Cross the row of crowns.' : 'Sunfall! Break away from the crown.';
   }
-  function tacticalHint(actor, p) {
+  function tacticalHint(actor, p, now) {
     if (!actor.species.timedShield || actor.exposed) return '';
-    if (!actor.mark) return Math.hypot(p.x - actor.x, p.z - actor.z) > 25 ? 'Approach within 25 m to challenge' : 'Shielded · watch for turquoise';
-    const cast = actor.cast, [zone] = castShapes(cast);
+    if (!actor.mark) {
+      if (Math.hypot(p.x - actor.x, p.z - actor.z) > 25) return 'Approach within 25 m to challenge';
+      return actor.species.form === 'whale' ? 'Shielded · watch for the ring' : 'Shielded · watch for turquoise';
+    }
+    const cast = actor.cast, zones = castShapes(cast);
+    const range = s => Math.hypot(s.x - p.x, s.z - p.z);
+    const zone = zones.length === 2 && range(zones[1]) < range(zones[0]) ? zones[1] : zones[0];
     const dx = zone.x - p.x, dz = zone.z - p.z, distance = Math.hypot(dx, dz);
+    if (cast.form === 'whale' && distance >= zone.inner && distance <= zone.radius) {
+      if (!zone.leap) return 'Ballast · keep both feet on the ring!';
+      return cast.impactAt - now > .52 ? 'Breach · get ready to jump…' : 'Breach · JUMP NOW!';
+    }
     if (!insideCast(actor, p)) {
+      if (cast.form === 'moth') return 'In bloom · hold still until impact!';
       if (cast.form === 'roc') return 'Hold the beacon until impact!';
       return cast.primed ? 'Seal pierced · hold this ring!' : 'Shoot the Kraken now!';
     }
     if (Math.abs(p.y - zone.y) > (cast.easy ? 1 : .6)) return 'Return to the arena floor!';
-    if (cast.form === 'kraken') {
+    if (zone.inner) {
       const direction = distance < zone.inner ? 'Move out' : 'Move in';
-      return `${direction} to the turquoise ring · ${distance.toFixed(1)} m / ${zone.inner}–${zone.radius} m`;
+      return `${direction} to the ${zone.leap ? 'gold' : 'turquoise'} ring · ${distance.toFixed(1)} m / ${zone.inner}–${zone.radius} m`;
     }
     // In the first-person camera the beacon can start just outside the FOV.
     const bearing = Math.atan2(dx, -dz) + p.yaw;
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][Math.round(bearing * 4 / Math.PI) & 7];
+    if (cast.form === 'moth') return `Nearest bloom ${arrow} ${distance.toFixed(1)} m`;
     return `Ground the bolt · beacon ${arrow} ${distance.toFixed(1)} m`;
   }
   const guardianWindowMs = 24 * 60 * 60 * 1000;
@@ -168,6 +199,7 @@
 
   function strikeName(cast) {
     return {
+      moth: 'Spore burst', whale: cast.double ? 'Breach' : 'Ballast',
       roc: 'Thunderbolt', kraken: 'Ink tide',
       ram: cast.double ? 'Crossbar' : 'Hammerfall', owl: cast.double ? 'Midnight' : 'Falling stars',
       phoenix: cast.double ? 'Rising tail' : 'Brushfire',
@@ -230,7 +262,14 @@
     const fierce = health <= a.species.health / 2;
     const origin = [a.x, a.y, a.z];
     const alternate = a.nextDouble ?? (form === 'kraken' && distance > 13.5);
-    if (form === 'roc') {
+    let twin;
+    if (form === 'moth') {
+      const angle = Math.atan2(dx, dz), sin = Math.sin(angle), cos = Math.cos(angle);
+      const radius = Math.min(16, Math.max(8, distance)), step = alternate ? 8 : 6;
+      const bloom = d => [a.x + radius * sin + d * cos, a.y, a.z + radius * cos - d * sin];
+      a.mark = bloom(step);
+      twin = bloom(-step);
+    } else if (form === 'roc') {
       // A lateral leap in alternating directions. Limit the radius so even
       // the outer edge stays clear of the northern sealed gate.
       const angle = Math.atan2(dx, dz), sin = Math.sin(angle), cos = Math.cos(angle);
@@ -240,6 +279,7 @@
     a.castTarget = target;
     a.cast = { form, fierce, double: alternate, bell: form === 'kraken', primed: false,
       origin, aim: a.mark, start: now, lockAt: now, impactAt: now + (fierce ? 2 : 2.5), landed: false };
+    if (twin) a.cast.twin = twin;
     a.nextDouble = !alternate;
     target.notify(castWarning(a.cast));
   }
@@ -529,17 +569,17 @@
         if (cast?.form === 'kraken' && !cast.landed && s.time < cast.impactAt && weapon?.weapon && !castHits(cast, s.player))
           a.cast.primed = true;
         if (s.difficulty !== 'easy') {
-          const hint = tacticalHint(a, s.player);
+          const hint = tacticalHint(a, s.player, s.time);
           if (hint !== g.message) g.notify(hint);
           return true;
         }
       }
-      const armored = a.species.guardian && ['glass', 'loom', 'bloom', 'deep', 'ash', 'frost', 'spire', 'ink'].includes(g.world.realm);
+      const armored = a.species.guardian && ['glass', 'loom', 'bloom', 'deep', 'ash', 'frost', 'spire', 'ink', 'cap', 'bone'].includes(g.world.realm);
       const resisted = armored && weapon?.breach !== 'all' && weapon?.breach !== g.world.realm;
       // An Easy hit through the shield never grants exposure to the party.
       const multiplier = exposed ? exposedMultiplier : a.species.timedShield ? exposedMultiplier / 2 : 1;
       const power = (weapon?.weapon || 1) * multiplier / (resisted ? 3 : 1);
-      const strength = power * (1 + g.campStats().strength / 100) * (g.hasAccessory('attack') ? 1.1 : 1) * (g.hasAccessory('eclipse') ? 1.25 : 1);
+      const strength = power * (g.hasAccessory('starCrown') ? 1.35 : 1) * (1 + g.campStats().strength / 100) * (g.hasAccessory('attack') ? 1.1 : 1) * (g.hasAccessory('eclipse') ? 1.25 : 1);
       // Fractional strength gains grant a proportional chance at one extra point
       // so a new camp level benefits even a small weapon. Saved HP stays integral.
       const whole = Math.floor(strength);

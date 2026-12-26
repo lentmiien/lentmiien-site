@@ -12,6 +12,9 @@ Plant a harbor pennant, open **J → Camp** and check the list of residents. Fac
 | Cove the fisher | 4 | Have at least four open water squares at sea level. Cove brings in one silverfin, lagoon darter or bluewater bonito an hour. |
 | Nell the cook | 5 | Bring the ingredients for today’s meal in exchange for prepared food. |
 | Orin the shipwright | 7 | Deliver shipbuilding supplies for pearls, copper and coal, or crystals. |
+| Mica the prospector | 34 | Open [both Understory crossings](understory.md) and reach 660 Comfort. Look for the golden helmet with a green headlamp. Collect one rare find per four real hours. |
+
+Each of Mica’s finds is a fresh random draw from fire ruby, star quartz, storm brass, iris opal, foxfire, cinnabar, gale bronze and iris glass. Time before qualifying earns nothing. A full basket holds four days of work.
 
 Each 20 comfort points earns a level up to your current cap. Kit looks at the same 24-block radius and 14-level vertical range as the comfort score. Only the first copy of each design scores. Kit shows the minimum gain for missing craftable designs and any special furnishings still in your pack. Category and layout bonuses can add more. Kit also checks the next building and overhead bonuses and whether you have a [complete house](houses.md). When you’ve exhausted the suggestions, Kit says “This is a very nice base!”
 
@@ -41,7 +44,7 @@ The next day, find **Maris the weighmaster** at the starter beach and press **E*
 - **Interactive principals** — Admin, family and user have `emberwake.world.play` through the existing bundles. Explicit play grants also work. No machine principals or admin override.
 - **Private data and scope** — World members see nearby home figures, roles and crew numbers. Only the session-bound owner can use them, see their stocks and records, or earn rewards. Personal progress persists with the character in the shared checkpoint until deletion of that world.
 - **Browser mutations** — The existing voyage socket checks Origin, session, CSRF and capability and refreshes access. The server checks current realm, sight, reach, ownership, time, inventory, challenge and daily receipts as applicable. No public routes.
-- **Limits** — 2 KiB socket limit, 16 actions per second, exact action shapes, six roles per base, bounded search and stock, fixed note count, one transient tune per player. No uploads, private media or outbound services.
+- **Limits** — 2 KiB socket limit, 16 actions per second, exact action shapes, seven roles per base, bounded search and stock, fixed note count, one transient tune per player. No uploads, private media or outbound services.
 - **Output and operations** — Private/no-store assets and game, text nodes, local icons and WebGL. Existing socket and checkpoint error logs omit command contents. No new secrets, scheduled jobs or Cloudflare changes.
 - **Negative tests** — Retain the socket admission, CSRF, capability and revocation suite. Exercise foreign owners, obstructions, invalid actions, stale and replayed requests, full packs, clock changes and invalid saves.
 - **Migration** — Upgrade v8 to v9 with an empty personal record. Deploy both ends together after pausing and backing up. Restore that backup for rollback.
