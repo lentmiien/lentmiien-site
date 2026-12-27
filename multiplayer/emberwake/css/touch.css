@@ -1,0 +1,226 @@
+.touch-only { display: none; }
+.touch-play .touch-only { display: block; }
+.touch-play {
+  --pad: clamp(10px, 3vmin, 26px);
+  --bottom: max(var(--pad), env(safe-area-inset-bottom));
+  --side: max(var(--pad), env(safe-area-inset-left), env(safe-area-inset-right));
+  --stick: clamp(104px, 31vmin, 144px);
+  --controls-bottom: calc(var(--bottom) + 62px);
+  --glass: color-mix(in srgb, var(--surface-1) 82%, transparent);
+}
+.touch-play #world, .touch-play #hud {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.touch-play #hud button, #moveStick {
+  pointer-events: auto;
+  touch-action: none;
+}
+.touch-play #hud button, #moveStick, #moveStick span {
+  background: var(--glass);
+  border: 1px solid color-mix(in srgb, var(--text) 42%, transparent);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--bg) 25%, transparent);
+  font-weight: 650;
+  padding: 0;
+}
+.touch-play #hud #touchUse {
+  background: var(--brand);
+  color: var(--text-inverse);
+  border-color: var(--brand);
+}
+.touch-play #hud button:is(:active, .held), .touch-play #hud .hot.active {
+  background: var(--surface-3);
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+#moveStick, .touch-actions {
+  position: absolute;
+  bottom: var(--controls-bottom);
+}
+#moveStick {
+  left: var(--side);
+  width: var(--stick);
+  height: var(--stick);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+#touchControls svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#moveStick svg { position: absolute; inset: 0; }
+#moveStick span {
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  width: 45%;
+  height: 45%;
+  border-radius: 50%;
+  font-size: 12px;
+  color: var(--accent);
+}
+#moveStick span::before { content: 'Move'; }
+#moveStick.sprinting, #moveStick.sprinting span { border-color: var(--accent); }
+#moveStick.sprinting span::before { content: 'Run'; }
+.touch-actions {
+  right: var(--side);
+  display: grid;
+  grid-template-columns: repeat(3, clamp(48px, 15vmin, 68px));
+  gap: clamp(6px, 2vmin, 10px);
+}
+.touch-actions button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  height: calc(var(--stick) * .46);
+  font-size: clamp(11px, 3vmin, 14px);
+  line-height: 1.2;
+  border-radius: 24%;
+}
+.touch-actions svg { width: calc(var(--stick) * .19); }
+.touch-play #hotbar {
+  width: min(98vw, 480px);
+  bottom: var(--bottom);
+  padding: 3px;
+  gap: 3px;
+}
+.touch-play .hot { min-width: 0; flex: 1; height: 46px; }
+.touch-play .hot img { width: min(9vw, 34px); height: auto; }
+.touch-play .hot b {
+  right: 1px;
+  bottom: 0;
+  border-radius: 3px;
+  padding: 0 2px;
+  background: var(--glass);
+}
+.touch-play .hot small, .touch-play .bottomline, .touch-play .topbar .eyebrow,
+.touch-play #miniChart small { display: none; }
+
+.touch-play .topbar {
+  align-items: center;
+  padding: max(6px, env(safe-area-inset-top)) var(--side) 0;
+  gap: 6px;
+}
+.touch-play .topbar strong { font-size: 18px; margin: 0; }
+.touch-play .vitals {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.touch-play .vitals span { padding: 4px 6px; }
+.touch-play #hud .topbar button, .touch-play #hud .rescue button {
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--accent);
+}
+.touch-play .rescue button.touch-only { display: inline-block; margin-left: 6px; }
+.touch-play #objective {
+  position: relative;
+  top: auto;
+  left: auto;
+  margin: 8px var(--side);
+  padding: 6px 10px;
+}
+.touch-play #encounter { color: var(--text); }
+.touch-play #boundary { top: 23%; padding: 6px; font-size: 12px; }
+.touch-play #notice {
+  bottom: calc(var(--controls-bottom) + var(--stick) + 12px);
+  padding: 6px 10px;
+}
+.touch-play #targetLabel { width: max-content; max-width: 80%; top: calc(50% + 18px); }
+.touch-play #mining { top: calc(50% + 12px); }
+.touch-play #blueprint {
+  right: var(--side);
+  top: 68px;
+  bottom: auto;
+  padding: 6px;
+  width: 166px;
+}
+.touch-play #hud:has(#blueprint:not([hidden])) #miniChart { display: none; }
+.touch-play #blueprint small { display: none; }
+.touch-play #blueprint .plan-controls { display: flex; gap: 4px; }
+.touch-play #blueprint button { min-width: 44px; flex: 1; }
+
+@media (max-width: 920px), (max-height: 640px) {
+  .touch-play #hud { text-shadow: 0 1px 3px var(--bg); }
+  .touch-play .topbar strong { font-size: 16px; }
+  .touch-play .vitals, .touch-play .topbar small { font-size: 11px; }
+  .touch-play #objective {
+    width: fit-content;
+    max-width: 58%;
+    font-size: 12px;
+  }
+  .touch-play #objective p { margin: 0; font-size: 12px; line-height: 1.4; }
+  .touch-play #crewTitle, .touch-play #miniChart { display: none; }
+  .touch-play #targetLabel { font-size: 11px; }
+  .touch-play #notice { font-size: 12px; }
+  .touch-play #panel {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: none;
+    border-radius: 0;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  .touch-play #panel header, .touch-play #panel footer { padding: 6px var(--side); gap: 6px; }
+  .touch-play #panel header .eyebrow { display: none; }
+  .touch-play #panel h2 { font-size: 20px; margin: 0; }
+  .touch-play #panelContent { min-height: 0; max-height: none; padding: var(--pad) var(--side); }
+  .touch-play #tabs { flex-wrap: nowrap; overflow-x: auto; padding: 2px var(--side); }
+  .touch-play #tabs button { min-height: 44px; padding: 4px 10px; }
+  .touch-play #panel footer { font-size: 12px; }
+  .touch-play #panel button { font-size: 14px; }
+  .touch-play #panel :is(#resume, #emergencyHome) { flex: none; padding: 6px 10px; }
+  .touch-play .pack-filters { position: static; }
+  .touch-play #panel input, .touch-play #panel select { font-size: 16px; max-width: 100%; }
+}
+@media (max-width: 700px) {
+  #welcome h1 { font-size: min(13vw, 60px); }
+  .touch-play .topbar { display: grid; grid-template-columns: 1fr auto auto; }
+  .touch-play .vitals { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+  .touch-play .vitals span { padding: 3px 4px; }
+  .touch-play #blueprint { top: 88px; }
+  .touch-play #objective { max-width: calc(100% - 2 * var(--side)); }
+  .touch-play #hud:has(#blueprint:not([hidden])) #objective { max-width: calc(100% - 200px); }
+  .touch-play #panelFoot { flex-basis: 100%; }
+}
+@media (min-width: 740px) and (orientation: landscape) {
+  .touch-play { --controls-bottom: calc(var(--bottom) + 10px); }
+  .touch-play #hotbar { width: min(43vw, 480px); left: calc(50% - 40px); }
+  .touch-play #notice { bottom: calc(var(--bottom) + 64px); max-width: 40vw; left: calc(50% - 40px); }
+}
+@media (max-height: 510px), (max-height: 700px) and (max-width: 400px) {
+  .touch-play #blueprint .statue-grid, .touch-play #blueprint strong { display: none; }
+}
+@media (max-height: 510px) {
+  .touch-play { --stick: 104px; }
+  .touch-play #objective { max-width: 44%; }
+  .touch-play #boundary { top: 28%; }
+  .touch-play #targetLabel { max-width: 36vw; }
+  .touch-play #notice { max-width: 42vw; bottom: calc(var(--bottom) + 62px); }
+  .touch-play #panelFoot { flex-basis: 10rem; }
+}
+@media (max-height: 360px) and (max-width: 739px) {
+  .touch-play { --controls-bottom: var(--bottom); }
+  .touch-play #hotbar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: min(35vw, 210px);
+    left: calc(50% - 26px);
+  }
+  .touch-play .hot { width: 100%; }
+}
+@media (max-height: 360px) {
+  .touch-play #notice { top: 54px; bottom: auto; max-width: 34vw; }
+  .touch-play #objective { max-width: 29%; }
+}

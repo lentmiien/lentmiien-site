@@ -1,7 +1,7 @@
 const H = window.EWHomestead, D = window.EWData;
 const supplies = items => Object.entries(items).map(([id, n]) => n + ' × ' + D.items[id].name).join(' · ');
 
-export function activityPages({ content, el, button, icon, paragraph, recipe, act, audio, closePanel }) {
+export function activityPages({ content, el, button, icon, paragraph, recipe, act, audio, closePanel, notice, isTouch }) {
   function order(s, role, parent, talking) {
     const day = s.utcDay, job = H.order(role, day);
     if (s.homestead.orders[role] >= day) {
@@ -18,13 +18,13 @@ export function activityPages({ content, el, button, icon, paragraph, recipe, ac
     deliver.disabled = !ready;
     parent.append(deliver);
   }
-  let pinned = null, row = 1, shown = '';
-  function project(game, notice) {
+  let pinned = null, row = 1, shown = '', shownGame;
+  function project(game) {
     const s = game.state;
     if (pinned !== s.statues) return notice('Pin a plan in J → Statues first.');
     if (game.outline) {
       game.outline = null;
-      return notice('Outline cleared. Aim at a new starting block and press V.');
+      return notice('Outline cleared. Aim at a new starting block and trace again.');
     }
     const plan = D.statues[pinned], hit = game.target();
     const start = plan.cells.find(c => c.y === 0);
@@ -72,8 +72,10 @@ export function activityPages({ content, el, button, icon, paragraph, recipe, ac
       game.outline = null;
     }
     const cells = game.outline;
-    const signature = pinned + '/' + row + '/' + (cells ? game.world.revision : '-');
-    if (signature === shown) return;
+    const touch = isTouch();
+    const signature = touch + '/' + pinned + '/' + row + '/' + (cells ? game.world.revision : '-');
+    if (signature === shown && game === shownGame) return;
+    shownGame = game;
     shown = signature;
     const hud = document.getElementById('blueprint');
     hud.hidden = pinned === null;
@@ -96,7 +98,15 @@ export function activityPages({ content, el, button, icon, paragraph, recipe, ac
       hud.append(el('small', count === cells.length ? 'Replace any one block to finish this plan.' :
         count + ' / ' + cells.length + ' placed · V reset'));
     } else hud.append(el('small', 'V · aim at first block to trace'));
-    hud.append(el('strong', plan.name), grid(plan, row, cells), el('small', '[   Row ' + row + '   ] · J → Statues'));
+    hud.append(el('strong', plan.name), grid(plan, row, cells));
+    if (touch) {
+      const controls = el('div', undefined, 'plan-controls');
+      const prev = button('−', () => stepPlan(game, -1)), next = button('+', () => stepPlan(game, 1));
+      prev.setAttribute('aria-label', 'Previous row');
+      next.setAttribute('aria-label', 'Next row');
+      controls.append(prev, button(cells ? 'Reset' : 'Trace', () => project(game)), next);
+      hud.append(controls, el('div', 'Row ' + row + ' / ' + plan.rows.length));
+    } else hud.append(el('small', '[   Row ' + row + '   ] · J → Statues'));
     for (const [symbol, key] of Object.entries(plan.palette))
       hud.append(el('small', symbol + ' · ' + D.items[key].name + ' × ' + remaining[key]));
   }
@@ -155,7 +165,8 @@ export function activityPages({ content, el, button, icon, paragraph, recipe, ac
     copy.append(pin);
     const start = plan.cells.find(c => c.y === 0);
     paragraph('Start with ' + D.items[start.key].name + ' at row 1, column ' + (start.x + 1) +
-      '. Face that block and press V to trace. Use [ and ] for rows. ✓ means filled and ! means blocked. Press G to call friends.', copy);
+      (isTouch() ? '. Face that block and tap Trace. Use − and + for rows.' : '. Face that block and press V to trace. Use [ and ] for rows.') +
+      ' ✓ means filled and ! means blocked. Light a flare in Chart to call friends.', copy);
     const preview = el('div');
     preview.append(grid(plan), el('strong', plan.rows[0].length + ' wide × ' + plan.rows.length + ' tall'));
     const reward = el('div', undefined, 'statue-material');

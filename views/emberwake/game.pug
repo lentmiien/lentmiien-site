@@ -7,6 +7,13 @@ block harborHead
   link(rel='icon', href='assets/icons/baseMarker.svg')
   link(rel='stylesheet', href='css/game.css')
   link(rel='stylesheet', href='css/crew.css')
+  link(rel='stylesheet', href='css/touch.css')
+
+mixin touchAction(id, name, path)
+  button(id=id, type='button')
+    svg(viewBox='0 0 24 24', aria-hidden='true')
+      path(d=path)
+    | #{name}
 
 block harborContent
   canvas#world(aria-label='First-person shared voxel archipelago')
@@ -35,7 +42,7 @@ block harborContent
           a.harbor-link(href='/emberwake-online/') Check again
         if canManage
           a.harbor-link(href='harbormaster') Manage harbor
-      p.caption Desktop keyboard and mouse · Progress saved to your site account
+      p.caption Touch or keyboard and mouse · Progress saved to your site account
     .cover-art
       img(src='assets/chart.svg',alt='Navigation chart of the shared archipelago')
       .art-caption
@@ -51,6 +58,7 @@ block harborContent
         span#health
         span#food
         span#warmth
+      button#touchEat.touch-only Eat
       button#menuButton Field notes
     #miniChart
       canvas#miniMap(width=128,height=128,aria-label='Local map')
@@ -64,12 +72,26 @@ block harborContent
       small#rally(hidden)
     aside#blueprint(hidden,aria-label='Pinned statue plan')
     #rescue.rescue(hidden,role='alert')
+      span
+      button.touch-only Eat
     #boundary(hidden,role='alert')
     #crosshair(aria-hidden='true') +
     #targetLabel
     progress#mining(max=1,value=0,hidden)
     #notice(role='status',aria-live='polite')
     #hotbar
+    #touchControls.touch-only
+      #moveStick(role='group', aria-label='Drag to move, stretch to the rim to sprint')
+        span
+        svg(viewBox='0 0 100 100', aria-hidden='true')
+          path(d='M44 15l6-6 6 6M44 85l6 6 6-6M15 44l-6 6 6 6M85 44l6 6-6 6')
+      .touch-actions
+        +touchAction('touchRotate', 'Rotate', 'M4 4v6h6M4 10a8.5 8.5 0 1 1 2 8')
+        +touchAction('touchDive', 'Dive', 'M12 3v12m-5-5 5 5 5-5M2 20q2-3 5 0t5 0 5 0 5 0')
+        +touchAction('touchJump', 'Jump', 'M12 16V3m-6 6 6-6 6 6M5 21h14')
+        +touchAction('touchPlace', 'Place', 'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10')
+        +touchAction('touchUse', 'Use', 'M8 13V4a2 2 0 0 1 4 0v6l6 1q3 .5 2 5l-1 5H9l-6-8q-1-3 2-2l3 2')
+        +touchAction('touchMine', 'Mine', 'M3 19 14 8l2 2L5 21zM6 4q7-1 12 4t2 10q-2-6-6-9T6 4z')
     .bottomline
       span#keyLegend WASD move · Mouse look · Hold click mine · Right click place · E use · R rotate
       span#saveStatus Server checkpoint
@@ -83,7 +105,9 @@ block harborContent
       div
         span.eyebrow THE CREW’S FIELD NOTES
         h2#panelTitle Journal
-        span#panelRescue.rescue(hidden,role='alert')
+        #panelRescue.rescue(hidden,role='alert')
+          span
+          button.touch-only Eat
       button#resume Return to play
     nav#tabs(aria-label='Field note pages')
     main#panelContent

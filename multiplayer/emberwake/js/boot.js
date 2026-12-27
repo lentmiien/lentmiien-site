@@ -1,6 +1,7 @@
 import { activityPages } from './activities.js';
 import { Renderer } from './renderer.js';
 import { PlayerMotion } from './player-motion.mjs';
+import { onPress, touchControls } from './touch-controls.mjs';
 import { Audio } from './audio.js';
 const D = window.EWData,
   W = window.EWWorld,
@@ -8,6 +9,7 @@ const D = window.EWData,
 const $ = id => document.getElementById(id),
   audio = new Audio(),
   motion = new PlayerMotion(),
+  canvas = $('world'),
   panel = $('panel'),
   content = $('panelContent');
 let game,
@@ -20,6 +22,7 @@ let game,
   myNumber,
   checkpoint = 0,
   sender;
+let touchMode = matchMedia('(pointer: coarse)').matches;
 let started = false,
   ended = false,
   tab = 'Journal',
@@ -67,26 +70,45 @@ function icon(id) {
   img.className = 'icon';
   return img;
 }
+// Field notes and shared simulation notices also refer to keyboard bindings.
+// Keep compass letters and the names of items intact.
+function controlHint(text) {
+  if (!touchMode || typeof text !== 'string') return text;
+  return text.replaceAll(' · E to use', ' · Tap Use').replaceAll(' · R to rotate', ' · Tap Rotate')
+    .replace(/\bPress E\b/g, 'Tap Use').replace(/\bpress E\b/g, 'tap Use').replace(/\bwith E\b/g, 'with Use')
+    .replace(/\bE (?=to |for |again|with a|at maturity)/g, 'Use ')
+    .replaceAll('left click', 'Mine').replaceAll('right click', 'tap Place').replace(/\bwith R\b/g, 'with Rotate')
+    .replaceAll('Space', 'Jump').replaceAll('Hold Shift', 'Push Move to the rim')
+    .replaceAll('C to descend', 'Dive to descend').replaceAll('with C and', 'with Dive and')
+    .replace(/\bpress F\b/g, 'tap Eat').replaceAll('Press V again', 'Tap Reset')
+    .replaceAll('J →', 'Field notes →');
+}
 function paragraph(text, parent = content, className) {
-  const p = el('p', text, className);
+  const p = el('p', controlHint(text), className);
   parent.append(p);
   return p;
 }
-const activities = activityPages({ content, el, button, icon, paragraph, act, audio, closePanel, recipe(id) {
-  query = D.items[id].name;
-  category = 'All';
-  batch = 1;
-  openPanel('Craft');
-} });
+const activities = activityPages({
+  content, el, button, icon, paragraph, act, audio, closePanel, notice,
+  isTouch: () => touchMode,
+  recipe(id) {
+    query = D.items[id].name;
+    category = 'All';
+    batch = 1;
+    openPanel('Craft');
+  }
+});
 function clearInputs() {
+  touch.clear();
   keys = {};
   mining = false;
   jumpQueued = false;
   sendInput();
 }
 function notice(text) {
-  game.notify(text);
-  $('panelFoot').textContent = text;
+  const hint = controlHint(text);
+  game.notify(hint);
+  $('panelFoot').textContent = hint;
 }
 function failure(error) {
   leaveScreen(
@@ -100,6 +122,7 @@ function leaveScreen(title, message) {
   ended = true;
   started = false;
   clearInterval(sender);
+  clearInputs();
   if (panel.open) panel.close();
   if (document.pointerLockElement) document.exitPointerLock();
   socket?.disconnect();
@@ -111,14 +134,12 @@ function leaveScreen(title, message) {
   renderer = null;
 }
 $('reload').onclick = () => location.reload();
-function lock() {
-  if (game.state.status !== 'alive' || !started) return;
+function resumePlay() {
+  if (!started || game.state.status !== 'alive') return;
   game.paused = false;
-  canvasLock();
-}
-function canvasLock() {
+  if (touchMode) return;
   try {
-    const p = $('world').requestPointerLock();
+    const p = canvas.requestPointerLock();
     p?.catch(() =>
       notice('Mouse capture was declined. Click the world to try again; Esc opens your field notes.')
     );
@@ -130,7 +151,7 @@ function closePanel() {
   if (game.openChest) act({ op: 'closeChest' });
   panel.close();
   clearInputs();
-  if (started && game.state.status === 'alive') lock();
+  resumePlay();
 }
 function openPanel(name = 'Journal') {
   if (!started || game.state.status === 'disaster') return;
@@ -147,7 +168,7 @@ panel.addEventListener('cancel', event => {
   event.preventDefault();
   closePanel();
 });
-$('menuButton').onclick = () => openPanel('Journal');
+onPress($('menuButton'), () => openPanel('Journal'));
 function renderPanel() {
   const festival = D.events.byId(game.state.eventId);
   if (!festival && tab === 'Festival') tab = 'Journal';
@@ -172,6 +193,7 @@ function renderPanel() {
     b.setAttribute('aria-current', tab === name ? 'page' : 'false');
     tabs.append(b);
   }
+  if (touchMode && changedPage) tabs.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   content.replaceChildren();
   content.className = '';
   if (tab === 'Wayfinder') compassPage();
@@ -585,7 +607,7 @@ function objectives() {
     [
       s.crafted.includes('woodPick') && s.crafted.includes('bench'),
       'Make a place to work',
-      'Tab → Craft: turn logs into planks; craft a workbench and a driftwood pick. Assign them in Pack. Right click places the bench.'
+      'Open Craft and turn logs into planks. Craft a workbench and a driftwood pick. Assign them in Pack. Aim at the ground and right click to set down the bench.'
     ],
     [
       s.crafted.includes('stonePick'),
@@ -667,6 +689,7 @@ function festivalPage(event) {
   paragraph('Turn in your finds before the festival ends. Unused quest items disappear. All earned rewards stay yours.');
 }
 function journalPage(festival) {
+  if (touchMode) paragraph('Drag Move to walk and drag the world to aim. Hold Mine to gather blocks. Tap Use to interact. Swipe the tabs above for more pages, including Help.');
   if (festival) {
     const link = button('', () => openPanel('Festival'), 'festival-link');
     link.append(icon(festival.gift?.reward || festival.quests[0].reward), el('strong', festival.title),
@@ -700,7 +723,7 @@ function journalPage(festival) {
   const ol = el('ol', undefined, 'objective-list');
   for (const [done, title, description] of objectives()) {
     const li = el('li');
-    li.append(el('strong', `${done ? '✓' : '○'} ${title}`, done ? 'done' : ''), el('p', description));
+    li.append(el('strong', `${done ? '✓' : '○'} ${title}`, done ? 'done' : ''), el('p', controlHint(description)));
     ol.append(li);
   }
   left.append(ol);
@@ -858,7 +881,9 @@ function packPage() {
     return;
   }
   paragraph(
-    `Pack ${G.total(s.inventory)} / ${D.C.pack} · Click an item to assign it to hotbar slot ${s.selected + 1}. Select another slot with 1–8 or below.`
+    `Pack ${G.total(s.inventory)} / ${D.C.pack} · ` + (touchMode
+      ? `Tap a slot below, then tap an item to assign it. Slot ${s.selected + 1} is selected.`
+      : `Click an item to assign it to hotbar slot ${s.selected + 1}. Select another slot with 1–8 or below.`)
   );
   const toolbar = el('div', undefined, 'toolbar');
   for (let n = 0; n < 8; n++)
@@ -1291,9 +1316,9 @@ function chartPage() {
       miniSignature = '';
       renderPanel();
     }));
-  } else controls.append(el('small', 'Click the chart to set a waypoint for this voyage.'));
+  } else controls.append(el('small', 'Select a point on the chart to set a waypoint for this voyage.'));
   wrap.append(controls);
-  controls.append(button('Light a rally flare here · G', () => act({ op: 'signal' })));
+  controls.append(button(touchMode ? 'Light a rally flare here' : 'Light a rally flare here · G', () => act({ op: 'signal' })));
   for (const f of game.state.signals || []) {
     ctx.font = 'bold 25px system-ui';
     ctx.strokeStyle = '#171a20';
@@ -1498,7 +1523,18 @@ function helpPage() {
   split.append(a, b);
   content.append(split);
   a.append(el('h3', 'Hands, feet, and a horizon'));
-  const controls = [
+  const controls = touchMode ? [
+    ['Move', 'Drag the stick to walk, swim or sail. Push to the rim to sprint or skate.'],
+    ['Look', 'Drag the world to steer. Aim the center crosshair at your target. Adjust Look sensitivity below.'],
+    ['Jump / Dive', 'Tap Jump to leap. Hold to rise, swim up or glide with a sail mantle. Hold Dive to descend.'],
+    ['Mine', 'Hold to gather a block or attack a creature. Drag while holding to follow a moving target.'],
+    ['Use', 'Interact with the target, board or leave a boat, or cast a fishing rod.'],
+    ['Hotbar', 'Tap a slot to select it. In Pack, choose a slot and tap an item to assign it.'],
+    ['Place / Rotate', 'Place builds, eats the selected food or launches a raft. Rotate turns a furnishing.'],
+    ['Eat', 'Eat the selected food or a sunberry. On Easy, tap Eat in the rescue prompt to recover.'],
+    ['Field notes', 'Swipe the tabs for more pages. Track materials in Craft. Set a waypoint or light a flare in Chart.'],
+    ['Statues', 'Pin a plan, aim at your first block and tap Trace. Use − and + to change rows.']
+  ] : [
     ['WASD', 'Walk / swim / sail. Mouse steers your view and vessel.'],
     ['Space / Shift', 'Jump or swim upward / walk faster. C dives while swimming.'],
     [
@@ -1550,7 +1586,7 @@ function helpPage() {
     b
   );
   paragraph(
-    'Use a desktop keyboard and mouse. Press Escape for the field notes and choose Crew to leave.',
+    'Open Field notes and choose Crew to leave.',
     b
   );
   const settings = changes => act({ op: 'settings', ...game.state.settings, ...changes });
@@ -1567,7 +1603,7 @@ function helpPage() {
   range.max = '3';
   range.step = '.05';
   range.value = game.state.settings.sensitivity;
-  range.setAttribute('aria-label', 'Mouse sensitivity');
+  range.setAttribute('aria-label', 'Look sensitivity');
   range.onchange = () => settings({ sensitivity: Number(range.value) });
   const view = el('select');
   view.setAttribute('aria-label', 'Render distance');
@@ -1584,14 +1620,54 @@ function helpPage() {
   toolbar.append(el('label', 'Look sensitivity'), range, view);
   content.append(toolbar);
 }
-const canvas = $('world');
+function playing() {
+  return started && !game.paused && !panel.open && game.state.status === 'alive' &&
+    (touchMode || document.pointerLockElement === canvas);
+}
+function look(dx, dy, scale) {
+  const p = game.state.player;
+  const sensitivity = scale * game.state.settings.sensitivity;
+  const yaw = p.yaw - dx * sensitivity;
+  p.yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+  p.pitch = W.clamp(p.pitch - dy * sensitivity, -1.49, 1.49);
+}
+const touch = touchControls({
+  canvas, stick: $('moveStick'), jump: $('touchJump'), dive: $('touchDive'), mine: $('touchMine'),
+  active: () => touchMode && playing() && !game.state.rescueMs,
+  look: (dx, dy) => look(dx, dy, .006),
+  send: sendInput
+});
+document.body.classList.toggle('touch-play', touchMode);
+// Follow the actual input on hybrids, including the tap that closes a dialog.
+document.addEventListener('pointerdown', event => {
+  const direct = event.pointerType === 'touch' || event.pointerType === 'pen';
+  if (touchMode === direct || (!direct && event.target !== canvas && !panel.open && started)) return;
+  clearInputs();
+  touchMode = direct;
+  document.body.classList.toggle('touch-play', direct);
+  if (direct && document.pointerLockElement === canvas) document.exitPointerLock();
+}, true);
+addEventListener('resize', () => {
+  if (touchMode && started) clearInputs();
+});
+function playButton(node, action) {
+  onPress(node, () => {
+    if (touchMode && playing()) action();
+  });
+}
+playButton($('touchPlace'), place);
+playButton($('touchUse'), use);
+playButton($('touchRotate'), rotate);
+playButton($('touchEat'), () => act({ op: 'eat' }));
+for (const button of document.querySelectorAll('.rescue button')) {
+  button.onclick = () => { if (game.state.rescueMs) act({ op: 'eat' }); };
+}
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
   failure(new Error('WebGL context lost'));
 });
 canvas.addEventListener('click', () => {
-  if (started && !panel.open && game.state.status === 'alive' && document.pointerLockElement !== canvas)
-    lock();
+  if (!touchMode && !panel.open && document.pointerLockElement !== canvas) resumePlay();
 });
 canvas.addEventListener('contextmenu', event => event.preventDefault());
 canvas.addEventListener('mousedown', event => {
@@ -1600,12 +1676,16 @@ canvas.addEventListener('mousedown', event => {
     mining = true;
     sendInput();
   }
-  if (event.button === 2) {
-    const action = { op: 'place' };
-    if (D.items[game.selected()]?.rotatable) action.facing = ((Math.round(-game.state.player.yaw / (Math.PI / 2)) % 4) + 4) % 4;
-    act(action, () => audio.effect('place'));
-  }
+  if (event.button === 2) place();
 });
+function place() {
+  const action = { op: 'place' };
+  if (D.items[game.selected()]?.rotatable) action.facing = ((Math.round(-game.state.player.yaw / (Math.PI / 2)) % 4) + 4) % 4;
+  act(action, () => audio.effect('place'));
+}
+function rotate() {
+  act({ op: 'rotate' }, () => audio.effect('place'));
+}
 addEventListener('mouseup', () => {
   if (!mining) return;
   mining = false;
@@ -1613,10 +1693,7 @@ addEventListener('mouseup', () => {
 });
 addEventListener('mousemove', event => {
   if (document.pointerLockElement !== canvas || game.paused) return;
-  const p = game.state.player;
-  const yaw = p.yaw - event.movementX * 0.0022 * game.state.settings.sensitivity;
-  p.yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
-  p.pitch = W.clamp(p.pitch - event.movementY * 0.0022 * game.state.settings.sensitivity, -1.49, 1.49);
+  look(event.movementX, event.movementY, .0022);
 });
 let lastWheel = 0;
 canvas.addEventListener(
@@ -1676,48 +1753,50 @@ addEventListener('keydown', event => {
   keys[event.code] = true;
   if (['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(event.code)) event.preventDefault();
   if (game.paused) return;
-  if (event.code === 'KeyV') activities.project(game, notice);
+  if (event.code === 'KeyV') activities.project(game);
   if (event.code === 'KeyG') act({ op: 'signal' });
   if (event.code === 'BracketLeft' || event.code === 'BracketRight')
     activities.stepPlan(game, event.code === 'BracketLeft' ? -1 : 1);
   if (event.code === 'Space') jumpQueued = true;
-  if (event.code === 'KeyE') {
-    const instrument = D.blocks[game.target()?.id]?.key;
-    act({ op: 'use' }, result => {
-      if (result.resident) {
-        residentRole = result.resident;
-        openPanel('Camp visit');
-      }
-      if (result.melody) {
-        tune = result.melody;
-        openPanel('Echo the tide');
-      }
-      audio.effect(
-        instrument === 'nightjarChimes'
-          ? 'nightjar'
-          : ['gramophone', 'reedOrgan', 'gloamOrgan'].includes(instrument)
-            ? 'music'
-            : 'use'
-      );
-      if (result.chest) openPanel('Pack');
-      if (result.compass) openPanel('Wayfinder');
-      if (result.legend) {
-        viewingLegend = result.legend;
-        openPanel(W.realms.afterglow[game.state.realm] ? 'Gallery of Echoes' : 'Treasury of Rain');
-      }
-    });
-  }
-  if (event.code === 'KeyR') act({ op: 'rotate' }, () => audio.effect('place'));
+  if (event.code === 'KeyE') use();
+  if (event.code === 'KeyR') rotate();
   if (event.code === 'KeyF') act({ op: 'eat' });
   sendInput();
 });
+function use() {
+  const instrument = D.blocks[game.target()?.id]?.key;
+  act({ op: 'use' }, result => {
+    if (result.resident) {
+      residentRole = result.resident;
+      openPanel('Camp visit');
+    }
+    if (result.melody) {
+      tune = result.melody;
+      openPanel('Echo the tide');
+    }
+    audio.effect(
+      instrument === 'nightjarChimes'
+        ? 'nightjar'
+        : ['gramophone', 'reedOrgan', 'gloamOrgan'].includes(instrument)
+          ? 'music'
+          : 'use'
+    );
+    if (result.chest) openPanel('Pack');
+    if (result.compass) openPanel('Wayfinder');
+    if (result.legend) {
+      viewingLegend = result.legend;
+      openPanel(W.realms.afterglow[game.state.realm] ? 'Gallery of Echoes' : 'Treasury of Rain');
+    }
+  });
+}
 addEventListener('keyup', event => {
   delete keys[event.code];
   sendInput();
 });
 document.addEventListener('pointerlockchange', () => {
   // A shortcut can finish and open the journal while mouse capture is still pending.
-  if (panel.open && document.pointerLockElement === canvas) document.exitPointerLock();
+  if ((panel.open || touchMode) && document.pointerLockElement === canvas) document.exitPointerLock();
+  if (touchMode) return;
   if (document.pointerLockElement !== canvas) {
     clearInputs();
     if (started && !panel.open && $('fatal').hidden && game.state.status === 'alive') openPanel('Journal');
@@ -1754,8 +1833,9 @@ function hud(now) {
     message.hidden = !s.rescueMs;
     if (!message.hidden) {
       const food = D.items[game.rescueFood()];
-      message.textContent = `0 Life · ${Math.ceil(s.rescueMs / 1000)} s · ` +
-        (food ? `Press F to eat ${food.name} and recover` : 'No healing food in your pack');
+      message.querySelector('button').hidden = !food;
+      message.querySelector('span').textContent = `0 Life · ${Math.ceil(s.rescueMs / 1000)} s · ` +
+        (food ? (touchMode ? food.name : `Press F to eat ${food.name} and recover`) : 'No healing food in your pack');
     }
   }
   $('food').textContent = `◒ Food ${Math.ceil(p.food)}`;
@@ -1818,7 +1898,7 @@ function hud(now) {
       Object.values(s.expedition.fieldworks).filter(stage => stage === 2).length + '/2 landmarks restored. Clues in Expedition.'
     : onExpedition()
     ? realmName() + ' · ' + W.realms.caches[s.realm].filter(c => s.quest.finds.includes(c.id)).length + ' / ' + W.realms.caches[s.realm].length + ' caches. Clues in Expedition.'
-    : objective ? objective[1] + '. ' + objective[2] : 'Consult Expedition to follow the keystone trail.';
+    : objective ? objective[1] + (touchMode ? '' : '. ' + objective[2]) : 'Consult Expedition to follow the keystone trail.';
   if (W.realms.highwater[s.realm]) {
     const count = s.quest.tuning[s.realm], bud = game.world.trials[count];
     const next = bud ? 'Next · ' + bud.name + ' (' + bud.x + ', ' + bud.z + ')' :
@@ -1842,7 +1922,7 @@ function hud(now) {
   }
   const target = game.target(),
     actor = game.encounters.target();
-  $('targetLabel').textContent = actor
+  let label = actor
     ? `${actor.species.name} · ${s.expedition.creatures[actor.id]?.health ?? '–'}/${actor.species.health || 3} · ${sanctuary ? 'leave sanctuary to attack' : 'hold left click'}`
     : target
       ? D.blocks[target.id].name +
@@ -1856,18 +1936,18 @@ function hud(now) {
         ? `Fishing · ${Math.ceil(game.fishing)}s`
         : '';
   if (target?.id === D.ids.dewWell)
-    $('targetLabel').textContent = D.items[s.realm + 'Dew'].name + (s.quest.daily[s.realm] >= s.utcDay ? ' · refills at midnight UTC' : ' · E to gather');
-  if (target?.id === D.ids.reliquary) $('targetLabel').textContent = (W.realms.afterglow[s.realm] ? 'Gallery of Echoes' : 'Treasury of Rain') + ' · E to inspect legend';
-  if (target?.id === D.ids.springPetal) $('targetLabel').textContent = 'Spring petal · Space to launch';
+    label = D.items[s.realm + 'Dew'].name + (s.quest.daily[s.realm] >= s.utcDay ? ' · refills at midnight UTC' : ' · E to gather');
+  if (target?.id === D.ids.reliquary) label = (W.realms.afterglow[s.realm] ? 'Gallery of Echoes' : 'Treasury of Rain') + ' · E to inspect legend';
+  if (target?.id === D.ids.springPetal) label = 'Spring petal · Space to launch';
   if (s.realm === 'cap' && game.world.survey.liftAt(p))
-    $('targetLabel').textContent = 'Spore lift · Hold Space to rise · Walk off at the top · C to descend';
+    label = 'Spore lift · Hold Space to rise · Walk off at the top · C to descend';
   if (s.realm === 'bone' && p.y < 17 && game.world.get(p.x, p.y - .2, p.z) === D.ids.boneTile && !target)
-    $('targetLabel').textContent = 'Glazed trail · Hold Shift to skate along the gold strip';
+    label = 'Glazed trail · Hold Shift to skate along the gold strip';
   if (target?.id === D.ids.tuningBud) {
     const i = game.world.trials.findIndex(t => t.x === target.x && t.z === target.z);
     const task = s.realm === 'deep' ? game.tuningWindow() ? 'Press E now' : i === 1 ? 'Wait for the pulse to pass' : 'Wait for the last 3 s'
       : s.pollenUntil > s.time ? 'E to pollinate' : 'Launch from a pink petal first';
-    $('targetLabel').textContent = game.world.trials[i].name + ' · ' +
+    label = game.world.trials[i].name + ' · ' +
       (i < s.quest.tuning[s.realm] ? 'Tuned' : i === s.quest.tuning[s.realm] ? task : 'Tune earlier buds first');
   }
   const site = G.resonanceSites[s.realm];
@@ -1884,23 +1964,24 @@ function hud(now) {
         }
       }
     }
-    $('targetLabel').textContent = D.blocks[target.id].name + ' · ' + hint;
+    label = D.blocks[target.id].name + ' · ' + hint;
   }
   const host = D.events.hostAt(game, target);
   const person = D.events.figureAt(game, target, game.residents);
   if (person) {
     const role = window.EWHomestead.residents[person.role];
-    $('targetLabel').textContent = person.role === 'weighmaster' ? window.EWHomestead.weighmaster + ' · E for yesterday’s prizes' :
+    label = person.role === 'weighmaster' ? window.EWHomestead.weighmaster + ' · E for yesterday’s prizes' :
       role.name + (person.number !== myNumber ? ' · Visiting only' : role.pool ?
         ' · E to collect · ' + s.campLife.stock[person.role].count + ' ready' : ' · E to talk');
   } else if (host) {
-    $('targetLabel').textContent = host.npc ? host.npc + ' · E to talk' :
+    label = host.npc ? host.npc + ' · E to talk' :
       s.eventProgress?.gift ? 'Christmas gift · Already opened' : 'Christmas gift · E to unwrap';
   } else if (target?.id === D.ids.wayCoffer && s.eventProgress) {
     const cache = game.world.wayCaches.find(c => W.key(...c.chest) === W.key(target.x, target.y, target.z));
     const find = cache && D.events.findAt(s, cache.id);
-    if (find) $('targetLabel').textContent = D.items[find.item].name + ' · E to collect';
+    if (find) label = D.items[find.item].name + ' · E to collect';
   }
+  $('targetLabel').textContent = controlHint(label);
   $('mining').hidden = game.mineProgress <= 0;
   $('mining').value = target ? game.mineProgress / D.blocks[target.id].hardness : 0;
   if (noticeSerial !== game.messageSerial) {
@@ -1910,12 +1991,17 @@ function hud(now) {
     if (game.message.startsWith('Gathered')) audio.effect('mine');
   }
   if (now - noticeTime > 6500) $('notice').textContent = '';
-  const signature = JSON.stringify([s.hotbar, s.inventory, s.selected]);
+  const signature = JSON.stringify([touchMode, s.hotbar, s.inventory, s.selected]);
   if (signature !== hotSignature) {
     hotSignature = signature;
     $('hotbar').replaceChildren();
     s.hotbar.forEach((id, n) => {
-      const cell = el('div', undefined, 'hot' + (n === s.selected ? ' active' : ''));
+      const cell = el(touchMode ? 'button' : 'div', undefined, 'hot' + (n === s.selected ? ' active' : ''));
+      if (touchMode) {
+        playButton(cell, () => act({ op: 'select', slot: n }));
+        cell.setAttribute('aria-label', `Slot ${n + 1} · ${D.items[id].name} × ${s.inventory[id] || 0}`);
+        cell.setAttribute('aria-pressed', String(n === s.selected));
+      }
       cell.title = D.items[id].name;
       cell.append(el('small', String(n + 1)), icon(id), el('b', String(s.inventory[id] || 0)));
       $('hotbar').append(cell);
@@ -1927,7 +2013,7 @@ function hud(now) {
     const signature =
       peers.map(o => Math.floor(o.x) + ',' + Math.floor(o.z)).join('/') +
       `:${s.seed}:${Math.floor(p.x)}:${Math.floor(p.z)}:${game.world.revision}:${p.yaw.toFixed(1)}`;
-    if (miniSignature !== signature) {
+    if (miniSignature !== signature && (!touchMode || $('miniChart').offsetWidth)) {
       miniSignature = signature;
       const raster = miniChart.raster(p.x, p.z),
         ctx = $('miniMap').getContext('2d');
@@ -1959,19 +2045,18 @@ function hud(now) {
 function sendInput(force = false) {
   if (!started || !socket.connected) return;
   const p = game.state.player;
-  const active =
-    !game.paused && !panel.open && document.pointerLockElement === canvas && game.state.status === 'alive';
+  const held = touch.state;
   const bits = [
-    keys.KeyW,
-    keys.KeyS,
-    keys.KeyA,
-    keys.KeyD,
-    keys.Space || jumpQueued,
-    keys.ShiftLeft || keys.ShiftRight,
-    keys.KeyC,
-    mining
+    keys.KeyW || held.forward,
+    keys.KeyS || held.back,
+    keys.KeyA || held.left,
+    keys.KeyD || held.right,
+    keys.Space || jumpQueued || held.jump,
+    keys.ShiftLeft || keys.ShiftRight || held.sprint,
+    keys.KeyC || held.down,
+    mining || held.mine
   ];
-  const mask = active ? bits.reduce((value, down, n) => (down ? value | (1 << n) : value), 0) : 0;
+  const mask = playing() ? bits.reduce((value, down, n) => (down ? value | (1 << n) : value), 0) : 0;
   const signature = [mask, p.yaw, p.pitch].join(',');
   const now = performance.now();
   if (!force && signature === lastInput && now - sentAt < 200) return;
@@ -2002,7 +2087,7 @@ function installArrival(snapshot) {
   next.canBuild = (x, z) => !next.world.isProtected(x, z) && !bases.some(b =>
     b.number !== myNumber && Math.hypot(Math.floor(x) + .5 - b.x, Math.floor(z) + .5 - b.z) <= window.EWSoundings.baseRadius
   );
-  next.paused = panel.open || document.pointerLockElement !== canvas;
+  next.paused = panel.open || (!touchMode && document.pointerLockElement !== canvas);
   motion.receive(next.state.player, next.state.time, performance.now(), true);
   previousRenderer?.dispose();
   game = next;
@@ -2042,6 +2127,7 @@ function applyFrame(f) {
   motion.receive(f.player, f.time, performance.now(), resetMotion || s.status !== f.status || s.player.boat !== f.player.boat);
   resetMotion = false;
   for (const key of ['health', 'food', 'warmth', 'boat']) s.player[key] = f.player[key];
+  if (f.rescueMs && !s.rescueMs) clearInputs();
   Object.assign(s, { time: f.time, status: f.status, rescueMs: f.rescueMs, disaster: f.disaster, buff: f.buff, boats: f.boats });
   game.mineProgress = f.mining;
   game.fishing = f.fishing;

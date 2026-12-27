@@ -2,6 +2,27 @@
 
 Sign in and choose **Emberwake Together · Multiplayer** on the Games page, or open `/emberwake-online/`. The harbormaster lives at `/emberwake-online/harbormaster`. The cooperative client is maintained in its own directory. The original single-player game remains at `/emberwake-isles/` with its browser saves. [Multiplayer source guide](../../multiplayer/emberwake/README.md)
 
+## Playing on a phone or tablet
+
+Tap **Join the voyage**, then **Return to play**. The touch controls appear over the world in portrait or landscape. Try gathering driftwood on the beach first. Drag the scenery until the crosshair rests on a log, then hold **Mine** until the log goes into your pack.
+
+| To do this | Touch control | Keyboard or mouse |
+| --- | --- | --- |
+| Walk, swim or sail | Drag **Move** with your left thumb. Push it to the rim to run or skate. Lift to stop. | WASD, Shift |
+| Look and steer | Drag the world with another finger while moving. | Mouse |
+| Jump, swim up, ride a lift or glide | Tap **Jump** to leap or hold to rise or glide. Hold **Dive** to descend. | Space, C |
+| Gather or attack | Hold **Mine**. Drag from the button to keep aiming as a creature moves. | Hold left click |
+| Talk, open a chest, fish, board or leave a boat | Aim and tap **Use**. | E |
+| Select equipment | Tap one of the eight slots at the bottom. In **Pack**, choose a slot and tap an item to assign it. | 1–8 or mouse wheel |
+| Build, launch a raft or eat the selected food | Tap **Place**. Aim at a placed furnishing and tap **Rotate** to turn it. | Right click, R |
+| Eat selected food or a sunberry | Tap **Eat** beside Field notes. | F |
+| Open the journal, pack, recipes or map | Tap **Field notes** and swipe the tabs sideways. **Chart** also lets you mark a waypoint or light a rally flare. | Esc, J, I, B, M, G |
+| Follow a statue plan | Pin it in **Statues**, aim at the first block and tap **Trace**. Use **−** and **+** for rows or **Reset** to clear the outline. | V, [ and ] |
+
+Adjust **Look sensitivity** under **Field notes → Help**. Try **Low** render distance if the game runs slowly. Opening Field notes stops your controls while the world continues. After switching apps or turning your device, start a fresh drag to move again.
+
+[Portrait controls at a Cedar chest](validation/touch-chest.jpg) · [Landscape controls with a pinned plan](validation/touch-844x390.jpg)
+
 ## Player difficulty
 
 Each sailor starts on **Normal** with the original rules. The harbormaster can change one sailor to **Easy** during a voyage or while they are offline. Your Life display shows Easy when it applies. Your crew still fights the same creatures and shares victories.
@@ -9,7 +30,7 @@ Each sailor starts on **Normal** with the original rules. The harbormaster can c
 - Enemy hits cost half the Life they would on Normal, after armor, accessories and camp resistance. Hunger and cold still change the Food and Warmth meters, but cannot hurt you or interrupt recovery.
 - Guardian warnings match your dodge area. Easy gives you 0.75 blocks more room at the edges and up to half a second after the usual impact to reach safety. Low waves are easier to jump. A successful counter still opens the shield for everyone.
 - Against a timed shield, Easy hits deal half the damage of a hit in the exposed window. For example, before bonuses, Godtide deals 128 through the shield and 256 during the opening. You still need access to the arena.
-- At **0 Life** you have **five real seconds** to press **F**. The prompt names the healing food you will eat, preferring the selected item, then a sunberry, then another healing food in your pack. You can also select food and right-click. One positive heal lets you continue. You cannot move, attack, travel or regenerate while down. Another hit cannot put you below zero or restart the countdown. Disconnecting does not stop the clock. If it expires you wake at home with your pack.
+- At **0 Life** you have **five real seconds** to tap **Eat** in the rescue prompt or press **F**. The prompt names the healing food you will eat, preferring the selected item, then a sunberry, then another healing food in your pack. You can also select food and tap **Place** or right-click. One positive heal lets you continue. You cannot move, attack, travel or regenerate while down. Another hit cannot put you below zero or restart the countdown. Disconnecting does not stop the clock. If it expires you wake at home with your pack.
 - Falls, vents and reef shocks retain their usual damage. Reaching zero from one of these still gives you five seconds on Easy. The boundary storm sends you home directly on either difficulty.
 
 ## Understory
@@ -70,7 +91,7 @@ One fresh, seeded archipelago spans 3,072 × 3,072 horizontal blocks and 80 vert
 - B opens the recipe book, I the pack, M the chart and J the journal. Each player has a permanent crew callsign and coat color. The world advances while anyone is aboard, including when field notes are open.
 - Each account can collect 34 home treasures, eight Reach caches, the Equinox and frontier finds and the Highwater, Solstice, Afterglow and Understory finds once. Each Highwater realm has three hidden treasures and two key fragments. Each Solstice and Afterglow realm has five treasures and two key fragments. Each Understory realm has five coffers. The home chart includes three flooded reef passages, two land chambers and the three personal seals. The journal gives clues. Shared storage contains actual item counts. A successful withdrawal immediately changes the contents for everyone using the box.
 - A new character has one harbor pennant in slot 8. Place it on a dry floor with headroom. It protects a 64-block horizontal radius at every elevation. Keep markers over 128 blocks apart, over 76 blocks from any treasure and over 84 blocks from the shared landing. Mine your pennant to move home. Visitors can enter and use portals. The owner controls blocks, stations, gardens, residents and storage inside the claim.
-- If you get trapped, press Esc and choose **Unstuck** in the field-notes footer. It takes you and your pack to your own pennant, or to the starter island if you have yet to plant one. It works on every chart while you have Life and no boundary disaster is underway.
+- If you get trapped, tap **Field notes** or press Esc and choose **Unstuck** in the field-notes footer. It takes you and your pack to your own pennant, or to the starter island if you have yet to plant one. It works on every chart while you have Life and no boundary disaster is underway.
 - At the outer storm line, a short disaster returns the sailor to their pennant with their pack. The shared landing is the fallback for a sailor without a base. A disconnect during a storm carries the same consequence. An abandoned vessel drifts back to the warning ring on its original bearing. Shared portal exits appear on the chart when a player stands on a placed pad.
 
 The Expedition journal tracks the three home seals. Plant a personal pennant, bring the seals and two copper to a bench, then use the crafted keystone at the Sundered Causeway. The golden keystone at Crosswind Landing opens the return passage. Tideglass pads link places in the archipelago and Echo pads link places in the Reach. Predators, fumaroles, falls and the fracture storm can end an expedition. The player wakes at their home pennant with their pack.
@@ -148,11 +169,20 @@ Use **Pause and save**, confirm the checkpoint and keep a backup. Deploy the ser
 
 ### Capacity
 
-The small-crew design supports eight concurrent players and 64 persistent accounts in one world. Each map supports 45,000 changed voxel cells, 12,000 placed objects, 512 planted beds, 64 storage chests and 64 vessels. All fourteen maps and their players share an 8 MiB checkpoint limit. The interface targets desktop keyboard/mouse and WebGL 2. It has no distributed simulation or client-side movement prediction.
+The small-crew design supports eight concurrent players and 64 persistent accounts in one world. Each map supports 45,000 changed voxel cells, 12,000 placed objects, 512 planted beds, 64 storage chests and 64 vessels. All fourteen maps and their players share an 8 MiB checkpoint limit. The client requires WebGL 2 and supports touch through Pointer Events or a keyboard and mouse with pointer lock. It has no distributed simulation or client-side movement prediction.
 
 ## Local verification
 
-Use the Node version in the repository’s Volta configuration. The focused command is `npm test -- tests/unit/emberwake --coverage=false`. Run the isolated browser scenario from the repository root with Playwright, Chromium and a disposable loopback Mongo. The harness binds a random loopback HTTP port, uses synthetic site sessions, creates a unique test database and drops only that database on exit.
+Use the Node version in the repository’s Volta configuration. The focused command is `npm test -- tests/unit/emberwake --coverage=false`.
+
+The [touch scenario](../../tests/browser/emberwake/touch.cjs) runs the real game and socket with a synthetic login and an in-memory test world. It needs Playwright and Chromium. Set `EVIDENCE_DIR` for screenshots. The test supplies a chest and a chair, then uses emulated touch to select, place, open, mine and rotate. It checks two-finger movement and look, cancellation, field notes, statue controls and phone and tablet sizes. It stages a fresh arrival, loss of focus and an Easy knockout with a sunberry to exercise input cleanup and rescue. The screenshots above come from Chromium emulation. Check gestures and performance on physical devices as well.
+
+```sh
+NODE_ENV=test PLAYWRIGHT_MODULE=/path/to/playwright CHROMIUM_PATH=/path/to/chrome \
+  node tests/browser/emberwake/touch.cjs
+```
+
+Run the desktop multiplayer scenario from the repository root with Playwright, Chromium and a disposable loopback Mongo. The harness binds a random loopback HTTP port, uses synthetic site sessions, creates a unique test database and drops only that database on exit.
 
 ```sh
 docker run -d --rm --name emberwake-test-mongo --tmpfs /data/db -p 127.0.0.1:37028:27017 mongo:8.0 --bind_ip_all
