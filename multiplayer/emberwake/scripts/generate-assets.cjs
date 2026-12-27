@@ -9,6 +9,9 @@ const out = path.join(__dirname, '../assets');
 fs.mkdirSync(path.join(out, 'icons'), {
   recursive: true
 });
+const { portrait } = require('./boss-art.cjs');
+for (const { species } of require('../js/realm-content').roster)
+  fs.writeFileSync(path.join(out, 'icons', 'boss-' + species.form + '.svg'), portrait(species));
 function crc(b) {
   let c = 0xffffffff;
   for (const n of b) {
@@ -50,6 +53,12 @@ function skyGrain(grain, x, y) {
 function reachColor(block, x, y, radius) {
   const diagonal = Math.abs(x - 7.5) + Math.abs(y - 7.5);
   switch (block.grain) {
+    case 'chord': return Math.abs(x - 8) + Math.abs(y - 8) < 6 && x % 3 ? '#e7baff' : null;
+    case 'stars': return (x * 7 + y * 11) % 101 === 1 ? '#b28a68' : x + y === 15 ? '#403661' : null;
+    case 'score': return (y >= 4 && y <= 12 && y % 2 === 0) || (x === 9 && y > 2 && y < 11) ||
+      Math.hypot(x - 7, y - 10) < 2 ? '#593149' : null;
+    case 'register': return x === 0 || y === 0 || x === 15 || y === 15 ? '#ffd785' :
+      Math.abs(x - 7.5) + Math.abs(y - 7.5) < 5 ? '#fff4b8' : '#982842';
     case 'spots': return Math.hypot(x - 5, y - 4) < 2.2 || Math.hypot(x - 12, y - 11) < 3 ? '#ffe0af' : null;
     case 'wildGills': return (x + Math.floor(y / 4)) % 4 === 0 ? '#21a996' : null;
     case 'foxFire': return diagonal < 3 || Math.abs(diagonal - 6) < 1 && x % 4 ? '#85ffcf' : null;

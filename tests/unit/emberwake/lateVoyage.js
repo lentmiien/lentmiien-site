@@ -45,4 +45,37 @@ function highwater() {
   }
   return g;
 }
-module.exports = { face, use, craft, highwater, alice };
+// Stand on a ship-ready v12 save. The Circuit itself has no receipts yet.
+function understory() {
+  const g = highwater(), q = g.state.quest;
+  for (const routes of [W.realms.solstice, W.realms.afterglow, W.realms.understory]) {
+    for (const [id, route] of Object.entries(routes)) {
+      q.frontierOpen.push(id);
+      q.wards.push(id);
+      q.finds.push(...route.keyFinds, ...route.wardFinds);
+      const { world, shared } = g.sea.realms[id];
+      shared.expedition.guardianDefeated = true;
+      shared.expedition.creatures[world.regions.at(-1).id + ':0'] = { health: 0, recoveryAt: g.sea.now() + 86400000 };
+    }
+  }
+  for (const sites of Object.values(W.realms.caches)) for (const site of sites) {
+    if (q.finds.includes(site.id)) for (const id of site.requires || []) if (!q.finds.includes(id)) q.finds.push(id);
+  }
+  g.sea.enterRealm(g, 'cap', 'horizon');
+  return g;
+}
+// Give each additional sailor their own pennant and independent personal data.
+function addSailor(data, user) {
+  const sailor = JSON.parse(JSON.stringify(data.crew[0]));
+  sailor.user = user;
+  sailor.number = data.crew.length + 1;
+  const x = 100 + data.crew.length * 200;
+  const base = x + ',61,0';
+  const world = new W.World(data.seed, data.edits);
+  world.set(x, 61, 0, D.ids.baseMarker);
+  data.edits = world.serialize();
+  sailor.data.base = base;
+  data.placed[base] = D.ids.baseMarker;
+  data.crew.push(sailor);
+}
+module.exports = { face, use, craft, highwater, alice, understory, addSailor };

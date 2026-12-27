@@ -40,6 +40,15 @@
     const [ox, oy, oz] = cast.origin, [x, y, z] = cast.aim;
     // Afterglow shows the refuge instead of flooding the entire arena with
     // warning geometry. Both the shot check and the impact use this footprint.
+    if (cast.form === 'lion') {
+      return [{ kind: 'disc', safe: true, x, y, z, radius: cast.fierce ? 1.55 : 2.25, leap: cast.double ? .62 : 0 }];
+    }
+    if (cast.form === 'serpent') {
+      const width = cast.fierce ? 1.25 : 2;
+      // The first note is a hollow ring. Its echo splits into two small pools.
+      if (!cast.double) return [{ kind: 'disc', safe: true, x, y, z, inner: 13 - width, radius: 13 + width }];
+      return [cast.aim, cast.twin].map(([x, y, z]) => ({ kind: 'disc', safe: true, x, y, z, radius: width + .35 }));
+    }
     if (cast.form === 'moth') {
       // Two blooms straddle the target's bearing. Either can shelter the party.
       return [cast.aim, cast.twin].map(([x, y, z]) =>
@@ -135,6 +144,9 @@
     });
   }
   function castWarning(cast) {
+    if (cast.form === 'lion') return cast.double ? 'Solar leap! Jump on the gold beacon at impact.' :
+      'Pierce the sun! Shoot from the turquoise beacon and hold it.';
+    if (cast.form === 'serpent') return cast.double ? 'Echo! Run to either turquoise pool.' : 'Aria! Return to the turquoise ring.';
     if (cast.form === 'moth') return 'Twin bloom! Shelter in either turquoise flower.';
     if (cast.form === 'whale') return cast.double ? 'Breach! Jump inside the ring at impact.' : 'Ballast! Land inside the ring.';
     if (cast.form === 'roc') return 'Ground the bolt! Stand in the turquoise beacon when it strikes.';
@@ -159,11 +171,16 @@
     const range = s => Math.hypot(s.x - p.x, s.z - p.z);
     const zone = zones.length === 2 && range(zones[1]) < range(zones[0]) ? zones[1] : zones[0];
     const dx = zone.x - p.x, dz = zone.z - p.z, distance = Math.hypot(dx, dz);
+    if (cast.form === 'lion' && distance <= zone.radius) {
+      if (zone.leap) return cast.impactAt - now > .52 ? 'Solar leap · get ready…' : 'Solar leap · JUMP NOW!';
+      if (!insideCast(actor, p)) return cast.primed ? 'Sun pierced · hold still!' : 'Shoot Aurex now!';
+    }
     if (cast.form === 'whale' && distance >= zone.inner && distance <= zone.radius) {
       if (!zone.leap) return 'Ballast · keep both feet on the ring!';
       return cast.impactAt - now > .52 ? 'Breach · get ready to jump…' : 'Breach · JUMP NOW!';
     }
     if (!insideCast(actor, p)) {
+      if (cast.form === 'serpent') return 'In tune · hold still until impact!';
       if (cast.form === 'moth') return 'In bloom · hold still until impact!';
       if (cast.form === 'roc') return 'Hold the beacon until impact!';
       return cast.primed ? 'Seal pierced · hold this ring!' : 'Shoot the Kraken now!';
@@ -176,6 +193,8 @@
     // In the first-person camera the beacon can start just outside the FOV.
     const bearing = Math.atan2(dx, -dz) + p.yaw;
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][Math.round(bearing * 4 / Math.PI) & 7];
+    if (cast.form === 'lion' || cast.form === 'serpent')
+      return `${zone.leap ? 'Jump at impact' : cast.form === 'lion' ? 'Move then fire' : 'Echo'} ${arrow} ${distance.toFixed(1)} m`;
     if (cast.form === 'moth') return `Nearest bloom ${arrow} ${distance.toFixed(1)} m`;
     return `Ground the bolt · beacon ${arrow} ${distance.toFixed(1)} m`;
   }
@@ -199,6 +218,7 @@
 
   function strikeName(cast) {
     return {
+      lion: cast.double ? 'Solar leap' : 'Sun lance', serpent: cast.double ? 'Echo' : 'Aria',
       moth: 'Spore burst', whale: cast.double ? 'Breach' : 'Ballast',
       roc: 'Thunderbolt', kraken: 'Ink tide',
       ram: cast.double ? 'Crossbar' : 'Hammerfall', owl: cast.double ? 'Midnight' : 'Falling stars',
@@ -211,6 +231,9 @@
   // Resolve everyone at the normal impact. Easy sailors who still need
   // to dodge (or fire from the ring) can finish during the next half second.
   // Keep visitor references on the actor, never in the replicated cast.
+  function requiresShot(cast) {
+    return cast.form === 'kraken' || cast.form === 'lion' && !cast.double;
+  }
   function landCast(a, visitors, now) {
     const cast = a.cast, shield = a.species.timedShield;
     const first = !cast.landed;
@@ -221,12 +244,13 @@
     }
     const pending = a.pendingDodges, holders = [];
     const deadline = cast.impactAt + dodgeSeconds;
-    const needsShot = cast.form === 'kraken' && !cast.primed;
+    const needsShot = requiresShot(cast) && !cast.primed;
     for (const v of first ? visitors : [...pending.keys()]) {
       const p = v.state.player, held = pending.get(v);
       pending.delete(v);
       if (!visitors.includes(v) || v.state.status !== 'alive' || p.health <= 0 ||
           !v.canFightGuardian(a) || v.isSanctuary(p.x, p.z)) continue;
+      if (a.species.arena) v.sea.circuit.touch();
       const easy = v.state.difficulty === 'easy';
       // A sailor who already held the ring owes only the shot.
       const safe = held || ((first || now <= deadline) && !castHits(castFor(a, v), p));
@@ -243,7 +267,7 @@
         a.exposedUntil = now + 2.2;
         a.nextCast = a.exposedUntil + .85;
       }
-      for (const v of holders) v.notify(success ? 'Shield broken! Strike now!' : 'Shoot from the ring before impact to break the seal.');
+      for (const v of holders) v.notify(success ? 'Shield broken! Strike now!' : 'Shoot from the safe zone before impact to break the seal.');
     }
     cast.landed = true;
     a.mark = a.castTarget = null;
@@ -263,7 +287,13 @@
     const origin = [a.x, a.y, a.z];
     const alternate = a.nextDouble ?? (form === 'kraken' && distance > 13.5);
     let twin;
-    if (form === 'moth') {
+    if (form === 'lion' || form === 'serpent' && alternate) {
+      const angle = Math.atan2(dx, dz), sin = Math.sin(angle), cos = Math.cos(angle);
+      const radius = form === 'lion' ? Math.max(8, Math.min(15, distance)) : 8;
+      const side = form === 'lion' ? (alternate ? -6 : 7) : 8;
+      a.mark = [a.x + radius * sin + side * cos, a.y, a.z + radius * cos - side * sin];
+      if (form === 'serpent') twin = [a.x + radius * sin - side * cos, a.y, a.z + radius * cos + side * sin];
+    } else if (form === 'moth') {
       const angle = Math.atan2(dx, dz), sin = Math.sin(angle), cos = Math.cos(angle);
       const radius = Math.min(16, Math.max(8, distance)), step = alternate ? 8 : 6;
       const bloom = d => [a.x + radius * sin + d * cos, a.y, a.z + radius * cos - d * sin];
@@ -564,9 +594,10 @@
       const weapon = s.inventory[held] && D.items[held];
       this.nextSwing = s.time + (weapon?.swing || .55);
       const exposed = s.time < a.exposedUntil;
+      if (a.species.arena) g.sea.circuit.touch();
       if (a.species.timedShield && !exposed) {
         const cast = castFor(a, g);
-        if (cast?.form === 'kraken' && !cast.landed && s.time < cast.impactAt && weapon?.weapon && !castHits(cast, s.player))
+        if (cast && requiresShot(cast) && !cast.landed && s.time < cast.impactAt && weapon?.weapon && !castHits(cast, s.player))
           a.cast.primed = true;
         if (s.difficulty !== 'easy') {
           const hint = tacticalHint(a, s.player, s.time);
@@ -574,8 +605,9 @@
           return true;
         }
       }
-      const armored = a.species.guardian && ['glass', 'loom', 'bloom', 'deep', 'ash', 'frost', 'spire', 'ink', 'cap', 'bone'].includes(g.world.realm);
-      const resisted = armored && weapon?.breach !== 'all' && weapon?.breach !== g.world.realm;
+      const armorRealm = a.species.arena ? a.species.breachRealm : g.world.realm;
+      const armored = a.species.guardian && ['glass', 'loom', 'bloom', 'deep', 'ash', 'frost', 'spire', 'ink', 'cap', 'bone', 'delta'].includes(armorRealm);
+      const resisted = armored && weapon?.breach !== 'all' && weapon?.breach !== armorRealm;
       // An Easy hit through the shield never grants exposure to the party.
       const multiplier = exposed ? exposedMultiplier : a.species.timedShield ? exposedMultiplier / 2 : 1;
       const power = (weapon?.weapon || 1) * multiplier / (resisted ? 3 : 1);
@@ -586,17 +618,29 @@
       const damage = Math.max(1, whole + (strength > whole && Math.random() < strength - whole ? 1 : 0));
       if (!record || record.health <= 0) return true;
       const windowMs = recoveryWindow(a.species);
-      if (windowMs) {
+      if (windowMs && !a.species.arena) {
         const now = g.sea ? g.sea.now() : Date.now();
+        if (a.island === 'deltaCourt' && record.recoveryAt && now >= record.recoveryAt) g.sea.circuit.resetDelta();
         recoverCreature(record, a.species.health, now);
         if (!record.recoveryAt) record.recoveryAt = now + windowMs;
       }
+      const circuit = a.species.arena || a.island === 'deltaCourt';
+      if (circuit && record.health > damage) g.sea.circuit.damage(g, a, false);
       if (record.health <= damage) {
-        const gathered = g.give(a.species.loot);
+        const gathered = a.species.arena || g.give(a.species.loot);
         if (!gathered && !a.species.guardian) return true;
         record.health = 0;
         if (!windowMs) record.respawn = s.time + 300;
         a.alive = false;
+        if (circuit) {
+          if (!a.species.arena) {
+            s.expedition.guardianDefeated = true;
+            record.recoveryAt = g.sea.now() + 300000;
+          }
+          g.sea.circuit.damage(g, a, true);
+          if (!gathered) g.notify('Delta cleared! Your pack was full. Vesper returns in five minutes.');
+          return true;
+        }
         if (a.species.guardian) {
           s.expedition.guardianDefeated = true;
           g.notify(`${a.species.name} defeated. The portal sanctuary is open to the crew.` +

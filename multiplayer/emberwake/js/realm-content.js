@@ -108,10 +108,11 @@
   const names = { home: 'Emberwake Isles', reach: 'Wayfarer’s Reach', light: 'The Auroral Strand', dark: 'The Gloam Hollows',
     glass: 'The Hourglass Sea', loom: 'The Thunderloom', bloom: 'The Hanging Orchard', deep: 'The Pulse Reef',
     ash: 'The Apricot Caldera', frost: 'The Winter Archive', spire: 'The Brass Aerie', ink: 'The Inksea Labyrinth',
-    cap: 'The Lanternwild', bone: 'The Porcelain Expanse' };
+    cap: 'The Lanternwild', bone: 'The Porcelain Expanse',
+    arena: 'The Sunfall Colosseum', hub: 'The Orrery of Ruin', delta: 'The Singing Delta' };
   const portalKeys = { home: 'portal', reach: 'echoPortal', light: 'lightPortal', dark: 'darkPortal', glass: 'glassPortal', loom: 'loomPortal',
     bloom: 'bloomPortal', deep: 'deepPortal', ash: 'ashPortal', frost: 'frostPortal', spire: 'spirePortal', ink: 'inkPortal',
-    cap: 'capPortal', bone: 'bonePortal' };
+    cap: 'capPortal', bone: 'bonePortal', delta: 'deltaPortal' };
   const expeditionLimits = { extent: 352, warning: 279, danger: 308, border: 334 };
   const frontiers = {
     glass: { origin: 'light', key: 'glassKey', keyFinds: ['dawnSpindle', 'dawnWeight'], writ: 'glassWrit',
@@ -152,7 +153,12 @@
       { x: -51, z: -60, name: 'The Undertow' }
     ] }
   };
+  const circuit = ['arena', 'hub', 'delta'];
+  const courts = { arena: { x: 0, z: 0, radius: 31 }, delta: { x: 0, z: -144, radius: 39 } };
+  const immutable = realm => realm === 'arena' || realm === 'hub';
   function isProtectedSite(realm, x, z, includeCourt = true) {
+    if (includeCourt && immutable(realm)) return true;
+    if (realm === 'delta') return includeCourt && Math.hypot(x, z - courts.delta.z) <= courts.delta.radius + 5;
     const course = highwater[realm] || afterglow[realm] || understory[realm];
     if (!course) return false;
     // Keep the guardian floor and the approach to its lock intact, even
@@ -163,7 +169,7 @@
       !!course.trial?.some(site => Math.hypot(x - site.x, z - site.z) <= 5);
   }
   function inArena(realm, x, z) {
-    const arena = wardRoutes[realm]?.arena;
+    const arena = courts[realm] || wardRoutes[realm]?.arena;
     return !!arena && Math.hypot(x - arena.x - .5, z - arena.z - .5) <= arena.radius;
   }
   function district(id, name, biome, landmark, x, z, surface, species) {
@@ -172,6 +178,21 @@
   }
   const districts = {
     home: D.islands, reach: regions,
+    arena: [{ id: 'sunfall', name: 'Sunfall', biome: 'Golden sand', landmark: 'The fighting ground',
+      x: 0, z: 0, rx: 70, rz: 70, color: '#ffc762', surface: 'sandstone' }],
+    hub: [{ id: 'orrery', name: 'The Red Eye', biome: 'Astral marble', landmark: 'The Devourer',
+      x: 0, z: 0, rx: 70, rz: 70, color: '#cc88ff', surface: 'starMarble' }],
+    delta: [
+      district('deltaStrings', 'Ruby Narrows', 'Rosewood groves', 'The drowned harp', -84, 79, 'luteWood',
+        { name: 'Harp thrush', form: 'wings', colors: ['#b3345b', '#ffc469'], speed: 4.5, health: 450, damage: 180, loot: { luteWood: 4, chord: 1 } }),
+      district('deltaPipes', 'The Flutes', 'Reed beds', 'The wind organ', 96, 35, 'reedGold',
+        { name: 'Reed weevil', form: 'mite', colors: ['#405f6c', '#ffac41'], speed: 4, health: 520, damage: 206, loot: { reedGold: 6, chord: 1 } }),
+      district('deltaBass', 'The Low Choir', 'Basalt pipes', 'The hollow drum', -80, -65, 'organStone',
+        { name: 'Drum beetle', form: 'mite', colors: ['#4b245e', '#92ffe5'], speed: 3.8, health: 650, damage: 225, loot: { chord: 3 } }),
+      district('deltaCourt', 'The Silent Stage', 'Black amphitheatre', 'The final aria', 0, -144, 'starMarble',
+        { name: 'Vesper, the Choir Serpent', form: 'serpent', colors: ['#80397c', '#ffcb66'], speed: 4,
+          health: 16400, damage: 760, loot: { ariaHeart: 1, chord: 18 }, guardian: true, timedShield: true })
+    ],
     light: [
       district('strandSpires', 'Sundial Field', 'Chalk prairie', 'The Broken Heliostat', -101, 96,
         'aureoleTurf', { name: 'Giltwing', form: 'wings', colors: ['#e1bb70', '#fff2c2'], speed: 3.7,
@@ -305,12 +326,61 @@
           health: 9000, damage: 530, loot: { inkHeart: 1, irisOpal: 12 }, guardian: true, timedShield: true })
     ]
   };
+  // The ID is also the permanent route receipt. Locked entries are previews only.
+  const challengers = [
+    ['delta', 'Aurex, the Lion of Noon', 'lion', '#aa3829', '#ffcc51', 14800, 720],
+    ['rime', 'The Rime Stag', 'stag', '#446294', '#93f7ff', 16100, 765],
+    ['wisp', 'Queen of Wasps', 'wasp', '#84395b', '#fff068', 17500, 810],
+    ['cairn', 'The Walking Cairn', 'golem', '#436459', '#b1ee9c', 19200, 850],
+    ['silk', 'The Widow of Stars', 'spider', '#512d84', '#ff8acf', 20400, 900],
+    ['gale', 'Tempest Jackal', 'jackal', '#235486', '#67fcfa', 21900, 960],
+    ['rust', 'The Furnace Crab', 'crab', '#a03121', '#ff914b', 23000, 990],
+    ['veil', 'The Blind Oracle', 'seer', '#413476', '#efb2ff', 24200, 1050],
+    ['thorn', 'Briar Wyrm', 'wyrm', '#205746', '#ebfe78', 26100, 1100],
+    ['void', 'The Crownless King', 'king', '#65213f', '#ff5771', 28000, 1200]
+  ].map(([id, name, form, body, trim, health, damage]) => ({
+    id, locked: id !== 'delta', species: { name, form, colors: [body, trim], health, damage, guardian: true, timedShield: true, speed: 4 }
+  }));
+  const practice = Object.keys(districts).filter(key => !circuit.includes(key)).flatMap(origin =>
+    districts[origin].filter(d => d.species?.guardian).map(d => ({ id: origin, species: d.species, practice: true })));
+  const roster = [...challengers, ...practice];
+  function circuitSealed(gate, progress) {
+    if (gate.id === 'devourer') return !challengers.every(({ id }) => progress.clears.includes(id));
+    return !!(gate.future || gate.route && !progress.wins.includes(gate.id));
+  }
+  function opponent(id) {
+    const entry = roster.find(e => e.id === id && !e.locked);
+    if (!entry) return null;
+    return { ...districts.arena[0], id: 'bout-' + id, enemies: true,
+      species: { ...entry.species, arena: true, loot: {}, breachRealm: entry.practice ? id : null } };
+  }
   function regionsFor(realm) { return districts[realm]; }
-  function limitsFor(realm) { return realm === 'home' ? D.C : realm === 'reach' ? limits : expeditionLimits; }
+  const herald = { x: 0, y: 22, z: 36 };
+  const heraldAt = (game, hit) => game.state.realm === 'arena' && D.events.figureAt(game, hit, [herald]);
+  const stageLimits = { extent: 112, warning: 83, danger: 93, border: 104, reach: D.C.reach };
+  function limitsFor(realm) { return immutable(realm) ? stageLimits : realm === 'home' ? D.C : realm === 'reach' ? limits : expeditionLimits; }
 
   // Anchors are kept away from existing treasure, spawn and home geography. The
   // checkpoint pins an alternative anchorage when an older crew built here.
   const gates = {
+    arena: [
+      { id: 'cap', name: 'Chrysalis stair', x: -10, z: 47, destination: { realm: 'cap', gate: 'horizon' }, hint: 'Return to the Lanternwild.' },
+      { id: 'bone', name: 'Ivory stair', x: 10, z: 47, destination: { realm: 'bone', gate: 'horizon' }, hint: 'Return to the Porcelain Expanse.' },
+      { id: 'stars', name: 'The Star Road', x: 0, z: -39, destination: { realm: 'hub', gate: 'landing' }, hint: 'Visit the Orrery of Ruin.' }
+    ],
+    hub: [
+      { id: 'landing', name: 'The Sun Road', x: 0, z: 54, destination: { realm: 'arena', gate: 'stars' }, hint: 'Return to the Colosseum.' },
+      ...challengers.map(({ id, locked, species }, i) => {
+        const angle = (i + .5) * Math.PI / 5;
+        return { id, route: i + 1, angle, name: (i + 1) + ' · ' + (names[id] || species.name),
+          x: Math.round(44 * Math.sin(angle)), z: Math.round(44 * Math.cos(angle)) || 0,
+          future: locked, destination: locked ? undefined : { realm: id, gate: 'landing' },
+          hint: locked ? 'This world is still sealed.' : 'Defeat ' + species.name + ' in the Colosseum.' };
+      }),
+      { id: 'devourer', name: 'The Devourer', x: 0, z: 0, future: true, hint: 'Light all ten seals by clearing their worlds.' }
+    ],
+    delta: [{ id: 'landing', name: 'The Tuning Fork', x: 0, z: 165,
+      destination: { realm: 'hub', gate: 'delta' }, hint: 'Return to the Orrery of Ruin.' }],
     home: [
       {
         id: 'departure',
@@ -414,14 +484,14 @@
     cap: [
       { id: 'landing', name: 'The Spore Gate', x: 0, z: 170, future: false,
         destination: { realm: 'spire', gate: 'horizon' }, hint: 'Return to the Brass Aerie.' },
-      { id: 'horizon', name: 'The Chrysalis Door', x: 0, z: -172, future: true, guarded: true,
-        hint: 'Something is stirring in the silk. This crossing is still dormant.' }
+      { id: 'horizon', name: 'The Chrysalis Door', x: 0, z: -172, future: false, guarded: true,
+        destination: { realm: 'arena', gate: 'cap' }, hint: 'Enter the Sunfall Colosseum.' }
     ],
     bone: [
       { id: 'landing', name: 'The Potter’s Wheel', x: 0, z: 170, future: false,
         destination: { realm: 'ink', gate: 'horizon' }, hint: 'Return to the Inksea Labyrinth.' },
-      { id: 'horizon', name: 'The Ivory Door', x: 0, z: -172, future: true, guarded: true,
-        hint: 'The tide has yet to return. This crossing is still dormant.' }
+      { id: 'horizon', name: 'The Ivory Door', x: 0, z: -172, future: false, guarded: true,
+        destination: { realm: 'arena', gate: 'bone' }, hint: 'Enter the Sunfall Colosseum.' }
     ]
   };
   const expeditionVaults = [
@@ -439,6 +509,20 @@
   const boundRelics = ['wayfinder', 'bloomKey', 'deepKey', ...D.legends, ...D.afterglowLegends, 'tideSeal', 'starSeal', 'rootSeal', 'reachKey', ...expeditionFinds, 'expeditionKey',
     ...Object.values(wardRoutes).flatMap(f => [...f.keyFinds, f.key, ...f.wardFinds, f.writ])];
   const caches = {
+    arena: [], hub: [],
+    delta: [
+      { id: 'lostVerse', name: 'The Lost Verse', x: -84, z: 79, loot: { galeBronze: 6, chord: 10, lyreLamp: 4 },
+        hint: 'West of the landing, dive between the two lowest strings of the red harp.' },
+      { id: 'highNote', name: 'High Note', x: 96, z: 35, loot: { irisGlass: 6, tuningBow: 1 },
+        hint: 'Climb the golden keys on the east bank. Look down the mouth of the tallest flute.' },
+      { id: 'drumSkin', name: 'Behind the Beat', x: -80, z: -65, loot: { chorusStew: 8, starMarble: 40, chord: 16 },
+        hint: 'Find the drum northwest of the crossroads. The loose seam faces the sunset.' },
+      { id: 'rest', name: 'A Rest in the Score', x: 114, z: -97, loot: { deltaPortal: 2, scoreTile: 40, lyreLamp: 6 },
+        hint: 'Follow the broken staff northeast. Look behind the last note from the east.' },
+      { id: 'coda', name: 'The Coda', x: 0, z: 0, requires: ['lostVerse', 'highNote', 'drumSkin', 'rest'],
+        loot: { pocketOrgan: 1, lyreLamp: 8, chord: 24 },
+        hint: 'Recover the four scores, then follow the keyboard to the golden tuning fork at 0, 0.' }
+    ],
     home: [
       {
         id: 'tideSeal',
@@ -913,5 +997,5 @@
       '.'
     );
   }
-  return { names, highwater, isProtectedSite, frontiers, solstice, afterglow, understory, wardRoutes, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue, eventRadius, eventSite, validEventSite };
+  return { circuit, courts, immutable, herald, heraldAt, challengers, roster, circuitSealed, opponent, names, highwater, isProtectedSite, frontiers, solstice, afterglow, understory, wardRoutes, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue, eventRadius, eventSite, validEventSite };
 });

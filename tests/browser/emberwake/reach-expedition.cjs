@@ -22,6 +22,11 @@ module.exports = async function expedition({ page, observer, host, aim, until, c
   }
   async function target(x, y, z) {
     await play();
+    // Reacquiring pointer lock can change aim even if a previous crossing
+    // left the server looking straight at the newly staged target.
+    await aim(page, x + .5, y + .5, z + .5);
+    const before = g.inputSeq;
+    await until(() => g.inputSeq > before, 'no fresh aiming input');
     // The swimmers can settle vertically after a staged move. Track the
     // coffer with ordinary mouse input until the server confirms the ray.
     await until(async () => {

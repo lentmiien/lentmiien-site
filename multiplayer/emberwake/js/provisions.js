@@ -43,6 +43,9 @@
     ['duskTomato', 'Dusk tomato', '#9f648f', { food: 16 }],
     ['sunMaize', 'Sun maize', '#ffcf47', { food: 18 }],
     ['honeySquash', 'Honey squash', '#ef873a', { food: 24 }],
+    ['glowLoach', 'Firefly loach', '#66ffd8', { food: 30 }],
+    ['glazeCarp', 'Kintsugi carp', '#608bef', { food: 32 }],
+    ['lyreBass', 'Lyretail bass', '#ef719b', { food: 36 }],
     ['coalBream', 'Coal bream', '#707383', { food: 26 }],
     ['glassSmelt', 'Glass smelt', '#82e5fa', { food: 26 }],
 
@@ -83,7 +86,7 @@
   }
   const specialties = { reach: 'saltglassPerch', light: 'dawnKoi', dark: 'veilEel', glass: 'brineChar', loom: 'ribbonRay',
       bloom: 'petalFin', deep: 'reefSkate', ash: 'coalBream', frost: 'glassSmelt',
-      spire: 'giltSailfin', ink: 'inkPuffer' };
+      spire: 'giltSailfin', ink: 'inkPuffer', cap: 'glowLoach', bone: 'glazeCarp', delta: 'lyreBass' };
   const species = ['fish', 'lagoonDarter', 'bluewaterBonito', ...Object.values(specialties)];
   // Keep existing collectors' pearl bonus as the species list grows.
   const pearlThreshold = 12;
@@ -93,7 +96,8 @@
     saltglassPerch: [180, 570], dawnKoi: [230, 950], veilEel: [460, 1850],
     brineChar: [240, 760], ribbonRay: [520, 2300], petalFin: [90, 350],
     reefSkate: [360, 1550], coalBream: [210, 640], glassSmelt: [80, 310],
-    giltSailfin: [160, 860], inkPuffer: [100, 420]
+    giltSailfin: [160, 860], inkPuffer: [100, 420],
+    glowLoach: [85, 315], glazeCarp: [310, 1430], lyreBass: [460, 1680]
   };
   function measure(id, roll) {
     const [min, max] = lengths[id];

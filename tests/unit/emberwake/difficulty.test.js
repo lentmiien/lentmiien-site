@@ -5,11 +5,13 @@ const { castShapes, insideCast } = require('../../../multiplayer/emberwake/js/ac
 const { validAction } = require('../../../services/emberwake/protocol');
 const { Simulation } = require('../../../services/emberwake/simulation');
 const State = require('../../../services/emberwake/state');
-const { highwater, alice } = require('./lateVoyage');
+const { highwater, alice, face } = require('./lateVoyage');
 
 const bob = 'b'.repeat(24);
 const guardians = State.EXPEDITIONS.flatMap(realm => W.realms.habitatsFor(realm)
   .filter(h => h.species?.guardian).map(h => [realm, h]));
+// A summoned opponent only belongs to the arena during an active fight.
+guardians.push(['arena', W.realms.opponent('delta')]);
 const shields = guardians.filter(([, h]) => h.species.timedShield);
 
 function encounter(realm, site) {
@@ -18,6 +20,14 @@ function encounter(realm, site) {
   easy.state.difficulty = 'easy';
   for (const g of [normal, easy]) {
     sea.enterRealm(g, realm);
+    if (realm === 'arena') {
+      g.state.quest.circuit.entry = 'cap';
+      if (g === normal) {
+        face(g, [0, 21, 36]);
+        expect(sea.action(g, { op: 'summon', boss: 'delta', replace: null }).ok).toBe(true);
+      }
+    }
+    if (realm === 'delta') g.state.quest.circuit.wins.push(realm);
     g.state.quest.wards.push(realm);
     g.state.quest.tuning[realm] = 3;
     g.state.inventory.godTide = 1;
@@ -64,8 +74,12 @@ test.each(shields)('%s gives space and late entry, preserves ward checks and all
     return before - record.health;
   };
   const weapon = D.items.godTide.weapon;
+  if (realm === 'arena') easy.state.quest.circuit.entry = '';
+  if (realm === 'delta') easy.state.quest.circuit.wins = [];
   easy.state.quest.wards = [];
   expect(hit(easy)).toBe(0);
+  if (realm === 'arena') easy.state.quest.circuit.entry = 'cap';
+  if (realm === 'delta') easy.state.quest.circuit.wins.push(realm);
   easy.state.quest.wards.push(realm);
   expect(hit(normal)).toBe(0);
   expect(hit(easy)).toBe(weapon);
@@ -82,7 +96,7 @@ test.each(shields)('%s gives space and late entry, preserves ward checks and all
   expect(insideCast({ mark: boss.cast.aim, cast: cast(easy) }, p)).toBe(false);
   advance(impact + .3);
   p.yaw = Math.atan2(p.x - boss.x, p.z - boss.z);
-  if (boss.cast.form === 'kraken') {
+  if (['kraken', 'lion'].includes(boss.cast.form)) {
     expect(hit(easy)).toBe(weapon);
     expect(boss.cast.primed).toBe(true);
   }

@@ -158,7 +158,7 @@
     };
   }
   function newPassage() {
-    return { echoes: [], highwaterOpen: [], tuning: { bloom: 0, deep: 0 }, daily: {}, wayfinder: false, legendary: false, starBreaker: false,
+    return { circuit: { entry: '', wins: [], clears: [], arenaHit: false, deltaHit: false }, echoes: [], highwaterOpen: [], tuning: { bloom: 0, deep: 0 }, daily: {}, wayfinder: false, legendary: false, starBreaker: false,
       godTide: false, sunMantle: false, eclipseRing: false, nextMiniature: 0,
       ...Object.fromEntries(D.afterglowLegends.map(id => [id, false])) };
   }
@@ -166,8 +166,12 @@
     return [
       ...(quest.restored ? ['reach'] : []),
       ...(quest.expeditionOpen ? ['light', 'dark'] : []),
-      ...quest.frontierOpen, ...quest.highwaterOpen
+      ...quest.frontierOpen, ...quest.highwaterOpen,
+      ...(quest.circuit?.entry ? ['arena', 'hub', ...quest.circuit.wins] : [])
     ];
+  }
+  function shortcuts(quest) {
+    return destinations(quest).filter(id => !quest.circuit?.wins.includes(id) || quest.circuit.clears.includes(id));
   }
   const legendCost = { bloomDew: 2, deepDew: 2 };
   const afterglowCost = { spireDew: 1, inkDew: 1 };
@@ -371,6 +375,8 @@
       return this.state.quest.tuning.deep === 1 ? phase < 3 : phase >= 9;
     }
     wardOpen() {
+      if (this.world.realm === 'arena') return !!this.state.quest.circuit.entry;
+      if (this.world.realm === 'delta') return this.state.quest.circuit.wins.includes('delta');
       return this.state.quest.wards.includes(this.world.realm);
     }
     sealedArenaAt(x, z) {
@@ -379,7 +385,7 @@
     canFightGuardian(actor) {
       if (!actor.species.guardian) return true;
       if (W.realms.highwater[this.world.realm]) return this.state.quest.tuning[this.world.realm] === 3;
-      if (!W.realms.wardRoutes[this.world.realm]) return true;
+      if (!W.realms.wardRoutes[this.world.realm] && !W.realms.courts[this.world.realm]) return true;
       const p = this.state.player;
       return this.wardOpen() && this.world.arenaAt(p.x, p.z) && this.world.arenaAt(actor.x, actor.z);
     }
@@ -409,7 +415,7 @@
       return false;
     }
     get portalBlock() {
-      return B[W.realms.portalKeys[this.state.realm]];
+      return B[W.realms.portalKeys[this.state.realm]] ?? null;
     }
     isPortal(k) {
       return typeof k === 'string' && (k === this.world.eventPortal || this.state.placed[k] === this.portalBlock);
@@ -619,6 +625,7 @@
       if (item?.temporary) return this.notify('Take this seasonal find back to Starfall Shoal.');
       if (item?.weapon) return this.notify(`Aim at a creature within ${item.range || 3.2} m and hold left click to attack.`);
       if (!item?.block || blocks[item.block].generatedOnly) return this.notify('This item is used through crafting or E interactions.');
+      if (W.realms.immutable(this.state.realm)) return this.notify('No building on this chart.');
       const hit = this.target();
       if (!hit) return this.notify('Aim at a nearby surface (within 5½ blocks).');
       const [x, y, z] = hit.prev,
@@ -659,6 +666,7 @@
       return true;
     }
     launchBoat(id) {
+      if (W.realms.immutable(this.state.realm)) return this.notify('No vessels on this chart.');
       const p = this.state.player;
       if (p.boat !== null) return this.notify('Moor your current vessel first (E).');
       if (this.state.boats.length >= 64) return this.notify('The harbor supports 64 vessels. Reboard a moored vessel with E.');
@@ -1163,7 +1171,7 @@
     comfortStep,
     maxCampLevel,
     levelCap,
-    newPassage,
+    newPassage, shortcuts,
     destinations,
     legendTasks,
     legendCost,

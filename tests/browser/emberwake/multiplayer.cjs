@@ -178,6 +178,9 @@ async function run() {
       await p.waitForFunction(() => document.pointerLockElement === document.querySelector('#world'));
     };
     const aim = async (p, x, y, z) => {
+      // Reset the driver's absolute position after a menu click. Otherwise
+      // the first mouse-down under pointer lock can send the entire displacement.
+      await p.mouse.move(0, 0);
       const [dx, dy] = await p.evaluate(
         ([x, y, z]) => {
           const g = crewQA.game,

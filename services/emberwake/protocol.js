@@ -2,6 +2,7 @@
 const { integer, finite, plain, carry, EXPEDITIONS } = require('./state');
 const D = require('../../multiplayer/emberwake/js/data');
 
+const { realms } = require('../../multiplayer/emberwake/js/world');
 const H = require('../../multiplayer/emberwake/js/homestead');
 
 function shape(value, keys) {
@@ -25,6 +26,9 @@ function controls(mask) {
 function validAction(a) {
   if (!plain(a) || typeof a.op !== 'string') return false;
   switch (a.op) {
+    case 'summon':
+      return shape(a, ['op', 'boss', 'replace']) && !!realms.opponent(a.boss) &&
+        (a.replace === null || !!realms.opponent(a.replace));
     case 'deliverOrder':
       return shape(a, ['op', 'role', 'day']) && H.traders.includes(a.role) && integer(a.day, 0, 100000000);
     case 'playMelody':

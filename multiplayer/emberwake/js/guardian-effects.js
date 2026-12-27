@@ -61,12 +61,13 @@ const beamFragment = `
 
 export class GuardianEffects {
   constructor(scene, realm) {
+    this.arena = realm === 'arena';
     this.group = new THREE.Group();
     scene.add(this.group);
     const bell = ['dark', 'loom', 'deep', 'frost', 'ink'].includes(realm);
     const ink = new THREE.Color(realm === 'frost' ? '#132368' : realm === 'ash' ? '#812819' : realm === 'deep' ? '#81205b' : realm === 'bloom' ? '#b72149' : bell ? '#321843' : '#744216');
     const flare = new THREE.Color(realm === 'frost' ? '#70ffff' : realm === 'ash' ? '#ffdb59' : realm === 'deep' ? '#ffbcec' : realm === 'bloom' ? '#ffed96' : bell ? '#ebbfff' : '#fff6b2');
-    if (['spire', 'ink', 'cap', 'bone'].includes(realm)) {
+    if (['spire', 'ink', 'cap', 'bone', 'delta'].includes(realm)) {
       ink.set('#007f83');
       flare.set('#63fff2');
     }
@@ -122,6 +123,10 @@ export class GuardianEffects {
       floor.rotation.y = angle;
       floor.scale.set(w, 1, l);
       const u = floor.material.uniforms;
+      if (this.arena) {
+        u.ink.value.set(s.safe ? '#007f83' : '#744216');
+        if (!s.safe) u.flare.value.set('#fff6b2');
+      }
       if (s.safe) u.flare.value.set(s.leap || cast.primed ? '#ffd86c' : '#63fff2');
       u.disc.value = disc ? 1 : 0;
       u.hole.value = s.inner ? s.inner / s.radius : 0;

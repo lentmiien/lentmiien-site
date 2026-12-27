@@ -1,9 +1,10 @@
 'use strict';
 const D = require('../../multiplayer/emberwake/js/data');
+const { atDesk } = require('./circuit');
 const { boundRelics } = require('./state');
 const { boxesFor } = require('../../multiplayer/emberwake/js/mesher');
 const { instrument, startMelody } = require('./homestead');
-const { Game, chestCapacity, destinations, legendTasks, offerings } = require('../../multiplayer/emberwake/js/game');
+const { Game, chestCapacity, shortcuts, legendTasks, offerings } = require('../../multiplayer/emberwake/js/game');
 const { baseRadius, treasureBuffer } = require('../../multiplayer/emberwake/js/soundings');
 const { key, decodeKey, realms } = require('../../multiplayer/emberwake/js/world');
 
@@ -29,6 +30,7 @@ class Voyager extends Game {
     return this.sea.derby.record(this, species, mm);
   }
   denied(x, z) {
+    if (realms.immutable(this.state.realm)) return this.notify('No building or mining on this chart.');
     if (this.sealedArenaAt(x, z)) return this.notify('The arena ward is sealed. Bring your writ to the ward lock.');
     if (this.world.isSacred(x, z))
       return this.notify('Sacred crossing ground. Its stones and surroundings are protected.');
@@ -43,7 +45,7 @@ class Voyager extends Game {
     const target = actor || hit;
     // Shielded guardian courts cannot be excavated, even after the ward is open.
     // An aimed attack there still uses the normal ward and sanctuary checks.
-    const courtFight = actor && (realms.afterglow[this.state.realm] || realms.understory[this.state.realm]) && this.world.arenaAt(actor.x, actor.z) &&
+    const courtFight = actor && (realms.courts[this.state.realm] || realms.afterglow[this.state.realm] || realms.understory[this.state.realm]) && this.world.arenaAt(actor.x, actor.z) &&
       this.wardOpen() && !this.world.isSacred(actor.x, actor.z);
     if (target && !courtFight && !this.canBuild(target.x, target.z)) {
       this.mineProgress = 0;
@@ -72,6 +74,8 @@ class Voyager extends Game {
   }
   place(facing = 0) {
     const item = this.selected();
+    if (realms.immutable(this.state.realm) && (D.items[item]?.boat || D.items[item]?.block))
+      return this.denied();
     if (item === 'baseMarker' && this.state.realm !== 'home')
       return this.notify('Your pennant belongs in the home archipelago.');
     if (!D.items[item]?.block || D.items[item].inventoryOnly) return super.place();
@@ -180,8 +184,16 @@ class Voyager extends Game {
     if (this.sealedArenaAt(gate.x, gate.z)) return this.denied(gate.x, gate.z);
     if (gate.guarded && !s.expedition.guardianDefeated)
       return this.notify('The guardian still holds this crossing. Your crew has 24 hours from the first wound to defeat it.');
-    if (gate.future) return this.notify(gate.hint);
+    const circuit = s.quest.circuit;
+    if (realms.circuitSealed(gate, circuit)) {
+      const count = gate.id === 'devourer' ? circuit.clears.length + '/10 lights · ' : '';
+      return this.notify(count + gate.hint);
+    }
+    if (!gate.destination) return this.notify('The far shore has yet to appear.');
     const destination = gate.destination;
+    if (s.realm === 'arena' && realms.understory[destination.realm] &&
+        (!s.quest.wards.includes(destination.realm) || !this.sea.realms[destination.realm].shared.expedition.guardianDefeated))
+      return this.notify('Open that ward and defeat its guardian before returning through this stair.');
     const frontier = realms.wardRoutes[destination.realm];
     const route = realms.highwater[destination.realm];
     const outbound = s.realm === 'home' || (s.realm === 'reach' && destination.realm !== 'home') || !!frontier || !!route;
@@ -221,6 +233,7 @@ class Voyager extends Game {
       if (!this.give({ [route.key]: -1 })) return false;
       s.quest.highwaterOpen.push(destination.realm);
     }
+    if (destination.realm === 'arena' && realms.understory[s.realm]) circuit.entry = s.realm;
     this.sea.enterRealm(this, destination.realm, destination.gate);
     this.notify('Crossed to ' + realms.names[destination.realm] + ' · ' +
       this.world.gates.find(g => g.id === destination.gate).name + '.');
@@ -244,9 +257,9 @@ class Voyager extends Game {
   }
   shortcut(realm) {
     const q = this.state.quest;
-    if (!this.atCauseway() || (!q.wayfinder && realm !== 'reach') || !destinations(q).includes(realm))
+    if (!this.atCauseway() || (!q.wayfinder && realm !== 'reach') || !shortcuts(q).includes(realm))
       return this.notify('Face the Causeway keystone and choose a route you have opened.');
-    this.sea.enterRealm(this, realm, 'landing');
+    this.sea.enterRealm(this, realm, realm === 'arena' ? q.circuit.entry : 'landing');
     this.notify('Arrived at ' + realms.names[realm] + '.');
     return true;
   }
@@ -359,6 +372,10 @@ class Voyager extends Game {
     this.openChest = null;
     this.melody = null;
     const p = this.state.player;
+    if (atDesk(this, hit)) {
+      panel.register = this.sea.circuit.status();
+      return true;
+    }
     const person = this.sea.camps.target(this, hit);
     if (person) return this.sea.camps.talk(this, person, panel);
     const music = instrument(this, hit);

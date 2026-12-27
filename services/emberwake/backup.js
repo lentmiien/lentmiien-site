@@ -18,7 +18,7 @@ function readArchive(zip, now) {
     const save = JSON.parse(raw);
     // Accept only the canonical output of the game. Keep time-based expiry
     // for the next voyage, so restoring a backup preserves its exact payload.
-    if (save.version !== State.VERSION || State.encode(save) !== raw ||
+    if (save.version !== State.VERSION || State.encode(save) !== raw || save.arena.expedition.bout?.touched > now ||
         save.crew.some(r => r.data.reviveUntil > now + State.RESCUE_MS)) throw Error();
     return raw;
   } catch {

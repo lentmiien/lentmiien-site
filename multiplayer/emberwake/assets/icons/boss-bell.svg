@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><title>The Hollow Bell</title>
+  <circle cx="64" cy="64" r="60" fill="#171326" stroke="#6b5978" stroke-width="3"/>
+  <circle cx="64" cy="64" r="54" fill="none" stroke="#a7cbd0" stroke-dasharray="1 6" stroke-width="5"/>
+  <g id="mask"><path fill="#6b5978" d="M64 21Q33 21 33 55Q33 75 16 82L16 90H64Z"/><path fill="none" stroke="#a7cbd0" stroke-width="3" d="M64 27Q42 29 41 53L35 72M23 82H64M64 15L57 22"/><path fill="#fff5ce" d="M64 42l14 14-14 14-14-14Z"/><path fill="#fff5ce" d="M64 83l11 11-11 11-11-11Z"/></g><use href="#mask" transform="translate(128 0) scale(-1 1)"/></svg>

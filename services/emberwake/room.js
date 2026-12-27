@@ -97,6 +97,9 @@ class Room {
   input(id, c, p) {
     const g = this.current(id, c);
     if (!validInput(p)) throw problem('INVALID_INPUT');
+    // Until the first frame of a crossing, controls still describe the old
+    // chart. In particular, don't overwrite a new landing's view of the desk.
+    if (g.pendingArrival) return;
     this.sea.input(g, p, this.now());
   }
   action(id, c, p) {

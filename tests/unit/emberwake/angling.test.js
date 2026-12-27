@@ -34,10 +34,10 @@ function claim(g, distance = 2) {
   return g.sea.action(g, { op: 'use' });
 }
 
-test('all fourteen sizes are bounded, real catches stack normally and collection perks affect casting', () => {
+test('all seventeen sizes are bounded, real catches stack normally and collection perks affect casting', () => {
   const { sea, a } = contest();
   const { species, measure, lengths, size } = D.provisions;
-  expect(species).toHaveLength(14);
+  expect(species).toHaveLength(17);
   for (const id of species) {
     expect(measure(id, 0)).toBe(lengths[id][0]);
     expect(measure(id, .999999)).toBe(lengths[id][1]);
@@ -52,9 +52,9 @@ test('all fourteen sizes are bounded, real catches stack normally and collection
   const g = new Simulation(State.decode(sea.checkpoint()), sea.now).connect(alice);
   expect(g.state.homestead.catches.fish).toBe(measure('fish', .5));
   for (const [realm, id] of Object.entries(D.provisions.specialties)) {
-    if (realm === 'spire' || realm === 'ink') continue;
-    g.state.homestead.catches[id] = measure(id, .5);
     expect(D.provisions.catchFish(realm, 8, .99)).toBe(id);
+    if (Object.keys(g.state.homestead.catches).length >= D.provisions.pearlThreshold) continue;
+    g.state.homestead.catches[id] = measure(id, .5);
   }
   expect(Object.keys(g.state.homestead.catches)).toHaveLength(12);
   expect(cast(g, .1, .2)).toBe(3);

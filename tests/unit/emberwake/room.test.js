@@ -57,6 +57,22 @@ function sailor(ticket) {
     send: jest.fn()
   };
 }
+test('a crossing ignores old movement and aim until the new view has been sent', async () => {
+  const { room } = fixture(), a = sailor(1);
+  await room.join(A, a);
+  const g = room.sea.online.get(A);
+  room.sea.enterRealm(g, 'arena', 'cap');
+  const old = { seq: 1, keys: 129, pitch: -.6, yaw: .2 };
+  room.input(A, a, old);
+  expect(g.inputMask).toBe(0);
+  const frame = room.sea.frame(g, room.sea.takeDelta(), 0);
+  expect(frame.arrival.state.player).toMatchObject(g.world.gateArrival('cap'));
+  room.input(A, a, { ...old, seq: 2 });
+  expect(g.inputMask).toBe(129);
+  expect(g.state.player.pitch).toBe(-.6);
+  room.sea.enterRealm(g, 'home', 'departure');
+  await room.leave(A, a);
+});
 test('a later access takes control; stale inputs, actions and departures cannot move or disconnect the replacement', async () => {
   const { room, repo } = fixture(),
     one = sailor(1),

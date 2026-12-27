@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><title>The Crownless King</title>
+  <circle cx="64" cy="64" r="60" fill="#171326" stroke="#65213f" stroke-width="3"/>
+  <circle cx="64" cy="64" r="54" fill="none" stroke="#ff5771" stroke-dasharray="1 6" stroke-width="5"/>
+  <g id="mask"><path fill="#65213f" d="M65 33L44 39 36 56 43 83 65 100Z"/><path fill="#171326" d="M64 43L42 49 49 70 64 87Z"/><path fill="#ff5771" d="M64 72L47 80 64 94Z"/><path fill="#ff5771" d="M64 55L42 46 46 54 60 60Z"/><path fill="#fff5ce" d="M59 63L46 57 50 65 57 67Z"/><path fill="#ff5771" d="M64 11L51 31 31 16 41 48 64 40Z"/><path fill="#65213f" d="M64 28l6 6-6 6-6-6Z"/><path fill="none" stroke="#ff5771" stroke-width="3" d="M43 69L35 95 53 86"/></g><use href="#mask" transform="translate(128 0) scale(-1 1)"/></svg>

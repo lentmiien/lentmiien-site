@@ -18,6 +18,7 @@
   const ExpeditionTerrain = typeof module === 'object' ? require('./expedition-terrain.js') : window.EWExpeditionTerrain;
   const FrontierTerrain = typeof module === 'object' ? require('./frontier-terrain.js') : window.EWFrontierTerrain;
   const SolsticeTerrain = typeof module === 'object' ? require('./solstice-terrain.js') : window.EWSolsticeTerrain;
+  const CircuitTerrain = typeof module === 'object' ? require('./circuit-terrain.js') : window.EWCircuitTerrain;
   const UnderstoryTerrain = typeof module === 'object' ? require('./understory-terrain.js') : window.EWUnderstoryTerrain;
   const AfterglowTerrain = typeof module === 'object' ? require('./afterglow-terrain.js') : window.EWAfterglowTerrain;
   const HighwaterTerrain = typeof module === 'object' ? require('./highwater-terrain.js') : window.EWHighwaterTerrain;
@@ -159,7 +160,7 @@
         const [cx, cz] = ck.split(',').map(Number);
         for (const index of map.keys()) this.editedColumns.add(`${cx * 16 + index % 16},${cz * 16 + Math.floor(index / 16) % 16}`);
       }
-      const Terrain = realms.understory[realm] ? UnderstoryTerrain : realms.afterglow[realm] ? AfterglowTerrain : realms.solstice[realm] ? SolsticeTerrain : realms.highwater[realm] ? HighwaterTerrain :
+      const Terrain = realms.circuit.includes(realm) ? CircuitTerrain : realms.understory[realm] ? UnderstoryTerrain : realms.afterglow[realm] ? AfterglowTerrain : realms.solstice[realm] ? SolsticeTerrain : realms.highwater[realm] ? HighwaterTerrain :
         realms.frontiers[realm] ? FrontierTerrain : realms.surveys[realm] ? ExpeditionTerrain : RealmTerrain;
       this.survey = new Terrain(this, noise, hash, homeLayout);
       if (this.eventPortal) this.survey.put(...decodeKey(this.eventPortal), B.portal);
@@ -206,7 +207,19 @@
     }
     surfaceHeight(x, z) { return this.column(x, z).h; }
     gateArrival(id = this.gates[0].id) {
-      const {x, y, z} = this.gates.find(g => g.id === id);
+      const { x, y, z, angle } = this.gates.find(g => g.id === id);
+      // Put the entrance behind the visitor and frame the next landmark.
+      if (angle !== undefined) {
+        const dx = x - Math.round(3 * Math.sin(angle)), dz = z - Math.round(3 * Math.cos(angle));
+        return { x: dx + .5, y: y + .01, z: dz + .5, yaw: Math.atan2(dx, dz), pitch: .3 };
+      }
+      if (realms.circuit.includes(this.realm)) {
+        const direction = z < 0 ? 1 : -1;
+        const arrivalZ = z + 3 * direction;
+        const desk = this.realm === 'arena' && z > 0;
+        return { x: x + .5, y: y + .01, z: arrivalZ + .5,
+          yaw: Math.atan2(x, arrivalZ - (desk ? 36 : 0)), pitch: this.realm === 'hub' ? .23 : desk ? .04 : .08 };
+      }
       return { x: x + .5, y: y + .01, z: z + 3.5 };
     }
     isSacred(x, z) {
@@ -238,6 +251,8 @@
       return hash(site.x, site.z, this.seed) % realms.settings[this.realm].length;
     }
     nearbyHabitats(x, y, z) {
+      if (this.realm === 'arena') return this.bout && Math.hypot(x, z) < 66 ? [this.bout] : [];
+      if (this.realm === 'delta') return this.habitats.filter(site => Math.hypot(x - site.x, z - site.z) < 66);
       if (!realms.surveys[this.realm] && !realms.wardRoutes[this.realm] && !realms.highwater[this.realm]) {
         const site = this.habitatAt(x, z);
         return site ? [site] : [];

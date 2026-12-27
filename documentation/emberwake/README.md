@@ -12,7 +12,7 @@ Tap **Join the voyage**, then **Return to play**. The touch controls appear over
 | Look and steer | Drag the world with another finger while moving. | Mouse |
 | Jump, swim up, ride a lift or glide | Tap **Jump** to leap or hold to rise or glide. Hold **Dive** to descend. | Space, C |
 | Gather or attack | Hold **Mine**. Drag from the button to keep aiming as a creature moves. | Hold left click |
-| Talk, open a chest, fish, board or leave a boat | Aim and tap **Use**. | E |
+| Talk, open a chest, use the Colosseum register, fish, board or leave a boat | Aim and tap **Use**. | E |
 | Select equipment | Tap one of the eight slots at the bottom. In **Pack**, choose a slot and tap an item to assign it. | 1–8 or mouse wheel |
 | Build, launch a raft or eat the selected food | Tap **Place**. Aim at a placed furnishing and tap **Rotate** to turn it. | Right click, R |
 | Eat selected food or a sunberry | Tap **Eat** beside Field notes. | F |
@@ -33,6 +33,14 @@ Each sailor starts on **Normal** with the original rules. The harbormaster can c
 - At **0 Life** you have **five real seconds** to tap **Eat** in the rescue prompt or press **F**. The prompt names the healing food you will eat, preferring the selected item, then a sunberry, then another healing food in your pack. You can also select food and tap **Place** or right-click. One positive heal lets you continue. You cannot move, attack, travel or regenerate while down. Another hit cannot put you below zero or restart the countdown. Disconnecting does not stop the clock. If it expires you wake at home with your pack.
 - Falls, vents and reef shocks retain their usual damage. Reaching zero from one of these still gives you five seconds on Easy. The boundary storm sends you home directly on either difficulty.
 
+## The Tenfold Circuit
+
+Take the Chrysalis Door in **The Lanternwild** or the Ivory Door in **The Porcelain Expanse** after opening that ward and defeating its guardian with the crew. Either route leads to **The Sunfall Colosseum**. Use the gold register at **0, 36** to summon **Aurex, the Lion of Noon** or practise against any of twelve previous guardians. The other nine challengers have portraits and stats at the desk.
+
+Land a damaging hit on Aurex and you earn passage when the crew wins, even if you disconnect. Take the northern Star Road to **The Orrery of Ruin** and look east of the entrance for portal 1. Its turquoise ring opens onto **The Singing Delta**. Dive beneath the harp, climb the flutes, search the hollow drum and follow the broken score. Collect the treasure at the tuning fork and face **Vesper, the Choir Serpent** to light the first of ten seals on the Devourer. You can fight Vesper without finding any treasure.
+
+[Boss tactics, portal rules, treasure clues and screenshots](circuit.md) · [Adding the next route](expansion-development.md#activate-a-dormant-gate-for-a-future-realm)
+
 ## Understory
 
 [News article](understory-news.md) · [Cover art prompt](understory-art-prompt.md) · [Player guide, build plans and release notes](understory.md) · [Printable statue plans](output/pdf/crew-statues.pdf) · [How to add the next statue](expansion-development.md#add-a-statue-challenge)
@@ -52,13 +60,13 @@ The Smoke Door in the Apricot Caldera leads to **The Brass Aerie**. The Unwritte
 
 Follow the turquoise marks to break the Tempest Roc’s and Inkheart Kraken’s shields. Return to the Treasury of Rain for the final three legends. Visit the Gallery of Echoes for the seven [Understory offerings](understory.md#gallery-of-echoes). Both galleries stand at **0, 0** on their respective charts.
 
-On all fourteen charts, use **I** to search your Pack by name and category, **B → Track materials** to follow a recipe and **M** to click a waypoint. The compass and recipe checklist update during play. These preferences last until you reload the page.
+On all seventeen charts, use **I** to search your Pack by name and category, **B → Track materials** to follow a recipe and **M** to click a waypoint. The compass and recipe checklist update during play. These preferences last until you reload the page.
 
 ## Life at the pennant
 
 [Read the news article](homestead-news.md) · [Cover art prompt](homestead-art-prompt.md) · [Activity guide and security contract](homestead.md)
 
-Open **J → Camp** to meet seven camp residents, check worker deliveries and see today’s orders. Press **E** at your own music furnishings to play Echo the tide. **J → Angling** tracks fourteen species and daily length records. Visit Maris on the starter beach to collect yesterday’s prizes. All of these activities use the existing maps.
+Open **J → Camp** to meet seven camp residents, check worker deliveries and see today’s orders. Press **E** at your own music furnishings to play Echo the tide. **J → Angling** tracks seventeen species and daily length records. Visit Maris on the starter beach to collect yesterday’s prizes. All of these activities use the existing maps.
 
 ## Starfall Christmas
 
@@ -89,7 +97,7 @@ One fresh, seeded archipelago spans 3,072 × 3,072 horizontal blocks and 80 vert
 
 - WASD moves, the mouse looks, Space climbs or swims up, and C dives. Hold the left mouse button to mine. The server awards the block to the first player to finish it. Right click places the selected item. E opens a chest, boards a vessel, fishes or tends a garden. Player avatars take no combat damage from one another.
 - B opens the recipe book, I the pack, M the chart and J the journal. Each player has a permanent crew callsign and coat color. The world advances while anyone is aboard, including when field notes are open.
-- Each account can collect 34 home treasures, eight Reach caches, the Equinox and frontier finds and the Highwater, Solstice, Afterglow and Understory finds once. Each Highwater realm has three hidden treasures and two key fragments. Each Solstice and Afterglow realm has five treasures and two key fragments. Each Understory realm has five coffers. The home chart includes three flooded reef passages, two land chambers and the three personal seals. The journal gives clues. Shared storage contains actual item counts. A successful withdrawal immediately changes the contents for everyone using the box.
+- Each account can collect 34 home treasures, eight Reach caches, the Equinox and frontier finds and the Highwater, Solstice, Afterglow, Understory and Delta finds once. Each Highwater realm has three hidden treasures and two key fragments. Each Solstice and Afterglow realm has five treasures and two key fragments. Each Understory realm has five coffers. The Delta has four scores and a fifth coffer for collecting all four. The home chart includes three flooded reef passages, two land chambers and the three personal seals. The journal gives clues. Shared storage contains actual item counts. A successful withdrawal immediately changes the contents for everyone using the box.
 - A new character has one harbor pennant in slot 8. Place it on a dry floor with headroom. It protects a 64-block horizontal radius at every elevation. Keep markers over 128 blocks apart, over 76 blocks from any treasure and over 84 blocks from the shared landing. Mine your pennant to move home. Visitors can enter and use portals. The owner controls blocks, stations, gardens, residents and storage inside the claim.
 - If you get trapped, tap **Field notes** or press Esc and choose **Unstuck** in the field-notes footer. It takes you and your pack to your own pennant, or to the starter island if you have yet to plant one. It works on every chart while you have Life and no boundary disaster is underway.
 - At the outer storm line, a short disaster returns the sailor to their pennant with their pack. The shared landing is the fallback for a sailor without a base. A disconnect during a storm carries the same consequence. An abandoned vessel drifts back to the warning ring on its original bearing. Shared portal exits appear on the chart when a player stands on a placed pad.
@@ -113,7 +121,7 @@ The two Equinox worlds’ arrival precincts are sanctuaries from the start. The 
 
 ## Fishing, gardens and storage
 
-- Cast a rod toward water. Shallow water favors lagoon darters, deeper water bluewater bonito. Saltglass perch live in the Reach, dawn koi on the Strand and veil eels in the Hollows. Coal bream live in the Caldera, glass smelt in the Archive, gilt sailfin in the Aerie and Inkwell puffers in the Labyrinth. Silverfin still bite in every realm. [Rod catches, collection perks and contest rules](homestead.md#the-daily-fishing-contest)
+- Cast a rod toward water. Shallow water favors lagoon darters, deeper water bluewater bonito. Saltglass perch live in the Reach, dawn koi on the Strand and veil eels in the Hollows. Coal bream live in the Caldera, glass smelt in the Archive, gilt sailfin in the Aerie and Inkwell puffers in the Labyrinth. Look for Firefly loach in the Lanternwild, Kintsugi carp in the Porcelain Expanse and Lyretail bass in the Singing Delta. Cook all three together for six servings of Three rivers stew. Silverfin still bite in every fishable realm. [Rod catches, collection perks and contest rules](homestead.md#the-daily-fishing-contest)
 - Leaves and berry bushes yield local seeds. Select lantern bean, frost pea, ember beet, tide mint, spark pepper, dusk tomato, sun maize or honey squash seed and use a tilled bed to plant that crop. Watering speeds growth. Harvest returns produce and seed for the next planting.
 - Use a Cedar chest, choose **1**, **10**, **100**, **1000** or **All**, then click an item under Deposit or Withdraw. Both lists show icons and names in alphabetical order. **All** moves as much as will fit.
 - A visual day and night runs over twenty minutes of active world time. Lighting and the sky change throughout the cycle. Fishing, crops and enemy behavior keep their usual rules.
@@ -126,7 +134,7 @@ The dedicated Socket.IO engine uses the path `/emberwake-online/live` and namesp
 
 Clients send bounded input and action requests. The server computes movement, reach, collisions, resource awards, claims and ownership. Inventory and personal progress go only to their owner. Storage contents go only to a viewer with a current, unobstructed interaction. Peers receive crew callsigns and poses. The maintenance capability gives no special gameplay access to another sailor’s pack or base. The app supplies its existing login and Mongo connection. Configure exact allowed game origins with `EMBERWAKE_ALLOWED_ORIGINS`; defaults are documented in `env_sample`. A reverse proxy serving the app must pass WebSocket upgrades and preserve the original Host on the dedicated path.
 
-The expansion uses the same logged-in room capability and session-bound commands. Each account owns its cache receipts, restoration, worn armor and current map. Guardian health and first-victory flags belong to the crew. The server resolves the target of Use, Rotate and Place from the character’s position and sight line. Fixed gates enforce the home pennant and restoration checks. Treasures and station ingredients are awarded or consumed atomically. Quest relics, crossing keys and legendary equipment stay in the finder’s pack. The server validates equipment ownership and checks guardian barriers during movement. Terrain, actors, boats, storage, compass-facing furniture and ordinary portal networks belong to a specific map. Every fixed gate protects an eight-block radius at every height, including sealed gates reserved for later expansions.
+The expansion uses the same logged-in room capability and session-bound commands. Each account owns its cache receipts, restoration, worn armor and current map. Guardian health and first-victory flags belong to the crew. Circuit portal rights and lights belong to each contributor. Only one Colosseum challenger can occupy the shared floor. The server resolves the target of Use, Rotate and Place from the character’s position and sight line. Fixed gates enforce the home pennant and restoration checks. Treasures and station ingredients are awarded or consumed atomically. Quest relics, crossing keys and legendary equipment stay in the finder’s pack. The server validates equipment ownership and checks guardian barriers during movement. Terrain, actors, boats, storage, compass-facing furniture and ordinary portal networks belong to a specific map. Every fixed gate protects an eight-block radius at every height, including sealed gates reserved for later expansions.
 
 ## Checkpoints and maintenance
 
@@ -134,7 +142,9 @@ One app process runs the shared world at up to 20 simulation steps per second an
 
 The Mongoose model uses collection `emberwake_worlds` and document `shared-archipelago`. One validated, schema-versioned checkpoint holds the seed, changed voxels, constructed objects, farms, storage, vessels and all character records. A single majority-acknowledged update commits them together. A revision and renewable 90-second writer lease guard competing processes. An operation ID allows a retry after a lost write acknowledgement. An invalid existing payload closes the harbor for investigation.
 
-**Version 12** adds the Lanternwild and Porcelain Expanse maps, seven personal claims, crew statue progress, each sailor’s next miniature and Mica’s work balance. Existing crew start on plan one. A first-time sailor starts at the current plan. The placement check, rewards and the roster live in the same checkpoint. Flare positions and building guides are temporary. Harbormaster ZIP restore requires the current payload version. Restore older ZIPs with their matching release before upgrading.
+**Version 13** adds the three Circuit regions, the current Colosseum fight and each sailor’s entry, wins, clears and hits on active bosses. Existing accounts keep their earlier progress and start with an empty Circuit record. The arena clock uses real time. After more than 30 minutes without interaction, a sailor can explicitly replace the boss. Damage persists until defeat or replacement.
+
+**Version 12** added the Lanternwild and Porcelain Expanse maps, seven personal claims, crew statue progress, each sailor’s next miniature and Mica’s work balance. Existing crew start on plan one. A first-time sailor starts at the current plan. The placement check, rewards and the roster live in the same checkpoint. Flare positions and building guides are temporary. Harbormaster ZIP restore requires the current payload version. Restore older ZIPs with their matching release before upgrading.
 
 Before installing the update, pause and save, confirm the checkpoint and back up the database. Deploy server and client together. The next write upgrades the checkpoint automatically. Roll back with the old code and pre-upgrade database backup.
 
@@ -169,11 +179,13 @@ Use **Pause and save**, confirm the checkpoint and keep a backup. Deploy the ser
 
 ### Capacity
 
-The small-crew design supports eight concurrent players and 64 persistent accounts in one world. Each map supports 45,000 changed voxel cells, 12,000 placed objects, 512 planted beds, 64 storage chests and 64 vessels. All fourteen maps and their players share an 8 MiB checkpoint limit. The client requires WebGL 2 and supports touch through Pointer Events or a keyboard and mouse with pointer lock. It has no distributed simulation or client-side movement prediction.
+The small-crew design supports eight concurrent players and 64 persistent accounts in one world. Each editable map supports 45,000 changed voxel cells, 12,000 placed objects, 512 planted beds, 64 storage chests and 64 vessels. The Colosseum and Orrery allow no building, mining or vessels. All seventeen maps and their players share an 8 MiB checkpoint limit. The client requires WebGL 2 and supports touch through Pointer Events or a keyboard and mouse with pointer lock. It has no distributed simulation or client-side movement prediction.
 
 ## Local verification
 
 Use the Node version in the repository’s Volta configuration. The focused command is `npm test -- tests/unit/emberwake --coverage=false`.
+
+The [Circuit browser scenario](../../tests/browser/emberwake/circuit.cjs) uses two players to check both desk tabs, a practice fight, an idle replacement, credit after disconnect, a keyboard duet, personal portal access and the first illuminated seal. See [verification and screenshots](circuit.md#verification).
 
 The [touch scenario](../../tests/browser/emberwake/touch.cjs) runs the real game and socket with a synthetic login and an in-memory test world. It needs Playwright and Chromium. Set `EVIDENCE_DIR` for screenshots. The test supplies a chest and a chair, then uses emulated touch to select, place, open, mine and rotate. It checks two-finger movement and look, cancellation, field notes, statue controls and phone and tablet sizes. It stages a fresh arrival, loss of focus and an Easy knockout with a sunberry to exercise input cleanup and rescue. The screenshots above come from Chromium emulation. Check gestures and performance on physical devices as well.
 

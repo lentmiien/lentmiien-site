@@ -1,6 +1,13 @@
 const D = require('../../../multiplayer/emberwake/js/data');
 
+function beforeCircuit(save) {
+  for (const id of ['arena', 'hub', 'delta']) delete save[id];
+  for (const { data } of save.crew) delete data.quest.circuit;
+  save.version = 12;
+  return save;
+}
 function beforeUnderstory(save) {
+  beforeCircuit(save);
   delete save.cap;
   delete save.bone;
   delete save.statues;
@@ -43,4 +50,4 @@ function beforeHighwater(save) {
   save.version = 5;
   return save;
 }
-module.exports = { beforeUnderstory, beforeHighwater, beforeAfterglow };
+module.exports = { beforeCircuit, beforeUnderstory, beforeHighwater, beforeAfterglow };

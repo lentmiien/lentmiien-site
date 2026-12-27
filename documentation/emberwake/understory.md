@@ -45,7 +45,7 @@ From the Potter’s Wheel take the central road north. For each fossil, look tow
 
 **Orro, the Kiln Whale** guards the Last Kiln with 11,600 health. Stay about 12 m away. On **Ballast**, stand on the turquoise ring. On **Breach**, stay over the gold ring and jump at the HUD cue. The safe band narrows from 9.5–14.5 m to 10.5–13.5 m at half health. Make a Harpoon cannon at the Galvanic loom to pierce Orro’s shell. Combine the Leviathan ember with six Whalebone and three Kintsugi tiles at the Artisan table for **The leviathan’s jaw**.
 
-Both encounters start when you approach within 25 m. At half health the warning shortens from 2.5 to 2 seconds. One successful counter opens a 2.2-second double-damage window for the crew. Each sailor still needs to avoid the blow. The first wound starts the [24-hour hunt](afterglow.md), and [Easy rules](README.md#player-difficulty) apply individually. Each trophy is worth 48 Comfort. Victory opens the guardian’s precinct permanently. The Chrysalis and Ivory doors await future routes.
+Both encounters start when you approach within 25 m. At half health the warning shortens from 2.5 to 2 seconds. One successful counter opens a 2.2-second double-damage window for the crew. Each sailor still needs to avoid the blow. The first wound starts the [24-hour hunt](afterglow.md), and [Easy rules](README.md#player-difficulty) apply individually. Each trophy is worth 48 Comfort. Victory opens the guardian’s precinct permanently. Both the Chrysalis and Ivory doors now lead to [the Sunfall Colosseum](circuit.md). Each ward leads back to its own southern stair. Fish the Lanternwild for Firefly loach and the Porcelain Expanse for Kintsugi carp.
 
 ## Gallery of Echoes
 

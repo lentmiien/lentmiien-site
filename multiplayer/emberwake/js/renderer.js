@@ -1,4 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
+import { CircuitEffects, KeyboardBridge } from './circuit-effects.js';
 import { GuardianEffects } from './guardian-effects.js';
 import { HighwaterEffects } from './highwater-effects.js';
 import { CrewAvatars } from './crew-avatars.js';
@@ -19,13 +20,16 @@ const skies = {
   ash: { day: '#ffc794', dusk: '#dd5944', night: '#4a2e40', water: '#547b81', storm: '#ad4328' },
   frost: { day: '#c9e8ff', dusk: '#afa6ef', night: '#182948', water: '#447da3', storm: '#7365a8' },
   spire: { day: '#a4e0eb', dusk: '#e59861', night: '#14334b', water: '#398f9d', storm: '#c05a35' },
+  arena: { day: '#ffc890', dusk: '#ff6842', night: '#3f2752', water: '#602942', storm: '#a73531' },
+  hub: { day: '#48366d', dusk: '#712e5a', night: '#130d2e', water: '#26134b', storm: '#a22b54' },
+  delta: { day: '#ffc1b9', dusk: '#d24c85', night: '#29204f', water: '#167e8e', storm: '#682c67' },
   cap: { day: '#71b7a5', dusk: '#d16697', night: '#161338', water: '#167972', storm: '#872862' },
   bone: { day: '#ffe0ae', dusk: '#ee824e', night: '#28295f', water: '#297fba', storm: '#b54228' },
   ink: { day: '#9b99dd', dusk: '#b666a4', night: '#201a40', water: '#343678', storm: '#873f7b' },
   deep: { day: '#266675', dusk: '#744072', night: '#1e1c3d', water: '#246184', storm: '#9f426e' }
 };
 export class Renderer {
-  constructor(canvas, game) {
+  constructor(canvas, game, audio) {
     this.game = game;
     this.reach = game.world.realm === 'reach';
     this.continent = game.world.realm !== 'home';
@@ -54,8 +58,10 @@ export class Renderer {
     this.renderer.autoClear = false;
     this.renderer.info.autoReset = false;
     this.scene = new THREE.Scene();
+    if (W.realms.immutable(game.world.realm)) this.circuit = new CircuitEffects(this.scene, game.world);
     this.crew = new CrewAvatars(this.scene);
-    this.wildlife = new AmbientWildlife(this.scene, game.world, D.C.sea);
+    if (game.world.realm === 'delta') this.keyboard = new KeyboardBridge(this.scene, game.world, audio);
+    if (!this.circuit) this.wildlife = new AmbientWildlife(this.scene, game.world, D.C.sea);
     this.far = new THREE.Scene();
     this.far.background = new THREE.Color('#87b8bc');
     this.scene.fog = new THREE.Fog('#87b8bc', 46, 86);
@@ -202,8 +208,9 @@ export class Renderer {
     this.moonDisc.position.copy(this.sunDisc.position).multiplyScalar(-1);
     this.sunDisc.visible = elevation > -.03;
     this.moonDisc.visible = elevation < .03;
-    this.stars.material.opacity = (1 - day) * .92;
-    this.stars.visible = day < .99;
+    const orrery = this.game.world.realm === 'hub';
+    this.stars.material.opacity = orrery ? .95 : (1 - day) * .92;
+    this.stars.visible = orrery || day < .99;
     this.sun.position.copy(elevation >= 0 ? this.sunDisc.position : this.moonDisc.position);
     this.sun.intensity = .48 + 1.52 * day;
     this.sun.color.setRGB(.58 + .42 * day, .71 + .18 * day, 1 - .24 * day);
@@ -300,7 +307,7 @@ export class Renderer {
       this.actorMaterials = new Map();
       const realm = this.game.world.realm;
       const frontier = W.realms.wardRoutes[realm];
-      if (W.realms.surveys[realm] || frontier || this.highwater) {
+      if (W.realms.surveys[realm] || frontier || this.highwater || W.realms.courts[realm]) {
         this.gateRings = this.game.world.gates.map(gate => {
           const radius = W.realms.sacredRadius;
           const ring = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1.1, 64, 1, true),
@@ -334,7 +341,9 @@ export class Renderer {
       if (!group) {
         group = new THREE.Group();
         if (!this.actorMaterials.has(actor.island)) {
-          this.actorMaterials.set(actor.island, [...actor.species.colors, '#263942'].map(color => new THREE.MeshLambertMaterial({ color })));
+          const trim = actor.species.form === 'lion' ? ['#250f21', '#fff2c8', '#661027', '#ff963b'] :
+            actor.species.form === 'serpent' ? ['#150e29', '#ffebda', '#38cfcc', '#482047'] : ['#263942'];
+          this.actorMaterials.set(actor.island, [...actor.species.colors, ...trim].map(color => new THREE.MeshLambertMaterial({ color })));
         }
         const materials = this.actorMaterials.get(actor.island);
         const box = (x, y, z, sx, sy, sz, material) => {
@@ -491,7 +500,78 @@ export class Renderer {
     };
   }
   shapeGuardian(form, box, group) {
-    if (form === 'moth') {
+    if (form === 'lion') {
+      const rays = [];
+      box(0, .49, .08, .58, .48, .77, 0);
+      // Layers of bronze, gold and garnet. Fan the back rays apart on the
+      // wind-up, keeping the eyes and muzzle in front of the entire mane.
+      for (let i = 0; i < 16; i++) {
+        const a = i * Math.PI / 8;
+        const ray = box(.44 * Math.sin(a), .77 + .44 * Math.cos(a), -.24, .125, .34, .16, i % 2 ? 1 : 0);
+        ray.rotation.z = -a;
+        rays.push(ray);
+        if (!(i % 2)) box(.35 * Math.sin(a), .77 + .35 * Math.cos(a), -.37,
+          .29, .25, .18, 4).rotation.z = -a;
+      }
+      box(0, .78, -.4, .52, .48, .31, 5);
+      box(0, .94, -.56, .1, .1, .05, 1).rotation.z = Math.PI / 4;
+      box(0, .55, -.56, .29, .16, .19, 2);
+      box(0, .688, -.707, .145, .093, .055, 2);
+      for (const side of [-1, 1]) {
+        box(.23 * side, 1.02, -.42, .15, .16, .13, 5).rotation.z = side * -.36;
+        box(.23 * side, 1.02, -.5, .087, .09, .06, 4);
+        box(.15 * side, .82, -.571, .2, .1, .05, 2).rotation.z = .33 * side;
+        box(.15 * side, .81, -.603, .108, .04, .03, 1).rotation.z = .21 * side;
+        box(.092 * side, .63, -.63, .178, .135, .15, 3);
+        box(.128 * side, .51, -.665, .043, .14, .06, 3).rotation.z = side * -.1;
+        for (const z of [-.24, .33]) {
+          box(.22 * side, .23, z, .21, .41, .23, 0);
+          box(.22 * side, .18, z, .235, .09, .25, 1);
+          box(.22 * side, .082, z - .055, .24, .14, .33, 5);
+        }
+      }
+      const tail = box(0, .76, .45, .08, .57, .08, 1);
+      group.userData.animate = (t, charged) => {
+        tail.rotation.z = .52 * Math.sin(4 * t);
+        rays.forEach((ray, i) => {
+          ray.scale.y = (charged ? .56 : .28) + (i % 2 ? .12 : 0) + .05 * Math.sin(t * 7 + i);
+        });
+      };
+    } else if (form === 'serpent') {
+      const coils = [], pipes = [];
+      for (let i = 0; i < 24; i++) {
+        const width = .13 + i * .008;
+        coils.push(box(0, .115 + .033 * i, 0, width, .19, width, i % 6 ? 0 : 4));
+      }
+      box(0, .99, -.21, .49, .29, .47, 0);
+      box(0, .84, -.45, .4, .16, .24, 5);
+      box(0, .894, -.5, .42, .1, .23, 4);
+      box(0, 1.09, -.46, .11, .11, .05, 1).rotation.z = Math.PI / 4;
+      for (const side of [-1, 1]) {
+        for (let k = 0; k < 6; k++) {
+          const height = 1.03 - k * .092;
+          const pipe = new THREE.Group();
+          pipe.add(box(0, 0, 0, .086, height, .1, k % 2 ? 5 : 0),
+            box(0, height * .5, 0, .094, .06, .115, k % 2 ? 4 : 1),
+            box(0, height * .5 - .11, 0, .086, .035, .11, 1));
+          pipe.position.set(side * (.22 + k * .065), .8 - k * .052, -.05);
+          group.add(pipe);
+          pipes.push({ pipe, side, k });
+        }
+        box(side * .145, 1.005, -.464, .183, .102, .04, 2).rotation.z = side * .28;
+        box(side * .145, 1, -.49, .103, .05, .025, 1).rotation.z = side * .28;
+        box(side * .135, .79, -.58, .045, .19, .06, 3).rotation.x = -.17;
+      }
+      group.userData.animate = (t, charged) => {
+        coils.forEach((part, i) => {
+          const angle = i * .42 + t * (charged ? 2.7 : 1.6), r = .52 * (1 - i / coils.length);
+          part.position.x = r * Math.sin(angle);
+          part.position.z = r * Math.cos(angle) + .16 - .015 * i;
+        });
+        for (const { pipe, side, k } of pipes)
+          pipe.rotation.z = -side * (.065 + k * (charged ? .175 : .135) + .048 * Math.sin(t * 6 - k));
+      };
+    } else if (form === 'moth') {
       const wings = [];
       box(0, .61, 0, .32, .75, .34, 0);
       box(0, .85, -.03, .47, .26, .46, 1);
@@ -870,6 +950,7 @@ export class Renderer {
   }
   makeClouds() {
     const g = new THREE.Group();
+    g.visible = this.game.world.realm !== 'hub';
     const mat = new THREE.MeshBasicMaterial({
       color: '#f5ebd9',
       transparent: true,
@@ -1152,6 +1233,8 @@ export class Renderer {
     this.updateOutline();
     this.updateFlares(s);
     this.updateActors();
+    this.circuit?.render(s);
+    this.keyboard?.render(s, this.game.peers);
     const elevation = this.updateDaylight(s.time, p);
     const site = this.game.world.eventIsland;
     const winter = site && s.eventId === D.events.winter26.id;
@@ -1195,11 +1278,13 @@ export class Renderer {
       this.scene.fog.far = 75;
       if (!this.continent) this.ocean.position.y = D.C.sea + amount * 4 + Math.sin(s.disaster) * .4;
     }
-    for (const mesh of this.wildlife.batches) mesh.visible = !storm;
-    if (!storm) this.wildlife.update(dt, p, this.camera, submerged);
+    if (this.wildlife) {
+      for (const mesh of this.wildlife.batches) mesh.visible = !storm;
+      if (!storm) this.wildlife.update(dt, p, this.camera, submerged);
+    }
     const hit = this.game.target(), actor = this.game.encounters.target();
     const host = winter && D.events.hostAt(this.game, hit);
-    const resident = D.events.figureAt(this.game, hit, this.game.residents);
+    const resident = W.realms.heraldAt(this.game, hit) || D.events.figureAt(this.game, hit, this.game.residents);
     // Do not leave the targeting box around the camera as a guardian fades.
     const fading = actor?.species.guardian && this.actorMaterials.get(actor.island)[0].transparent;
     this.target.visible = !!(hit || actor || host || resident) && !storm && !fading;
@@ -1258,10 +1343,12 @@ export class Renderer {
     this.crew.dispose();
     this.residents?.dispose();
     this.festival?.dispose();
+    this.circuit?.dispose();
     this.highwater?.motes.dispose();
     this.flares?.dispose();
     for (const mesh of this.cropGroup.children) mesh.dispose();
-    for (const mesh of this.wildlife.batches) mesh.dispose();
+    this.keyboard?.tiles.dispose();
+    for (const mesh of this.wildlife?.batches || []) mesh.dispose();
     removeEventListener('resize', this.resize);
     for (const scene of [this.scene, this.far, this.skyScene]) scene.traverse(o => {
       o.geometry?.dispose();

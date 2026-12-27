@@ -801,3 +801,15 @@ dialog footer {
 @media (max-width: 760px) {
   .statue-plan { grid-template-columns: 1fr; }
 }
+.boss-grid { margin-top: 16px; }
+.boss-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: radial-gradient(ellipse at top, var(--surface-3), var(--surface-1) 72%);
+}
+.boss-card small { color: var(--accent); letter-spacing: .08em; text-transform: uppercase; }
+.boss-card .icon { width: 110px; height: 110px; margin: 12px; }
+.boss-card button { margin-top: auto; }
+.boss-card button:disabled { background: var(--surface-3); color: var(--text-secondary); opacity: 1; }

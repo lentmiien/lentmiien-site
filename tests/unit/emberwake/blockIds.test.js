@@ -5,7 +5,7 @@ const State = require('../../../services/emberwake/state');
 const { Simulation } = require('../../../services/emberwake/simulation');
 const highwater = require('./fixtures/highwater-v6.json');
 const { beforeAfterglow } = require('./legacy');
-const laterRealms = ['ash', 'frost', 'spire', 'ink', 'cap', 'bone'];
+const laterRealms = ['ash', 'frost', 'spire', 'ink', 'cap', 'bone', 'arena', 'hub', 'delta'];
 
 test('the Highwater checkpoint retains every original block ID and all eight edited realms', () => {
   // Synthetic checkpoint and ordered catalog fingerprint from f88e95db, before widening.
@@ -24,7 +24,7 @@ test('the Highwater checkpoint retains every original block ID and all eight edi
     expect(world.get(47, 79, 47)).toBe(D.ids.orchidLamp);
   }
   const saved = JSON.parse(sea.checkpoint());
-  expect(saved.version).toBe(12);
+  expect(saved.version).toBe(13);
   expect(saved.crew[0].data.homestead).toEqual(H.fresh());
   for (const realm of laterRealms) expect(saved[realm]).toEqual(State.initial(1)[realm]);
   expect(saved.crew[0].data.quest).toMatchObject({ godTide: false, sunMantle: false, eclipseRing: false });
@@ -66,7 +66,7 @@ test('unregistered and out-of-range IDs cannot wrap into valid edits', () => {
 test('wide catalog IDs survive live edits, chart sampling, replication, remeshing and reload', () => {
   jest.isolateModules(() => {
     // Extend only this module graph through the first atlas width change.
-    const pack = require('../../../multiplayer/emberwake/js/understory-catalog');
+    const pack = require('../../../multiplayer/emberwake/js/circuit-catalog');
     for (let id = pack.firstBlock + pack.blocks.length; id <= 2057; id++) {
       pack.blocks.push(['fixture' + id, 'Fixture', '#123456']);
     }
@@ -78,6 +78,10 @@ test('wide catalog IDs survive live edits, chart sampling, replication, remeshin
     const ids = [catalog.ids.redPumice, catalog.ids.fixture2057];
     expect(ids).toEqual([256, 2057]);
     for (const { world, shared } of Object.values(sea.realms)) {
+      if (['arena', 'hub'].includes(world.realm)) {
+        for (const id of ids) expect(world.set(40, 79, 40, id)).toBe(false);
+        continue;
+      }
       ids.forEach((id, i) => {
         const x = 40 + i;
         expect(world.set(x, 79, 40, id)).toBe(true);
@@ -91,6 +95,11 @@ test('wide catalog IDs survive live edits, chart sampling, replication, remeshin
     const delta = sea.takeDelta();
     const restored = new Simulation(codec.decode(sea.checkpoint()));
     for (const [name, { world, shared }] of Object.entries(restored.realms)) {
+      if (['arena', 'hub'].includes(name)) {
+        expect(delta[name].blocks).toEqual([]);
+        expect(shared.placed).toEqual({});
+        continue;
+      }
       expect((name === 'home' ? delta : delta[name]).blocks)
         .toEqual([[40, 79, 40, 256, 256], [41, 79, 40, 2057, 2057]]);
       expect(world.get(40, 79, 40)).toBe(256);

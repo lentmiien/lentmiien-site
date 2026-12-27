@@ -30,6 +30,9 @@ function crossingKey(c, seal) {
 }
 // Each day's glass phial has a different etched seal for identification without colour.
 const dewMarks = {
+  arenaDew: 'M22 28q-3 16 12 17m8-17q3 16-12 17M21 33l6 2m16-2-6 2',
+  hubDew: 'M32 23l3 8 8 3-8 3-3 8-3-8-8-3 8-3z',
+  deltaDew: 'M28 40V28l11-3v12m-11 3h-5m16-3h-5',
   capDew: 'M22 39q10-18 20 0zM32 39v9',
   boneDew: 'M23 35l9 6 9-6m-9 6v7',
   spireDew: 'M22 36h12a3 3 0 1 0-3-3m-9 8h16a3 3 0 1 1-3 3',
@@ -124,6 +127,12 @@ function itemArt(item) {
     case 'inkHeart': return gem(c) + line('M20 29a11 11 0 1 0 11-11 8 8 0 1 0 8 8 4 4 0 1 0-4 4', cream);
     case 'giltSailfin': return fish(c) + path('M16 27Q22 9 46 7l-6 18z', '#e88342') +
       line('M21 23l11-10m-4 10 10-11m-3 12 6-9M19 37l16-4', cream, 2);
+    case 'chord': return gem(c) + line('M20 29v7m6-12v16m6-20v23m6-18v11', cream, 2);
+    case 'ariaHeart': return path('M31 56L6 30Q5 3 31 16Q59 1 57 28Z', c) + line('M27 38V25l12-4v13m-12 4h-5m17-4h-5', cream);
+    case 'chorusStew': return bowl(c);
+    case 'glowLoach': return fish(c) + line('M10 36L4 43m10-5-6 10M25 31l12-3', cream, 2) + dot(43, 22, 4, brass);
+    case 'glazeCarp': return fish(c) + line('M31 20l4 8-6 6 4 8m2-14 9-3', brass);
+    case 'lyreBass': return fish(c) + line('M41 24q8-14 17-12M40 38q10 14 18 8', brass);
     case 'inkPuffer': return path('M43 31l14-12v26l-14-6zM14 22l-3-10 13 4 7-9 6 10 10-5-2 13-8 21 1 11-12-6-9 6-1-12z', '#69c9be') +
       dot(28, 33, 20, c) + path('M10 39q16-8 34-1-18 25-34 1Z', cream) +
       dot(17, 29, 3, ink) + dot(28, 22, 3, '#524380') + dot(35, 29, 3, '#524380');

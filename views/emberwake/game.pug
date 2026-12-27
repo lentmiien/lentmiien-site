@@ -34,7 +34,7 @@ block harborContent
         br
         em Together
       p.lede Build a home in the islands. Set out for Wayfarer’s Reach.
-      p.intro Walk the Lanternwild canopy, uncover giants in the Porcelain Expanse and build statues with your crew.
+      p.intro Face Aurex in the Sunfall Colosseum, unlock the Singing Delta and light your first seal in the Orrery of Ruin.
       p#lobbyState(data-paused=String(harbor.paused), role='status')= harbor.blocked ? 'Checkpoint unavailable' : harbor.paused ? 'Harbor closed for maintenance' : harbor.online + ' / 8 crew at sea'
       .actions
         button.primary#joinGame(disabled, data-available=String(!harbor.paused && !harbor.blocked)) Join the voyage ↗
@@ -116,6 +116,6 @@ block harborContent
       span#panelFoot
   noscript Enable JavaScript and WebGL 2 to sail.
   script(src='/socket.io/socket.io.js',defer)
-  each file in ['expansions','spectrum','sky-isles','reach-catalog','expedition-catalog','frontier-catalog', 'highwater-catalog', 'solstice-catalog', 'house-catalog', 'event-catalog', 'afterglow-catalog', 'understory-catalog', 'events','provisions','data','sky-terrain','soundings','realm-content','realm-terrain','expedition-terrain','frontier-terrain', 'highwater-terrain', 'solstice-terrain', 'afterglow-terrain', 'understory-terrain','world','cartography','mesher','actors', 'homestead','game']
+  each file in ['expansions','spectrum','sky-isles','reach-catalog','expedition-catalog','frontier-catalog', 'highwater-catalog', 'solstice-catalog', 'house-catalog', 'event-catalog', 'afterglow-catalog', 'understory-catalog', 'circuit-catalog', 'events','provisions','data','sky-terrain','soundings','realm-content','realm-terrain','expedition-terrain','frontier-terrain', 'highwater-terrain', 'solstice-terrain', 'afterglow-terrain', 'understory-terrain', 'circuit-terrain','world','cartography','mesher','actors', 'homestead','game']
     script(src='js/'+file+'.js')
   script(type='module',src='js/load.js')

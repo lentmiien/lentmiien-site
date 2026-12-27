@@ -4,6 +4,7 @@ const W = require('../../multiplayer/emberwake/js/world');
 const G = require('../../multiplayer/emberwake/js/game');
 const { Encounters, castFor, recoverCreature, recoveryWindow } = require('../../multiplayer/emberwake/js/actors');
 const { baseRadius } = require('../../multiplayer/emberwake/js/soundings');
+const { Circuit } = require('./circuit');
 const { Voyager } = require('./voyager');
 const { Camps, playMelody } = require('./homestead');
 const { Derby } = require('./angling');
@@ -72,6 +73,7 @@ class Simulation {
     this.crew = new Map(
       data.crew.map(r => [r.user, { ...r, data: { ...r.data, player: { ...r.data.player, boat: null } } }])
     );
+    this.circuit = new Circuit(this);
     this.camps = new Camps(this);
     this.statues = data.statues;
     this.derby = new Derby(this, data.derby);
@@ -228,6 +230,9 @@ class Simulation {
     }
     let ok = true, panel;
     switch (a.op) {
+      case 'summon':
+        ok = this.circuit.summon(g, a.boss, a.replace);
+        break;
       case 'use': {
         const hit = g.target();
         panel = {};
@@ -325,7 +330,11 @@ class Simulation {
   }
   refreshRecoveries() {
     const now = this.now();
-    for (const { creatures, id, health } of this.recoveries) recoverCreature(creatures[id], health, now);
+    for (const { creatures, id, health } of this.recoveries) {
+      const record = creatures[id];
+      if (record?.recoveryAt && now >= record.recoveryAt && id === 'deltaCourt:0') this.circuit.resetDelta();
+      recoverCreature(record, health, now);
+    }
   }
   // Each inhabited habitat has a single encounter shared by its visitors.
   wildlife(dt) {
@@ -563,6 +572,9 @@ class Simulation {
       frame.recordFlash = g.recordFlash;
       g.recordFlash = null;
     }
+    // A crewmate can win while someone else has the register open. Only
+    // send the live countdown to the Colosseum and use the room clock.
+    if (s.realm === 'arena') frame.register = this.circuit.status();
     if (g.pendingArrival) {
       frame.arrival = this.joined(g);
       g.pendingArrival = false;

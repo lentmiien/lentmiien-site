@@ -24,7 +24,8 @@ const AFTERGLOW = Object.keys(W.realms.afterglow);
 const V9_REGIONS = [...V6_REGIONS, ...SOLSTICE];
 const V11_REGIONS = [...V9_REGIONS, ...AFTERGLOW];
 const UNDERSTORY = Object.keys(W.realms.understory);
-const EXPEDITIONS = [...V11_REGIONS, ...UNDERSTORY];
+const V12_REGIONS = [...V11_REGIONS, ...UNDERSTORY];
+const EXPEDITIONS = [...V12_REGIONS, ...W.realms.circuit];
 const NEW_FLAGS = [...D.afterglowLegends, 'nextMiniature'];
 const AFTERGLOW_FLAGS = ['godTide', 'sunMantle', 'eclipseRing'];
 const OLD_PERSONAL = [
@@ -80,7 +81,8 @@ function emptyRegion(realm) {
       projects: Object.fromEntries(Object.keys(D.projects).map(id => [id, 0])),
       defeated: 0,
       creatures: {},
-      ...(W.realms.gates[realm]?.some(g => g.guarded) ? { guardianDefeated: false, fieldworks: {} } : {})
+      ...(realm === 'arena' ? { bout: null } : {}),
+      ...(realm === 'delta' || W.realms.gates[realm]?.some(g => g.guarded) ? { guardianDefeated: false, fieldworks: {} } : {})
     }
   };
 }
@@ -246,6 +248,7 @@ function migrateHighwater(s, now) {
     exact(r.data.quest, ['finds', 'restored', 'expeditionOpen', 'frontierOpen', 'wards']);
     const defaults = G.newPassage();
     delete defaults.starBreaker;
+    delete defaults.circuit;
     for (const flag of [...AFTERGLOW_FLAGS, ...NEW_FLAGS]) delete defaults[flag];
     return { ...r, data: { ...r.data, accessories: [null, null], quest: { ...r.data.quest, ...defaults } } };
   });
@@ -325,6 +328,30 @@ function addUnderstory(s) {
     } };
   });
   return { ...s, version: 12, statues: 0, ...Object.fromEntries(UNDERSTORY.map(id => [id, emptyRegion(id)])), crew };
+}
+function addCircuit(s) {
+  exact(s, ['version', 'derby', 'statues', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...V12_REGIONS, 'crew']);
+  valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW);
+  const crew = s.crew.map(r => {
+    const { quest } = r.data;
+    valid(plain(quest) && !Object.hasOwn(quest, 'circuit'));
+    return { ...r, data: { ...r.data, quest: { ...quest, circuit: G.newPassage().circuit } } };
+  });
+  return { ...s, version: 13, ...Object.fromEntries(W.realms.circuit.map(id => [id, emptyRegion(id)])), crew };
+}
+function validateCircuit(p, world) {
+  const q = p.quest, c = q.circuit;
+  exact(c, ['entry', 'wins', 'clears', 'arenaHit', 'deltaHit']);
+  valid(c.entry === '' || UNDERSTORY.includes(c.entry) && q.wards.includes(c.entry) &&
+    world[c.entry].expedition.guardianDefeated);
+  valid(typeof c.arenaHit === 'boolean' && typeof c.deltaHit === 'boolean');
+  list(c.wins, c.entry ? W.realms.challengers.filter(e => !e.locked).map(e => e.id) : []);
+  list(c.clears, c.wins.filter(id => world[id].expedition.guardianDefeated));
+  valid(c.entry || !W.realms.circuit.includes(p.realm));
+  valid(c.wins.includes('delta') || (p.realm !== 'delta' && !c.deltaHit &&
+    !W.realms.caches.delta.some(site => q.finds.includes(site.id))));
+  if (c.arenaHit) valid(c.entry && world.arena.expedition.bout?.id === 'delta');
+  if (c.deltaHit) valid(world.delta.expedition.creatures['deltaCourt:0']?.health > 0);
 }
 function validateHomestead(p) {
   const h = p.homestead;
@@ -440,6 +467,7 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
   valid(
     Array.isArray(s.boats) && s.boats.length <= 64 && new Set(s.boats.map(b => b.id)).size === s.boats.length
   );
+  if (W.realms.immutable(realm)) valid(s.boats.length === 0);
   for (const b of s.boats) {
     exact(b, ['id', 'type', 'x', 'z', 'yaw']);
     valid(
@@ -451,9 +479,19 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
     );
   }
   const e = s.expedition;
-  const habitats = W.realms.habitatsFor(realm);
+  const habitats = [...W.realms.habitatsFor(realm)];
   const guardian = habitats.find(i => i.species?.guardian);
   const expeditionFields = ['projects', 'defeated', 'creatures'];
+  if (realm === 'arena') {
+    expeditionFields.push('bout');
+    if (e.bout !== null) {
+      exact(e.bout, ['id', 'touched']);
+      const site = W.realms.opponent(e.bout.id);
+      valid(site && integer(e.bout.touched, 0, 8640000000000000));
+      exact(e.creatures, [site.id + ':0']);
+      habitats.push(site);
+    }
+  }
   if (guardian) expeditionFields.push('guardianDefeated', 'fieldworks');
   exact(e, expeditionFields);
   if (guardian) valid(typeof e.guardianDefeated === 'boolean');
@@ -476,7 +514,10 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
   for (const [id, v] of Object.entries(e.creatures)) {
     const species = actors.get(id);
     valid(actors.has(id) && plain(v) && integer(v.health, 0, species?.health || 3));
-    if (recoveryWindow(species)) {
+    if (realm === 'arena') {
+      exact(v, ['health']);
+      valid(v.health > 0);
+    } else if (recoveryWindow(species)) {
       exact(v, ['health', 'recoveryAt']);
       valid(integer(v.recoveryAt, 0, 8640000000000000));
       valid((v.health === species.health) === (v.recoveryAt === 0));
@@ -545,6 +586,7 @@ function validate(s, now = Date.now()) {
   if (s?.version === 9) s = addAfterglow(s);
   if (s?.version === 10) s = addDifficulty(s);
   if (s?.version === 11) s = addUnderstory(s);
+  if (s?.version === 12) s = addCircuit(s);
   valid(integer(s.statues, 0, D.statues.length));
   exact(s, ['version', 'derby', 'statues', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...EXPEDITIONS, 'crew']);
   valid(s.version === VERSION && integer(s.seed, 0, 2147483647) && finite(s.time, 0, 1e10));
@@ -621,6 +663,7 @@ function validate(s, now = Date.now()) {
       if (p.quest.wards.includes(realm)) valid(frontier.wardFinds.every(id => p.quest.finds.includes(id)));
       else if (p.realm === realm) valid(!W.realms.inArena(realm, p.player.x, p.player.z));
     }
+    validateCircuit(p, s);
     validatePassage(p, s);
     validateEvent(p);
     position(p.player);
@@ -678,6 +721,10 @@ function validate(s, now = Date.now()) {
         integer(p.settings.view, 3, 5)
     );
   }
+  const arena = s.arena.expedition, delta = s.delta.expedition.creatures['deltaCourt:0'];
+  const wounded = arena.bout?.id === 'delta' && arena.creatures['bout-delta:0'].health < W.realms.opponent('delta').species.health;
+  valid(!!wounded === s.crew.some(r => r.data.quest.circuit.arenaHit));
+  valid(!!(delta?.health && delta.recoveryAt) === s.crew.some(r => r.data.quest.circuit.deltaHit));
   validateDerby(s.derby, s.crew);
   valid(markers.size === 0 && [...numbers].every(n => n <= numbers.size));
   return s;
