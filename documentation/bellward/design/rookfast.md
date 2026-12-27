@@ -43,7 +43,7 @@ Jori is drying a catch that swam uphill. **A net cast uphill** goes from Jori at
 
 **Yesterday’s echo** starts with Nessa at (5, 29). Use the rope at (32, 1). Listen for the echo before the clapper strikes, or read the same clue in the message. The raised pennon confirms the signal. Follow the road to Aven at the north end of Crownmead. He heard it yesterday and pays 36 marks. Entry is independent of the signal.
 
-**The ninth bell** starts one field farther north, with Hal at the west stall in Crownmead. Return to (−26, −4) on the Scar. The level-eight Old Bellwether defends an 8 m territory. At 157 and 58 HP he braces, stops taking damage and sets off a gold ring after 2.8 seconds. Stand **more than 5 m** away when it sounds. A wall will not stop the wave. A second friend can stay just outside the ring, ready to heal or resume fire. Stay within 12 m for credit at defeat. Each qualifying courier can report back to Hal for 72 marks and one fleece. The boss also drops one curl and one fleece, each with its own roll for a group.
+**The ninth bell** starts one field farther north, with Hal at the west stall in Crownmead. Return to (−26, −4) on the Scar. The level-eight Old Bellwether defends an 8 m territory. At 157 and 58 HP he braces, stops taking damage and sets off a gold ring after 2.8 seconds. Stand **more than 5 m** away when it sounds. A wall will not stop the wave. A second friend can stay just outside the ring, ready to heal or resume fire. Stay within 12 m for credit at defeat. Each qualifying courier can report back to Hal for 72 marks and one fleece. The boss drops one curl, with separate chances for fleece (30%) and Bitterleaf (12%). Each successful drop has its own vote.
 
 ![A Kestrel outside the ring with a Bulwark holding the old ram’s attention](../Bellwether.webp)
 
@@ -62,7 +62,7 @@ Hal (−8, −9) counts one too many bells. Bess walks the bread stall. **Guard 
 | Either forge | Ingredients, one each | Slot and effect |
 | --- | --- | --- |
 | Plume brogues | Giltwing plume, fleece, hide | Feet, +8 MP and +4 HP |
-| Shell clasp | Sedge crab shell, fleece, ore | Charm, +2 defence and +4 HP |
+| Shell clasp | Sedge crab shell, fleece, ore | Charm, +2 defence, +4 HP and 15% status resistance |
 | Shepherd’s whorl | Old Bellwether curl, plume, silk | Charm, +2 attack and +3 healing |
 
 The two charms compete with one another and with Una’s Riverlight and Sela’s pin. Changing shoes cannot supply free MP. Check the [current item and wildlife tables](starter-guide.md) for attributes, elements and recovery times.

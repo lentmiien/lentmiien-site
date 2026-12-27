@@ -24,7 +24,7 @@ class Landscape {
 
   constructor(id, zones, maps) {
     this.id = id;
-    this.species = [...new Set(zones[id].spawns.map((s) => s.name))];
+    this.species = [...new Set(zones[id].spawns.flatMap((s) => s.rare ? [s.name, s.rare.name] : [s.name]))];
     this.steps = this.build(zones, maps);
   }
 

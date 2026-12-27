@@ -58,6 +58,21 @@ Each element beats the next, in order **Fire → Ice → Wind → Earth → Ligh
 
 Start with small differences. A Hush moth is Ice at 8%. Its Fire weakness brings an opening 18 damage to 19 before any gear or traits. A Wax eel is Water at 15%, so the same cast deals 15. Use Lightning for the edge or stay with neutral attacks. **G** shows the actual matchups, and floating ↑ and ↓ indicate the result. Tune later fights per species, preserving a viable physical approach. Avoid a compulsory job for ordinary travel.
 
+## Timed effects
+
+The [status strip](../StatusBar.webp) shows the strongest current effect of each kind. Select it or press P for [strength and effective stats](../TimedStats.webp). Same-strength repeats keep the later deadline. Different strengths overlap without adding. A shorter strong Guard can end while an older weaker Guard still protects you. Haste halves the next swing interval. Attack up and down offset one another on normal swings only, with a minimum of one damage. Both benefits from Tailwind (self, 5s) and Ring Dance (within 7 m, 4s) begin together, double speed and +2 attack. A private room always excludes other owners.
+
+| Source | On a normal strike | Earliest repeat by this creature |
+| --- | --- | --- |
+| Mooncrest hare | Attack down 3 for 6s | 12s |
+| Tor ram | Attack down 4 for 8s | 14s |
+| Lantern moth, Rime moth | Poison 3 for 8s | 14s |
+| Shroud moth | Poison 4 for 8s | 14s |
+
+Poison first takes HP after one second and then every two seconds. It ignores armour and Guard, leaves at least one HP and never accumulates missed ticks. Rest and healing still work. Death removes all effects. Changing jobs clears combat effects and keeps Bitterleaf. Saved effects count down in real time.
+
+**Resistance** applies once on contact. Add Felt gaiters (15%), Shell clasp (15%), the active job’s Iron skin or Cinder heart (10%) or Good soil (15%), and Bitterleaf (25% for 120s). Cap at 60%. Multiply both magnitude and duration by the remaining fraction. Round magnitude down with a minimum of one and time to milliseconds. At 25%, a Lantern moth inflicts two damage for six seconds, three ticks in all. At the cap a Shroud moth still inflicts one for 3.2 seconds. No avoidance roll, cleanse or immunity. Taking another drink while protected leaves the pack and deadline unchanged.
+
 ## The two notes
 
 The playable Hollow Hart guards the missing sound. When damage first crosses 80 HP and again at 36 HP it plants its hind legs and raises its antlers. An amber circle follows the ground at a radius of four metres. A rising sound, text warning and three-second countdown tell people to move. The smaller ring moves outward toward the boundary unless reduced motion is enabled. The solid edge is the danger line.

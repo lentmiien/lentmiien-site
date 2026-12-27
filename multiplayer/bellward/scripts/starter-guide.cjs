@@ -4,6 +4,7 @@ const { readFileSync, writeFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const catalog = require('../../../services/bellward/catalog');
 const rules = require('../js/training')(catalog);
+const { statusGlyphs } = require('../js/actions.js');
 const { jobs, equipment, slots, recipes, creatures, levels, shortcuts, actionSets } = catalog;
 
 const lines = [
@@ -11,7 +12,7 @@ const lines = [
   '',
   '[How to play](../README.md) · [Job design](callings.md) · [Combat](battle.md) · [Inventory](craft.md)',
   '',
-  'This page follows the playable catalog. Run `node multiplayer/bellward/scripts/starter-guide.cjs` to refresh it.',
+  'This page follows the playable catalog. Run `node multiplayer/bellward/scripts/starter-guide.cjs` to refresh the tables and [status icons](status-icons.svg).',
   ''
 ];
 
@@ -28,11 +29,12 @@ const attributes = {
   range: 'm reach',
   healing: 'healing',
   potency: 'potency',
+  resistance: 'status resistance',
   regen: 'field recovery'
 };
 function stats(values) {
   return Object.entries(values)
-    .map(([id, n]) => (n > 0 ? '+' : '') + n + ' ' + attributes[id])
+    .map(([id, n]) => (n > 0 ? '+' : '') + n + (id === 'resistance' ? '% ' : ' ') + attributes[id])
     .join(', ');
 }
 
@@ -162,7 +164,9 @@ table(
 lines.push(
   '## Field rewards',
   '',
-  'Use G before a pull. Each creature takes extra damage from the element to its left in the cycle and resists the next. All other damage, including regular attacks, stays neutral. A gap of four levels in your favour stops unprovoked attacks.',
+  'The server rolls each item independently for the whole group. Quest evidence is personal and guaranteed. For starred animals the time below is the wait for the ordinary animal to return. See [rare sightings](../README.md#rare-sightings) and [timed effects](battle.md#timed-effects).',
+  '',
+  'Use G for drop chances and hazards before a pull. Each creature takes extra damage from the element to its left in the cycle and resists the next. All other damage, including regular attacks, stays neutral. A gap of four levels in your favour stops unprovoked attacks.',
   '',
   Object.keys(catalog.elements).concat(Object.keys(catalog.elements)[0]).join(' → '),
   ''
@@ -172,7 +176,7 @@ table(
   Object.entries(creatures).map(([name, foe]) => {
     const { weak, resists } = rules.matchup(foe);
     return [
-      name + (foe.boss ? ' · Boss' : ''),
+      name + (foe.boss ? ' · Boss' : foe.rare ? ' · ★ Rare' : ''),
       foe.level,
       foe.hp,
       foe.power,
@@ -180,7 +184,10 @@ table(
       foe.element,
       weak + ' +' + foe.affinity + '%',
       resists + ' −' + foe.affinity + '%',
-      foe.loot.join(', '),
+      foe.loot.map(({ item, chance }) => item + ' ' + chance + '%').join(', ') +
+        (foe.questDrop
+          ? ' · ' + foe.questDrop.item + ' 100% for the request in ' + catalog.zones[foe.questDrop.zone].name
+          : ''),
       foe.respawnSeconds + ' s'
     ];
   })
@@ -203,10 +210,47 @@ table(
   ])
 );
 
-const destination = resolve(__dirname, '../../../documentation/bellward/design/starter-guide.md');
-const source = lines.join('\n');
-if (process.argv.includes('--check')) {
-  if (readFileSync(destination, 'utf8').replaceAll('\r\n', '\n') !== source) {
-    throw new Error('Refresh the starter tables with node multiplayer/bellward/scripts/starter-guide.cjs');
+// Keep the icon reference in sync with the field and action bars.
+function iconSheet() {
+  const parts = [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 910 308" font-family="system-ui, sans-serif">',
+    '<title>Bellward status icons</title>',
+    '<rect width="910" height="308" rx="12" fill="#171A20"/>'
+  ];
+  const benefits = ['guard', 'haste', 'attackUp', 'ward', 'defenseUp', 'regeneration', 'bitterleaf'];
+  const labels = { ward: 'Resistance', bitterleaf: 'Bitterleaf' };
+  function row(y, title, ids) {
+    parts.push(
+      '<text x="22" y="' + y + '" font-size="17" font-weight="600" fill="#FFC247">' + title + '</text>'
+    );
+    ids.forEach((id, i) => {
+      const words = id.replace(/[A-Z]/g, (c) => ' ' + c.toLowerCase());
+      const label = labels[id] || words[0].toUpperCase() + words.slice(1);
+      const tone = benefits.includes(id) ? '#19E3E3' : '#FF7E79';
+      const path = statusGlyphs[id];
+      if (!path) throw new Error('Missing status glyph ' + id);
+      parts.push(
+        `<g id="${id}" transform="translate(${77 + i * 126} ${y + 52})">`,
+        `<rect x="-28" y="-28" width="56" height="56" rx="9" fill="${tone}" fill-opacity=".09"/>`,
+        `<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="${tone}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="${path}"/>`,
+        `<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">${label}</text></g>`
+      );
+    });
   }
-} else writeFileSync(destination, source);
+  row(31, 'Active effects and medicine', ['guard', 'haste', 'attackUp', 'attackDown', 'poison', 'ward', 'bitterleaf']);
+  parts.push('<path d="M22 155H888" stroke="#2B313C"/>');
+  row(182, 'Available for future effects', ['defenseUp', 'defenseDown', 'regeneration', 'slow', 'silence', 'root', 'blind']);
+  return parts.concat('</svg>', '').join('\n');
+}
+
+function publish(file, source) {
+  const destination = resolve(__dirname, '../../../documentation/bellward/design', file);
+  if (process.argv.includes('--check')) {
+    if (readFileSync(destination, 'utf8').replaceAll('\r\n', '\n') !== source) {
+      throw new Error('Refresh ' + file + ' with node multiplayer/bellward/scripts/starter-guide.cjs');
+    }
+  } else writeFileSync(destination, source);
+}
+
+publish('starter-guide.md', lines.join('\n'));
+publish('status-icons.svg', iconSheet());

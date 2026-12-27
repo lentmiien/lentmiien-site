@@ -21,6 +21,8 @@ const elements = {
   Water: 'Fire'
 };
 
+// Independent chances per defeat, in whole percentages.
+const drop = (item, chance) => ({ item, chance });
 const creatures = {
   'Tuft hare': {
     roam: 1.2,
@@ -32,7 +34,7 @@ const creatures = {
     speed: 2.8,
     element: 'Earth',
     affinity: 5,
-    loot: ['hide']
+    loot: [drop('hide', 95), drop('Tonic', 8)]
   },
   Copperback: {
     roam: 2.6,
@@ -44,7 +46,7 @@ const creatures = {
     speed: 3.1,
     element: 'Fire',
     affinity: 6,
-    loot: ['ore']
+    loot: [drop('ore', 85), drop('hide', 10)]
   },
   'Hush moth': {
     roam: 1.1,
@@ -56,7 +58,7 @@ const creatures = {
     speed: 3.6,
     element: 'Ice',
     affinity: 8,
-    loot: ['silk']
+    loot: [drop('silk', 100), drop('Ether', 6)]
   },
   'Salt hen': {
     roam: 1.5,
@@ -68,7 +70,7 @@ const creatures = {
     speed: 3.3,
     element: 'Earth',
     affinity: 8,
-    loot: ['down']
+    loot: [drop('down', 90), drop('reed', 12)]
   },
   'Mill kite': {
     roam: 2.4,
@@ -80,9 +82,10 @@ const creatures = {
     speed: 4.7,
     element: 'Wind',
     affinity: 12,
-    loot: ['quill']
+    loot: [drop('quill', 85), drop('down', 12)]
   },
   'Wax eel': {
+    questDrop: { id: 'oil', zone: 'mere', item: 'Lamp oil' },
     roam: 1.8,
     ...vitals(7, { health: 38, force: 3 }),
     respawnSeconds: 65,
@@ -92,9 +95,10 @@ const creatures = {
     speed: 4.1,
     element: 'Water',
     affinity: 15,
-    loot: ['wax']
+    loot: [drop('wax', 90), drop('Ether', 8)]
   },
   'Sedge crab': {
+    questDrop: { id: 'float', zone: 'rush', item: 'Net float' },
     ...vitals(7),
     roam: 1.7,
     respawnSeconds: 60,
@@ -104,9 +108,10 @@ const creatures = {
     speed: 3.5,
     element: 'Water',
     affinity: 14,
-    loot: ['shell']
+    loot: [drop('shell', 90), drop('ore', 10)]
   },
   'Tor ram': {
+    ailment: { id: 'attackDown', magnitude: 4, seconds: 8, recast: 14 },
     ...vitals(6),
     roam: 2,
     respawnSeconds: 60,
@@ -116,7 +121,7 @@ const creatures = {
     speed: 4.2,
     element: 'Earth',
     affinity: 11,
-    loot: ['fleece']
+    loot: [drop('fleece', 85), drop('Bitterleaf', 8)]
   },
   Giltwing: {
     ...vitals(5),
@@ -128,7 +133,7 @@ const creatures = {
     speed: 3.7,
     element: 'Fire',
     affinity: 9,
-    loot: ['plume']
+    loot: [drop('plume', 85), drop('down', 10)]
   },
   'Old Bellwether': {
     ...vitals(8, { boss: true }),
@@ -140,7 +145,7 @@ const creatures = {
     speed: 4.6,
     element: 'Wind',
     affinity: 15,
-    loot: ['curl', 'fleece'],
+    loot: [drop('curl', 100), drop('fleece', 30), drop('Bitterleaf', 12)],
     pulse: { at: [157, 58], radius: 5, duration: 2800, power: 28 }
   },
   'Hollow Hart': {
@@ -153,17 +158,17 @@ const creatures = {
     speed: 4.4,
     element: 'Lightning',
     affinity: 10,
-    loot: ['antler'],
+    loot: [drop('antler', 100), drop('Ether', 15)],
     pulse: { at: [80, 36], radius: 4, duration: 3000, power: 12 }
   }
 };
 // The west trail teaches the two senses before both patrols overlap inside.
 for (const [name, base, rank, loot] of [
-  ['Rime moth', 'Hush moth', 8, ['silk']],
-  ['Ironback', 'Copperback', 8, ['ore']],
-  ['Shroud moth', 'Hush moth', 10, ['silk', 'wax']],
-  ['Cinderback', 'Copperback', 10, ['shell', 'ore']],
-  ['Briar hind', 'Hollow Hart', 11, ['antler', 'fleece']]
+  ['Rime moth', 'Hush moth', 8, [drop('silk', 90), drop('Ether', 10)]],
+  ['Ironback', 'Copperback', 8, [drop('ore', 90), drop('Bitterleaf', 8)]],
+  ['Shroud moth', 'Hush moth', 10, [drop('silk', 90), drop('wax', 25)]],
+  ['Cinderback', 'Copperback', 10, [drop('shell', 90), drop('ore', 25)]],
+  ['Briar hind', 'Hollow Hart', 11, [drop('antler', 85), drop('fleece', 25)]]
 ]) {
   const { sense, element, space } = creatures[base];
   creatures[name] = {
@@ -189,9 +194,25 @@ creatures['The White Bough'] = {
   notice: 8,
   speed: 5,
   respawnSeconds: 300,
-  loot: ['ivory', 'antler'],
+  loot: [drop('ivory', 100), drop('antler', 35), drop('Ether', 15)],
   pulse: { at: [480, 280, 100], radius: 5.5, duration: 3000, power: 46 }
 };
+creatures['Mooncrest hare'] = {
+  ...creatures['Tuft hare'],
+  ailment: { id: 'attackDown', magnitude: 3, seconds: 6, recast: 12 },
+  ...vitals(3),
+  rare: true,
+  loot: [drop('hide', 100), drop('Bitterleaf', 35), drop('silk', 20)]
+};
+creatures['Lantern moth'] = {
+  ...creatures['Hush moth'],
+  ...vitals(6),
+  ailment: { id: 'poison', magnitude: 3, seconds: 8, recast: 14 },
+  rare: true,
+  loot: [drop('silk', 100), drop('wax', 35), drop('quill', 20)]
+};
+creatures['Rime moth'].ailment = { id: 'poison', magnitude: 3, seconds: 8, recast: 14 };
+creatures['Shroud moth'].ailment = { id: 'poison', magnitude: 4, seconds: 8, recast: 14 };
 const zones = require('./fields');
 
 // Prices are per unit, from the courier's point of view. Common stock only.
@@ -200,7 +221,7 @@ const merchants = {
     zone: 'rookfast',
     role: 'Chandler',
     location: 'West arcade',
-    stock: { Tonic: 6, Ether: 8, wax: 38 }
+    stock: { Tonic: 6, Ether: 8, Bitterleaf: 10, wax: 38 }
   },
   Fara: {
     zone: 'rookfast',
@@ -214,7 +235,11 @@ const merchants = {
     location: 'Forge lane',
     stock: { ore: 10, Buckler: 44, Boots: 48 }
   },
-  Nim: { role: 'Apothecary', location: 'West stall, north of Orrin', stock: { Tonic: 6, Ether: 8, reed: 3 } },
+  Nim: {
+    role: 'Apothecary',
+    location: 'West stall, north of Orrin',
+    stock: { Tonic: 6, Ether: 8, Bitterleaf: 10, reed: 3 }
+  },
   Daro: { role: 'Materials', location: 'East stall, north of Vey', stock: { hide: 7, ore: 10 } },
   Kes: {
     role: 'Outfitter',
@@ -247,6 +272,7 @@ const salePrices = {
   Wick: 39,
   Tonic: 3,
   Ether: 6,
+  Bitterleaf: 8,
   Coat: 8,
   Robe: 21,
   Buckler: 13,
@@ -313,10 +339,16 @@ const techniques = [
 const capacity = { pack: 20, upgrade: 4, room: 240 };
 const actionSets = 3;
 const medicines = {
+  bitterleaf: {
+    item: 'Bitterleaf',
+    status: { id: 'ward', magnitude: 25, seconds: 120 },
+    effect: 'Adds 25% status resistance for 120s'
+  },
   tonic: { item: 'Tonic', stat: 'hp', amount: 35, effect: 'Restores 35 HP plus healing' },
   ether: { item: 'Ether', stat: 'mp', amount: 24, effect: 'Restores 24 MP' }
 };
 const shortcuts = {
+  bitterleaf: 'Bitterleaf',
   ether: 'Ether',
   tonic: 'Tonic',
   attack: 'Attack',

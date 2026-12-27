@@ -1,5 +1,6 @@
 const { World } = require('../../../services/bellward/world');
 const catalog = require('../../../services/bellward/catalog');
+const { respawnEnemy } = require('../../../services/bellward/actors');
 const { build, level, stats, rules } = require('../../../services/bellward/inventory');
 const { creatures, levels, jobs } = catalog;
 const idle = { x: 0, z: 0, action: '' };
@@ -7,7 +8,7 @@ let world, p, friend;
 const start = 10000;
 
 beforeEach(() => {
-  world = new World();
+  world = new World({ roll: () => 25 });
   for (const id of ['a', 'b']) world.play(id, idle, start);
   [p, friend] = world.characters.values();
 });
@@ -262,8 +263,14 @@ test('a new skill cannot bypass either note with splash, potency or Resonance', 
 test.each(Object.entries(creatures).map(([key, spec]) => [key, spec.respawnSeconds]))(
   '%s waits its full %i seconds after defeat and returns as a new life',
   (name, seconds) => {
-    const zone = Object.keys(world.foes).find((id) => world.foes[id].some((e) => e.name === name));
-    const e = world.foes[zone].find((a) => a.name === name);
+    const matches = (e) => e.name === name || e.rare?.name === name;
+    const zone = Object.keys(world.foes).find((id) => world.foes[id].some(matches));
+    const slot = world.foes[zone].find(matches);
+    if (creatures[name].rare) {
+      slot.nextRare = true;
+      world.foes[zone][slot.id] = respawnEnemy(zone, slot, start);
+    }
+    const e = world.foes[zone][slot.id];
     e.hp = 1;
     p.zone = zone;
     world.hit(p, e, 1, start, 'attack');
@@ -272,7 +279,12 @@ test.each(Object.entries(creatures).map(([key, spec]) => [key, spec.respawnSecon
     world.tick(until - 1);
     expect(world.foes[zone][e.id]).toBe(e);
     world.tick(until);
-    expect(world.foes[zone][e.id]).toMatchObject({ life: 2, hp: creatures[name].hp, phase: 'roam' });
+    expect(world.foes[zone][e.id]).toMatchObject({
+      name: slot.name,
+      life: e.life + 1,
+      hp: creatures[slot.name].hp,
+      phase: 'roam'
+    });
     expect(world.foes[zone][e.id].key).not.toBe(e.key);
   }
 );

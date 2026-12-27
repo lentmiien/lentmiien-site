@@ -16,7 +16,7 @@ const idle = { action: '', x: 0, z: 0 };
 let world, p, friend, now;
 beforeEach(() => {
   now = 10000;
-  world = new World();
+  world = new World({ roll: () => 25 });
   for (const id of ['a', 'b']) world.play(id, idle, now);
   [p, friend] = world.party;
 });
@@ -365,7 +365,7 @@ test('both new techniques use the active outfit and Lampguard cannot stack with 
   expect(eel.focus).toBeNull();
   expect(act('updraft', { target }).me.message).toContain('recharging');
   expect(stats(p).defense).toBe(3); // Iron skin, Tempered hide and felt gaiters.
-  p.guards[6] = now + 500;
+  p.statuses.push({ id: 'guard', magnitude: 6, until: now + 500 });
   world.strike('mere', eel, p, now);
   expect(p.hp).toBe(67 - (21 - 3 - 6));
   world.strike('mere', eel, p, now + 800);
@@ -376,11 +376,12 @@ test('both new techniques use the active outfit and Lampguard cannot stack with 
 });
 
 test('the field population places a finite upper bound on simultaneous one-minute lots', () => {
-  const foes = Object.values(zones).flatMap((zone) => zone.spawns.map(({ name }) => creatures[name]));
-  const lots = foes.reduce(
-    (sum, { respawnSeconds, loot }) => sum + loot.length * Math.ceil(60 / respawnSeconds),
-    0
-  );
-  expect(lots).toBe(98);
+  const slots = Object.values(zones).flatMap((zone) => zone.spawns);
+  const lots = slots.reduce((sum, { name, rare }) => {
+    const options = rare ? [creatures[name], creatures[rare.name]] : [creatures[name]];
+    const fastest = Math.min(...options.map((c) => c.respawnSeconds));
+    return sum + Math.max(...options.map((c) => c.loot.length)) * Math.ceil(60 / fastest);
+  }, 0);
+  expect(lots).toBe(176);
   expect(lots).toBeLessThanOrEqual(256);
 });

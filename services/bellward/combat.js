@@ -1,22 +1,13 @@
 const { zones, creatures } = require('./catalog');
 const { rules, stats, level, maxHp, build } = require('./inventory');
 const { distance, clearLine, targetRange } = require('../../multiplayer/bellward/js/field');
+const { applyStatus } = require('./status');
 const { pursue } = require('./actors');
 
 const alive = (e) => e && e.hp > 0 && e.phase !== 'return';
 const sameField = (p, other) => p === other || (p.zone === other.zone && !zones[p.zone].private);
 const learned = (p) => rules.abilities(p.job, build(p).first).filter((ability) => ability.at <= level(p));
 const readyAt = (p, id) => Math.max(p.recast, p.cooldowns[p.job + '/' + id] || 0);
-
-function effects(p, now) {
-  const guard = Math.max(
-    0,
-    ...Object.keys(p.guards)
-      .filter((strength) => p.guards[strength] > now)
-      .map(Number)
-  );
-  return { guard, haste: p.haste > now };
-}
 
 function cooldowns(p, now) {
   return Object.fromEntries(
@@ -54,12 +45,12 @@ function cast(world, p, enemy, art, now) {
   p.cooldowns[p.job + '/' + art.id] = now + art.seconds * 1000;
   p.recast = now + 1250;
   p.message = art.name;
-  const end = now + (art.duration || 0) * 1000;
   for (const ally of world.party) {
     if (p !== ally && (!art.radius || !sameField(p, ally) || distance(p, ally) > art.radius)) continue;
     if (art.heal) restore(world, p, ally, art.heal + healing, now);
-    if (art.guard) ally.guards[art.guard] = Math.max(ally.guards[art.guard] || 0, end);
-    if (art.haste) ally.haste = Math.max(ally.haste, end);
+    if (art.guard) applyStatus(ally, { id: 'guard', magnitude: art.guard, seconds: art.duration }, now);
+    if (art.haste) applyStatus(ally, { id: 'haste', magnitude: 2, seconds: art.duration }, now);
+    if (art.status) applyStatus(ally, art.status, now);
   }
   if (!enemy) {
     world.event(p.zone, p.id, art.cue, now, undefined, undefined, { skill: art.id });
@@ -135,4 +126,4 @@ function applyHit(enemy, damage) {
   return { damage: before - enemy.hp, pulse: crossed ? pulse : null };
 }
 
-module.exports = { alive, sameField, effects, cooldowns, engage, applyHit };
+module.exports = { alive, sameField, cooldowns, engage, applyHit };

@@ -37,9 +37,9 @@ Only the **start** of the series checks job level. A change of job keeps accepte
 
 ![Cloth awnings along the west arcade](../WestArcade.webp)
 
-Lio sells Tonic, Ether and wax. Fara sells fleece, silk and hide. Meret sells ore, bucklers and boots. Carry shell from a crab or Cinderback. Carry ivory from the White Bough. Merchant offers retain the same personal tickets, quantity, capacity and outfit checks as the starter stalls.
+Lio sells Tonic, Ether, Bitterleaf and wax. Fara sells fleece, silk and hide. Meret sells ore, bucklers and boots. Carry shell from a crab or Cinderback. Carry ivory from the White Bough. Merchant offers retain the same personal tickets, quantity, capacity and outfit checks as the starter stalls.
 
-Both smiths can use the original 23 recipes. Senn at (−30, −25) adds nine. The smith checks carried ingredients. Equip the result separately. See [all requirements](starter-guide.md#gear-and-crafting).
+Both smiths can use the 24 shared recipes. Senn at (−30, −25) adds nine. The smith checks carried ingredients. Equip the result separately. See [all requirements](starter-guide.md#gear-and-crafting).
 
 | Work at Senn’s forge | Ingredients | Effect |
 | --- | --- | --- |
@@ -58,12 +58,12 @@ The flat middle lane is exposed. Pine trunks and rocks break sight on either sid
 
 | Species | Level | Count | HP / strike | Warning | Drops |
 | --- | ---: | ---: | --- | --- | --- |
-| Rime moth | 8 | 1 outside | 207 / 20 | Hears running within 8 m | Silk |
-| Ironback | 8 | 1 outside | 207 / 20 | Sees 8 m ahead in a 100° cone | Ore |
-| Shroud moth | 10 | 5 | 255 / 23 | Sound, 8 m | Silk, wax |
-| Cinderback | 10 | 3 | 255 / 23 | Sight, 8 m | Shell, ore |
-| Briar hind | 11 | 2 | 279 / 25 | Defends 6 m around home | Antler, fleece |
-| The White Bough | 12 | 1 | 689 / 31 | Defends 8 m around home | Ivory, antler |
+| Rime moth | 8 | 1 outside | 207 / 20 | Hears running within 8 m, poison | Silk 90%, Ether 10% |
+| Ironback | 8 | 1 outside | 207 / 20 | Sees 8 m ahead in a 100° cone | Ore 90%, Bitterleaf 8% |
+| Shroud moth | 10 | 5 | 255 / 23 | Sound, 8 m, poison | Silk 90%, wax 25% |
+| Cinderback | 10 | 3 | 255 / 23 | Sight, 8 m | Shell 90%, ore 25% |
+| Briar hind | 11 | 2 | 279 / 25 | Defends 6 m around home | Antler 85%, fleece 25% |
+| The White Bough | 12 | 1 | 689 / 31 | Defends 8 m around home | Ivory 100%, antler 35%, Ether 15% |
 
 The west crown hangs over an ivory stag at (−21, 0). At **480, 280 and 100 HP**, a protected three-second warning stops incoming attacks. The gold ring strikes for **46** before mitigation through cover at and inside **5.5 m**. Clear the eastern approach before the pull. Retreating south toward (−23, 12) puts the company in the hind’s territory. Step outside together, close again and keep the support job within credit range. The same warning works with sound off and reduced motion on. The stag returns after five minutes. Ordinary guards return after one minute. Defeating the boss leaves the rest of the habitat alive.
 

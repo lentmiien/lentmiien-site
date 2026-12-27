@@ -11,7 +11,7 @@ function step(id = 'a', ...args) {
 const actor = (id) => world.characters.get(id);
 const place = (id, zone, x, z) => Object.assign(actor(id), { zone, x, z });
 beforeEach(() => {
-  world = new World();
+  world = new World({ roll: () => 25 });
   now = 10000;
   play('a');
 });

@@ -28,7 +28,7 @@ async function run() {
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
-    const world = new World();
+    const world = new World({ roll: () => 25 });
     let now = 10000;
     world.play('reader', { action: '', x: 0, z: 0 }, now);
     const p = world.characters.get('reader');
@@ -131,7 +131,8 @@ async function run() {
     await has('#mp', '20 /');
     assert.equal(moth.focus, p.id);
     // The splash can land first on a second moth behind the camera.
-    await has('#labels .number', '−23 ↑');
+    // Level ten includes both Firebrand and White heat. Round (18 + 3 + 2) × 1.08.
+    await has('#labels .number', '−25 ↑');
     await shoot('weak');
     await has('#quest', 'Return to Anet');
     assert.equal(p.errands.moth, 'return');

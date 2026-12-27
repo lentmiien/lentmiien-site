@@ -56,7 +56,7 @@ Add ordinary residents before another famous hero. The first-release reserve inc
 
 ### A Tail in the Wind · optional opening
 
-Pell wants silk for the tail of a kite. One moth yields a strand. With friends, roll or pass for the strand in the [loot box](loot.md). Each participant needs their own strand for this optional hand-in. Turn it in for two tonics and four more pack spaces. The repaired red kite flies above the fence for the courier who turned it in. In a later scene let Pell read the wind for the next expedition. Someone passing through on the way to the Hart can finish on the way home. The reward gives useful provisions without locking the story behind a side request. The first moths now stray as far as Oakfold Rise.
+Pell wants silk for the tail of a kite. A Hush moth always yields a strand. With friends, roll or pass for the strand in the [loot box](loot.md). Each participant needs their own strand for this optional hand-in. Turn it in for two tonics and four more pack spaces. The repaired red kite flies above the fence for the courier who turned it in. In a later scene let Pell read the wind for the next expedition. Someone passing through on the way to the Hart can finish on the way home. The reward gives useful provisions without locking the story behind a side request. The first moths now stray as far as Oakfold Rise.
 
 ### A beat ahead · optional opening
 

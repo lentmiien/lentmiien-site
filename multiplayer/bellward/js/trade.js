@@ -4,16 +4,16 @@ const price = (value) => value + (value === 1 ? ' mark' : ' marks');
 const supplies = {
   ivory: 'The White Bough in Thornhush',
   reed: 'Gather in the Downs',
-  hide: 'Tuft hares',
+  hide: 'Tuft and Mooncrest hares, copperbacks',
   ore: 'Outcrops, copperbacks and armoured boars',
-  silk: 'Hush, Rime and Shroud moths',
+  silk: 'Hush, Lantern, Rime and Shroud moths',
   antler: 'Hollow Hart, Briar hinds and the White Bough',
   down: 'Salt hens on Salt Stair',
-  quill: 'Mill kites on Salt Stair',
-  wax: 'Wax eels and Shroud moths',
+  quill: 'Mill kites on Salt Stair, Lantern moth in Glassmere',
+  wax: 'Wax eels, Lantern and Shroud moths',
   shell: 'Sedge crabs in Rushbank or Cinderbacks in Thornhush',
   plume: 'Giltwings around Crownmead',
-  fleece: 'Tor rams and Briar hinds',
+  fleece: 'Tor rams, Old Bellwether and Briar hinds',
   curl: 'Old Bellwether on Brasswind Scar'
 };
 

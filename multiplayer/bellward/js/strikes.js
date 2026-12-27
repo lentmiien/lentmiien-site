@@ -23,6 +23,8 @@ const mastery = {
   deepFurrow: { ...steel, size: 1.08, edge: 0x94ca47, core: 0xffef92, motif: 'roots' }
 };
 const claws = {
+  'Mooncrest hare': { ...steel, edge: 0xffdf93, size: 0.7 },
+  'Lantern moth': { ...steel, edge: 0xff923d, cuts: 2 },
   'Tuft hare': { ...steel, edge: 0xff6943, size: 0.55 },
   Copperback: { ...steel, edge: 0xff4627, cuts: 2 },
   'Hush moth': { edge: 0xaf69ff, core: 0xffcaff, size: 0.88, cuts: 2 },

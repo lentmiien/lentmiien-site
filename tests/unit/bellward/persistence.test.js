@@ -154,6 +154,7 @@ test('lost process after a kill or vote preserves original membership, timers an
   const world = company.world;
   const enemy = world.foes.downs[0];
   for (const p of world.party) Object.assign(p, { zone: 'downs', x: enemy.x, z: enemy.z });
+  world.roll = () => 25;
   world.hit(world.party[0], enemy, 1000, now, 'attack');
   const [id] = world.loot.open.keys();
   now += 125;

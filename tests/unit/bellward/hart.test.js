@@ -6,7 +6,7 @@ const start = 10000;
 const idle = { x: 0, z: 0, action: '' };
 let world, hart;
 function party(count) {
-  world = new World();
+  world = new World({ roll: () => 25 });
   hart = world.foes.wood.find((e) => e.name === 'Hollow Hart');
   hart.wait = Infinity;
   for (let i = 0; i < count; i++) {
@@ -33,7 +33,7 @@ test('the first note pauses attacks, including simultaneous skills and splash, w
     duration: 3000
   });
   world.engage(b, { action: 'skill', target: hart.key }, start);
-  expect(b).toMatchObject({ target: hart.id, guards: {}, cooldowns: {}, recast: 0 });
+  expect(b).toMatchObject({ target: hart.id, statuses: [], cooldowns: {}, recast: 0 });
   expect(b.message).toMatch(/braced/);
   b.job = 'Cinder';
   const moth = world.foes.wood[0];

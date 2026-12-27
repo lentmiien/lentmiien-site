@@ -83,6 +83,10 @@ The wider check gives all fourteen ordinary species the same HP and strike one l
 
 The late results favour the same jobs regardless of opponent. Before opening those levels, try different enemy reach, wind-ups and pressure on ranged attackers. Repeat with each real region’s roster, gear and recovery costs. Aim for changing advantages as a party travels.
 
+## Optional replacements
+
+The [level-band probe](../../../multiplayer/bellward/scripts/measure-bands.cjs) places each rare in its own slot. At level three all six jobs beat the Mooncrest hare with issued equipment and learned skills, in 2–11 seconds rounded up. At level six all six beat the Lantern moth in 4–11 seconds. These trials have no Bitterleaf or other consumables. The level-matched Bulwark and Cantor pairs took five and two seconds respectively. For a first outing check whether the star, crest or trailing lights prompt an assessment before engagement.
+
 ## The first nest
 
 Test the [White Bough](swift-court.md#thornhush) with level-ten jobs and the matching rooksteel weapon, watch brigandine or swift surcoat, appropriate offhand, Fell boots and Shell clasp. No one starts with ivory. The isolated trials above use no consumables. Holding position lost all six solo fights. Dodging the warnings let the Kestrel win in 32 seconds. The Bulwark and Cantor won together in 18 seconds holding and 20 seconds dodging, both still standing in each case. A time advantage for staying put is only safe if a healer can keep up with all three hits.
@@ -91,16 +95,16 @@ For the entire field, run `node multiplayer/bellward/scripts/measure-nest.cjs`. 
 
 | Level-ten pair | Time | Defeats | Still alive in the nest | Tonic / Ether used by the pair |
 | --- | ---: | ---: | ---: | ---: |
-| Bulwark and Cantor | 108.00 s | 11 | 6 | 2 / 6 |
-| Kestrel and Cantor | 121.25 s | 17 | 0 | 3 / 10 |
+| Bulwark and Cantor | 107.25 s | 11 | 6 | 3 / 6 |
+| Kestrel and Cantor | 120.00 s | 17 | 0 | 0 / 10 |
 
-Both pairs defeated every resident once or more, survived and received hunt credit. The first pair passed the entrance patrols on the way in and finished on the west side. The second took the south flank, looped back north and cleared the returning patrols while the stag was down. The empty field is temporary. Players can return to Io as soon as the boss falls. The drill knows the path and can press a button every 125 ms. To separate action timing from movement, add `--interval=1000` to limit each player to one command button per second. Held movement, targeting decisions and evasion still update every 125 ms. The Bulwark pair took 105 seconds. The Kestrel pair took 115 seconds and needed 17 defeats to leave the field empty.
+Both pairs defeated every resident once or more, survived and received hunt credit. The first pair passed the entrance patrols on the way in and finished on the west side. The second took the south flank, looped back north and cleared the returning patrols while the stag was down. The empty field is temporary. Players can return to Io as soon as the boss falls. The drill knows the path and can press a button every 125 ms. To separate action timing from movement, add `--interval=1000` to limit each player to one command button per second. Held movement, targeting decisions and evasion still update every 125 ms. The Bulwark pair took 108 seconds. The Kestrel pair took 119 seconds and needed 17 defeats to leave the field empty.
 
-Both pairs beat the boss and each of the ten patrols at all seven tested intervals. Leaving the field completely empty was more sensitive to timing. The Kestrel pair managed that at 125, 500, 750, 1,000, 1,250 and 2,000 ms. At 1,500 ms the pair still defeated the boss in 56.875 seconds, but a returning Cinderback defeated the Kestrel at 181.25 seconds. Changing the time of a pull also changes where the next patrol will be. Compare the results with a first visit by two friends, especially the cost of drawing a second patrol and returning from the inn.
+Both pairs beat the boss and each of the ten patrols at all seven tested intervals. The Kestrel pair left the field completely empty at 125, 500, 750, 1,000, 1,250, 1,500 and 2,000 ms. Changing the time of a pull also changes where the next patrol will be. Compare the results with a first visit by two friends, especially the cost of drawing a second patrol and returning from the inn.
 
 ## A whole trip from level one
 
-Run `node multiplayer/bellward/scripts/measure-journey.cjs` or add `--trace` to see each transaction and hunt. This [itinerary](../../../multiplayer/bellward/scripts/measure-journey.cjs) starts a new world and feeds one Bulwark normal movements and actions at 125 ms intervals. The simulation clock advances faster than real time. All experience, equipment, marks and clues come from play. The route knows the geography, waits for health and Hold Fast before each frontier pull, and camps by a single kite and a single eel.
+Run `node multiplayer/bellward/scripts/measure-journey.cjs` or add `--trace` to see each transaction and hunt. This [itinerary](../../../multiplayer/bellward/scripts/measure-journey.cjs) starts a new world and feeds one Bulwark normal movements and actions at 125 ms intervals. The simulation clock advances faster than real time. All experience, equipment, marks and clues come from play. For repeatability this itinerary uses a fixed 25 on every drop and replacement check. Live gathering times will vary. The route knows the geography, waits for health and Hold Fast before each frontier pull, and camps by a single kite and a single eel.
 
 With the level-based [EXP rule](battle.md#sharing-a-field), the courier reached level two in the Downs at 0:33 and three on the lower pans at 2:32. Levels four and five followed at 4:47 and 12:17. Eels supplied levels six and seven at 22:43 and 36:20. By **40:18** the courier had returned through Oakfold Rise, completed the first five one-time requests and equipped both frontier crafts, with 308 marks left. This is a repeatable route for comparison. A first visit includes exploration and time reading.
 
@@ -115,13 +119,15 @@ The 34 defeats included two hens, eight kites and sixteen eels. Equal-level hare
 
 ### Continue to level ten
 
-Run `node multiplayer/bellward/scripts/measure-journey.cjs --court` to keep going with the same character. The measured Bulwark carried one wax from the lamp shore, gathered ore and silk on the west trail and took three shells in Rushbank. The courier reached eight at **54:49**, finished Jori’s net and Nessa’s signal, entered the Swift & Crown, traded at all three stalls and equipped Senn’s sabre and brigandine at **57:29**.
+Run `node multiplayer/bellward/scripts/measure-journey.cjs --court` to keep going with the same character. The measured Bulwark carried one wax from the lamp shore, gathered ore and silk on the west trail and took three shells in Rushbank. The courier reached eight at **55:22**, finished Jori’s net and Nessa’s signal, entered the Swift & Crown, traded at all three stalls and equipped Senn’s sabre and brigandine at **58:02**.
 
-The courier accepted all three court requests, spoke to both witnesses on a circuit of the keep, collected both rewards and returned to Stillwood for Io’s sentries. At the edge of Thornhush the courier alternated between a Cinderback and the northern Shroud moth, resting between the entrance pines. The courier reached level nine at **1:11:36** and ten at **1:28:27**. Having defeated 18 of each species, the courier returned to the Marshal. At **1:31:10** the saved courier had 13,700 EXP, 623 marks, a home in Rookfast and the second watch request active. This route ends before the boss fight. Test the boss with a partner.
+The courier accepted all three court requests, spoke to both witnesses on a circuit of the keep, collected both rewards and returned to Stillwood for Io’s sentries. At the edge of Thornhush the courier alternated between a Cinderback and the northern Shroud moth, resting between the entrance pines. The courier reached level nine at **1:12:48** and ten at **1:30:50**. Having defeated 18 of each species, the courier returned to the Marshal. At **1:33:39** the saved courier had 13,700 EXP, 623 marks, a home in Rookfast and the second watch request active. This route ends before the boss fight. Test the boss with a partner.
 
 ## Materials change the result
 
 Eight leather users making hide coats plus one tempered weapon apiece need **24 hides, 8 reeds and 16 ore**. In the measured mixed party, replace two coats with two robes, for 20 hides, four silk, eight reeds and 16 ore. The examples below compare the all-leather route. Pell's optional request takes another eight strands of silk if everyone does it. The main story requires two nearby hare defeats in the Downs per character and one nearby Hart defeat. It never requires winning a roll for a hide or an antler.
+
+The table assumes every hare drops a hide. At 95% per ordinary hare, expect 25.3 defeats for 24 hides, or 16.8 for 16 after the survey. The binomial chance of at least 24 hides in 27 defeats is 95.6%. This assumes no wasted rolls or extra hides from copperbacks, merchants or rare hares. EXP still arrives when materials miss.
 
 | Route for eight | Hides produced | Hare EXP per player | Timing consequence |
 | --- | ---: | ---: | --- |

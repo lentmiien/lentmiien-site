@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 910 308" font-family="system-ui, sans-serif">
+<title>Bellward status icons</title>
+<rect width="910" height="308" rx="12" fill="#171A20"/>
+<text x="22" y="31" font-size="17" font-weight="600" fill="#FFC247">Active effects and medicine</text>
+<g id="guard" transform="translate(77 83)">
+<rect x="-28" y="-28" width="56" height="56" rx="9" fill="#19E3E3" fill-opacity=".09"/>
+<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="#19E3E3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 2 21 6v6q0 5-9 10-9-5-9-10V6z M7 11l4 4 6-7"/>
+<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">Guard</text></g>
+<g id="haste" transform="translate(203 83)">
+<rect x="-28" y="-28" width="56" height="56" rx="9" fill="#19E3E3" fill-opacity=".09"/>
+<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="#19E3E3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 6l6 6-6 6m6-12 6 6-6 6m6-12 6 6-6 6"/>
+<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">Haste</text></g>
+<g id="attackUp" transform="translate(329 83)">
+<rect x="-28" y="-28" width="56" height="56" rx="9" fill="#19E3E3" fill-opacity=".09"/>
+<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="#19E3E3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 21 7 17M3 14l7 7M6 15 14 4l4-1-1 5-8 10 M19 22V12m-4 4 4-4 4 4"/>
+<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">Attack up</text></g>
+<g id="attackDown" transform="translate(455 83)">
+<rect x="-28" y="-28" width="56" height="56" rx="9" fill="#FF7E79" fill-opacity=".09"/>
+<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="#FF7E79" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 21 7 17M3 14l7 7M6 15 14 4l4-1-1 5-8 10 M19 12v10m-4-4 4 4 4-4"/>
+<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">Attack down</text></g>
+<g id="poison" transform="translate(581 83)">
+<rect x="-28" y="-28" width="56" height="56" rx="9" fill="#FF7E79" fill-opacity=".09"/>
+<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="#FF7E79" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 16a8 8 0 1 1 10 0v5H7zM10 18v3m4-3v3M7 9l3 2-2 1zM17 9l-3 2 2 1z"/>
+<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">Poison</text></g>
+<g id="ward" transform="translate(707 83)">
+<rect x="-28" y="-28" width="56" height="56" rx="9" fill="#19E3E3" fill-opacity=".09"/>
+<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="#19E3E3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 2 21 6v6q0 5-9 10-9-5-9-10V6zM8 15Q6 8 16 7q1 9-8 8l5-5"/>
+<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">Resistance</text></g>
+<g id="bitterleaf" transform="translate(833 83)">
+<rect x="-28" y="-28" width="56" height="56" rx="9" fill="#19E3E3" fill-opacity=".09"/>
+<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="#19E3E3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 2h8v3H8zM9 5v4a7 7 0 1 0 6 0V5M9 18q-1-6 6-6 0 7-6 6l4-4"/>
+<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">Bitterleaf</text></g>
+<path d="M22 155H888" stroke="#2B313C"/>
+<text x="22" y="182" font-size="17" font-weight="600" fill="#FFC247">Available for future effects</text>
+<g id="defenseUp" transform="translate(77 234)">
+<rect x="-28" y="-28" width="56" height="56" rx="9" fill="#19E3E3" fill-opacity=".09"/>
+<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="#19E3E3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 3 15 6v6q0 5-7 9-7-4-7-9V6z M19 22V12m-4 4 4-4 4 4"/>
+<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">Defense up</text></g>
+<g id="defenseDown" transform="translate(203 234)">
+<rect x="-28" y="-28" width="56" height="56" rx="9" fill="#FF7E79" fill-opacity=".09"/>
+<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="#FF7E79" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M8 3 15 6v6q0 5-7 9-7-4-7-9V6z M19 12v10m-4-4 4 4 4-4"/>
+<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">Defense down</text></g>
+<g id="regeneration" transform="translate(329 234)">
+<rect x="-28" y="-28" width="56" height="56" rx="9" fill="#19E3E3" fill-opacity=".09"/>
+<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="#19E3E3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 8a8 8 0 1 1 0 8M2 4l3 4 4-3M12 8v8m-4-4h8"/>
+<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">Regeneration</text></g>
+<g id="slow" transform="translate(455 234)">
+<rect x="-28" y="-28" width="56" height="56" rx="9" fill="#FF7E79" fill-opacity=".09"/>
+<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="#FF7E79" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 3h14M5 21h14M7 3v5l10 8v5M17 3v5L7 16v5M8 18h8"/>
+<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">Slow</text></g>
+<g id="silence" transform="translate(581 234)">
+<rect x="-28" y="-28" width="56" height="56" rx="9" fill="#FF7E79" fill-opacity=".09"/>
+<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="#FF7E79" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m-6 0 6-6"/>
+<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">Silence</text></g>
+<g id="root" transform="translate(707 234)">
+<rect x="-28" y="-28" width="56" height="56" rx="9" fill="#FF7E79" fill-opacity=".09"/>
+<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="#FF7E79" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 2v13M7 5l5 5 5-5M2 14h20M5 21l3-4 4-2 4 2 3 4M12 15v7"/>
+<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">Root</text></g>
+<g id="blind" transform="translate(833 234)">
+<rect x="-28" y="-28" width="56" height="56" rx="9" fill="#FF7E79" fill-opacity=".09"/>
+<path transform="scale(1.5) translate(-12 -12)" fill="none" stroke="#FF7E79" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M4 15l-2-3q3-5 8-6M14 6q5 1 8 6l-3 4M7 17q4 3 9 1M10 10a3 3 0 0 0 4 4"/>
+<text y="53" font-size="15" text-anchor="middle" fill="#E8ECF2">Blind</text></g>
+</svg>

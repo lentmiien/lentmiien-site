@@ -18,6 +18,9 @@ async function crowdedControls(page) {
     if (!response.ok()) return route.fulfill({ response });
     const state = await response.json();
     state.me.alias = 'Wren Underhill';
+    state.me.statuses = ['guard', 'haste', 'attackUp', 'attackDown', 'poison', 'ward'].map((id) => ({
+      id, magnitude: id === 'ward' ? 25 : 2, seconds: id === 'ward' ? 120 : 5
+    }));
     for (let i = 2; i <= 8; i++) {
       state.party.push({
         ...state.party[0],
@@ -78,6 +81,7 @@ async function crowdedControls(page) {
         'commands',
         'overflow-warning',
         'character',
+        'status-bar',
         'foe',
         'pace',
         'companions',
@@ -111,6 +115,10 @@ async function crowdedControls(page) {
     if (captures) await page.screenshot({ path: join(captures, width + 'x' + height + '.png') });
     assert.deepEqual(conflicts, [], 'Controls clipped or covered at ' + width + '×' + height + ': ' + conflicts);
   }
+  await page.locator('#status-bar').tap();
+  await page.locator('#active-effects [data-effect="poison"]').waitFor();
+  assert.equal(await page.locator('#active-effects [data-effect]').count(), 6);
+  await page.locator('#close').tap();
   await page.locator('#overflow-warning').tap();
   await page.locator('#storage-page').waitFor();
   assert.match(await page.locator('#extra-space').innerText(), /Return home/);

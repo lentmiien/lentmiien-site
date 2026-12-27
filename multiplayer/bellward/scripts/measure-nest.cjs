@@ -1,6 +1,7 @@
 // From the east mouth onwards the clock, patrols, two sets of normal
 // commands, loot and respawns all use the live rules.
 const assert = require('node:assert/strict');
+const { strength } = require('../../../services/bellward/status');
 const { World } = require('../../../services/bellward/world');
 const { build, stats, rules } = require('../../../services/bellward/inventory');
 const { levels, zones, jobs } = require('../../../services/bellward/catalog');
@@ -59,7 +60,7 @@ function command(p, party, target, now, ready) {
     if (p.recast <= now && target.phase !== 'toll' && d <= range) {
       for (const art of rules.abilities(p.job, build(p).first)) {
         if (p.cooldowns[p.job + '/' + art.id] > now || p.mp < art.mp) continue;
-        if (art.support && art.haste && p.haste > now) continue;
+        if (art.support && art.haste && strength(p, 'haste', now)) continue;
         // Save restorative attacks for injuries, so the Cantor has MP left for returning patrols.
         if (art.heal && party.every((a) => a.hp >= stats(a).hp - art.heal)) continue;
         input.action = art.id;

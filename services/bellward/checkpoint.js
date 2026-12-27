@@ -2,7 +2,7 @@
 // live attack state, merchant offers, edit tokens or transient messages.
 const { randomUUID } = require('node:crypto');
 const { World, character, inn, enterRoom, DEFAULT_HOME, MAX_CHARACTERS } = require('./world');
-const { createEnemy, recover, RECOVERY_MS } = require('./actors');
+const { createEnemy, respawnEnemy, recover, RECOVERY_MS } = require('./actors');
 const { rules, stats } = require('./inventory');
 const { uuid } = require('./commands');
 const { free } = require('../../multiplayer/bellward/js/field');
@@ -19,6 +19,8 @@ const {
   story
 } = require('./catalog');
 
+const { statusLimits, POISON_INTERVAL_MS } = require('./status');
+const maxStatuses = Object.values(statusLimits).reduce((n, { min, max }) => n + max - min + 1, 0);
 const VERSION = 1;
 const MAX_BYTES = 12 * 1024 * 1024;
 const keys = [
@@ -54,6 +56,8 @@ const keys = [
   'swifts',
   'founder',
   'hunt',
+  'statuses',
+  'poisonAt',
   'cooldowns',
   'recast',
   'harvest',
@@ -75,6 +79,7 @@ function encode(world) {
     enemies.map((e) => {
       const row = [field, e.id, e.name, e.life, e.hp > 0 ? 0 : e.respawn];
       if (e.hp > 0 && e.hp < creatures[e.name].hp) row.push(e.hp, e.healAt || 0);
+      if (e.rareAt || e.nextRare) row.push({ rareAt: e.rareAt, nextRare: !!e.nextRare });
       return row;
     })
   );
@@ -199,16 +204,38 @@ function validateTraining(p) {
 
 function checkDrop(entry, serial) {
   check(uuid(entry.id) && integer(entry.lot, serial, 1));
-  check(known(creatures, entry.source) && creatures[entry.source].loot.includes(entry.item));
+  check(known(creatures, entry.source));
+  check(creatures[entry.source].loot.some(({ item }) => item === entry.item));
 }
 
-function restoreCharacter(data, serial, strict) {
+function validateStatuses({ statuses = [], poisonAt }, strict, now) {
+  check(list(statuses, maxStatuses));
+  const seen = new Set();
+  for (const effect of statuses) {
+    fields(effect, ['id', 'magnitude', 'until']);
+    const { id, magnitude, until } = effect;
+    check(known(statusLimits, id));
+    const { min, max, seconds } = statusLimits[id];
+    check(integer(magnitude, max, min) && integer(until));
+    // An uploaded archive cannot turn a timed benefit into a permanent one.
+    if (strict) check(until <= now + seconds * 1000);
+    const key = id + '/' + magnitude;
+    check(!seen.has(key));
+    seen.add(key);
+  }
+  if (statuses.some((s) => s.id === 'poison')) {
+    check(integer(poisonAt) && (!strict || poisonAt <= now + POISON_INTERVAL_MS));
+  } else check(poisonAt === undefined);
+}
+
+function restoreCharacter(data, serial, strict, now) {
   fields(data, keys);
   check(integer(data.id, MAX_CHARACTERS, 1) && known(jobs, data.job) && known(portraits, data.look));
   check(data.alias === undefined || (data.alias && rules.characterName(data.alias) === data.alias));
   validateStory(data);
   validateInventory(data);
   validateTraining(data);
+  validateStatuses(data, strict, now);
   check(list(data.results, 8));
   for (const result of data.results) {
     fields(result, ['id', 'lot', 'source', 'item', 'winner', 'score', 'delivery']);
@@ -256,7 +283,7 @@ function decode(raw, now, { strict = false } = {}) {
     check(
       typeof owner === 'string' && owner.length > 0 && owner.length <= 128 && !world.characters.has(owner)
     );
-    const p = restoreCharacter(saved, serial, strict);
+    const p = restoreCharacter(saved, serial, strict, now);
     check(p.id === world.characters.size + 1);
     world.characters.set(owner, p);
   }
@@ -285,18 +312,31 @@ function decode(raw, now, { strict = false } = {}) {
   }
   const seen = new Set();
   for (const row of spawns) {
-    check(list(row, 7) && (row.length === 5 || row.length === 7));
+    check(list(row, 8));
+    const rareState = row.length === 6 || row.length === 8 ? row.pop() : undefined;
+    check(row.length === 5 || row.length === 7);
     const [field, index, name, life, respawn, hp, healAt] = row;
     check(known(zones, field) && integer(index, zones[field].spawns.length - 1));
-    check(zones[field].spawns[index].name === name && integer(life, 9999999999, 1) && integer(respawn));
+    const spawn = zones[field].spawns[index];
+    const variant = !!spawn.rare && spawn.rare.name === name;
+    check((spawn.name === name || variant) && integer(life, 9999999999, 1) && integer(respawn));
+    if (rareState !== undefined) {
+      fields(rareState, ['rareAt', 'nextRare']);
+      check(spawn.rare && integer(rareState.rareAt) && typeof rareState.nextRare === 'boolean');
+      if (strict) check(rareState.rareAt <= now + spawn.rare.interval * 1000);
+      check(!rareState.nextRare || (!variant && respawn > 0 && respawn >= rareState.rareAt));
+    }
+    check(!variant || rareState?.rareAt > 0);
     if (strict) check(life < 9999999999);
     const key = field + '/' + index;
     check(!seen.has(key));
     seen.add(key);
     // Living encounters reset. Preserve absent lives until their original deadline.
-    const waiting = respawn > now;
-    const enemy = createEnemy(field, index, waiting ? life : life + 1, now);
-    if (waiting) Object.assign(enemy, { hp: 0, respawn });
+    let enemy = createEnemy(field, index, respawn ? life : life + 1, now, variant, rareState?.rareAt);
+    if (respawn) {
+      Object.assign(enemy, { hp: 0, respawn, nextRare: rareState?.nextRare });
+      if (respawn <= now) enemy = respawnEnemy(field, enemy, now);
+    }
     if (row.length === 7) {
       check(!respawn && integer(hp, creatures[name].hp - 1, 1) && integer(healAt));
       Object.assign(enemy, { hp, healAt: healAt || now + RECOVERY_MS });

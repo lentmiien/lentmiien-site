@@ -43,7 +43,7 @@ const jobs = {
     branch(
       'Bastion',
       'Iron skin',
-      { defense: 1 },
+      { defense: 1, resistance: 10 },
       art('shelter', 'Shelter', 'Guard nearby allies against 4 damage per hit for 8s.', 22, {
         mp: 10,
         cue: 'guard',
@@ -167,7 +167,8 @@ const jobs = {
       'Falcon',
       'Windreader',
       { power: 1 },
-      art('tailwind', 'Tailwind', 'Hasten your attacks for 5s without drawing a foe.', 19, {
+      art('tailwind', 'Tailwind', 'Double attack speed and add 2 attack for 5s without drawing a foe.', 19, {
+        status: { id: 'attackUp', magnitude: 2, seconds: 5 },
         mp: 4,
         cue: 'cast',
         support: true,
@@ -217,7 +218,7 @@ const jobs = {
     branch(
       'Ash',
       'Cinder heart',
-      { hp: 10 },
+      { hp: 10, resistance: 10 },
       art('coldAsh', 'Cold Ash', 'Stop a foe for 5s and drain up to 12 HP.', 18, {
         mp: 8,
         element: 'Ice',
@@ -270,7 +271,8 @@ const jobs = {
       'Reel',
       'Second wind',
       { regen: 2 },
-      art('ringDance', 'Ring Dance', 'Double nearby allies’ attack speed for 4s.', 24, {
+      art('ringDance', 'Ring Dance', 'Double allies’ attack speed and add 2 attack within 7 m for 4s.', 24, {
+        status: { id: 'attackUp', magnitude: 2, seconds: 4 },
         mp: 12,
         cue: 'cast',
         support: true,
@@ -321,7 +323,7 @@ const jobs = {
     branch(
       'Seed',
       'Good soil',
-      { healing: 4 },
+      { healing: 4, resistance: 15 },
       art('greenRain', 'Green Rain', 'Hurt one foe and heal allies within 7 m for 15 HP.', 18, {
         mp: 10,
         element: 'Water',

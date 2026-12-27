@@ -411,3 +411,86 @@
     display: none;
   }
 }
+
+/* Timers are authoritative whole seconds. Open Stats for full effects. */
+#hud #status-bar {
+  display: flex;
+  align-self: flex-end;
+  max-width: 100%;
+  gap: 3px;
+  padding: 3px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+#status-bar:hover {
+  border-color: var(--accent);
+}
+:is(#status-bar, #active-effects) [data-effect] {
+  display: flex;
+  gap: 0.28em;
+  align-items: center;
+  padding: 0.32em 0.45em;
+  border-radius: 3px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--tone) 12%, var(--bg));
+}
+[data-effect].beneficial {
+  --tone: var(--info);
+}
+[data-effect].harmful {
+  --tone: var(--coral);
+}
+.number.poison .glyph {
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.1em;
+  vertical-align: -0.08em;
+  filter: drop-shadow(0 1px 2px var(--bg));
+}
+[data-effect] .glyph {
+  color: var(--tone);
+  width: 1.22rem;
+  height: 1.22rem;
+  stroke-width: 2;
+}
+#active-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+#status-bar:has(:nth-child(5)) [data-effect] {
+  flex-direction: column;
+}
+@media (max-width: 760px), (max-height: 570px) {
+  #hud #status-bar {
+    font-size: 10px;
+    gap: 2px;
+    padding: 2px;
+  }
+  #hud #status-bar [data-effect] {
+    padding: 2px;
+    gap: 1px;
+  }
+  #hud #status-bar:has(:nth-child(4)) [data-effect] {
+    flex-direction: column;
+  }
+  #status-bar .glyph {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (max-height: 355px), (max-width: 530px) and (max-height: 610px) {
+  #vitals:has(#status-bar:not([hidden])) {
+    gap: 1px;
+  }
+  #vitals:has(#status-bar:not([hidden])) #character {
+    padding-block: 2px;
+  }
+  #vitals:has(#status-bar:not([hidden])) .bar {
+    line-height: 1.24;
+  }
+  #vitals:has(#status-bar:not([hidden])) #pace {
+    padding-block: 2px;
+  }
+}

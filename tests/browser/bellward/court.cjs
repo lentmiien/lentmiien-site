@@ -163,14 +163,14 @@ async function visit(page, server) {
   await pose('rookfast', -30, -23);
   await shoot('forge');
   await view('smithy', -0.07, -0.08, 3);
-  assert.equal(await openForge(), '32 of 32 recipes');
+  assert.equal(await openForge(), '33 of 33 recipes');
   const button = page.locator('[data-choice="RookSabre"]:visible');
   await button.waitFor();
   await shoot('craft');
   await button.click();
   await until(() => p.bag.RookSabre);
   await pose('city', 6, 2);
-  assert.equal(await openForge(), '23 of 23 recipes');
+  assert.equal(await openForge(), '24 of 24 recipes');
   assert.equal(await button.count(), 0);
   await key('Escape');
   await pose('wood', -48, 0);

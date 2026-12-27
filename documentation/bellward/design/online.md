@@ -55,11 +55,13 @@ Do not mix the later protocol and the existing POST endpoint as two simultaneous
 | Record | Saved facts | On recovery |
 | --- | --- | --- |
 | Company | Schema version, revision, writer lease, save time, maintenance flag and admission generation | No active seats. Old pages from before maintenance must reload. |
-| Character | Immutable owner key, number, alias, appearance, position, home, vitals, jobs, outfits, shortcuts, marks, pack, chest, extra-space deadlines, quest facts, node and ability timers | Restore the same courier. A blocked position falls back to the private room. Clear targets, transient effects, offers and edit references. |
+| Character | Immutable owner key, number, alias, appearance, position, home, vitals, jobs, outfits, shortcuts, marks, pack, chest, extra-space deadlines, quest facts, node and ability timers | Restore the same courier. A blocked position falls back to the private room. Clear targets, animation cues, offers and edit references. |
 | Loot | Lot counter, UUIDs, sources, owners, choices, deadlines and the last eight receipts per participant | Rebind owners to the new objects. Record settlement, removal and the winning item in one write. |
-| Wildlife | Field, spawn index, species, life, absolute respawn time and optional wounds with a recovery deadline | Keep existing deadlines, including elapsed recovery. Start new spawns from the catalog. Active fights end and living actors return to their home circuits. |
+| Wildlife | Field, spawn index, species, life, absolute respawn time, pending rare replacement, next eligible rare appearance and optional wounds with a recovery deadline | Keep existing deadlines, including elapsed recovery. Start new spawns from the catalog. Active fights end and living actors return to their home circuits. |
 
 The [codec](../../../services/bellward/checkpoint.js) explicitly selects durable fields. It validates the serialized state before saving and on recovery. Incompatible jobs, equipment, skills, counts, quest steps, mismatched spawns, broken loot references and unknown versions stop the world. The payload limit is 12 MiB. Keep 64 characters and eight active players until the storage layout and work bounds are reviewed.
+
+Timed effects belong to the owner. Keep their strengths and absolute deadlines across a save, including the next poison tick. Expired effects do nothing and offline time costs no accumulated poison damage.
 
 First joins, actions, crossings, defeats, loot settlements and administrator edits wait for a save. Ordinary movement and vitals share a five-second checkpoint, including a trailing write after the last poll. Graceful shutdown drains the queue and saves before releasing ownership. A storage error discards the uncertain in-memory simulation, stops requests with HTTP 503 and logs a diagnostic. After a short delay the next request reads the durable revision. Never automatically repeat an uncertain command. The client reads a neutral snapshot. Check the desk again after a failed pause before deploying.
 

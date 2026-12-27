@@ -6,7 +6,7 @@ const { distance, clearLine } = require('../js/field');
 const catalog = require('../../../services/bellward/catalog');
 const { zones, levels } = catalog;
 const rules = require('../js/training')(catalog);
-const world = new World();
+const world = new World({ roll: () => 25 });
 // Deliberately conservative. Camp near a single nest, rest between pulls,
 // take both notes on the chin and walk quietly on the exposed shore.
 let t = 0;

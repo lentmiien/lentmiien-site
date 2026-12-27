@@ -19,7 +19,7 @@ function order(merchant = 'Nim', item = 'Tonic', amount = 1) {
   return { merchant, item, amount, ticket: trade.ticket };
 }
 beforeEach(() => {
-  world = new World();
+  world = new World({ roll: () => 25 });
   now = 10000;
   play();
   p = world.characters.get('a');
@@ -28,7 +28,7 @@ beforeEach(() => {
 test('all common drops and crafted goods have resale value, and no purchase or recipe loop mints marks', () => {
   const stock = Object.assign({}, ...Object.values(merchants).map((m) => m.stock));
   for (const { loot } of Object.values(creatures)) {
-    for (const id of loot) expect(salePrices[id]).toBeGreaterThan(0);
+    for (const { item: id } of loot) expect(salePrices[id]).toBeGreaterThan(0);
   }
   for (const [id, cost] of Object.entries(stock)) expect(salePrices[id]).toBeLessThan(cost);
   for (const [id, cost] of Object.entries(recipes)) {

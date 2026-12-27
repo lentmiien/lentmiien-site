@@ -67,7 +67,7 @@ const city = {
       'Nim',
       -2.4,
       -3,
-      'Tonic for your wounds, Ether for your MP. Vey can brew both if you bring the ingredients.'
+      'Tonic for wounds, Ether for MP, Bitterleaf before a poisonous bite. Vey can brew all three.'
     ),
     npc('Daro', 2.95, -4, 'I weigh ore and hides. For silk, look under the pines on Oakfold Rise. Quietly.'),
     npc('Kes', -5.4, 7.5, 'Good boots will get you home. I’ll buy your handiwork if you’ve outgrown it.'),
@@ -201,7 +201,7 @@ const downs = {
     spawn('Tuft hare', 8, 4),
     spawn('Copperback', 44, -12, 1.8),
     spawn('Copperback', 26, -45, 0.4),
-    spawn('Tuft hare', -38, -31),
+    { ...spawn('Tuft hare', -38, -31), rare: { name: 'Mooncrest hare', chance: 10, interval: 3600 } },
     spawn('Tuft hare', -5, -30),
     spawn('Tuft hare', 23, -21),
     spawn('Tuft hare', -2, -62),
@@ -504,7 +504,7 @@ const mere = {
     spawn('Wax eel', -6, -27, 1.1),
     spawn('Wax eel', 12, -40, -1.4),
     spawn('Hush moth', -20, 23),
-    spawn('Hush moth', -26, -10)
+    { ...spawn('Hush moth', -26, -10), rare: { name: 'Lantern moth', chance: 15, interval: 1800 } }
   ],
   solids: [
     { ...round('beacon', 29.2, 17, 0.44, 3.95), id: 'east' },

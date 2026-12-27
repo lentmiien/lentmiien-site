@@ -8,6 +8,12 @@ const { listing } = require('../../../services/bellward/policy');
 const { Company } = require('../../../services/bellward/company');
 const { MemoryRepository } = require('../../helpers/bellwardRepository');
 const company = new Company({ repository: new MemoryRepository(), log: { notice() {}, error: console.error } });
+// Scripted trips assume common materials and no bonus rolls. A manually
+// launched preview keeps the normal server dice.
+if (require.main !== module) {
+  const { World } = require('../../../services/bellward/world');
+  company.world = new World({ roll: () => 25 });
+}
 const app = express();
 app.set('views', path.resolve(__dirname, '../../../views'));
 app.set('view engine', 'pug');

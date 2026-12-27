@@ -3,7 +3,8 @@ import { animalHeight } from './wildlife.js';
 import { fieldMap } from './map.js';
 import { worldAtlas } from './atlas.js';
 import { lootBox } from './loot.js';
-import { hotbar, fullScreen } from './actions.js';
+import { glyph, hotbar, fullScreen } from './actions.js';
+import { statusBar, statusLabel } from './status.js';
 import { gearMenu } from './gear.js';
 import { trainingMenu } from './skills.js';
 import { roomMenu } from './storage.js';
@@ -40,9 +41,10 @@ function assessment(target, { me, party }, { creatures, rewardRadius, levels }, 
     ' −' +
     definition.affinity +
     '%.';
+  const evidence = rules.questDrop(me, definition);
   const report =
     name +
-    (definition.boss ? ' · Boss' : '') +
+    (definition.boss ? ' · Boss' : definition.rare ? ' · Rare' : '') +
     ' · ' +
     threat +
     '. ' +
@@ -50,8 +52,10 @@ function assessment(target, { me, party }, { creatures, rewardRadius, levels }, 
     (definition.pulse ? ' When it rears, move beyond the ' + definition.pulse.radius + ' m gold ring.' : '') +
     ' ' +
     affinity +
+    (definition.ailment ? ' Strikes inflict ' + statusLabel(definition.ailment) + '.' : '') +
+    (evidence ? ' Personal · ' + evidence.item + ' 100%.' : '') +
     ' Drops ' +
-    definition.loot.join(', ') +
+    definition.loot.map(({ item, chance }) => item + ' ' + chance + '%').join(', ') +
     '.';
   // This is a preview. Actual membership is measured again at the kill.
   const local = party.filter((p) => p.zone === me.zone && distance(p, target) <= rewardRadius);
@@ -112,6 +116,7 @@ function line(id, value) {
 }
 export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
   const rules = globalThis.BellwardTraining(catalog);
+  const showStatuses = statusBar();
   const bar = hotbar(catalog, shortcut, switchSet);
   const storage = roomMenu(catalog, rules, command);
   const training = trainingMenu(catalog, rules, command, open);
@@ -230,7 +235,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
         p.survey?.returned,
         p.thread,
         p.fighting,
-        menu === 'stats-page' && [p.hp, p.mp, p.effects]
+        menu === 'stats-page' && [p.hp, p.mp, p.statuses]
       ]);
       if (key === inventoryKey) return;
       inventoryKey = key;
@@ -305,6 +310,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
     const { me: p, party, enemies } = state;
     const zone = catalog.zones[p.zone];
     bar(p, locked);
+    showStatuses(p.statuses);
     storage.update(p);
     const barrier = zone.sites.find((s) => s.reason && distance(p, s) < 5.5);
     if (barrier && barrier !== closed && !replay) notify(barrier.notice);
@@ -397,7 +403,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
             : rules.peaceful(def, p.level)
               ? 'Peaceful'
               : senses[def.sense];
-      text('enemy-name', target.name);
+      text('enemy-name', (def.rare ? '★ ' : '') + target.name);
       text('resonance', target.opening ? 'Resonance · ' + target.opening + 's' : '');
       el('resonance').hidden = !target.opening;
       text('enemy-level', 'Lv. ' + def.level);
@@ -436,6 +442,10 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
     node.textContent = (heal ? '+' : '−') + event.amount + suffix;
     node.className =
       'number' + (ether ? ' mana' : heal ? ' heal' : typeof event.source === 'string' ? ' hurt' : '');
+    if (event.action === 'poison') {
+      node.classList.add('hurt', 'poison');
+      node.prepend(glyph('poison'));
+    }
     el('labels').append(node);
     const overlap = numbers.filter((n) => n.data.key === data.key && n.data.id === data.id).length;
     numbers.push({
@@ -508,6 +518,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
         'stick',
         'touch',
         'companions',
+        'status-bar',
         'leave-room',
         'character',
         'commands'

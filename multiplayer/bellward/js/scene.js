@@ -217,6 +217,11 @@ export async function makeScene(canvas, catalog) {
       const a = actors.get(event.source);
       const recipient = actors.get(event.target);
       if (!a) continue;
+      // A poison tick is a private damage number with no fresh attack motion.
+      if (event.action === 'poison') {
+        report(event, a.data, a.height, 0);
+        continue;
+      }
       const motion =
         !['splash', 'heal', 'brace', 'toll', 'wave'].includes(event.action) && a.model.play(event.action);
       const target =

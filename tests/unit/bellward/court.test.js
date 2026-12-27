@@ -27,7 +27,7 @@ function restore() {
   [p, peer] = world.party;
 }
 beforeEach(() => {
-  world = new World();
+  world = new World({ roll: () => 25 });
   now = 10000;
   play();
   play('', {}, 'b');

@@ -453,7 +453,7 @@ export function fieldMap(canvas, catalog, rules) {
       const passive = rules.peaceful(catalog.creatures[e.name], me.level) && !e.focus;
       mark(
         e,
-        wildlife.has(e.name) ? '' : e.name,
+        wildlife.has(e.name) ? '' : (catalog.creatures[e.name].rare ? '★ ' : '') + e.name,
         passive ? fallback : palette.coral,
         passive ? 'hare' : 'predator'
       );

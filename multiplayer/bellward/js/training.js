@@ -29,6 +29,15 @@
     return foe.sense === 'passive' || !baseExp(foe.level, level);
   }
 
+  // Each eligible courier receives their own evidence once. Appraisal
+  // previews the same rule the server checks again at defeat.
+  function questDrop(p, foe) {
+    const drop = foe.questDrop;
+    if (!drop || p.zone !== drop.zone) return;
+    if (drop.id === 'oil' && p.mere && !p.mere.oil) return drop;
+    if (drop.id === 'float' && p.net === 'hunting') return drop;
+  }
+
   function matchup(foe) {
     const wheel = catalog.elements;
     return {
@@ -148,6 +157,7 @@
       range: calling.range,
       healing: 0,
       potency: 0,
+      resistance: 0,
       regen: 2
     };
   }
@@ -178,6 +188,7 @@
     baseExp,
     share,
     peaceful,
+    questDrop,
     matchup,
     modifier,
     damage,

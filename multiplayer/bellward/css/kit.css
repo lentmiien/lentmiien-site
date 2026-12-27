@@ -431,7 +431,8 @@
     font-size: 0.88rem;
   }
   #stat-table :is(td, th) {
-    padding-inline: 0.3em;
+    padding-inline: 0.22em;
+    font-size: min(0.9rem, 3.7vw);
   }
   :is(#paths, #techniques, #mastery) {
     gap: 0.42rem;

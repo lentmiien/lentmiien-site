@@ -1,6 +1,8 @@
 // Offline tuning tool. Start in a legal position beside one creature and play
 // normal inputs against the same world as the browser. No network or save data.
 const assert = require('node:assert/strict');
+const { strength } = require('../../../services/bellward/status');
+const { respawnEnemy } = require('../../../services/bellward/actors');
 const { World } = require('../../../services/bellward/world');
 const { build, stats, rules } = require('../../../services/bellward/inventory');
 const { zones, jobs, creatures, levels } = require('../../../services/bellward/catalog');
@@ -28,7 +30,7 @@ function technique(p, target, arts, team, time, inReach) {
     if (
       art.support &&
       art.guard &&
-      Object.keys(p.guards).some((n) => Number(n) >= art.guard && p.guards[n] > time)
+      strength(p, 'guard', time) >= art.guard
     )
       continue;
     return art.id;
@@ -41,8 +43,14 @@ function trial(
   { level = 1, equipped = false, tonics = 1, ranged = false, evade = false, actions = 'signature' } = {}
 ) {
   const world = new World();
-  const zone = Object.keys(world.foes).find((field) => world.foes[field].some((e) => e.name === species));
-  const target = world.foes[zone].find((e) => e.name === species);
+  const matches = (e) => e.name === species || e.rare?.name === species;
+  const zone = Object.keys(world.foes).find((field) => world.foes[field].some(matches));
+  const slot = world.foes[zone].find(matches);
+  if (slot.rare?.name === species) {
+    slot.nextRare = true;
+    world.foes[zone][slot.id] = respawnEnemy(zone, slot, 0);
+  }
+  const target = world.foes[zone][slot.id];
   for (const e of world.foes[zone]) if (e !== target) Object.assign(e, { hp: 0, respawn: Infinity });
   const team = names.map((job, i) => {
     const id = String(i);

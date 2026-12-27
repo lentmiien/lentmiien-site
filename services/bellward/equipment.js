@@ -35,11 +35,11 @@ const equipment = {
   Grip: piece('Wrapped grip', 'offhand', 'Grips', { power: 1 }, { requires: 'Spear' }),
   Boots: piece('Fell boots', 'feet', 'Footwear', { hp: 8 }),
   Sandals: piece('Marsh sandals', 'feet', 'Footwear', { regen: 1 }),
-  Gaiters: piece('Felt gaiters', 'feet', 'Footwear', { defense: 1, regen: 1 }),
+  Gaiters: piece('Felt gaiters', 'feet', 'Footwear', { defense: 1, regen: 1, resistance: 15 }),
   Wick: piece('Riverlight charm', 'charm', 'Charms', { potency: 3, healing: 3 }),
   Horn: piece('Carved antler', 'charm', 'Charms', { power: 1 }),
   Brogues: piece('Plume brogues', 'feet', 'Footwear', { mp: 8, hp: 4 }),
-  Clasp: piece('Shell clasp', 'charm', 'Charms', { defense: 2, hp: 4 }),
+  Clasp: piece('Shell clasp', 'charm', 'Charms', { defense: 2, hp: 4, resistance: 15 }),
   Whorl: piece('Shepherd’s whorl', 'charm', 'Charms', { power: 2, healing: 3 }),
   BellPin: piece('Sela’s bell pin', 'charm', 'Charms', { hp: 8 }, { quest: true })
 };
@@ -47,6 +47,7 @@ const equipment = {
 const recipes = {
   Tonic: { reed: 2 },
   Ether: { reed: 1, ore: 1 },
+  Bitterleaf: { reed: 2, ore: 1 },
   Coat: { hide: 2, reed: 1 },
   Robe: { silk: 2, reed: 1 },
   Buckler: { ore: 2, reed: 1 },

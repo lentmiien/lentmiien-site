@@ -1,4 +1,4 @@
-const { randomUUID } = require('node:crypto');
+const { randomInt, randomUUID } = require('node:crypto');
 const {
   jobs,
   recipes,
@@ -11,7 +11,17 @@ const {
   equipment,
   capacity
 } = require('./catalog');
-const { lostCourier, recover, pursue, createEnemy, updateEnemy, residents, TICK_MS } = require('./actors');
+const {
+  lostCourier,
+  recover,
+  pursue,
+  createEnemy,
+  scheduleRespawn,
+  respawnEnemy,
+  updateEnemy,
+  residents,
+  TICK_MS
+} = require('./actors');
 const overflow = require('./overflow');
 const { LootBox } = require('./loot');
 const { offer, trade } = require('./market');
@@ -38,7 +48,8 @@ const {
   selectPath,
   customize
 } = require('./inventory');
-const { alive, sameField, effects, cooldowns, engage, applyHit } = require('./combat');
+const { alive, sameField, cooldowns, engage, applyHit } = require('./combat');
+const { applyStatus, attackPower, strength, resistance, tickStatuses, statusView } = require('./status');
 
 const MAX_CHARACTERS = 64;
 const ACTIVE_MS = 8000;
@@ -68,8 +79,7 @@ function character(id) {
     cooldowns: {},
     recast: 0,
     swing: 0,
-    guards: {},
-    haste: 0,
+    statuses: [],
     loudUntil: 0,
     safeUntil: 0,
     last: -Infinity,
@@ -397,7 +407,8 @@ function talk(p, site, now) {
 }
 
 class World {
-  constructor({ draw } = {}) {
+  constructor({ draw, roll = () => randomInt(1, 101) } = {}) {
+    this.roll = roll;
     this.characters = new Map();
     this.party = [];
     this.needsSave = false;
@@ -462,9 +473,16 @@ class World {
       return 'Appearance · ' + portraits[action];
     }
     if (Object.hasOwn(medicines, action)) {
-      const { item, stat, amount } = medicines[action];
+      const { item, stat, amount, status, effect } = medicines[action];
       const current = stats(p);
       if (!p.bag[item]) return 'No ' + item + ' in your pack. Visit Nim in Larkspire or Lio in Rookfast.';
+      if (status) {
+        if (strength(p, status.id, now)) return item + ' is still active.';
+        p.bag[item]--;
+        applyStatus(p, status, now);
+        this.event(p.zone, p.id, 'drink', now, p.id, undefined, { skill: action });
+        return item + ' · ' + effect;
+      }
       if (p[stat] >= current[stat]) return stat.toUpperCase() + ' already full.';
       const gain = Math.min(current[stat] - p[stat], amount + (stat === 'hp' ? current.healing : 0));
       p.bag[item]--;
@@ -484,8 +502,8 @@ class World {
       if (!site.trainer) return 'Visit Orrin in Larkspire or Captain Ren in Rookfast to change jobs.';
       p.job = action;
       this.event(p.zone, p.id, 'talk', now, site.name);
-      p.guards = {};
-      p.haste = 0;
+      p.statuses = p.statuses.filter((s) => s.id === 'ward');
+      delete p.poisonAt;
       p.hp = maxHp(p);
       p.mp = Math.min(p.mp, stats(p).mp);
       return action + ' · ' + jobs[action].signature.name;
@@ -549,20 +567,25 @@ class World {
       return;
     }
     this.needsSave = true;
-    enemy.respawn = now + spec.respawnSeconds * 1000;
+    scheduleRespawn(enemy, now, this.roll);
     const group = this.party.filter((a) => sameField(a, p) && distance(a, enemy) <= rewardRadius);
     for (const ally of this.party) if (ally.zone === p.zone && ally.target === enemy.id) ally.target = null;
     if (!group.length) return;
     const highest = Math.max(...group.map(level));
     const xp = rules.share(spec.level, highest, group.length);
-    const drops = spec.loot.map((item) => receipt(item, this.loot.add(item, enemy.name, group, now)));
-    const reward = group.length === 1 ? drops.join(' · ') : spec.loot.join(', ') + ' in loot box';
+    const drops = [];
+    for (const { item, chance } of spec.loot) {
+      if (chance < 100 && this.roll() > chance) continue;
+      const destination = this.loot.add(item, enemy.name, group, now);
+      drops.push(group.length === 1 ? receipt(item, destination) : item);
+    }
+    const reward = group.length === 1 ? drops.join(' · ') : drops.join(', ') + ' in loot box';
     for (const ally of group) {
       const prior = level(ally);
       const gained = gainExperience(ally, xp);
       // Loot and EXP follow the fight. Sela's evidence is tied to the
       // particular fields in her request, even if a species occurs elsewhere.
-      if (ally.stage === 1 && ally.zone === 'downs' && enemy.name === 'Tuft hare') {
+      if (ally.stage === 1 && ally.zone === 'downs' && zones.downs.spawns[enemy.id].name === 'Tuft hare') {
         ally.hares++;
         if (ally.hares === 2) ally.stage = 2;
       }
@@ -587,7 +610,8 @@ class World {
       if (ally.stage === 3 && ally.zone === 'wood' && enemy.name === 'Hollow Hart') ally.stage = 4;
       if (ally.errands?.moth === 'hunting' && ally.zone === 'wood' && enemy.name === 'Hush moth')
         ally.errands.moth = 'return';
-      if (ally.net === 'hunting' && ally.zone === 'rush' && enemy.name === 'Sedge crab') {
+      const evidence = rules.questDrop(ally, spec);
+      if (evidence?.id === 'float') {
         ally.net = 'found';
         note = ' · Float found for Jori';
       }
@@ -595,7 +619,7 @@ class World {
         ally.flock = 'return';
         note = ' · Return to Hal in Crownmead';
       }
-      const oil = ally.mere && !ally.mere.oil && ally.zone === 'mere' && enemy.name === 'Wax eel';
+      const oil = evidence?.id === 'oil';
       if (oil) ally.mere.oil = true;
       const upgrade = level(ally) > prior ? ' · ' + ally.job + ' Lv. ' + level(ally) + ' · Check Skills' : '';
       ally.message =
@@ -603,7 +627,7 @@ class World {
         ' · +' +
         gained +
         ' EXP · ' +
-        reward +
+        (drops.length ? reward : evidence ? 'No materials' : 'No drops') +
         upgrade +
         note +
         (oil ? ' · Lamp oil secured for Una' : '');
@@ -623,18 +647,24 @@ class World {
 
   strike(field, e, p, now, wave = false) {
     const spec = creatures[e.name];
-    const damage = Math.max(1, (wave ? spec.pulse.power : spec.power) - effects(p, now).guard - stats(p).defense);
+    const current = stats(p);
+    const power = wave ? spec.pulse.power : spec.power;
+    const damage = Math.max(1, power - strength(p, 'guard', now) - current.defense);
+    if (!wave && spec.ailment && !(e.ailmentAt > now)) {
+      applyStatus(p, spec.ailment, now, resistance(p, current.resistance, now));
+      e.ailmentAt = now + spec.ailment.recast * 1000;
+    }
     this.event(field, e.key, wave ? 'wave' : 'attack', now, p.id, damage);
     p.hp -= damage;
     if (p.hp <= 0) {
       this.needsSave = true;
       enterRoom(p);
       this.leaveEncounter(field, p, now, true);
+      delete p.poisonAt;
       Object.assign(p, {
         hp: maxHp(p),
         mp: stats(p).mp,
-        guards: {},
-        haste: 0,
+        statuses: [],
         message: 'Defeated · Back in your room in ' + zones[p.home].name + '. No EXP lost.'
       });
     }
@@ -642,6 +672,8 @@ class World {
 
   tick(now) {
     for (const p of this.party) {
+      const poison = tickStatuses(p, now);
+      if (poison) this.event(p.zone, p.id, 'poison', now, p.id, poison);
       const enemy = this.foes[p.zone][p.target];
       const attacking = alive(enemy) && stats(p);
       if (!attacking || distance(p, enemy) > targetRange) p.target = null;
@@ -652,8 +684,8 @@ class World {
         clearLine(zones[p.zone], p, enemy)
       ) {
         if (!enemy.focus) pursue(enemy, p.id);
-        p.swing = now + (p.haste > now ? 750 : 1500);
-        this.hit(p, enemy, attacking.power, now, 'attack');
+        p.swing = now + 1500 / (strength(p, 'haste', now) || 1);
+        this.hit(p, enemy, attackPower(p, attacking.power, now), now, 'attack');
       }
       if (now >= (p.regen || 0) && !this.inCombat(p)) {
         // A killing swing may just have raised the job level and HP cap.
@@ -670,7 +702,10 @@ class World {
       if (local.length) residents(zone, this.people[field], local, now);
       for (const e of enemies) {
         if (e.hp <= 0) {
-          if (e.respawn <= now) enemies[e.id] = createEnemy(field, e.id, e.life + 1, now);
+          if (e.respawn <= now) {
+            enemies[e.id] = respawnEnemy(field, e, now);
+            if (e.nextRare) this.needsSave = true;
+          }
           continue;
         }
         if (!local.length && e.phase === 'roam') {
@@ -738,7 +773,10 @@ class World {
       trainer
     }));
     const events = this.events.filter(
-      (e) => e.at > now - 1250 && e.zone === p.zone && (!zones[p.zone].private || e.source === p.id)
+      (e) =>
+        e.at > now - 1250 &&
+        e.zone === p.zone &&
+        (e.source === p.id || (!zones[p.zone].private && e.action !== 'poison'))
     );
     const { id, job, look, xp, zone, x, z, hp, bag, pin, stage, hares, thread, message, target } = p;
     // The owner's recipe book can flag a unique piece without opening the
@@ -786,7 +824,10 @@ class World {
       maxMp: current.mp,
       reach: current.range,
       fighting: this.inCombat(p),
-      effects: effects(p, now),
+      effects: { guard: strength(p, 'guard', now), haste: !!strength(p, 'haste', now) },
+      statuses: statusView(p, now),
+      resistance: resistance(p, current.resistance, now),
+      attackPower: attackPower(p, current.power, now),
       cooldowns: cooldowns(p, now)
     };
     return { me, party, looks, enemies, people, events, loot: this.loot.snapshot(p, now) };

@@ -6,6 +6,7 @@ const { setTimeout: wait } = require('node:timers/promises');
 const { mkdtempSync } = require('node:fs');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
+const { strength } = require('../../../services/bellward/status');
 const { World } = require('../../../services/bellward/world');
 const { build, maxHp, stats } = require('../../../services/bellward/inventory');
 const { levels } = require('../../../services/bellward/catalog');
@@ -28,7 +29,7 @@ async function run() {
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
-    const world = new World();
+    const world = new World({ roll: () => 25 });
     let now = 10000;
     world.play('courier', { action: '', x: 0, z: 0 }, now);
     const p = world.characters.get('courier');
@@ -132,7 +133,7 @@ async function run() {
     await page.setViewportSize({ width: 1440, height: 900 });
     await press('Escape');
     await press('0');
-    await until(() => p.guards[5] > now);
+    await until(() => strength(p, 'guard', now) === 5);
     await visit('mere', 'east');
     assert.equal(p.mere.east, true);
     await page.mouse.move(705, 400);
@@ -213,7 +214,7 @@ async function run() {
     assert.equal(await bar.locator('.companion-mp').innerText(), 'MP ' + before.mp);
     await shoot('wounded');
     await press('0');
-    await until(() => friend.guards[5] > now);
+    await until(() => strength(friend, 'guard', now) === 5);
     assert.ok(friend.hp > before.hp);
     await bar.locator('.wounded').waitFor({ state: 'detached' });
     assert.equal(await bar.locator('.companion-hp').innerText(), 'HP ' + friend.hp);

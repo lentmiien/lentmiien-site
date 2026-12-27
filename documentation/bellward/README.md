@@ -109,7 +109,7 @@ Choose either road, even if your friends are still investigating the bell. **M**
 
 Follow the cart track west across **Linnet Downs** to the turning sails. Cross the rope bridge and speak to **Iven**. His freight cradle just flew uphill with nobody at the winch.
 
-1. Find **Fen** south of the mills and press **E** beside the counterweight. Peaceful level-four Salt hens forage among the pans. Two down and a hide make **Felt gaiters** at Vey’s forge for extra defence and recovery.
+1. Find **Fen** south of the mills and press **E** beside the counterweight. Peaceful level-four Salt hens forage among the pans. Two down and a hide make **Felt gaiters** at Vey’s forge for extra defence, recovery and 15% status resistance.
 2. Test the **cradle lift** in the northwest. Level-six Mill kites watch the direct road. Use **G** to check their senses, watch which way they face and use the mills for cover. A low-level courier can skirt the southern edge, pass below the fences and turn north along the western rim. If you hunt the first kite, fall back toward Iven before resting. It can return before you’ve healed.
 3. Finish the repair out of combat for **40 marks**. Use the lift again to ride straight back to the Salt vane in the Downs. Each courier earns their own shortcut. The bridge always works in both directions.
 
@@ -136,7 +136,7 @@ Look north from **Glassmere**. The three spires belong to one keep. The [Seven A
 
 - **A net cast uphill** starts with Jori by the [drying racks on the left](Rushbank.webp) in southern Rushbank. Help defeat one level-seven [Sedge crab](SedgeCrab.webp) within 12 m, take the float to the east drawnet and return for **42 marks and an Ether**. The shell has its own roll. Walk quietly around the crabs and eels.
 - **Yesterday’s echo** starts with Nessa on the right near the south end of Brasswind Scar. Leave the track eastward at the north end of the low wall. Ring the [watch bell](WatchBell.webp) and tell [Guard Aven](GuardAven.webp) at the far end of Crownmead for **36 marks**. You can pass through the arch with or without a message for Aven.
-- **The ninth bell** starts with Hal at the west stall in Crownmead. Return south to the high ground west of the road in Brasswind Scar. Bring friends to fight level-eight **Old Bellwether**. He braces twice. Step more than **5 m** away before each strike, then get back within **12 m** before he falls. Return to Hal for **72 marks and a fleece**. The horn curl and the boss’s fleece are two independent battle drops.
+- **The ninth bell** starts with Hal at the west stall in Crownmead. Return south to the high ground west of the road in Brasswind Scar. Bring friends to fight level-eight **Old Bellwether**. He braces twice. Step more than **5 m** away before each strike, then get back within **12 m** before he falls. Return to Hal for **72 marks and a fleece**. He always drops a horn curl. Fleece and Bitterleaf each have their own chance.
 
 Vey in Larkspire and Senn in Rookfast can both make **Plume brogues** from plume, fleece and hide, a **Shell clasp** from shell, fleece and ore, and a **Shepherd’s whorl** from curl, plume and silk. Look for Giltwings near the drovers for plumes and Tor rams on the ridge for extra fleece. See the [field notes and recipes](design/rookfast.md).
 
@@ -146,7 +146,7 @@ Walk north through the open arch beside **Guard Aven**. The road behind you lead
 
 - **Sleep at the Swift & Crown.** Turn left just inside the gate. Look for the blue door south of Wren. Press **E** to enter your room and set Rookfast as your new home.
 - **Restock along the west arcade.** Go north past Lio for drinks and wax, Fara for silk, hide and fleece, then Meret for ore, bucklers and boots. Captain Ren patrols between the arcade and the keep. Stand near Ren to change jobs or training paths.
-- **Find Senn at the northwest forge.** Open **I → Craft**. Both forges offer the original 23 recipes. Rookfast adds nine, including a rooksteel weapon for each job. Bring **three ore, one shell, one wax and one silk** for yours. Look for Sedge crabs in Rushbank for shell. Check **Gear** to equip it.
+- **Find Senn at the northwest forge.** Open **I → Craft**. Both forges offer 24 shared recipes. Rookfast adds nine, including a rooksteel weapon for each job. Bring **three ore, one shell, one wax and one silk** for yours. Look for Sedge crabs in Rushbank for shell. Check **Gear** to equip it.
 - **Meet the court.** Turn right at the keep’s south face. Press **E** at the brass doors to enter the audience chamber. The same doors lead out. The hall is shared, so you can meet friends here.
 
 ![Regent Elin and the court under the rose window in Rookfast](SwiftCourt.webp)
@@ -163,7 +163,7 @@ Follow the trail under the thorn arch into **Thornhush**. You can enter without 
 
 1. Walk quietly around Shroud moths. Watch the Cinderbacks’ facing. Briar hinds defend their clearings even if you walk. Fight in pairs and watch for returning patrols behind you.
 2. In the west, the **level-twelve White Bough** rears three times. Back out **past 5.5 m** before each [gold ring](BoughRing.webp) sounds. Keep the lane to the east clear for your retreat. A Briar hind guards the ground south of the stag. Move together so you can reach each other with heals. Earth attacks have an advantage.
-3. Stay within **12 m** when it falls. Everyone with the hunt gets credit regardless of the rolls for ivory and antler. Bring both drops and silk to Senn for the **Ivory diadem**. Return to Io for **180 marks**.
+3. Stay within **12 m** when it falls. Everyone in range with the hunt gets credit. The ivory always drops. There’s a separate 35% chance of an antler. If you still need an antler, hunt a Briar hind or the Hollow Hart. Bring ivory, antler and silk to Senn for the **Ivory diadem**. Return to Io for **180 marks**.
 
 See the [court and nest field notes](design/swift-court.md) for armour recipes and encounter details.
 
@@ -251,7 +251,22 @@ Add **20% per additional nearby courier** before dividing evenly. Round each sha
 
 Each job reaches levels 2–10 at **240, 640, 1,300, 2,400, 3,700, 5,300, 7,500, 10,300 and 13,700 total EXP**. Each level adds eight HP, four MP and one point of attack power. Most enemies return after **one minute**. Wax eels take 65 seconds, Old Bellwether takes 2½ minutes, and the Hollow Hart and White Bough take five minutes.
 
+### Reading your effects
+
+[A strip of icons beside your gauges](StatusBar.webp) shows how many seconds each effect has left. [Tap the strip or press P](TimedStats.webp) for names, strength, current swing damage and status resistance. A shield means Guard, chevrons mean Haste and a sword with an arrow changes your normal attacks. Tailwind and Ring Dance now grant **+2 attack** alongside Haste. A downward arrow means a weaker swing. A skull means poison. It takes HP every two seconds but leaves at least one HP. Use **G** to check a foe before pulling.
+
+Felt gaiters and a Shell clasp each add 15% resistance. Iron skin, Cinder heart and Good soil also help. Buy **Bitterleaf** for ten marks at Nim’s or Lio’s, or brew two reeds and one ore at either forge. Drink from your pack or bind it to an action key. The leaf shield lasts two minutes and adds 25% resistance. Prepare before the hit. Resistance shortens and weakens new ailments, up to 60% resistance, and never grants immunity.
+
+### Rare sightings
+
+Look for a **★** on the map or target card. Only a defeated local animal can make room for its rare neighbour. The normal animal returns one minute after a rare falls. Neither rare is required for a request.
+
+- On the northwest grass of **Linnet Downs** near (−38, −31), one Tuft hare has a 10% chance to give way to a level-three [Mooncrest hare](Mooncrest.webp). It stays peaceful until attacked. Watch for a pale crest and an attack penalty. It counts for Sela. At most one appears per hour.
+- By the western ore bank in **Glassmere** near (−26, −10), one Hush moth has a 15% chance to give way to a level-six [Lantern moth](StatusBar.webp). Its orange wings trail two golden lights. Walk quietly to avoid its poisonous strike. At most one appears per half hour.
+
 ### The loot box
+
+**G** shows [drop chances](design/starter-guide.md#field-rewards). Each item gets a separate chance for the whole group. A Tuft hare might leave hide (95%), a tonic (8%), both or neither. A 100% drop always appears. Una’s lamp oil, Jori’s float and other personal evidence go straight to every eligible courier, even when no material drops.
 
 - **If you are the only player nearby**, each drop is delivered immediately, using the room if necessary.
 - **With two or more players nearby**, each item has a numbered lot and a full minute. Press **B**. Choose one final roll from 1 to 100 or pass. You can also wait. A later defeat adds entries with their own clocks and eligible friends. The box opens at the earliest item you can still decide on. From that row, **Tab** once for Roll or twice for Pass, then press **Enter**.

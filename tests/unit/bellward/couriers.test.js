@@ -3,7 +3,7 @@ const { World } = require('../../../services/bellward/world');
 const idle = { x: 0, z: 0, action: '' };
 let world, a, b, now;
 beforeEach(() => {
-  world = new World();
+  world = new World({ roll: () => 25 });
   now = 10000;
   for (const key of ['a', 'b']) world.play(key, idle, now);
   [a, b] = world.party;

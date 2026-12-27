@@ -30,7 +30,7 @@ function room(who = p) {
 }
 
 beforeEach(() => {
-  world = new World({ draw: (min) => min });
+  world = new World({ draw: (min) => min, roll: () => 25 });
   now = 10000;
   act();
   act('', {}, 'b');

@@ -28,6 +28,7 @@ export const names = {
   range: 'Reach',
   potency: 'Potency',
   healing: 'Healing',
+  resistance: 'Status resist (%)',
   regen: 'Recovery'
 };
 export function signed(value) {

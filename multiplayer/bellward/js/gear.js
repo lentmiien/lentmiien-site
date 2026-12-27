@@ -1,4 +1,5 @@
 import { el, text, node, choice, names, signed, describe } from './menu.js';
+import { statusLine } from './status.js';
 import { glyph, artInfo } from './actions.js';
 
 export function gearMenu(catalog, rules, command) {
@@ -156,6 +157,12 @@ export function gearMenu(catalog, rules, command) {
         p.maxMp +
         ' MP'
     );
+    const { guard, haste } = p.effects;
+    const active = {
+      power: p.attackPower - total.power,
+      defense: guard,
+      resistance: p.resistance - total.resistance
+    };
     el('stat-lines').replaceChildren(
       ...Object.entries(names).map(([stat, name]) => {
         const th = node('th', '', name + (stat === 'range' ? ' (m)' : ''));
@@ -165,31 +172,30 @@ export function gearMenu(catalog, rules, command) {
           '',
           th,
           node('td', '', base[stat]),
-          ...[equipmentStats, traits].map((source) =>
+          ...[equipmentStats, traits, active].map((source) =>
             node('td', source[stat] > 0 ? 'positive' : source[stat] < 0 ? 'negative' : '', signed(source[stat]))
           ),
-          node('td', '', total[stat])
+          node('td', '', total[stat] + (active[stat] || 0))
         );
       })
     );
-    const { guard, haste } = p.effects;
     const interval = haste ? 0.75 : 1.5;
     text(
       'combat-stats',
       'Normal attack · ' +
-        total.power +
+        p.attackPower +
         ' damage every ' +
         interval +
         's · ' +
-        (total.power / interval).toFixed(1) +
+        (p.attackPower / interval).toFixed(1) +
         ' per second. Incoming damage reduced by ' +
         (total.defense + guard) +
         ' (minimum 1).'
     );
+    el('active-effects').replaceChildren(...p.statuses.map(statusLine));
     text(
-      'active-effects',
-      'Temporary effects · ' +
-        ([guard && 'Guard +' + guard, haste && 'Double attack speed'].filter(Boolean).join(' · ') || 'None')
+      'resistance',
+      'Status resistance · ' + p.resistance + '% · New ailments are weaker and shorter. Resistance caps at 60%.'
     );
   }
 

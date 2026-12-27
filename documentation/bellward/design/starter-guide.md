@@ -2,7 +2,7 @@
 
 [How to play](../README.md) · [Job design](callings.md) · [Combat](battle.md) · [Inventory](craft.md)
 
-This page follows the playable catalog. Run `node multiplayer/bellward/scripts/starter-guide.cjs` to refresh it.
+This page follows the playable catalog. Run `node multiplayer/bellward/scripts/starter-guide.cjs` to refresh the tables and [status icons](status-icons.svg).
 
 ## Jobs and equipment categories
 
@@ -39,7 +39,7 @@ Basic attacks are free. A successful ability spends MP once per use, even when s
 | Level | Path | Skill | MP | Base damage | Recast | Effect |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Signature | Hold Fast | 6 | 18 neutral | 9 s | Draw the foe and block 6 damage per hit for 6s. |
-| 2 | Bastion | Iron skin | — | — | — | Passive · +1 defense |
+| 2 | Bastion | Iron skin | — | — | — | Passive · +1 defense, +10% status resistance |
 | 3 | Bastion | Shelter | 10 | — | 22 s | Guard nearby allies against 4 damage per hit for 8s. |
 | 4 | Vanguard | Stalwart | — | — | — | Passive · +12 HP |
 | 5 | Vanguard | Bell Rush | 7 | 23 Lightning | 15 s | Draw the foe and stop its movement for 3s. |
@@ -72,7 +72,7 @@ Basic attacks are free. A successful ability spends MP once per use, even when s
 | 2 | Horizon | Far sight | — | — | — | Passive · +1.5 m reach |
 | 3 | Horizon | Felling Shot | 8 | 27 Lightning | 16 s | A heavy blow that pins the foe for 2s. |
 | 4 | Falcon | Windreader | — | — | — | Passive · +1 attack |
-| 5 | Falcon | Tailwind | 4 | — | 19 s | Hasten your attacks for 5s without drawing a foe. |
+| 5 | Falcon | Tailwind | 4 | — | 19 s | Double attack speed and add 2 attack for 5s without drawing a foe. |
 | 6 | Courier | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
 | 7 | Courier | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
 | 8 | Mastery | Steady draw | — | — | — | Passive · +1 attack |
@@ -86,7 +86,7 @@ Basic attacks are free. A successful ability spends MP once per use, even when s
 | 1 | Signature | Flashfire | 8 | 18 Fire | 9 s | Scorch other foes within 5 m for 14 damage. |
 | 2 | Kiln | Firebrand | — | — | — | Passive · +3 potency |
 | 3 | Kiln | White Coal | 7 | 29 Fire | 15 s | A hot, concentrated blast against one foe. |
-| 4 | Ash | Cinder heart | — | — | — | Passive · +10 HP |
+| 4 | Ash | Cinder heart | — | — | — | Passive · +10 HP, +10% status resistance |
 | 5 | Ash | Cold Ash | 8 | 16 Ice | 18 s | Stop a foe for 5s and drain up to 12 HP. |
 | 6 | Courier | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
 | 7 | Courier | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
@@ -102,7 +102,7 @@ Basic attacks are free. A successful ability spends MP once per use, even when s
 | 2 | Measure | Footwork | — | — | — | Passive · +1 attack |
 | 3 | Measure | Cross Step | 7 | 21 neutral | 14 s | Cut and guard yourself against 5 damage per hit for 5s. |
 | 4 | Reel | Second wind | — | — | — | Passive · +2 field recovery |
-| 5 | Reel | Ring Dance | 12 | — | 24 s | Double nearby allies’ attack speed for 4s. |
+| 5 | Reel | Ring Dance | 12 | — | 24 s | Double allies’ attack speed and add 2 attack within 7 m for 4s. |
 | 6 | Courier | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
 | 7 | Courier | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
 | 8 | Mastery | Light feet | — | — | — | Passive · +1 defense |
@@ -116,7 +116,7 @@ Basic attacks are free. A successful ability spends MP once per use, even when s
 | 1 | Signature | Red Harvest | 7 | 18 neutral | 9 s | Drain up to 18 HP from a foe. |
 | 2 | Furrow | Long haft | — | — | — | Passive · +0.75 m reach |
 | 3 | Furrow | Thresh | 8 | 21 Earth | 16 s | Strike hard and sweep nearby foes for 9 damage. |
-| 4 | Seed | Good soil | — | — | — | Passive · +4 healing |
+| 4 | Seed | Good soil | — | — | — | Passive · +4 healing, +15% status resistance |
 | 5 | Seed | Green Rain | 10 | 17 Water | 18 s | Hurt one foe and heal allies within 7 m for 15 HP. |
 | 6 | Courier | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
 | 7 | Courier | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
@@ -189,7 +189,7 @@ Issued gear and keepsakes take no space. Crafting consumes only carried ingredie
 | --- | --- | --- | --- | --- |
 | Fell boots | Footwear | +8 HP | — | 2 hide + 1 ore |
 | Marsh sandals | Footwear | +1 field recovery | — | 2 reed + 1 hide |
-| Felt gaiters | Footwear | +1 defense, +1 field recovery | — | 2 down + 1 hide |
+| Felt gaiters | Footwear | +1 defense, +1 field recovery, +15% status resistance | — | 2 down + 1 hide |
 | Plume brogues | Footwear | +8 MP, +4 HP | — | 1 plume + 1 fleece + 1 hide |
 
 ### Charm
@@ -198,7 +198,7 @@ Issued gear and keepsakes take no space. Crafting consumes only carried ingredie
 | --- | --- | --- | --- | --- |
 | Riverlight charm | Charms | +3 potency, +3 healing | — | 1 wax + 1 quill + 1 silk |
 | Carved antler | Charms | +1 attack | — | 1 antler + 1 silk |
-| Shell clasp | Charms | +2 defense, +4 HP | — | 1 shell + 1 fleece + 1 ore |
+| Shell clasp | Charms | +2 defense, +4 HP, +15% status resistance | — | 1 shell + 1 fleece + 1 ore |
 | Shepherd’s whorl | Charms | +2 attack, +3 healing | — | 1 curl + 1 plume + 1 silk |
 | Sela’s bell pin | Charms | +8 HP | — | Sela |
 | Ivory diadem | Charms | +3 attack, +3 potency, +12 HP | — | Senn only · 1 ivory + 1 antler + 1 silk |
@@ -207,34 +207,39 @@ Issued gear and keepsakes take no space. Crafting consumes only carried ingredie
 
 | Item | At either forge | Nim charges | Sell for | Use |
 | --- | --- | --- | --- | --- |
+| Bitterleaf | 2 reed + 1 ore | 10 marks | 8 marks | Adds 25% status resistance for 120s |
 | Tonic | 2 reed | 6 marks | 3 marks | Restores 35 HP plus healing |
 | Ether | 1 reed + 1 ore | 8 marks | 6 marks | Restores 24 MP |
 
 ## Field rewards
 
-Use G before a pull. Each creature takes extra damage from the element to its left in the cycle and resists the next. All other damage, including regular attacks, stays neutral. A gap of four levels in your favour stops unprovoked attacks.
+The server rolls each item independently for the whole group. Quest evidence is personal and guaranteed. For starred animals the time below is the wait for the ordinary animal to return. See [rare sightings](../README.md#rare-sightings) and [timed effects](battle.md#timed-effects).
+
+Use G for drop chances and hazards before a pull. Each creature takes extra damage from the element to its left in the cycle and resists the next. All other damage, including regular attacks, stays neutral. A gap of four levels in your favour stops unprovoked attacks.
 
 Fire → Ice → Wind → Earth → Lightning → Water → Fire
 
 | Enemy | Level | HP | Strike | Sense | Affinity | Weak to | Resists | Drops | Respawn |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Tuft hare | 1 | 30 | 4 | passive | Earth | Wind +5% | Lightning −5% | hide | 60 s |
-| Copperback | 2 | 54 | 7 | sight | Fire | Water +6% | Ice −6% | ore | 60 s |
-| Hush moth | 3 | 70 | 10 | sound | Ice | Fire +8% | Wind −8% | silk | 60 s |
-| Salt hen | 4 | 96 | 12 | passive | Earth | Wind +8% | Lightning −8% | down | 60 s |
-| Mill kite | 6 | 172 | 18 | sight | Wind | Ice +12% | Earth −12% | quill | 60 s |
-| Wax eel | 7 | 212 | 21 | sound | Water | Lightning +15% | Fire −15% | wax | 65 s |
-| Sedge crab | 7 | 174 | 18 | sound | Water | Lightning +14% | Fire −14% | shell | 60 s |
-| Tor ram | 6 | 144 | 16 | sight | Earth | Wind +11% | Lightning −11% | fleece | 60 s |
-| Giltwing | 5 | 116 | 14 | passive | Fire | Water +9% | Ice −9% | plume | 60 s |
-| Old Bellwether · Boss | 8 | 259 | 23 | territory | Wind | Ice +15% | Earth −15% | curl, fleece | 150 s |
-| Hollow Hart · Boss | 5 | 145 | 16 | territory | Lightning | Earth +10% | Water −10% | antler | 300 s |
-| Rime moth | 8 | 207 | 20 | sound | Ice | Fire +15% | Wind −15% | silk | 60 s |
-| Ironback | 8 | 207 | 20 | sight | Fire | Water +15% | Ice −15% | ore | 60 s |
-| Shroud moth | 10 | 255 | 23 | sound | Ice | Fire +15% | Wind −15% | silk, wax | 60 s |
-| Cinderback | 10 | 255 | 23 | sight | Fire | Water +15% | Ice −15% | shell, ore | 60 s |
-| Briar hind | 11 | 279 | 25 | territory | Lightning | Earth +15% | Water −15% | antler, fleece | 60 s |
-| The White Bough · Boss | 12 | 689 | 31 | territory | Lightning | Earth +15% | Water −15% | ivory, antler | 300 s |
+| Tuft hare | 1 | 30 | 4 | passive | Earth | Wind +5% | Lightning −5% | hide 95%, Tonic 8% | 60 s |
+| Copperback | 2 | 54 | 7 | sight | Fire | Water +6% | Ice −6% | ore 85%, hide 10% | 60 s |
+| Hush moth | 3 | 70 | 10 | sound | Ice | Fire +8% | Wind −8% | silk 100%, Ether 6% | 60 s |
+| Salt hen | 4 | 96 | 12 | passive | Earth | Wind +8% | Lightning −8% | down 90%, reed 12% | 60 s |
+| Mill kite | 6 | 172 | 18 | sight | Wind | Ice +12% | Earth −12% | quill 85%, down 12% | 60 s |
+| Wax eel | 7 | 212 | 21 | sound | Water | Lightning +15% | Fire −15% | wax 90%, Ether 8% · Lamp oil 100% for the request in Glassmere | 65 s |
+| Sedge crab | 7 | 174 | 18 | sound | Water | Lightning +14% | Fire −14% | shell 90%, ore 10% · Net float 100% for the request in Rushbank | 60 s |
+| Tor ram | 6 | 144 | 16 | sight | Earth | Wind +11% | Lightning −11% | fleece 85%, Bitterleaf 8% | 60 s |
+| Giltwing | 5 | 116 | 14 | passive | Fire | Water +9% | Ice −9% | plume 85%, down 10% | 60 s |
+| Old Bellwether · Boss | 8 | 259 | 23 | territory | Wind | Ice +15% | Earth −15% | curl 100%, fleece 30%, Bitterleaf 12% | 150 s |
+| Hollow Hart · Boss | 5 | 145 | 16 | territory | Lightning | Earth +10% | Water −10% | antler 100%, Ether 15% | 300 s |
+| Rime moth | 8 | 207 | 20 | sound | Ice | Fire +15% | Wind −15% | silk 90%, Ether 10% | 60 s |
+| Ironback | 8 | 207 | 20 | sight | Fire | Water +15% | Ice −15% | ore 90%, Bitterleaf 8% | 60 s |
+| Shroud moth | 10 | 255 | 23 | sound | Ice | Fire +15% | Wind −15% | silk 90%, wax 25% | 60 s |
+| Cinderback | 10 | 255 | 23 | sight | Fire | Water +15% | Ice −15% | shell 90%, ore 25% | 60 s |
+| Briar hind | 11 | 279 | 25 | territory | Lightning | Earth +15% | Water −15% | antler 85%, fleece 25% | 60 s |
+| The White Bough · Boss | 12 | 689 | 31 | territory | Lightning | Earth +15% | Water −15% | ivory 100%, antler 35%, Ether 15% | 300 s |
+| Mooncrest hare · ★ Rare | 3 | 70 | 10 | passive | Earth | Wind +5% | Lightning −5% | hide 100%, Bitterleaf 35%, silk 20% | 60 s |
+| Lantern moth · ★ Rare | 6 | 144 | 16 | sound | Ice | Fire +8% | Wind −8% | silk 100%, wax 35%, quill 20% | 60 s |
 
 ## EXP per courier
 

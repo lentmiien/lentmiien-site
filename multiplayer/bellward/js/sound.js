@@ -247,7 +247,7 @@ class FieldMix {
     } else if (['Copperback', 'Ironback', 'Cinderback'].includes(name)) {
       this.noise('cues', 750, 0.71, 0.62, 0.58, pan, 0, 0.12);
       this.tone('cues', 142, 72, 0.159, 0.42, pan, 0.14, 0.03, 'triangle');
-    } else if (['Hush moth', 'Rime moth', 'Shroud moth'].includes(name)) {
+    } else if (['Hush moth', 'Lantern moth', 'Rime moth', 'Shroud moth'].includes(name)) {
       for (let i = 0; i < 3; i++) this.noise('cues', 1900, 1.8, 0.49, 0.2, pan, i * 0.166, 0.045);
     }
   }

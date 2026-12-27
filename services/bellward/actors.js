@@ -7,13 +7,16 @@ const RECOVERY_MS = 30000;
 const PURSUIT_RANGE = 28;
 const turn = (actor, target) => Math.atan2(target.x - actor.x, target.z - actor.z);
 
-function createEnemy(field, id, life = 1, now = 0) {
-  const home = zones[field].spawns[id];
+function createEnemy(field, id, life = 1, now = 0, variant = false, rareAt = 0) {
+  const spawn = zones[field].spawns[id];
+  // Returning home must preserve the species of this life.
+  const home = variant ? { ...spawn, name: spawn.rare.name } : spawn;
   return {
     ...home,
     home,
     id,
     life,
+    rareAt,
     key: field + '-' + id + '-' + life,
     hp: creatures[home.name].hp,
     phase: 'roam',
@@ -27,6 +30,19 @@ function createEnemy(field, id, life = 1, now = 0) {
     passiveUntil: now + 2000,
     trail: []
   };
+}
+
+// Decide at defeat. Loading an overdue save and validating a checkpoint
+// must never consume randomness. A rare always yields to its placeholder.
+function scheduleRespawn(e, now, roll) {
+  e.respawn = now + creatures[e.name].respawnSeconds * 1000;
+  const rare = e.home.rare;
+  e.nextRare = !!rare && e.name !== rare.name && e.respawn >= e.rareAt && roll() <= rare.chance;
+}
+
+function respawnEnemy(field, e, now) {
+  const rareAt = e.nextRare ? now + e.home.rare.interval * 1000 : e.rareAt;
+  return createEnemy(field, e.id, e.life + 1, now, e.nextRare, rareAt);
 }
 
 function pursue(e, playerId) {
@@ -141,7 +157,8 @@ function wander(zone, e, players, now) {
     const r = creatures[e.name].roam;
     e.destination = { x: e.home.x + r * Math.sin(a), z: e.home.z + r * Math.cos(a) };
   }
-  if (approach(zone, e, e.destination, e.name === 'Tuft hare' ? 1.45 : 0.82, 0.35)) {
+  const pace = ['Tuft hare', 'Mooncrest hare'].includes(e.name) ? 1.45 : 0.82;
+  if (approach(zone, e, e.destination, pace, 0.35)) {
     e.destination = null;
     e.wait = now + 1250 + ((e.id + e.course) % 4) * 500;
   }
@@ -274,6 +291,8 @@ module.exports = {
   RECOVERY_MS,
   lostCourier,
   createEnemy,
+  scheduleRespawn,
+  respawnEnemy,
   pursue,
   updateEnemy,
   residents,

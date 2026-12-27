@@ -21,7 +21,7 @@ async function hunt(page, server) {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });
-  const world = new World();
+  const world = new World({ roll: () => 25 });
   const idle = { action: '', x: 0, z: 0 };
   let now = 10000,
     friend,

@@ -27,10 +27,10 @@ This is the experience to defend when making trade-offs. Seeing something, getti
 | How to build a field with safe ground, patrols, detours and exits | [Field design and starter layouts](fields.md) · [March to scale](foundry-march.svg) · [Salt Stair and Glassmere field briefs](frontier.md) · [North road](rookfast.md) · [City, hall and first nest](swift-court.md) |
 | When to load and release maps, prepare a ferry arrival or grow a menu | [Field loading and future streaming](streaming.md) |
 | Why people live there, what they ask and how stories survive a split party | [Story, residents and quest scripts](story.md) |
-| Which creatures attack first and how to lose a pursuer | [Wildlife and danger](wildlife.md) |
-| How to choose a target, fight, recover and share rewards | [Battle and balance](battle.md) |
+| Which creatures attack first, how to lose a pursuer and where rare lives appear | [Wildlife and danger](wildlife.md) · [Rare sightings](../README.md#rare-sightings) |
+| How to choose a target, fight, resist ailments and share rewards | [Battle and balance](battle.md) · [Timed effects](battle.md#timed-effects) |
 | What happens when one, two or eight friends face the same defender | [Starter measurements](calibration.md) |
-| How party loot is rolled, passed, timed and awarded | [One-minute loot box](loot.md) |
+| Which items drop and how the company shares them | [Field rewards](starter-guide.md#field-rewards) · [One-minute loot box](loot.md) |
 | Which jobs, passives, support choices and techniques exist | [Current starter tables](starter-guide.md) · [Callings and progression](callings.md) |
 | Where gear comes from and why gathering matters | [Equipment, trades and supplies](craft.md) |
 | How to frame the vista, build characters, animate and budget a scene | [Art and motion](art.md) |

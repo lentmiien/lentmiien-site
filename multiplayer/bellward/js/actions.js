@@ -3,8 +3,31 @@ import './training.js';
 const el = (id) => document.getElementById(id);
 const digits = '1234567890';
 
+// The reference sheet in the design book uses the same paths as the field bar.
+const blade = 'M3 21 7 17M3 14l7 7M6 15 14 4l4-1-1 5-8 10';
+const shield = 'M8 3 15 6v6q0 5-7 9-7-4-7-9V6z';
+const rise = ' M19 22V12m-4 4 4-4 4 4';
+const fall = ' M19 12v10m-4-4 4 4 4-4';
+export const statusGlyphs = {
+  guard: 'M12 2 21 6v6q0 5-9 10-9-5-9-10V6z M7 11l4 4 6-7',
+  haste: 'M3 6l6 6-6 6m6-12 6 6-6 6m6-12 6 6-6 6',
+  attackUp: blade + rise,
+  attackDown: blade + fall,
+  defenseUp: shield + rise,
+  defenseDown: shield + fall,
+  poison: 'M7 16a8 8 0 1 1 10 0v5H7zM10 18v3m4-3v3M7 9l3 2-2 1zM17 9l-3 2 2 1z',
+  ward: 'M12 2 21 6v6q0 5-9 10-9-5-9-10V6zM8 15Q6 8 16 7q1 9-8 8l5-5',
+  regeneration: 'M5 8a8 8 0 1 1 0 8M2 4l3 4 4-3M12 8v8m-4-4h8',
+  slow: 'M5 3h14M5 21h14M7 3v5l10 8v5M17 3v5L7 16v5M8 18h8',
+  silence: 'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m-6 0 6-6',
+  root: 'M12 2v13M7 5l5 5 5-5M2 14h20M5 21l3-4 4-2 4 2 3 4M12 15v7',
+  blind: 'M3 3l18 18M4 15l-2-3q3-5 8-6M14 6q5 1 8 6l-3 4M7 17q4 3 9 1M10 10a3 3 0 0 0 4 4',
+  bitterleaf: 'M8 2h8v3H8zM9 5v4a7 7 0 1 0 6 0V5M9 18q-1-6 6-6 0 7-6 6l4-4'
+};
+
 // One glyph per art, used by the tree, the key editor and the field bar.
 const strokes = {
+  ...statusGlyphs,
   Bulwark: 'M12 2 21 5v6q0 6-9 11-9-5-9-11V5z M12 5v13 M7 10h10',
   Cantor: 'M5 16h14l-2-3V9a5 5 0 0 0-10 0v4z M10 19q2 4 4 0 M12 2v2 M2 7v5 M22 7v5',
   Kestrel: 'M6 2Q21 1 22 17L6 2 M2 22 20 4 M14 4h6v6 M2 16v6h6',
@@ -117,8 +140,7 @@ export function hotbar(catalog, shortcut, switchSet) {
       selected,
       p.level,
       p.mp,
-      p.bag.Tonic,
-      p.bag.Ether,
+      Object.values(catalog.medicines).map(({ item }) => p.bag[item]),
       cooldowns,
       locked
     ]);

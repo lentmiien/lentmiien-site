@@ -25,7 +25,7 @@ const enemy = (zone, name) => world.foes[zone].find((e) => e.name === name);
 let world, now, p, friend;
 
 beforeEach(() => {
-  world = new World();
+  world = new World({ roll: () => 25 });
   now = 10000;
   for (const name of ['a', 'b']) world.play(name, idle, now);
   [p, friend] = world.party;
@@ -267,7 +267,7 @@ test.each(['net', 'flock', 'signal', 'boss', 'to', 'area', 'level'])('cannot sen
 test.each(['Brogues', 'Whorl', 'Clasp'])(
   '%s consumes real drops, trades and cannot restore stats on equip',
   (id) => {
-    const drops = new Set(Object.values(creatures).flatMap((e) => e.loot));
+    const drops = new Set(Object.values(creatures).flatMap((e) => e.loot.map((d) => d.item)));
     for (const [key, count] of Object.entries(recipes[id])) {
       expect(drops.has(key)).toBe(true);
       expect(salePrices[key]).toBeGreaterThan(0);

@@ -78,7 +78,7 @@ function kill(world, enemy, now) {
 }
 
 test('two kills have independent deadlines, memberships and outcomes, even across a field change or disconnect', () => {
-  const world = new World({ draw: (min, max) => max - 1 });
+  const world = new World({ roll: () => 25, draw: (min, max) => max - 1 });
   for (const name of ['a', 'b', 'c', 'd']) world.play(name, idle, start);
   const [a, b, c, d] = world.characters.values();
   for (const p of [a, b, c]) Object.assign(p, { zone: 'downs', x: 0, z: 60, stage: 1 });
@@ -141,7 +141,7 @@ test('different items from one kill remain separate and every ledger has a bound
 });
 
 test('one Flashfire has a separate circle of eligible people for each of two identical drops', () => {
-  const world = new World();
+  const world = new World({ roll: () => 25 });
   const castAt = start + 125;
   for (const name of ['caster', 'west', 'east']) world.play(name, idle, start);
   const [caster, west, east] = world.characters.values();
@@ -180,7 +180,7 @@ test('one Flashfire has a separate circle of eligible people for each of two ide
 });
 
 test('a full company can split between a solo hunt and a seven-person hunt', () => {
-  const world = new World({ draw: (min, max) => max - 1 });
+  const world = new World({ roll: () => 25, draw: (min, max) => max - 1 });
   for (const owner of 'abcdefgh') world.play(owner, idle, start);
   const [solo, ...friends] = world.characters.values();
   Object.assign(solo, { zone: 'downs', x: 1, z: 60 });
@@ -221,14 +221,14 @@ test('a killing hit processes each item once, even when two attacks complete in 
   const original = hare.loot;
   const world = new World();
   try {
-    hare.loot = ['hide', 'reed', 'hide'];
+    hare.loot = ['hide', 'reed', 'hide'].map((item) => ({ item, chance: 100 }));
     for (const name of ['a', 'b']) world.play(name, idle, start);
     for (const p of world.characters.values()) Object.assign(p, { zone: 'downs', x: 0, z: 60, stage: 1 });
     const enemy = world.foes.downs[0];
     kill(world, enemy, start);
     kill(world, enemy, start);
     const state = world.snapshot(world.characters.get('a'), start);
-    expect(state.loot.open.map((e) => e.item)).toEqual(hare.loot);
+    expect(state.loot.open.map((e) => e.item)).toEqual(hare.loot.map((d) => d.item));
     expect(new Set(state.loot.open.map((e) => e.id)).size).toBe(3);
     expect(state.me.hares).toBe(1);
     expect(state.me.xp.Bulwark).toBe(60);

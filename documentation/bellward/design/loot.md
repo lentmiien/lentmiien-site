@@ -8,17 +8,17 @@
 
 Freeze a fresh set of active company members in the same field **within 12 metres, inclusive, of the defeated creature**. Use the server positions at that instant. Include a nearby healer, gatherer or newly arrived friend. Ignore membership in the group that pulled the creature, personal damage dealt, camera position and the location of a previous kill.
 
-With friends online, **G** lists who is inside the circle right now. It uses the last confirmed positions in the current field. It cannot promise credit or reserve a place. The [field sheet](foundry-march.svg) draws two such circles around the southern hare nests so that a designer can compare distances without moving either animal.
+Use **G** to see the item percentages, guaranteed personal evidence you still need and who is inside the circle right now. It uses the last confirmed positions in the current field. It cannot promise credit or reserve a place. The [field sheet](foundry-march.svg) draws two such circles around the southern hare nests so that a designer can compare distances without moving either animal.
 
 Apply the [EXP rule](battle.md#sharing-a-field) and any eligible personal story credit immediately. Then process each actual dropped item separately.
 
 | Nearby | Where does the item go? |
 | --- | --- |
 | None | No award. This is exceptional with the current ranges. |
-| One | Deliver it to that character immediately. No die or timer. |
+| One | Deliver it to that character immediately. No allocation roll or timer. |
 | Two to eight | Create one row for that item. The members recorded above can see it, roll or pass for 60 seconds. |
 
-The demo drops one material per creature. If a later boss drops two identical pieces they still require distinct IDs and separate rows. All items from a single kill can have the same deadline. A new kill one second later gets its own full minute.
+**Drop chance comes before allocation.** Each [catalog row](starter-guide.md#field-rewards) independently succeeds on a server draw from 1 to 100 at or below its percentage. A guaranteed row skips the draw. The group gets one set of results per kill. Repeated items still require distinct IDs and separate rows. A hare gives both items 7.6% of the time and neither 4.6%. The lowest current chance is 6%, for an extra Ether on a Hush moth. Its silk remains guaranteed for Pell. Eight nearby couriers still share that one silk. All items from a single kill can have the same deadline. A new kill one second later gets its own full minute.
 
 ## What the player sees
 
@@ -63,7 +63,7 @@ An inventory transfer has a different contract from an award. If there is no roo
 
 ## Implementation and release tests
 
-[World](../../../services/bellward/world.js) records the group separately for each death, including each victim of an area attack. The [loot box](../../../services/bellward/loot.js) holds a map of server-owned character references per drop, an opaque item ID and an absolute deadline. The running lot number is for display and conversation. The server requires the opaque ID and the original membership for each choice. Its capacity follows the authored population and respawn rates. Only a confirmed kill can add an item. Each of the 86 lives has a respawn time of at least one minute. The eleven nest lives and Old Bellwether supply two items each. The other 74 supply one. The theoretical bound is **98** simultaneous lots. Oil for Una, the float for Jori and evidence for Hal and Marshal Io are personal evidence. They add no lots. Hal gives one fleece directly on hand-in, even when someone else won the boss’s fleece. The [client](../../../multiplayer/bellward/js/loot.js) never supplies candidates, dice, an item name, time or an owner. The server filters pending rows and keeps the last eight receipts for each character.
+[World](../../../services/bellward/world.js) records the group separately for each death, including each victim of an area attack. The [loot box](../../../services/bellward/loot.js) holds a map of server-owned character references per drop, an opaque item ID and an absolute deadline. The running lot number is for display and conversation. The server requires the opaque ID and the original membership for each choice. Its capacity follows the authored population and respawn rates. Only a confirmed kill can add an item. Each of the 86 lives has a respawn time of at least one minute. Each can yield two items, with one additional possibility on each of the two rare slots, Old Bellwether and the White Bough. The theoretical bound is **176** simultaneous lots. Oil for Una, the float for Jori and evidence for Hal and Marshal Io are personal evidence. They add no lots. Hal gives one fleece directly on hand-in, even when someone else won the boss’s fleece. The [client](../../../multiplayer/bellward/js/loot.js) never supplies candidates, dice, an item name, time or an owner. The server filters pending rows and keeps the last eight receipts for each character.
 
 The signed-in test runs in one process. If nobody is connected the deadline still passes. Settlement runs on the next accepted world update before any new roll, craft or bag read. The [company save](online.md#persistence-design) binds the eligibility set to immutable account IDs, keeps choices and deadlines through restarts, and commits each settlement receipt with its award. Restarting one courier at the desk removes just that claimant and vote. Everyone else keeps their choice and the original deadline. Keep a lost connection distinct from a revoked grant. A revoked user cannot connect or vote.
 

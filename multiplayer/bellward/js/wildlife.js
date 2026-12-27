@@ -746,6 +746,8 @@ function ram(root, old) {
 
 // Local strains reuse the rig and own their vertex colours.
 const strains = {
+  'Mooncrest hare': [hare, 1.12, 0xffe6b0],
+  'Lantern moth': [moth, 1.25, 0xff923d],
   'Rime moth': [moth, 1.16, 0x73bce9],
   'Shroud moth': [moth, 1.33, 0xb080dc],
   Ironback: [boar, 1.12, 0x536782],
@@ -767,6 +769,8 @@ const animals = {
   'Hush moth': moth
 };
 export const animalHeight = {
+  'Mooncrest hare': 1.04,
+  'Lantern moth': 2.31,
   'Rime moth': 2.14,
   'Shroud moth': 2.46,
   Ironback: 1.3,
@@ -785,8 +789,10 @@ export const animalHeight = {
   'Hollow Hart': 2.66,
   'Hush moth': 1.85
 };
-export const aimHeight = (name) =>
-  animalHeight[name] * (['Hush moth', 'Rime moth', 'Shroud moth', 'Mill kite'].includes(name) ? 0.71 : 0.45);
+export const aimHeight = (name) => {
+  const flying = name === 'Mill kite' || name === 'Hush moth' || strains[name]?.[0] === moth;
+  return animalHeight[name] * (flying ? 0.71 : 0.45);
+};
 
 // Template geometry and materials are shared. Only clones with their own
 // joint state enter a live field.
@@ -809,6 +815,20 @@ export function animalTemplate(name) {
         }
       });
     } else animals[name](template);
+    if (name === 'Mooncrest hare') {
+      const tuft = new Parts();
+      for (const s of [-1, 0, 1])
+        tuft.beam(0xf6cc77, [0, 0.12, 0.061], [s * 0.08, s ? 0.23 : 0.29, 0.014], 0.046, 0.003, 6);
+      fasten(template.getObjectByName('head'), tuft);
+    }
+    if (name === 'Lantern moth') {
+      for (const s of [-1, 1]) {
+        const tail = new Parts();
+        tail.beam(0x7c3928, [s * 0.33, 0, -0.16], [s * 0.5, 0, -0.65], 0.073, 0.015, 6);
+        oval(tail, 0xffcc56, s * 0.5, 0, -0.65, 0.052, 0.034, 0.087);
+        fasten(template.getObjectByName('wing' + s), tail);
+      }
+    }
     if (name === 'The White Bough') crown(template.getObjectByName('head'));
     stock.set(name, template);
   }
@@ -824,10 +844,10 @@ export function wildlife(data) {
   body.traverse((o) => {
     if (o.name) joints[o.name] = o;
   });
-  const rabbit = name === 'Tuft hare',
+  const rabbit = name === 'Tuft hare' || name === 'Mooncrest hare',
     flying = name === 'Hush moth' || strains[name]?.[0] === moth;
   if (strains[name]) root.scale.setScalar(strains[name][1]);
-  if (rabbit) root.scale.setScalar(0.82);
+  if (name === 'Tuft hare') root.scale.setScalar(0.82);
   if (name === 'Old Bellwether') root.scale.setScalar(1.34);
   const random = randomSequence(7723 + data.id * 4353);
   let time = random() * 6,
