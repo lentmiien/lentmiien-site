@@ -29,7 +29,7 @@ Each sailor starts on **Normal** with the original rules. The harbormaster can c
 
 - Enemy hits cost half the Life they would on Normal, after armor, accessories and camp resistance. Hunger and cold still change the Food and Warmth meters, but cannot hurt you or interrupt recovery.
 - Guardian warnings match your dodge area. Easy gives you 0.75 blocks more room at the edges and up to half a second after the usual impact to reach safety. Low waves are easier to jump. A successful counter still opens the shield for everyone.
-- Against a timed shield, Easy hits deal half the damage of a hit in the exposed window. For example, before bonuses, Godtide deals 128 through the shield and 256 during the opening. You still need access to the arena.
+- Against a timed shield, Easy hits deal **15%** of the damage of an exposed hit. Before bonuses, Godtide deals 38 or 39 damage through the shield and 256 during the opening. You still need access to the arena.
 - At **0 Life** you have **five real seconds** to tap **Eat** in the rescue prompt or press **F**. The prompt names the healing food you will eat, preferring the selected item, then a sunberry, then another healing food in your pack. You can also select food and tap **Place** or right-click. One positive heal lets you continue. You cannot move, attack, travel or regenerate while down. Another hit cannot put you below zero or restart the countdown. Disconnecting does not stop the clock. If it expires you wake at home with your pack.
 - Falls, vents and reef shocks retain their usual damage. Reaching zero from one of these still gives you five seconds on Easy. The boundary storm sends you home directly on either difficulty.
 

@@ -165,7 +165,13 @@ async function run() {
     await page.waitForFunction(() => qa.game.state.expedition.bout?.id === 'delta');
     await bob.page.locator('#floorHealth').filter({ hasText: 'Aurex' }).waitFor();
     await bob.tap('#resume');
-    await bob.stage(.5, 21, 11.5, -.03);
+    // The cannon reaches Aurex on both sides of the rim. The boss must
+    // start its attack in the outer strip before Bob fires a single shot.
+    await bob.stage(.5, 21, 32.5, -.03);
+    assert.equal(bob.g.encounters.target()?.cast, null);
+    await bob.page.locator('#encounter').filter({ hasText: 'Enter the gold rim' }).waitFor();
+    await bob.stage(.5, 21, 30.5, -.03);
+    await bob.page.waitForFunction(() => qa.game.encounters.actors.some(a => a.mark && a.species.form === 'lion'));
     await bob.hit('lion', false);
     await bob.context.close();
     await page.waitForFunction(() => !qa.game.peers.length);

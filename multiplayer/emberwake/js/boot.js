@@ -289,7 +289,7 @@ function circuitNotes() {
   paragraph('Hit a Colosseum challenger to earn passage when it falls. Hit the guardian beyond its portal to light your seal when the crew wins. You keep your contribution even if you leave.');
   if (realm === 'arena') {
     paragraph('Follow the red carpet to the register at 0, 36. Aim at the brass herald or a gold diamond and press E. Choose a portal boss or practise against any of twelve former guardians. Only one fight can run at a time. After more than 30 minutes without combat the desk can replace it.');
-    paragraph('Stand inside the gold rim. Shoot Aurex from the turquoise circle and stay there until impact. On the next cast jump from the gold beacon at impact. Aim at the lion and fire during each opening. The targets shrink below half health.');
+    paragraph('Bosses attack as soon as you enter the gold rim. Shots from outside cannot hurt them. Shoot Aurex from the turquoise circle and stay there until impact. On the next cast jump from the gold beacon at impact. Aim at the lion and fire during each opening. The targets shrink below half health.');
     paragraph('The northern Star Road at 0, −39 leads to the Orrery. The southern stairs return to charts where you opened the ward and your crew won.');
   } else if (realm === 'hub') {
     paragraph('Portal 1 is east of the southern arch at 14, 42. Nine further roads await future voyages. The Devourer at the centre needs ten lights.');
@@ -660,7 +660,7 @@ function guardianNotes(realm, expedition) {
       ? 'When the Roc calls lightning, run into the turquoise beacon before impact to ground it. The beacon switches sides. Stand on the arena floor.'
       : 'Move into the turquoise ring around the Kraken. Shoot it from the ring before impact and keep someone inside when the waves break. Alternate between 10 and 17 metres from the centre.');
     paragraph(game.state.difficulty === 'easy'
-      ? 'Bring a ranged weapon. On Easy, even a shielded hit does half the damage of a hit during the orange glow. A successful counter opens the shield for the whole crew for 2.2 seconds.'
+      ? 'Bring a ranged weapon. On Easy, a shielded hit deals 15% of the damage of a hit during the orange glow. A successful counter opens the shield for the whole crew for 2.2 seconds.'
       : 'Bring a ranged weapon. Only the orange glow after a successful counter lets you hurt the guardian. Fire immediately for 2.2 seconds of double damage. At half health the safe area shrinks and attacks speed up.');
     return;
   }
@@ -1637,7 +1637,7 @@ function helpPage() {
   }
   if (game.state.difficulty === 'easy') {
     b.append(el('h3', 'Easy difficulty'));
-    paragraph('Enemy hits cost half as much Life. You have more room and time to dodge guardian attacks. Hunger and cold are for practice. If you reach zero Life, press F within five seconds to eat the food in the rescue prompt.', b);
+    paragraph('Enemy hits cost half as much Life. You have more room and time to dodge guardian attacks. Hits through a shield deal 15% of the damage of an exposed hit. Hunger and cold are for practice. If you reach zero Life, press F within five seconds to eat the food in the rescue prompt.', b);
   }
   b.append(el('h3', 'Life in the archipelago'));
   paragraph(

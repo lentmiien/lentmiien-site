@@ -8,7 +8,7 @@ Open your ward in either **The Lanternwild** or **The Porcelain Expanse**. Once 
 
 1. Find the red carpet. Aim at the brass herald or any gold diamond on the front desk at **0, 36** and press **E** or tap **Use**.
 2. Choose **Portal bosses** for ten illustrated challengers. Only the first can be summoned in this release. **Practice** offers all twelve guardians from the older charts, including the other branch of the voyage. Their attacks, health and weapon resistances carry over. Practice gives no drops, passage or quest credit.
-3. Choose **Summon** and enter the gold rim north of the desk. Approach within 25 m to start the challenge. Hold left click or **Mine** to attack. Check the HUD for the counter and the time until impact. **Hit recorded** confirms that you have dealt damage in this fight.
+3. Choose **Summon** and cross the gold rim north of the desk. Both portal and practice bosses start attacking as soon as you enter the 31 m radius, even on Easy. Shots from outside the rim cannot hurt the boss or earn credit. Hold left click or **Mine** to attack. Check the HUD for the counter and the time until impact. **Hit recorded** confirms that you have dealt damage in this fight.
 4. Return to the desk immediately after any victory. The northern **Star Road** at **0, −39** leads to the Orrery whenever you want to see your progress.
 
 The crew shares **one fight**. Its health persists through knockouts, empty rooms and restarts. Summoning, swinging at the boss, hitting its shield and receiving a cast count as interaction. Once the fight has gone **more than 30 real minutes** without interaction, the desk offers **Replace boss** on other available opponents. The register shows the remaining wait and health live, even when a crewmate starts the fight. Replacing the boss ends that fight and discards its hits. Waiting alone never removes a boss.
@@ -22,7 +22,7 @@ Aurex has **14,800 HP** and **720 base damage**. Bring your strongest armour and
 - **Sun lance** sends a turquoise circle to one side. Reach it, shoot the lion from inside it and stay until impact. A single priming shot is enough for the crew.
 - **Solar leap** moves the target to the other side. Jump from the gold circle so you are airborne at impact. On touch, use **Jump** just before the countdown ends.
 
-A successful counter exposes the lion for **2.2 seconds** of double damage. Everyone can fire through that opening. Each player must dodge the blow. At half health the target shrinks and the warning shortens from 2.5 to 2 seconds. [Easy rules](README.md#player-difficulty) apply individually.
+A successful counter exposes the lion for **2.2 seconds** of double damage. Everyone can fire through that opening. Each player must dodge the blow. At half health the target shrinks and the warning shortens from 2.5 to 2 seconds. On [Easy](README.md#player-difficulty), shots through the shield deal 15% of the damage of an exposed hit.
 
 ## The Orrery of Ruin
 

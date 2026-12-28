@@ -8,7 +8,7 @@
   const sunfallRadius = 4.15, faultWidth = 2.7, guardRadius = 3.55;
   // A 3.2-block swing can still reach the near face of a guardian's hit box.
   const guardianSpacing = 4.25;
-  const dodgeSeconds = .5, dodgeMargin = .75, exposedMultiplier = 2;
+  const dodgeSeconds = .5, dodgeMargin = .75, exposedMultiplier = 2, easyShieldFraction = .15;
   // The actor and its clock belong to the whole party. Only the viewer's
   // warning and their own outstanding dodge can get extra time.
   function castFor(a, game) {
@@ -161,10 +161,15 @@
     if (cast.bell) return cast.double ? 'Crossing faults! Cut diagonally between the lanes.' : 'Resonant fault! Break to the side.';
     return cast.double ? 'Three suns! Cross the row of crowns.' : 'Sunfall! Break away from the crown.';
   }
+  // In Sunfall, canFightGuardian checks the gold rim for both targeting
+  // and outgoing hits. Only the original world encounters need a closer approach.
+  function inChallengeRange(actor, distance) {
+    return actor.species.arena || distance <= 25;
+  }
   function tacticalHint(actor, p, now) {
     if (!actor.species.timedShield || actor.exposed) return '';
     if (!actor.mark) {
-      if (Math.hypot(p.x - actor.x, p.z - actor.z) > 25) return 'Approach within 25 m to challenge';
+      if (!inChallengeRange(actor, Math.hypot(p.x - actor.x, p.z - actor.z))) return 'Approach within 25 m to challenge';
       return actor.species.form === 'whale' ? 'Shielded · watch for the ring' : 'Shielded · watch for turquoise';
     }
     const cast = actor.cast, zones = castShapes(cast);
@@ -282,7 +287,7 @@
     if (!target || now < a.nextCast) return;
     const p = target.state.player;
     const dx = p.x - a.x, dz = p.z - a.z, distance = Math.hypot(dx, dz);
-    if (distance > 25) return;
+    if (!inChallengeRange(a, distance)) return;
     const fierce = health <= a.species.health / 2;
     const origin = [a.x, a.y, a.z];
     const alternate = a.nextDouble ?? (form === 'kraken' && distance > 13.5);
@@ -468,7 +473,9 @@
         a.alive = record.health > 0 && floor !== null;
         if (!a.alive) continue;
         a.y = floor;
-        let targetGame = null, distance = guardian ? 48 : reach ? 23 : 9;
+        // A moving practice boss can be more than 48 m from the opposite rim.
+        const detection = a.species.arena ? Infinity : guardian ? 48 : reach ? 23 : 9;
+        let targetGame = null, distance = detection;
         for (const visitor of visitors) {
           const sailor = visitor.state.player;
           if (visitor.state.status !== 'alive' || sailor.health <= 0 || visitor.isSanctuary(sailor.x, sailor.z)) continue;
@@ -477,7 +484,7 @@
           const d = Math.hypot(a.x - sailor.x, a.z - sailor.z);
           // A second sailor crossing the guardian's line cannot steal an
           // ongoing wind-up. It follows the initial target until aim locks.
-          if (a.mark && a.castTarget === visitor && d < 48) { targetGame = visitor; distance = d; break; }
+          if (a.mark && a.castTarget === visitor && d < detection) { targetGame = visitor; distance = d; break; }
           if (d < distance) { targetGame = visitor; distance = d; }
         }
         const chase = !!targetGame;
@@ -583,7 +590,7 @@
         return true; // Consume the swing so it cannot mine through the creature.
       }
       if (a.species.guardian && !g.canFightGuardian(a)) {
-        const message = g.world.realm === 'bloom' || g.world.realm === 'deep'
+        const message = a.species.arena ? 'Enter the gold rim to fight.' : g.world.realm === 'bloom' || g.world.realm === 'deep'
           ? 'Tune all three buds before challenging this guardian.'
           : 'Cross the unlocked ward to challenge this guardian.';
         if (g.message !== message) g.notify(message);
@@ -609,7 +616,7 @@
       const armored = a.species.guardian && ['glass', 'loom', 'bloom', 'deep', 'ash', 'frost', 'spire', 'ink', 'cap', 'bone', 'delta'].includes(armorRealm);
       const resisted = armored && weapon?.breach !== 'all' && weapon?.breach !== armorRealm;
       // An Easy hit through the shield never grants exposure to the party.
-      const multiplier = exposed ? exposedMultiplier : a.species.timedShield ? exposedMultiplier / 2 : 1;
+      const multiplier = exposed ? exposedMultiplier : a.species.timedShield ? exposedMultiplier * easyShieldFraction : 1;
       const power = (weapon?.weapon || 1) * multiplier / (resisted ? 3 : 1);
       const strength = power * (g.hasAccessory('starCrown') ? 1.35 : 1) * (1 + g.campStats().strength / 100) * (g.hasAccessory('attack') ? 1.1 : 1) * (g.hasAccessory('eclipse') ? 1.25 : 1);
       // Fractional strength gains grant a proportional chance at one extra point

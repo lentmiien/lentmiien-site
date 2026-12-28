@@ -64,7 +64,7 @@ test.each(guardians)('%s resolves one missed cast separately for both difficulti
   expect(cast(easy).landed).toBe(true);
 });
 
-test.each(shields)('%s gives space and late entry, preserves ward checks and allows half an exposed hit', (realm, site) => {
+test.each(shields)('%s gives space and late entry, preserves ward checks and allows 15% of an exposed hit', (realm, site) => {
   const { boss, record, normal, easy, advance, cast } = encounter(realm, site);
   const hit = g => {
     g.encounters.nextSwing = 0;
@@ -82,7 +82,9 @@ test.each(shields)('%s gives space and late entry, preserves ward checks and all
   if (realm === 'delta') easy.state.quest.circuit.wins.push(realm);
   easy.state.quest.wards.push(realm);
   expect(hit(normal)).toBe(0);
-  expect(hit(easy)).toBe(weapon);
+  const guarded = weapon * 2 * .15;
+  const guardedHits = [Math.floor(guarded), Math.ceil(guarded)];
+  expect(guardedHits).toContain(hit(easy));
   expect(hit(normal)).toBe(0);
   const impact = boss.cast.impactAt;
   const [zone] = castShapes(boss.cast);
@@ -97,7 +99,7 @@ test.each(shields)('%s gives space and late entry, preserves ward checks and all
   advance(impact + .3);
   p.yaw = Math.atan2(p.x - boss.x, p.z - boss.z);
   if (['kraken', 'lion'].includes(boss.cast.form)) {
-    expect(hit(easy)).toBe(weapon);
+    expect(guardedHits).toContain(hit(easy));
     expect(boss.cast.primed).toBe(true);
   }
   advance(impact + .5);
@@ -228,8 +230,17 @@ test('a new timed guardian inherits shield damage and party isolation without a 
   const initial = record.health;
   expect(normal.encounters.hit()).toBe(true);
   expect(record.health).toBe(initial);
-  expect(easy.encounters.hit()).toBe(true);
-  expect(record.health).toBe(initial - D.items.godTide.weapon);
+  // Godtide's 256 exposed damage becomes 38.4, with the usual fractional roll.
+  const roll = jest.spyOn(Math, 'random').mockReturnValueOnce(.41).mockReturnValueOnce(.39);
+  try {
+    expect(easy.encounters.hit()).toBe(true);
+    expect(record.health).toBe(initial - 38);
+    easy.encounters.nextSwing = 0;
+    expect(easy.encounters.hit()).toBe(true);
+    expect(record.health).toBe(initial - 38 - 39);
+  } finally {
+    roll.mockRestore();
+  }
   expect(boss.exposedUntil).toBe(0);
   expect(record.recoveryAt).toBeGreaterThan(0);
 });

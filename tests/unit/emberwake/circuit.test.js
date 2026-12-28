@@ -122,6 +122,60 @@ test('ten illustrated challenges and every legacy guardian, server allowlist and
   expect(cross(a, 'landing')).toBe(true);
 });
 
+test.each(['easy', 'normal'])('%s cannot snipe from outside and faces Aurex at the gold rim', difficulty => {
+  const { a, b, sea, clock } = crew();
+  expect(start(a)).toBe(true);
+  a.state.difficulty = difficulty;
+  a.give({ lastHorizon: 1 });
+  a.state.hotbar[0] = 'lastHorizon';
+  const { radius } = W.realms.courts.arena;
+  const boss = aim(a, radius + .01);
+  const { bout, creatures } = a.state.expedition;
+  const touched = bout.touched;
+  clock.now += 5000;
+  // The ray reaches the boss even outside the court. A teammate opening
+  // the shield must not allow a shot, a receipt or a reset of the idle timer.
+  expect(boss.cast).toBeNull();
+  a.mine(.05);
+  expect(a.message).toContain('gold rim');
+  expect(aim(b)).toBe(boss);
+  boss.exposedUntil = a.state.time + 1;
+  a.mine(.05);
+  expect(creatures[boss.id].health).toBe(boss.species.health);
+  expect(a.state.quest.circuit.arenaHit).toBe(false);
+  expect(bout.touched).toBe(touched);
+  expect(a.encounters.nextSwing).toBe(0);
+
+  // Let the first cast finish with everyone outside, then walk onto the rim.
+  b.state.player.z = radius + 1;
+  const advance = time => {
+    sea.time = a.state.time = b.state.time = time;
+    sea.wildlife(.05);
+  };
+  advance(boss.cast.impactAt);
+  advance(boss.nextCast);
+  expect(boss.cast).toBeNull();
+  expect(tacticalHint(boss, a.state.player, a.state.time)).not.toContain('25 m');
+  expect(aim(a, radius)).toBe(boss);
+  expect(boss.castTarget?.crew.user).toBe(alice);
+  expect(boss.cast.start).toBe(a.state.time);
+  a.state.player.health = 1000;
+  advance(boss.cast.impactAt);
+  advance(boss.cast.impactAt + .5);
+  expect(a.state.player.health).toBeLessThan(1000);
+});
+
+test('a roaming practice boss can target across the full diameter of the field', () => {
+  const { a, sea } = crew();
+  expect(start(a, 'light')).toBe(true);
+  const boss = aim(a, 32);
+  boss.z -= 25;
+  a.state.player.z = 30.5;
+  sea.wildlife(.05);
+  expect(boss.castTarget?.crew.user).toBe(alice);
+  expect(boss.cast.aim[2]).toBe(a.state.player.z);
+});
+
 test('quiet time is strict, includes shield contact and survives downtime without automatic replacement', () => {
   const { a, b, clock, sea } = crew();
   const halfHour = 1800000;
@@ -361,7 +415,9 @@ test('every practice entry uses its original fight without affecting rewards or 
     const origin = g.sea.realms[entry.id].shared.expedition;
     const before = JSON.stringify(origin);
     expect(start(g, entry.id)).toBe(true);
-    expect(aim(g).species.form).toBe(entry.species.form);
+    const boss = aim(g, W.realms.courts.arena.radius);
+    expect(boss.species.form).toBe(entry.species.form);
+    expect(boss.castTarget?.crew.user).toBe(alice);
     strike(g, true);
     expect(g.state.expedition.bout).toBeNull();
     expect(g.state.inventory).toEqual(pack);
