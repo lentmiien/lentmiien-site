@@ -699,6 +699,7 @@ function isAdmin(req, res, next) {
 
 // ----- GAMES -----
 const gamesDirectory = path.join(__dirname, 'games');
+const gamesWithAlias = new Set(['lentmanc_game', 'friendly-monsters', 'lentmanc_game_v2']);
 
 // Helper function to determine Content-Type based on file extension
 const getContentType = (filepath) => {
@@ -756,7 +757,7 @@ const serveGames = () => {
         }
       };
       app.use(`/${gameFolder}`, imageSafeStaticGzip(gamePath, staticOptions));
-      if (['lentmanc_game', 'friendly-monsters'].includes(gameFolder)) {
+      if (gamesWithAlias.has(gameFolder)) {
         app.use(`/games/${gameFolder}`, imageSafeStaticGzip(gamePath, staticOptions));
       }
     }
@@ -774,8 +775,9 @@ const getAvailableGames = () => fs.readdirSync(gamesDirectory, { withFileTypes: 
   .map(entry => ({
     name: entry.name === 'lentmanc_game'
       ? 'The great adventure'
+      : entry.name === 'lentmanc_game_v2' ? 'The great adventure II · Across the Hand (3D)'
       : entry.name === 'friendly-monsters' ? 'ともだちと、とんでもない幸運 · Friendly Monsters' : formatGameName(entry.name),
-    href: ['lentmanc_game', 'friendly-monsters'].includes(entry.name)
+    href: gamesWithAlias.has(entry.name)
       ? `/games/${encodeURIComponent(entry.name)}/`
       : `/${encodeURIComponent(entry.name)}`,
   }))
