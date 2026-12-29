@@ -94,6 +94,12 @@ export class OrreryLights {
                 z, .32, .37, i % 3, u);
             }
             break;
+          case 'void': {
+            const tilt = i % 2 ? 1 : -1;
+            put(x + orbit * Math.cos(a), y + .48 * orbit * Math.sin(a) * tilt,
+              z + orbit * Math.sin(a), .34, .65, i % 3, a);
+            break;
+          }
           case 'thorn': {
             const r = orbit * (.95 + .3 * Math.cos(5 * a));
             put(x + r * Math.sin(a), y + r * Math.cos(a), z + Math.cos(5 * a), .33, .55, i % 3, -a);

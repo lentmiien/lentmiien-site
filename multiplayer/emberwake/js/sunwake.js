@@ -8,8 +8,8 @@
 
   const cay = D.islands.find(i => i.id === 'tropic');
   const gate = {
-    id: 'underworld', name: 'The Underworld Gate', x: cay.x, y: 16, z: cay.z, future: true,
-    hint: 'Locked · In a future voyage the Devourer at the Orrery of Ruin will yield one key for the whole crew.'
+    id: 'underworld', name: 'The Underworld Gate', x: cay.x, y: 16, z: cay.z, destination: { realm: 'hollow', gate: 'landing' },
+    hint: 'Locked · Bring the Devourer’s key from the Dawn Vault to open this gate for the whole crew.'
   };
   const stairs = { x: gate.x, z: gate.z + 26 };
   const shell = { x: cay.x + 31, y: 25, z: cay.z - 20 };
@@ -88,7 +88,7 @@
         if (trim || w < 4 && h === opening + 1) put(u, h, 1, trim ? B.prismBrick : B.basalt);
       }
     }
-    put(0, 0, 0, B.dormantGate);
+    put(0, 0, 0, B.reachGate);
     for (const sign of [-1, 1]) {
       for (let h = 0; h < 13; h++) {
         const band = h === 1 || h === 8 || h === 11;

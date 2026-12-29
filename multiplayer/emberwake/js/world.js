@@ -18,6 +18,7 @@
   const ExpeditionTerrain = typeof module === 'object' ? require('./expedition-terrain.js') : window.EWExpeditionTerrain;
   const FrontierTerrain = typeof module === 'object' ? require('./frontier-terrain.js') : window.EWFrontierTerrain;
   const SolsticeTerrain = typeof module === 'object' ? require('./solstice-terrain.js') : window.EWSolsticeTerrain;
+  const DescentTerrain = typeof module === 'object' ? require('./descent-terrain.js') : window.EWDescentTerrain;
   const OrreryTerrain = typeof module === 'object' ? require('./orrery-terrain.js') : window.EWOrreryTerrain;
   const CircuitTerrain = typeof module === 'object' ? require('./circuit-terrain.js') : window.EWCircuitTerrain;
   const UnderstoryTerrain = typeof module === 'object' ? require('./understory-terrain.js') : window.EWUnderstoryTerrain;
@@ -162,7 +163,7 @@
         const [cx, cz] = ck.split(',').map(Number);
         for (const index of map.keys()) this.editedColumns.add(`${cx * 16 + index % 16},${cz * 16 + Math.floor(index / 16) % 16}`);
       }
-      const Terrain = D.orrery.routes[realm] ? OrreryTerrain : realms.circuit.includes(realm) ? CircuitTerrain : realms.understory[realm] ? UnderstoryTerrain : realms.afterglow[realm] ? AfterglowTerrain : realms.solstice[realm] ? SolsticeTerrain : realms.highwater[realm] ? HighwaterTerrain :
+      const Terrain = D.descent.maps.includes(realm) ? DescentTerrain : D.orrery.routes[realm] ? OrreryTerrain : realms.circuit.includes(realm) ? CircuitTerrain : realms.understory[realm] ? UnderstoryTerrain : realms.afterglow[realm] ? AfterglowTerrain : realms.solstice[realm] ? SolsticeTerrain : realms.highwater[realm] ? HighwaterTerrain :
         realms.frontiers[realm] ? FrontierTerrain : realms.surveys[realm] ? ExpeditionTerrain : RealmTerrain;
       this.survey = new Terrain(this, noise, hash, homeLayout);
       if (this.eventPortal) this.survey.put(...decodeKey(this.eventPortal), B.portal);
@@ -211,11 +212,15 @@
     gateArrival(id = this.gates[0].id) {
       const { x, y, z, angle } = this.gates.find(g => g.id === id);
       // Put the entrance behind the visitor and frame the next landmark.
+      if (this.realm === 'home' && id === 'underworld')
+        return { x: x + .5, y: y + .01, z: z + 4.5, yaw: 0, pitch: .24 };
+      if (this.realm === 'hollow' && id === 'landing')
+        return { x: x + .5, y: y + .01, z: z - .5, yaw: -.04, pitch: 0 };
       if (angle !== undefined) {
         const dx = x - Math.round(3 * Math.sin(angle)), dz = z - Math.round(3 * Math.cos(angle));
         return { x: dx + .5, y: y + .01, z: dz + .5, yaw: Math.atan2(dx, dz), pitch: .3 };
       }
-      if (realms.circuit.includes(this.realm)) {
+      if (realms.circuit.includes(this.realm) || D.descent.maps.includes(this.realm)) {
         const direction = z < 0 ? 1 : -1;
         const arrivalZ = z + 3 * direction;
         const desk = this.realm === 'arena' && z > 0;
@@ -225,6 +230,7 @@
       return { x: x + .5, y: y + .01, z: z + 3.5 };
     }
     isSacred(x, z) {
+      if (this.realm === 'ruin') return realms.gateProtects(this.gates[0], Math.floor(x), Math.floor(z));
       return this.isProtected(x, z, false);
     }
     isProtected(x, z, includeCourt = true) {
@@ -253,6 +259,8 @@
       return hash(site.x, site.z, this.seed) % realms.settings[this.realm].length;
     }
     nearbyHabitats(x, y, z) {
+      if (this.realm === 'ruin') return this.habitats;
+      if (this.realm === 'hollow') return this.habitats.filter(site => Math.hypot(x - site.x, z - site.z) < 58);
       if (this.realm === 'arena') return this.bout && Math.hypot(x, z) < 66 ? [this.bout] : [];
       if (realms.areas.includes(this.realm)) return this.habitats.filter(site => Math.hypot(x - site.x, z - site.z) < 66);
       if (!realms.surveys[this.realm] && !realms.wardRoutes[this.realm] && !realms.highwater[this.realm]) {
@@ -265,11 +273,12 @@
     }
     waterAt(x, y, z) {
       // Existing ocean stays wet under bridges; mined land can open new water columns.
-      return y < C.sea && (this.realm === 'bloom' || this.surfaceHeight(Math.floor(x), Math.floor(z)) < C.sea || this.mapColumn(Math.floor(x), Math.floor(z)).h < C.sea);
+      return this.realm !== 'hollow' && y < C.sea && (this.realm === 'bloom' || this.surfaceHeight(Math.floor(x), Math.floor(z)) < C.sea || this.mapColumn(Math.floor(x), Math.floor(z)).h < C.sea);
     }
     // Derived chart data never retains generated chunks. Only edited columns need a scan.
-    mapColumn(x, z) {
+    mapColumn(x, z, level = 21) {
       x = Math.floor(x); z = Math.floor(z);
+      if (this.realm === 'hollow') return { h: 20, color: this.survey.slice(x, z, level) };
       const k = `${x},${z}`;
       if (!this.editedColumns.has(k)) {
         const charted = this.survey.chartMark(x,z);
@@ -495,6 +504,7 @@
       return props;
     }
     set(x, y, z, id) {
+      if (this.realm === 'hollow' && y === C.height - 1) return false;
       if (![x, y, z, id].every(Number.isInteger) || !this.inBounds(x, y, z) || y === 0 ||
           !blocks[id] || blocks[id].inventoryOnly || this.isProtected(x, z)) return false;
       const ck = this.chunkKey(x, z),

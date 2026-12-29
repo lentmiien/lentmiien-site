@@ -123,7 +123,7 @@ export class GuardianEffects {
       floor.rotation.y = angle;
       floor.scale.set(w, 1, l);
       const u = floor.material.uniforms;
-      if (cast.beat !== undefined) {
+      if (cast.beat !== undefined || cast.form === 'devourer') {
         u.ink.value.set(s.safe ? '#007f83' : '#8a1031');
         u.flare.value.set(s.safe ? '#63fff2' : '#ff493e');
         floor.renderOrder = s.safe ? 0 : 1;

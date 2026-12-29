@@ -64,6 +64,7 @@ function reachColor(block, x, y, radius) {
     case 'galeFoliage': return y === 1 || x === 1 ? '#ffb596' : x === 0 || y === 0 ? '#a03541' : null;
     case 'rustFoliage': return y % 4 === 1 ? '#33777b' : y % 4 === 2 ? '#9bdec4' : null;
     case 'veilFoliage': return (x - y) % 11 === 0 || x === 1 ? '#e6faff' : null;
+    case 'voidFoliage': return radius < 2 ? '#84ffff' : Math.abs(x - y) <= 1 || Math.abs(x + y - 15) <= 1 ? '#ffb8df' : null;
     case 'thornFoliage': return radius < 2 ? '#ffdb69' : radius < 5 + Math.cos(5 * Math.atan2(x - 8, y - 8)) ? '#dc265e' : null;
     case 'sealPad':
       if (radius > 7) return block.inlay;

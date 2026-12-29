@@ -1,6 +1,17 @@
 const D = require('../../../multiplayer/emberwake/js/data');
 
+function beforeDescent(save) {
+  for (const id of ['void', 'ruin', 'treasury', 'hollow', 'mining', 'underworldOpen']) delete save[id];
+  for (const { data } of save.crew) {
+    delete data.homestead?.stones;
+    delete data.quest.circuit?.finalHit;
+    delete data.quest.circuit?.vault;
+  }
+  save.version = 14;
+  return save;
+}
 function beforeCircuit(save) {
+  beforeDescent(save);
   for (const id of ['arena', 'hub', 'delta', ...Object.keys(D.orrery.routes)]) delete save[id];
   for (const { data } of save.crew) delete data.quest.circuit;
   save.version = 12;
@@ -50,4 +61,4 @@ function beforeHighwater(save) {
   save.version = 5;
   return save;
 }
-module.exports = { beforeCircuit, beforeUnderstory, beforeHighwater, beforeAfterglow };
+module.exports = { beforeDescent, beforeCircuit, beforeUnderstory, beforeHighwater, beforeAfterglow };

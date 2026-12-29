@@ -19,7 +19,7 @@
       for (const site of R.gates[realm]) {
         if (site.id === 'devourer') {
           this.gates.push({ ...site, y: floor + 1 });
-          this.put(0, floor + 1, 0, B.dormantGate);
+          this.put(0, floor + 1, 0, B.reachGate);
         } else if (site.route) {
           this.routeGate(site);
         } else {

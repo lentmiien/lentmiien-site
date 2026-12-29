@@ -71,12 +71,12 @@ test('all charts protect keystones and link reciprocal crossings except the seal
         expect(w.set(x, layer, z, 0)).toBe(false);
       }
       const inCourt = gate.guarded && !!(W.realms.afterglow[w.realm] || W.realms.understory[w.realm]);
-      expect(w.set(x + 9, D.C.height - 1, z, D.ids.brick)).toBe(!inCourt && !['arena', 'hub'].includes(w.realm));
+      expect(w.set(x + 9, D.C.height - 1, z, D.ids.brick)).toBe(!inCourt && !W.realms.immutable(w.realm) && w.realm !== 'hollow');
     }
   }
   const dormant = charts.flatMap(w => w.gates.filter(g => g.future).map(g => [w.realm, g.id, g.guarded]));
   expect(dormant).toEqual([
-    ['home', 'underworld', undefined], ['hub', 'void', undefined], ['hub', 'devourer', undefined]
+    ['hollow', 'forgeDepths', undefined], ['hollow', 'abyssDepths', undefined]
   ]);
   for (const w of charts) {
     for (const gate of w.gates.filter(g => g.destination)) {

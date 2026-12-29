@@ -26,7 +26,9 @@ const V11_REGIONS = [...V9_REGIONS, ...AFTERGLOW];
 const UNDERSTORY = Object.keys(W.realms.understory);
 const V12_REGIONS = [...V11_REGIONS, ...UNDERSTORY];
 const V13_REGIONS = [...V12_REGIONS, 'arena', 'hub', 'delta'];
-const EXPEDITIONS = [...V12_REGIONS, ...W.realms.circuit];
+const V14_REGIONS = [...V13_REGIONS, 'rime', 'wisp', 'cairn', 'silk', 'gale', 'rust', 'veil', 'thorn'];
+const DESCENT = ['void', 'ruin', 'treasury', 'hollow'];
+const EXPEDITIONS = [...V14_REGIONS, ...DESCENT];
 const NEW_FLAGS = [...D.afterglowLegends, 'nextMiniature'];
 const AFTERGLOW_FLAGS = ['godTide', 'sunMantle', 'eclipseRing'];
 const OLD_PERSONAL = [
@@ -60,6 +62,8 @@ function initial(seed) {
   return {
     version: VERSION,
     derby: null,
+    mining: null,
+    underworldOpen: false,
     statues: 0,
     seed,
     time: 0,
@@ -82,6 +86,8 @@ function emptyRegion(realm) {
       projects: Object.fromEntries(Object.keys(D.projects).map(id => [id, 0])),
       defeated: 0,
       creatures: {},
+      ...(realm === 'ruin' ? { nextWave: 0, guardianDefeated: false, fieldworks: {} } : {}),
+      ...(realm === 'hollow' ? { seams: {} } : {}),
       ...(realm === 'arena' ? { bout: null } : {}),
       ...(W.realms.areas.includes(realm) || W.realms.gates[realm]?.some(g => g.guarded) ? { guardianDefeated: false, fieldworks: {} } : {})
     }
@@ -293,6 +299,7 @@ function addHomesteads(s) {
     exact(r.data, [...V8_PERSONAL, 'skyFinds']);
     const homestead = H.fresh();
     delete homestead.credit.prospector;
+    delete homestead.stones;
     return { ...r, data: { ...r.data, homestead } };
   });
   return { ...s, version: 9, derby: null, crew };
@@ -353,7 +360,7 @@ function addOrrery(s) {
     list(c.wins, ['delta']);
     return { ...r, data: { ...r.data, quest: { ...q, circuit: { ...c, hunts: deltaHit ? ['delta'] : [] } } } };
   });
-  return { ...s, version: 14, ...Object.fromEntries(Object.keys(D.orrery.routes).map(id => [id, emptyRegion(id)])), crew };
+  return { ...s, version: 14, ...Object.fromEntries(V14_REGIONS.slice(V13_REGIONS.length).map(id => [id, emptyRegion(id)])), crew };
 }
 // Sunwake's old surface tablet excluded pennants from this whole site.
 // Ordinary digging, loose furnishings and logged-out sailors are still possible.
@@ -416,9 +423,27 @@ function uncoverSunwake(s) {
   }
 }
 
+function addDescent(s) {
+  exact(s, ['version', 'derby', 'statues', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...V14_REGIONS, 'crew']);
+  valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW && s.arena.expedition.bout?.id !== 'void');
+  const crew = s.crew.map(r => {
+    const { quest, homestead } = r.data;
+    exact(quest.circuit, ['entry', 'wins', 'clears', 'arenaHit', 'hunts']);
+    valid(!quest.circuit.wins.includes('void') && !Object.hasOwn(homestead, 'stones'));
+    return { ...r, data: { ...r.data, homestead: { ...homestead, stones: {} },
+      quest: { ...quest, circuit: { ...quest.circuit, finalHit: false, vault: false } } } };
+  });
+  return { ...s, version: 15, mining: null, underworldOpen: false,
+    ...Object.fromEntries(DESCENT.map(id => [id, emptyRegion(id)])), crew };
+}
+
 function validateCircuit(p, world) {
   const q = p.quest, c = q.circuit;
-  exact(c, ['entry', 'wins', 'clears', 'arenaHit', 'hunts']);
+  exact(c, ['entry', 'wins', 'clears', 'arenaHit', 'hunts', 'finalHit', 'vault']);
+  valid(typeof c.finalHit === 'boolean' && typeof c.vault === 'boolean');
+  if (c.vault) valid(world.ruin.expedition.guardianDefeated);
+  if (p.realm === 'treasury' || W.realms.caches.treasury.some(site => q.finds.includes(site.id))) valid(c.vault);
+  if (p.inventory.underworldKey) valid(p.inventory.underworldKey === 1 && q.finds.includes('solarKey'));
   valid(c.entry === '' || UNDERSTORY.includes(c.entry) && q.wards.includes(c.entry) &&
     world[c.entry].expedition.guardianDefeated);
   valid(typeof c.arenaHit === 'boolean');
@@ -426,6 +451,7 @@ function validateCircuit(p, world) {
   list(c.hunts, c.wins);
   list(c.clears, c.wins.filter(id => world[id].expedition.guardianDefeated));
   valid(c.entry || !W.realms.circuit.includes(p.realm));
+  if (c.finalHit || c.vault || p.realm === 'ruin') valid(c.clears.length === W.realms.areas.length);
   for (const id of W.realms.areas) {
     if (!c.wins.includes(id)) valid(p.realm !== id && !W.realms.caches[id].some(site => q.finds.includes(site.id)));
   }
@@ -433,7 +459,10 @@ function validateCircuit(p, world) {
 }
 function validateHomestead(p) {
   const h = p.homestead;
-  exact(h, ['since', 'credit', 'orders', 'catches', 'concert']);
+  exact(h, ['since', 'credit', 'orders', 'catches', 'concert', 'stones']);
+  valid(plain(h.stones) && Object.keys(h.stones).length <= p.stats.mined);
+  for (const [id, mm] of Object.entries(h.stones))
+    valid(Object.hasOwn(D.descent.stones, id) && integer(mm, ...D.descent.stones[id].slice(2)));
   valid(h.since === null || (p.base && integer(h.since, 0, 8640000000000000)));
   exact(h.credit, H.workers);
   // Mica earns one quarter of a credit per millisecond. Preserve the
@@ -450,7 +479,7 @@ function validateHomestead(p) {
   for (const [realm, id] of Object.entries(D.provisions.specialties))
     valid(!h.catches[id] || charts.includes(realm));
 }
-function validateDerby(board, crew) {
+function validateDerby(board, crew, mining = false) {
   if (board === null) return;
   exact(board, ['day', 'today', 'yesterday', 'paid']);
   valid(integer(board.day, 0, 100000000));
@@ -459,14 +488,17 @@ function validateDerby(board, crew) {
     for (const [id, record] of Object.entries(entries)) {
       exact(record, ['number', 'mm']);
       const owner = crew.find(r => r.number === record.number);
-      valid(owner && D.provisions.species.includes(id) && integer(record.mm, ...D.provisions.lengths[id]) &&
-        owner.data.homestead.catches[id] >= record.mm);
+      const limits = mining ? Object.hasOwn(D.descent.stones, id) && D.descent.stones[id].slice(2)
+        : D.provisions.species.includes(id) && D.provisions.lengths[id];
+      valid(owner && limits && integer(record.mm, ...limits) &&
+        owner.data.homestead[mining ? 'stones' : 'catches'][id] >= record.mm);
     }
   }
   list(board.paid, Object.values(board.yesterday).map(r => r.number));
 }
 function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
   const extent = W.realms.limitsFor(realm).extent;
+  const layers = realm === 'hollow' ? D.C.height - 1 : D.C.height;
   valid(plain(s.edits));
   const edits = new Map();
   for (const [key, cells] of Object.entries(s.edits)) {
@@ -488,7 +520,7 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
     for (const pair of cells) {
       valid(Array.isArray(pair) && pair.length === 2);
       const [index, id] = pair;
-      valid(integer(index, 256, 20479) && integer(id, 0, maxBlock) &&
+      valid(integer(index, 256, layers * 256 - 1) && integer(id, 0, maxBlock) &&
         D.blocks[id] && !D.blocks[id].inventoryOnly && !forbidden.has(D.blocks[id].key));
       const x = cx * 16 + (index % 16),
         z = cz * 16 + ((index >> 4) & 15);
@@ -545,7 +577,7 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
   valid(
     Array.isArray(s.boats) && s.boats.length <= 64 && new Set(s.boats.map(b => b.id)).size === s.boats.length
   );
-  if (W.realms.immutable(realm)) valid(s.boats.length === 0);
+  if (W.realms.immutable(realm) || realm === 'hollow') valid(s.boats.length === 0);
   for (const b of s.boats) {
     exact(b, ['id', 'type', 'x', 'z', 'yaw']);
     valid(
@@ -569,6 +601,16 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
       exact(e.creatures, [site.id + ':0']);
       habitats.push(site);
     }
+  }
+  if (realm === 'ruin') {
+    expeditionFields.push('nextWave');
+    valid(finite(e.nextWave, 0, time + D.descent.wave));
+  }
+  if (realm === 'hollow') {
+    expeditionFields.push('seams');
+    valid(plain(e.seams));
+    for (const [id, due] of Object.entries(e.seams))
+      valid(D.descent.seams.some(([x, z]) => id === W.key(x, 21, z)) && finite(due, 0, time + D.descent.refill));
   }
   if (guardian) expeditionFields.push('guardianDefeated', 'fieldworks');
   exact(e, expeditionFields);
@@ -603,7 +645,14 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
     } else {
       exact(v, ['health', 'respawn']);
       valid(finite(v.respawn, 0, time + 301));
+      if (species?.sentinel) valid(v.health ? v.respawn === 0 : v.respawn > 0 && v.respawn <= time + D.descent.exposure);
+      if (species?.summon) valid(v.respawn === 0);
     }
+  }
+  if (realm === 'ruin') {
+    const boss = e.creatures[guardianId];
+    if (boss?.health) valid(!!e.creatures['sunEater:0']);
+    else valid(!e.nextWave && Object.keys(e.creatures).every(id => id === guardianId));
   }
   if (guardian && e.guardianDefeated) valid(!!e.creatures[guardianId]);
   return markers;
@@ -667,8 +716,10 @@ function validate(s, now = Date.now()) {
   if (s?.version === 12) s = addCircuit(s);
   const uncover = s?.version === 13;
   if (uncover) s = addOrrery(s);
+  if (s?.version === 14) s = addDescent(s);
+  valid(typeof s.underworldOpen === 'boolean');
   valid(integer(s.statues, 0, D.statues.length));
-  exact(s, ['version', 'derby', 'statues', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...EXPEDITIONS, 'crew']);
+  exact(s, ['version', 'derby', 'mining', 'underworldOpen', 'statues', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...EXPEDITIONS, 'crew']);
   valid(s.version === VERSION && integer(s.seed, 0, 2147483647) && finite(s.time, 0, 1e10));
   valid(W.realms.validHomeLayout(s.homeLayout) && W.realms.validEventSite(s.eventSite, s.homeLayout));
   const homeGates = W.realms.homeGates(s.homeLayout);
@@ -715,11 +766,14 @@ function validate(s, now = Date.now()) {
       if (cache.requires && p.quest.finds.includes(cache.id))
         valid(cache.requires.every(id => p.quest.finds.includes(id)));
     }
-    valid(p.realm === 'home' || (p.quest.restored && p.base));
+    const underground = p.realm === 'hollow' && s.underworldOpen;
+    valid(p.realm === 'home' || underground || (p.quest.restored && p.base));
+    if (p.realm === 'hollow') valid(underground && p.player.y < D.C.height - 1 &&
+      Math.hypot(p.player.x, p.player.z) < D.descent.bedrockRadius + 2);
     valid(typeof p.quest.expeditionOpen === 'boolean');
     if (p.quest.expeditionOpen) valid(p.quest.restored && W.realms.expeditionFinds.every(id => p.quest.finds.includes(id)));
     else {
-      valid(p.realm === 'home' || p.realm === 'reach');
+      valid(p.realm === 'home' || p.realm === 'reach' || underground);
       const deepFinds = [...W.realms.caches.light, ...W.realms.caches.dark];
       valid(!deepFinds.some(c => p.quest.finds.includes(c.id)));
     }
@@ -807,6 +861,18 @@ function validate(s, now = Date.now()) {
     const boss = s[area].expedition.creatures[area + 'Court:0'];
     valid(!!(boss?.health && boss.recoveryAt) === s.crew.some(r => r.data.quest.circuit.hunts.includes(area)));
   }
+  const final = s.ruin.expedition.creatures['devourer:0'];
+  valid(!!(final?.health && final.recoveryAt) === s.crew.some(r => r.data.quest.circuit.finalHit));
+  valid(s.ruin.expedition.guardianDefeated === s.crew.some(r => r.data.quest.circuit.vault));
+  const spent = s.crew.filter(({ data }) => data.quest.finds.includes('solarKey') && !data.inventory.underworldKey);
+  valid(spent.length === Number(s.underworldOpen));
+  if (!s.underworldOpen) {
+    const { edits, expedition } = s.hollow;
+    valid(!s.mining && !Object.keys(edits).length && !Object.keys(expedition.seams).length &&
+      !Object.keys(expedition.creatures).length && !expedition.defeated &&
+      s.crew.every(r => !Object.keys(r.data.homestead.stones).length));
+  }
+  validateDerby(s.mining, s.crew, true);
   validateDerby(s.derby, s.crew);
   valid(markers.size === 0 && [...numbers].every(n => n <= numbers.size));
   if (uncover) uncoverSunwake(s);

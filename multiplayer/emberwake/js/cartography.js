@@ -4,17 +4,17 @@
   if (typeof module === 'object') module.exports = api; else root.EWChart = api;
 })(typeof window !== 'undefined' ? window : globalThis, function (D) {
   'use strict';
-  function color(world, x, z) {
-    const col = world.mapColumn(x, z), land = col.h >= D.C.sea;
+  function color(world, x, z, level = 21) {
+    const col = world.mapColumn(x, z, level), land = col.h >= D.C.sea;
     const hex = land ? col.color || col.island?.color || '#d0c09a' : col.h > 8 ? '#438b91' : '#203f50';
     const shade = land ? Math.min(1.15, .75 + col.h / 100) : 1;
     return [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * shade)));
   }
-  function raster(world, size = 512, span = world.limits.extent * 2, centerX = 0, centerZ = 0) {
+  function raster(world, size = 512, span = world.limits.extent * 2, centerX = 0, centerZ = 0, level = 21) {
     const data = new Uint8ClampedArray(size * size * 4), step = span / size;
     const left = Math.floor(centerX - span / 2), top = Math.floor(centerZ - span / 2);
     const draw = (px, pz, rgb) => { const k = (pz * size + px) * 4; data[k] = rgb[0]; data[k + 1] = rgb[1]; data[k + 2] = rgb[2]; data[k + 3] = 255; };
-    for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) draw(x, z, color(world, left + x * step, top + z * step));
+    for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) draw(x, z, color(world, left + x * step, top + z * step, level));
     // Downsample all columns in edited cells: even an off-grid, one-block ocean build appears.
     if (step > 1) {
       const dirty = new Set();
@@ -46,17 +46,22 @@
       if (this.data && x >= this.left && x < this.left + this.size && z >= this.top && z < this.top + this.size)
         this.edited.add((z - this.top) * this.size + x - this.left);
     }
-    raster(centerX, centerZ) {
+    raster(centerX, centerZ, level = 21) {
+      if (this.world.realm === 'hollow' && this.level !== level) {
+        this.level = level;
+        this.data = null;
+        this.edited.clear();
+      }
       const size = this.size;
       const left = Math.floor(centerX - size / 2), top = Math.floor(centerZ - size / 2);
       const dx = left - this.left, dz = top - this.top;
       // Apply edits in the previous view's coordinates before copying overlap.
       for (const pixel of this.edited) {
-        this.data.set(color(this.world, this.left + pixel % size, this.top + Math.floor(pixel / size)), pixel * 4);
+        this.data.set(color(this.world, this.left + pixel % size, this.top + Math.floor(pixel / size), level), pixel * 4);
       }
       this.edited.clear();
       if (!this.data || Math.abs(dx) >= size || Math.abs(dz) >= size) {
-        this.data = raster(this.world, size, size, centerX, centerZ).data;
+        this.data = raster(this.world, size, size, centerX, centerZ, level).data;
       } else if (dx || dz) {
         const next = new Uint8ClampedArray(this.data.length);
         const from = Math.max(0, -dx), to = Math.min(size, size - dx);
@@ -70,7 +75,7 @@
           for (let x = 0; x < size; x++) {
             if (overlap && x >= from && x < to) continue;
             const offset = (z * size + x) * 4;
-            next.set(color(this.world, left + x, top + z), offset);
+            next.set(color(this.world, left + x, top + z, level), offset);
             next[offset + 3] = 255;
           }
         }
@@ -83,7 +88,7 @@
   }
   // Zoom onto the court during a counter. Keep north up just like the
   // local chart. The fields already include this sailor's difficulty margin.
-  function drawCourt(ctx, court, player, peers, boss, fields, time) {
+  function drawCourt(ctx, court, player, peers, boss, fields, time, orbit) {
     const tau = Math.PI * 2, scale = 58 / court.radius;
     const x = p => (p.x - court.x - .5) * scale;
     const z = p => (p.z - court.z - .5) * scale;
@@ -119,8 +124,8 @@
     for (const field of fields) {
       ctx.save();
       ctx.translate(x(field), z(field));
-      if (field.safe) {
-        const color = field.leap ? '#ffd86c' : '#63fff2';
+      if (field.kind === 'disc') {
+        const color = !field.safe ? '#ff493e' : field.leap ? '#ffd86c' : '#63fff2';
         circle(field.radius * scale);
         if (field.inner) {
           ctx.moveTo(field.inner * scale, 0);
@@ -140,6 +145,25 @@
         ctx.strokeRect(-w / 2, -h / 2, w, h);
       }
       ctx.restore();
+    }
+    if (orbit) {
+      circle(D.descent.track * scale);
+      ctx.strokeStyle = '#579894';
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(orbit.gate.x * scale, orbit.gate.z * scale);
+      circle(orbit.radius * scale);
+      ctx.fillStyle = '#377258';
+      ctx.fill();
+      ctx.strokeStyle = '#9bfacc';
+      ctx.stroke();
+      ctx.restore();
+      for (const actor of orbit.actors) {
+        if (actor.species.guardian) continue;
+        const r = actor.species.sentinel ? 3.5 : 2;
+        ctx.fillStyle = actor.species.sentinel ? '#65ffeb' : '#ff7d58';
+        ctx.fillRect(x(actor) - r, z(actor) - r, r * 2, r * 2);
+      }
     }
     for (const other of peers) {
       if (Math.hypot(x(other), z(other)) > 58) continue;
@@ -169,5 +193,22 @@
     ctx.fill();
     ctx.restore();
   }
-  return { color, raster, LocalChart, drawCourt };
+  function drawSeams(ctx, state, mapX, mapZ, radius) {
+    ctx.save();
+    ctx.setLineDash([]);
+    const { x, z } = D.descent.assay;
+    ctx.fillStyle = '#ff8b38';
+    ctx.fillRect(mapX(x) - radius, mapZ(z) - radius, 2 * radius, 2 * radius);
+    for (const [x, z] of D.descent.seams) {
+      const ready = !(state.expedition.seams[[x, 21, z].join(',')] > state.time);
+      ctx.fillStyle = ready ? '#ffc247' : '#818594';
+      ctx.strokeStyle = '#111418';
+      ctx.beginPath();
+      ctx.arc(mapX(x), mapZ(z), radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  return { color, raster, LocalChart, drawCourt, drawSeams };
 });

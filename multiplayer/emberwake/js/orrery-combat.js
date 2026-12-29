@@ -6,6 +6,8 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
   const tactics = {
+    king: 'Break the crown from a flank. Leap the split band, turn away at the throne, then shoot and follow the new mark.',
+    eclipse: 'Shelter between the shadows. Fire twice from the crescent, jump from either moon and race to the last orbit.',
     stag: 'Swerve between the antlers. Jump the gold fork, then land a shot from the far hoofprint.',
     wasp: 'Choose any cell of the comb. Shoot from a cell before the swarm closes. The last cell needs a jump.',
     golem: 'Step off the red faults but stay inside the band. The final quake splits it three ways.',
@@ -37,6 +39,22 @@
     const fork = fierce ? 8 : 6;
     let sequence;
     switch (form) {
+      case 'king':
+        sequence = [
+          cue('Usurper', wings(12, 6), 'shoot'),
+          cue('Broken crown', ring(15, 2.5, 0), 'jump'),
+          cue('Banishment', spots([10, 4 * side]), 'away'),
+          cue('Succession', relay([10, 0], [15, -6 * side]), 'relayJump')
+        ];
+        break;
+      case 'eclipse':
+        sequence = [
+          cue('Penumbra', ring(14, 2.6, 0, 1.57)),
+          cue('Crescent', spots([11, 5 * side]), 'doubleShot'),
+          cue('Twin moons', wings(14, 7), 'jump'),
+          cue('Last orbit', primed ? ring(17, 2.5, 0) : spots([9, 0]), 'relay')
+        ];
+        break;
       case 'stag':
         sequence = [
           cue('Antler run', spots([12, 7 * side])),

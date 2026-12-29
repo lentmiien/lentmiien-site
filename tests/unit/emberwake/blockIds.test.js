@@ -5,7 +5,7 @@ const State = require('../../../services/emberwake/state');
 const { Simulation } = require('../../../services/emberwake/simulation');
 const highwater = require('./fixtures/highwater-v6.json');
 const { beforeAfterglow } = require('./legacy');
-const laterRealms = ['ash', 'frost', 'spire', 'ink', 'cap', 'bone', 'arena', 'hub', 'delta', ...Object.keys(D.orrery.routes)];
+const laterRealms = ['ash', 'frost', 'spire', 'ink', 'cap', 'bone', 'arena', 'hub', 'delta', 'ruin', 'treasury', 'hollow', ...Object.keys(D.orrery.routes)];
 
 test('the Highwater checkpoint retains every original block ID and all eight edited realms', () => {
   // Synthetic checkpoint and ordered catalog fingerprint from f88e95db, before widening.
@@ -24,7 +24,7 @@ test('the Highwater checkpoint retains every original block ID and all eight edi
     expect(world.get(47, 79, 47)).toBe(D.ids.orchidLamp);
   }
   const saved = JSON.parse(sea.checkpoint());
-  expect(saved.version).toBe(14);
+  expect(saved.version).toBe(15);
   expect(saved.crew[0].data.homestead).toEqual(H.fresh());
   for (const realm of laterRealms) expect(saved[realm]).toEqual(State.initial(1)[realm]);
   expect(saved.crew[0].data.quest).toMatchObject({ godTide: false, sunMantle: false, eclipseRing: false });
@@ -66,7 +66,7 @@ test('unregistered and out-of-range IDs cannot wrap into valid edits', () => {
 test('wide catalog IDs survive live edits, chart sampling, replication, remeshing and reload', () => {
   jest.isolateModules(() => {
     // Extend only this module graph through the first atlas width change.
-    const pack = require('../../../multiplayer/emberwake/js/orrery-catalog');
+    const pack = require('../../../multiplayer/emberwake/js/descent-catalog');
     for (let id = pack.firstBlock + pack.blocks.length; id <= 2057; id++) {
       pack.blocks.push(['fixture' + id, 'Fixture', '#123456']);
     }
@@ -78,7 +78,7 @@ test('wide catalog IDs survive live edits, chart sampling, replication, remeshin
     const ids = [catalog.ids.redPumice, catalog.ids.fixture2057];
     expect(ids).toEqual([256, 2057]);
     for (const { world, shared } of Object.values(sea.realms)) {
-      if (['arena', 'hub'].includes(world.realm)) {
+      if (['arena', 'hub', 'ruin', 'treasury', 'hollow'].includes(world.realm)) {
         for (const id of ids) expect(world.set(40, 79, 40, id)).toBe(false);
         continue;
       }
@@ -95,7 +95,7 @@ test('wide catalog IDs survive live edits, chart sampling, replication, remeshin
     const delta = sea.takeDelta();
     const restored = new Simulation(codec.decode(sea.checkpoint()));
     for (const [name, { world, shared }] of Object.entries(restored.realms)) {
-      if (['arena', 'hub'].includes(name)) {
+      if (['arena', 'hub', 'ruin', 'treasury', 'hollow'].includes(name)) {
         expect(delta[name].blocks).toEqual([]);
         expect(shared.placed).toEqual({});
         continue;
@@ -120,7 +120,10 @@ test('wide catalog IDs survive live edits, chart sampling, replication, remeshin
 
 test('the Orrery keeps the original Circuit IDs and gives each world its own permanent nine-block span', () => {
   expect(D.ids.pocketOrgan).toBe(565);
-  const ids = ['rime', 'wisp', 'cairn', 'silk', 'gale', 'rust', 'veil', 'thorn'];
+  const ids = ['rime', 'wisp', 'cairn', 'silk', 'gale', 'rust', 'veil', 'thorn', 'void'];
   const kinds = ['Ground', 'Rock', 'Stem', 'Leaf', 'Ore', 'Tile', 'Lamp', 'Portal', 'Trophy'];
-  expect(D.blocks.slice(566, 638).map(b => b.key)).toEqual(ids.flatMap(id => kinds.map(kind => id + kind)));
+  expect(D.blocks.slice(566, 647).map(b => b.key)).toEqual(ids.flatMap(id => kinds.map(kind => id + kind)));
+  expect(D.blocks.slice(647, 654).map(b => b.key)).toEqual([
+    'hollowRock', 'hollowFloor', 'hollowSeam', 'assayDesk', 'hollowPortal', 'gemheartLamp', 'opalineBasalt'
+  ]);
 });

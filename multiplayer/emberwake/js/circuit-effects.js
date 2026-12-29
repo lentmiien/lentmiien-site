@@ -9,7 +9,7 @@ const discVertex = `
     p = uv * 2.0 - 1.0;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }`;
-function eye() {
+export function eye() {
   return new THREE.Mesh(new THREE.CircleGeometry(10, 96), new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: { time: { value: 0 } },
@@ -43,7 +43,7 @@ function eye() {
 
 // The same radial animation flows through all ten gates. A gold lock
 // remains readable without relying on the difference in colour.
-function threshold(open, clock) {
+export function threshold(open, clock) {
   return new THREE.ShaderMaterial({
     uniforms: { time: clock, unlocked: { value: open } },
     side: THREE.DoubleSide, transparent: true, depthWrite: false,
@@ -84,7 +84,7 @@ function ring(group, radius, width, color) {
   group.add(mesh);
   return mesh;
 }
-function plaque(text, color) {
+export function plaque(text, color) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 96;

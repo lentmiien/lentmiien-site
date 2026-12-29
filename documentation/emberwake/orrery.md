@@ -1,4 +1,4 @@
-# Eight roads through the Orrery of Ruin
+# The Orrery of Ruin · Portals 2–10
 
 [Game guide](README.md) · [Getting to Sunfall and opening portal 1](circuit.md) · [Fishing](#fishing-and-cooking) · [Accessories](#accessories) · [Screenshots](#screenshots)
 
@@ -14,10 +14,11 @@ Pick any challenger at the **Sunfall Colosseum** register at **0, 36**. Each sai
 | 7 | −36, −26 | The Furnace Crab | The Oxide Works | Kiln Nine, the Smelter |
 | 8 | −44, 0 | The Blind Oracle | The Mirror Fens | Iria, the Second Sight |
 | 9 | −36, 26 | Briar Wyrm | The Briar Heart | Rosa, the Root Empress |
+| 10 | −14, 42 | The Crownless King | The Shattered Crown | Nadir, Keeper of Midnight |
 
 On each chart the **return arch** is at **0, 165** and the **guardian** is due north at **0, −144**. A dry road connects them. Start the challenge by approaching within 25 m. Use **J → Expedition** for local clues and **M** to mark a destination. You can build and mine away from the landing, treasures and fighting ground. The ground within 16 m of each treasure stays intact for the crew. Wildlife can still hunt you there. Local pads work only on their own chart.
 
-Each successful hunt lights a seal and adds a direct Wayfinder destination for everyone who damaged that guardian. You can contribute to several unfinished hunts at once. The first wound starts a separate 24-hour recovery clock in each world. If a guardian recovers, its contributors must deal damage again. After a kill, it returns in five minutes. The finisher gets the guardian’s keepsake and 18 local gems if there’s pack space. With the Delta you can light **nine of ten** sockets. The Crownless King, portal 10 and the Devourer’s central route remain sealed. You can already inspect the [locked Underworld Gate](underworld.md) on Sunwake Cay. Its key is still to come.
+Each successful hunt lights a seal and adds a direct Wayfinder destination for everyone who damaged that guardian. You can contribute to several unfinished hunts at once. The first wound starts a separate 24-hour recovery clock in each world. If a guardian recovers, its contributors must deal damage again. After a kill, it returns in five minutes. The finisher gets the guardian’s keepsake and 18 local gems if there’s pack space. Light all ten sockets, including Vesper’s in the Delta, and use the central keystone at **0, 0** for [The Devourer and the Dawn Vault](descent.md).
 
 ## Reading the fight
 
@@ -44,6 +45,7 @@ Bring a ranged weapon. An all-piercing weapon or the weapon made on the current 
 | 7 | **Backdraft** turns the ring gold after a shot. Jump in place. | **Overpressure** needs two hits before you jump at the valve. |
 | 8 | **Black sun** needs a shot from the single eye before you turn away. | **Silver edge** needs a shot in either mirror before you turn sideways. |
 | 9 | **Deep roots** needs two shots in the gaps of the red cross. | **Seed storm** turns two petals into a split ring. Shoot from a petal and jump between vines. |
+| 10 | **Succession** requires a shot from the first mark, then a jump from the second. | **Last orbit** starts with a shot and ends on the outer band. |
 
 </details>
 
@@ -97,12 +99,18 @@ Glass leaves hang over twin marshes. Look above the canopy for columns of light 
 
 Five petals shape the lake. Stand on a wild rose to recover 5 Life per second while fed and warm. Replant petals on this chart for a resting place. A flower of light opens above the last coffer.
 
+### 10 · The Shattered Crown
+
+**The Crownless King** opens with **Usurper**. Shoot from a flank and stay there until impact. Jump from the broken band on **Broken crown** and turn away on **Banishment**. At half health, shoot from the first mark of **Succession**, run to the second and jump.
+
+Follow the gold road through the drowned observatory to **The Last Throne**. For **Nadir, Keeper of Midnight**, take cover between the shadows, fire twice from the crescent and jump from either moon. When **Last orbit** appears, shoot from the inner mark and race to the outer band.
+
 ## Treasures and building
 
 All four finds on each chart are optional and personal. Aim at a coffer and press **E** or **Use**. Take the first three in any order. The last coffer beneath the emblem opens when you have all three receipts. Spending the loot is safe. Step on the patterned floor south of the emblem to brighten the display. Each crewmate standing there adds more light.
 
 <details>
-<summary>Show all 32 treasure locations</summary>
+<summary>Show all 36 treasure locations</summary>
 
 | Arch | 12 gems and 4 lamps | 8 meals and 48 tiles | 2 pads and 8 gems | Weapon, 8 lamps and 24 gems |
 | --- | --- | --- | --- | --- |
@@ -114,8 +122,9 @@ All four finds on each chart are optional and personal. Aim at a coffer and pres
 | 7 | The Intake (−85, 102) | Valve Hall (108, 23) | Smokestack Seven (−95, −80) | The Engine Room (0, −26) |
 | 8 | Blind Alley (101, 80) | The Reflection (−82, 48) | False Horizon (96, −86) | The Open Eye (−18, 12) |
 | 9 | The Pollinator (−79, 113) | Taproot (120, 17) | Sleeping Seed (−98, −67) | The First Rose (24, 8) |
+| 10 | The Sundial (−83, 85) | The Bell (106, 47) | Hall of Orbits (−91, −56) | The Empty Crown (30, −22) |
 
-**Eight routes that need a closer look**
+**Nine routes that need a closer look**
 
 - At **Sleeping Bear**, enter between the paws from the south and slip under the ice teeth. The chest is at the back of the den.
 - At **Pollen Tower**, start on the western honeycomb and face east. Jump toward the next cell and release Jump to settle. Repeat until you reach the lanterns on the fourth tier. The wax below catches you if you miss.
@@ -125,6 +134,7 @@ All four finds on each chart are optional and personal. Aim at a coffer and pres
 - In **Valve Hall**, enter through the southern pipe. Stay on the dark riveted plates. Turn left to pass the first barrier, then right to pass the second. Walk around the orange clinker.
 - At **False Horizon**, climb from the south and look for the violet lamps. Only the western mirror has a coffer.
 - At **Sleeping Seed**, enter the eastern gap. Follow the rose petals south around the bud until you reach an opening on the west. Move toward the centre.
+- At **The Sundial**, approach from the south. Climb north, turn east across the hand, then head south to its tip.
 
 Elsewhere, dive between the pylons at a pool. Enter a dome from the north or a trench from the south. Climb flower petals from the south. Start a spiral in the southwest and go clockwise. Approach stairs and bridges from the west. Look below the top step or under the far end of the span. For the mazes, follow the openings east, north, then west.
 
@@ -142,6 +152,7 @@ Bring a **Solstice pick** for the local rock and gem seams. A small outcrop stan
 | 7 | Live clinker | Rivet gun | 25 m | Riveted flooring | The flywheel |
 | 8 | Oracle pearl | Prism sling | 34 m | Argent lattice | The waking eye |
 | 9 | Sun seed | Briar longbow | 39 m | Leaf marquetry | The first rose |
+| 10 | Night prism | Umbra bow | 40 m | Coronation tile | The lost crown |
 
 At a **Clay kiln**, combine 4 local rock, 2 ground blocks and 1 foliage for 12 tiles. At an **Artisan table**, combine 2 gems, 2 trunk or pipe blocks and a Sea glass window for 3 lamps. Use the guardian’s keepsake, 6 tiles and 1 local dew at the same table to make a rotatable miniature of the emblem. A **Saltglass annealer** turns 4 tiles, 2 gems and 3 foliage into a local travel pad. Use **B → Track materials** for exact item names.
 
@@ -159,6 +170,7 @@ Try the spring at **26, 142** near each landing. Stand on the southern bank and 
 | 7 | Rivet catfish | 39–145 cm | Dusk tomato | Smoked catfish |
 | 8 | Mirror sole | 17–72 cm | Frost pea | Pearl broth |
 | 9 | Rosefin tench | 29–119 cm | Lantern bean | Rosefin stew |
+| 10 | Moonscale ray | 32–143 cm | Lantern bean | Moonscale broth |
 
 ### Finding the crop nearby
 
@@ -174,6 +186,7 @@ Open **J → Expedition → Wildlife** to see the names and drops in each distri
 | 7 | Scrap tick | Copper bat | Slag hound on Smokestack Row |
 | 8 | Hooded mink | Glass gnat | Mirror heron on the Glass Flats |
 | 9 | Rose chafer | Bramble hare | Thornbill in the Sleeping Hedge |
+| 10 | Comet tern | Onyx chafer | Moon hare in The Empty Palace |
 
 ## Accessories
 
@@ -183,14 +196,17 @@ Combine one local dew and six gems with the materials below. Equip up to two dif
 | --- | --- | --- | --- |
 | 2 | Fjord runners | Copper forge, 4 iron ingots and 6 Aurora needles | Sprint at 9 m/s and skate on Windpack anywhere |
 | 3 | Honey spoon | Artisan table, 3 Honey squash and 4 Cinnamon bark | Healing food restores 15 extra Life |
-| 4 | Quarry loupe | Saltglass annealer, 6 Sea glass windows and 8 Iron strata | Gain one extra gem per natural seam on all nine Orrery worlds |
+| 4 | Quarry loupe | Saltglass annealer, 6 Sea glass windows and 8 Iron strata | Gain one extra gem per natural seam on all ten Orrery worlds |
 | 5 | Cocoon sash | Artisan table, 4 Woven cloth and 8 Spun silk | Prevent fall damage and hold Jump to glide |
 | 6 | Kite tiller | Galvanic loom, 4 Braided rope and 6 Scarlet ripstop | Sail 25% faster inside the warning line |
 | 7 | Clockwork ratchet | Copper forge, 6 copper ingots and 4 Rust pipe | Reduce weapon cooldowns by 15% |
 | 8 | Mirrorglass hook | Saltglass annealer, 3 Lustre pearls and 5 Obsidian mirrors | Catch the local specialty on every successful cast wherever one exists |
 | 9 | Rose signet | Artisan table, 4 Rosewood bark and 6 Wild roses | Recover 2 Life per damaging strike on an exposed guardian |
+| 10 | Midnight dial | Artisan table, 3 Copper ingots and 4 Crownwood | Restore 1 Life per damaging strike against The Devourer |
 
 ## Screenshots
+
+[The Crownless King](validation/void-challenger.jpg) · [The Shattered Crown](validation/void-arrival.jpg) · [Nadir](validation/void-guardian.jpg) · [Ten lights](validation/ten-lights.jpg)
 
 - [Challenger register](validation/circuit-register.jpg) · [The Rime Stag](validation/orrery-rime-challenger-cast.jpg) · [The Furnace Crab](validation/orrery-rust-challenger-cast.jpg) · [The Blind Oracle](validation/orrery-veil-challenger-cast.jpg)
 - [Siv’s ice court](validation/orrery-rime-guardian-cast.jpg) · [Tor and the first fault](validation/orrery-cairn-guardian-cast.jpg) · [Iria’s mirrors](validation/orrery-veil-guardian-cast.jpg) · [Rosa’s court](validation/orrery-thorn-guardian-cast.jpg) · [Nine lights](validation/orrery-nine-lights.jpg)

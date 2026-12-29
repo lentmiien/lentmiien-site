@@ -135,7 +135,7 @@ test('ratchet shortens the actual cooldown and the signet heals only exposed hit
   expect(p.health).toBe(49);
 });
 
-test('all 64 attacks keep both mirrored layouts within the court and a four-field rendering budget', () => {
+test('all 72 attacks keep both mirrored layouts within the court and a four-field rendering budget', () => {
   const combat = require('../../../multiplayer/emberwake/js/orrery-combat');
   const names = new Set();
   const actors = routes.flatMap(id => [W.realms.opponent(id), W.realms.habitatsFor(id).at(-1)]);
@@ -161,5 +161,5 @@ test('all 64 attacks keep both mirrored layouts within the court and a four-fiel
     expect(beats).toEqual([[0, 1], [1, 1], [2, 1], [0, -1], [1, -1], [2, -1],
       [3, 1], [0, -1], [1, -1], [2, -1], [3, -1], [0, 1], [1, 1], [2, 1]]);
   }
-  expect(names.size).toBe(64);
+  expect(names.size).toBe(72);
 });

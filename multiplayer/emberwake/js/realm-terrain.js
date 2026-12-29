@@ -59,6 +59,7 @@
       this.vents = [];
       this.prepare(layout);
       // The first plinth is always protected, including on relocated v1 home sites.
+      if (!D.items[world.realm + 'Dew']) return;
       const { x, y, z } = this.gates[0];
       world.dewWell = [x + 3, y, z + 2];
       this.put(...world.dewWell, B.dewWell);

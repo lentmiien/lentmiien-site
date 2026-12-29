@@ -37,7 +37,7 @@
   }
   function fresh() {
     return { since: null, credit: Object.fromEntries(workers.map(id => [id, 0])),
-      orders: {}, catches: {}, concert: -1 };
+      orders: {}, catches: {}, stones: {}, concert: -1 };
   }
 
   // First copies always add their quality. Use the scorer’s actual in-range

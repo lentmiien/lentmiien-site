@@ -40,7 +40,8 @@ function validAction(a) {
       return shape(a, ['op', 'slot', 'item']) && integer(a.slot, 0, 1) && (a.item === null ||
         (typeof a.item === 'string' && carry(a.item) && !!D.items[a.item].accessory));
     case 'shortcut':
-      return shape(a, ['op', 'realm']) && EXPEDITIONS.includes(a.realm);
+      return shape(a, ['op', 'realm']) && EXPEDITIONS.includes(a.realm) &&
+        !D.descent.maps.includes(a.realm);
     case 'claimMiniature':
     case 'signal':
     case 'claimLegend':

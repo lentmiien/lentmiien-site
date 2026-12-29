@@ -38,12 +38,45 @@ class Voyager extends Game {
     if (this.world.isProtected(x, z)) return this.notify('The guardian court must stay clear.');
     return this.notify('A crew base protects this spot. Visitors can explore and take portals.');
   }
+  prospect(hit, dt) {
+    const s = this.state, k = key(hit.x, hit.y, hit.z);
+    if (s.status !== 'alive' || s.player.health <= 0 || s.player.boat !== null) return false;
+    const held = s.inventory[this.selected()] && D.items[this.selected()];
+    const wait = s.expedition.seams[k] - s.time;
+    if (!held?.tool || wait > 0) {
+      this.mineProgress = 0;
+      const message = wait > 0 ? 'Geode reforms in ' + Math.ceil(wait) + ' s.' : 'Select a pickaxe to mine the geode.';
+      if (this.message !== message) this.notify(message);
+      return false;
+    }
+    if (this.mineKey !== k) {
+      this.mineProgress = 0;
+      this.mineKey = k;
+    }
+    const block = D.blocks[hit.id];
+    this.mineProgress += dt * this.miningSpeed(block, held);
+    if (this.mineProgress < block.hardness) return false;
+    this.mineProgress = 0;
+    const pool = D.descent.pools[s.realm], id = pool[Math.floor(Math.random() * pool.length)];
+    const [, , min, max] = D.descent.stones[id];
+    const mm = min + Math.floor(Math.random() * (max - min + 1));
+    if (!this.give({ [id]: 1 })) return false;
+    s.stats.mined++;
+    s.expedition.seams[k] = s.time + D.descent.refill;
+    const log = s.homestead.stones;
+    log[id] = Math.max(log[id] || 0, mm);
+    const lead = this.sea.mining.record(this, id, mm);
+    this.notify(D.items[id].name + ' · ' + D.provisions.size(mm) + (lead ? ' · Daily record!' : ''));
+    return true;
+  }
   mine(dt) {
     const hit = this.target(),
       actor = this.encounters.target();
     // The ray-selected creature is hit before anything behind it. A protected
     // arch behind a valid target must not block an outgoing shot.
     const target = actor || hit;
+    if (this.state.realm === 'hollow' && !actor && hit?.id === D.ids.hollowSeam) return this.prospect(hit, dt);
+    if (actor && (this.state.realm === 'ruin' || this.state.realm === 'hollow')) return super.mine(dt);
     // Shielded guardian courts cannot be excavated, even after the ward is open.
     // An aimed attack there still uses the normal ward and sanctuary checks.
     const courtFight = actor && (realms.courts[this.state.realm] || realms.afterglow[this.state.realm] || realms.understory[this.state.realm]) && this.world.arenaAt(actor.x, actor.z) &&
@@ -183,6 +216,18 @@ class Voyager extends Game {
     const gate = this.world.gates.find(g => g.x === hit.x && g.y === hit.y && g.z === hit.z);
     if (!gate) return this.notify('The crossing is out of reach.');
     const s = this.state;
+    if (s.realm === 'home' && gate.id === 'underworld') {
+      if (!this.sea.underworldOpen) {
+        if (!s.quest.circuit.vault || !s.quest.finds.includes('solarKey') || !s.inventory.underworldKey)
+          return this.notify(gate.hint);
+        if (!this.give({ underworldKey: -1 })) return false;
+        this.sea.underworldOpen = true;
+        for (const sailor of this.sea.online.values()) sailor.notify('The Underworld Gate on Sunwake Cay is open to all!');
+      }
+      this.sea.enterRealm(this, 'hollow', 'landing');
+      this.notify('The Prism Hollows · The Sunwake passage is open to everyone.');
+      return true;
+    }
     if (this.sealedArenaAt(gate.x, gate.z)) return this.denied(gate.x, gate.z);
     if (gate.guarded && !s.expedition.guardianDefeated)
       return this.notify('The guardian still holds this crossing. Your crew has 24 hours from the first wound to defeat it.');
@@ -267,7 +312,7 @@ class Voyager extends Game {
   }
   gatherDew(hit) {
     const { realm, quest } = this.state;
-    if (this.world.dewWell.join(',') !== key(hit.x, hit.y, hit.z)) return false;
+    if (this.world.dewWell?.join(',') !== key(hit.x, hit.y, hit.z)) return false;
     const day = this.sea.passageStatus().utcDay;
     if (quest.daily[realm] >= day) return this.notify('Your share returns at midnight UTC. Try another chart.');
     const id = realm + 'Dew';
@@ -392,6 +437,8 @@ class Voyager extends Game {
       return this.useCrossing(realms.sunwake.gate);
     if (p.boat === null && hit && [D.ids.reachGate, D.ids.dormantGate].includes(hit.id))
       return this.useCrossing(hit);
+    if (this.state.realm === 'hollow' && hit?.id === D.ids.assayDesk && p.boat === null)
+      return this.sea.mining.claim(this);
     if (p.boat === null && hit?.id === D.ids.dewWell) return this.gatherDew(hit);
     if (p.boat === null && hit?.id === D.ids.tuningBud) return this.tuneBud(hit);
     if (hit?.id === D.ids.reliquary) return !!this.exhibitAt(hit);
@@ -403,6 +450,7 @@ class Voyager extends Game {
     return super.interact();
   }
   readCache(hit, settings) {
+    if (this.state.realm === 'treasury' && !this.state.quest.circuit.vault) return this.notify('The vault is sealed.');
     const cache = this.state.player.boat === null && hit?.id === D.ids.wayCoffer &&
       this.world.wayCaches.find(c => c.chest.join(',') === key(hit.x, hit.y, hit.z));
     const surveys = realms.surveys[this.state.realm];

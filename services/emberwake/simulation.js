@@ -39,7 +39,7 @@ class Simulation {
       const region = { world, shared, changes: new Map(), cropChanges: new Set(), facingChanges: new Set() };
       this.realms[name] = region;
       for (const { id, species } of world.habitats) {
-        if (recoveryWindow(species)) this.recoveries.push({ area: species.area, creatures: shared.expedition.creatures, id: id + ':0', health: species.health });
+        if (recoveryWindow(species)) this.recoveries.push({ area: species.final ? 'ruin' : species.area, creatures: shared.expedition.creatures, id: id + ':0', health: species.health });
       }
       world.turnsAt = (x, y, z) => shared.facings[W.key(x, y, z)] || 0;
       world.onEdit = (x, y, z, id) => {
@@ -77,6 +77,8 @@ class Simulation {
     this.camps = new Camps(this);
     this.statues = data.statues;
     this.derby = new Derby(this, data.derby);
+    this.mining = new Derby(this, data.mining, true);
+    this.underworldOpen = data.underworldOpen;
     this.habitats = new Map();
     this.order = 0;
     this.refreshRecoveries();
@@ -349,6 +351,7 @@ class Simulation {
         groups.get(island).push(g);
       }
     }
+    this.circuit.advanceOrbit(groups.get(this.realms.ruin.world.habitats[0]) || []);
     for (const [island, visitors] of groups) {
       const dist = g => Math.hypot(g.state.player.x - island.x, g.state.player.z - island.z);
       visitors.sort((a, b) => dist(a) - dist(b));
@@ -445,6 +448,8 @@ class Simulation {
       eventSite: this.eventSite,
       version: State.VERSION,
       derby: this.derby.current(),
+      mining: this.mining.current(),
+      underworldOpen: this.underworldOpen,
       statues: this.statues,
       homeLayout: this.homeLayout,
       ...Object.fromEntries(State.EXPEDITIONS.map(name => {
@@ -468,12 +473,13 @@ class Simulation {
   passageStatus() {
     return {
       utcDay: this.utcDay(),
+      underworldOpen: this.underworldOpen,
       statues: this.statues,
       victories: [...Object.keys(W.realms.highwater), ...Object.keys(W.realms.solstice), ...Object.keys(W.realms.afterglow), ...Object.keys(W.realms.understory)].filter(id => this.realms[id].shared.expedition.guardianDefeated)
     };
   }
   homeStatus(g) {
-    return { homeComfort: g.luxury(), campLife: this.camps.status(g), angling: this.derby.standings(g, flag) };
+    return { homeComfort: g.luxury(), campLife: this.camps.status(g), angling: this.derby.standings(g, flag), prospecting: this.mining.standings(g, flag) };
   }
   joined(g) {
     return {

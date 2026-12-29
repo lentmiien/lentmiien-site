@@ -110,10 +110,11 @@
     glass: 'The Hourglass Sea', loom: 'The Thunderloom', bloom: 'The Hanging Orchard', deep: 'The Pulse Reef',
     ash: 'The Apricot Caldera', frost: 'The Winter Archive', spire: 'The Brass Aerie', ink: 'The Inksea Labyrinth',
     cap: 'The Lanternwild', bone: 'The Porcelain Expanse',
+    ruin: 'The Devourer’s Orbit', treasury: 'The Dawn Vault', hollow: 'The Prism Hollows',
     arena: 'The Sunfall Colosseum', hub: 'The Orrery of Ruin', delta: 'The Singing Delta' };
   const portalKeys = { home: 'portal', reach: 'echoPortal', light: 'lightPortal', dark: 'darkPortal', glass: 'glassPortal', loom: 'loomPortal',
     bloom: 'bloomPortal', deep: 'deepPortal', ash: 'ashPortal', frost: 'frostPortal', spire: 'spirePortal', ink: 'inkPortal',
-    cap: 'capPortal', bone: 'bonePortal', delta: 'deltaPortal' };
+    cap: 'capPortal', bone: 'bonePortal', delta: 'deltaPortal', hollow: 'hollowPortal' };
   const expeditionLimits = { extent: 352, warning: 279, danger: 308, border: 334 };
   const frontiers = {
     glass: { origin: 'light', key: 'glassKey', keyFinds: ['dawnSpindle', 'dawnWeight'], writ: 'glassWrit',
@@ -157,12 +158,14 @@
   const areas = ['delta', ...Object.keys(D.orrery.routes)];
   const circuit = ['arena', 'hub', ...areas];
   const courts = { arena: { x: 0, z: 0, radius: 31 }, delta: { x: 0, z: -144, radius: 39 } };
-  const immutable = realm => realm === 'arena' || realm === 'hub';
+  const immutable = realm => ['arena', 'hub', 'ruin', 'treasury'].includes(realm);
   function isOrreryLandmark(realm, x, z) {
     const route = D.orrery.routes[realm];
     return !!route && route.sites.some(([, u, v]) => (Math.floor(x) - u) ** 2 + (Math.floor(z) - v) ** 2 <= 16 ** 2);
   }
   function isProtectedSite(realm, x, z, includeCourt = true) {
+    if (includeCourt && realm === 'hollow')
+      return Math.hypot(x, z) >= D.descent.bedrockRadius || D.descent.seams.some(([u, v]) => (x - u) ** 2 + (z - v) ** 2 <= 9);
     if (includeCourt && immutable(realm)) return true;
     if (areas.includes(realm)) {
       const court = courts[realm];
@@ -189,6 +192,26 @@
   }
   const districts = {
     home: D.islands, reach: regions,
+    ruin: [
+      district('devourer', 'The Maw', 'Starlit basalt', 'The Devourer', 0, 0, 'voidRock',
+        { name: 'The Devourer', form: 'devourer', colors: ['#342049', '#ff4162', '#100a22', '#ffd775', '#693389'],
+          guardian: true, final: true, speed: 0, health: 42000, damage: 1100, loot: {} }),
+      { ...district('sunEater', 'Outer orbit', 'Prism track', 'The Sun Eater', D.descent.track, 0, 'voidTile',
+        { name: 'Sun Eater', form: 'sunEater', colors: ['#225278', '#65ffeb'], sentinel: true,
+          scale: 1.9, speed: 9.5, health: 1500, damage: 0, loot: {} }), count: 1 },
+      { ...district('cinders', 'Inner orbit', 'Ash', 'Cinder flock', 0, -9, 'voidGround',
+        { name: 'Cinder imp', form: 'imp', colors: ['#a53c58', '#ffa459'], summon: true,
+          speed: 4.5, health: 325, damage: 170, loot: {} }), count: D.descent.limit }
+    ],
+    treasury: [{ id: 'dawnVault', name: 'Dawn Vault', biome: 'Gold', landmark: 'The Solar Reliquary',
+      x: 0, z: 0, rx: 20, rz: 20, color: '#ffb75c', surface: 'voidTile' }],
+    hollow: D.descent.seams.map(([x, z], i) => ({
+      ...district('gallery' + i, 'Gallery ' + (i + 1), 'Basalt', 'Prismatic geode', x, z, 'hollowFloor',
+        { name: i % 2 ? 'Basalt crab' : 'Prism bat', form: i % 2 ? 'basaltCrab' : 'prismBat',
+          colors: i % 2 ? ['#70486c', '#ff9f50'] : ['#404371', '#72ffde'],
+          speed: 3.5, health: 95, damage: 24, loot: { crystal: 1 } }),
+      posts: [[x - 7, 21, z + 4], [x + 7, 21, z - 4]], count: 2
+    })),
     arena: [{ id: 'sunfall', name: 'Sunfall', biome: 'Golden sand', landmark: 'The fighting ground',
       x: 0, z: 0, rx: 70, rz: 70, color: '#ffc762', surface: 'sandstone' }],
     hub: [{ id: 'orrery', name: 'The Red Eye', biome: 'Astral marble', landmark: 'The Devourer',
@@ -371,10 +394,11 @@
   ].map(([id, name, form, body, trim, health, damage]) => ({
     id, locked: !areas.includes(id), species: { name, form, colors: [body, trim], health, damage, guardian: true, timedShield: true, speed: 4 }
   }));
-  const practice = Object.keys(districts).filter(key => !circuit.includes(key)).flatMap(origin =>
+  const practice = Object.keys(districts).filter(key => !circuit.includes(key) && key !== 'ruin').flatMap(origin =>
     districts[origin].filter(d => d.species?.guardian).map(d => ({ id: origin, species: d.species, practice: true })));
   const roster = [...challengers, ...practice];
   function circuitSealed(gate, progress) {
+    if (gate.id === 'vault') return !progress.vault;
     if (gate.id === 'devourer') return !challengers.every(({ id }) => progress.clears.includes(id));
     return !!(gate.future || gate.route && !progress.wins.includes(gate.id));
   }
@@ -388,11 +412,24 @@
   const herald = { x: 0, y: 22, z: 36 };
   const heraldAt = (game, hit) => game.state.realm === 'arena' && D.events.figureAt(game, hit, [herald]);
   const stageLimits = { extent: 112, warning: 83, danger: 93, border: 104, reach: D.C.reach };
-  function limitsFor(realm) { return immutable(realm) ? stageLimits : realm === 'home' ? D.C : realm === 'reach' ? limits : expeditionLimits; }
+  function limitsFor(realm) {
+    if (realm === 'hollow') return { extent: 208, warning: 200, danger: 202, border: 205, reach: D.C.reach };
+    return immutable(realm) ? stageLimits : realm === 'home' ? D.C : realm === 'reach' ? limits : expeditionLimits;
+  }
 
   // Anchors are kept away from existing treasure, spawn and home geography. The
   // checkpoint pins an alternative anchorage when an older crew built here.
   const gates = {
+    ruin: [
+      { id: 'landing', name: 'The Red Eye', x: 0, z: 36, destination: { realm: 'hub', gate: 'devourer' }, hint: 'Return to the Orrery.' },
+      { id: 'vault', name: 'The Dawn Vault', x: -5, z: 36, destination: { realm: 'treasury', gate: 'landing' }, hint: 'Damage the Devourer during a winning hunt.' }
+    ],
+    treasury: [{ id: 'landing', name: 'The Solar Stair', x: 0, z: 13, destination: { realm: 'ruin', gate: 'vault' }, hint: 'Return to the entrance sanctuary.' }],
+    hollow: [
+      { id: 'landing', name: 'Sunwake Ascent', x: 0, z: 150, destination: { realm: 'home', gate: 'underworld' }, hint: 'Return to Sunwake Cay.' },
+      { id: 'forgeDepths', name: 'The Molten Stair', x: -95, z: -143, future: true, hint: 'The western descent opens in a future voyage.' },
+      { id: 'abyssDepths', name: 'The Glass Chasm', x: 95, z: -143, future: true, hint: 'The eastern descent opens in a future voyage.' }
+    ],
     arena: [
       { id: 'cap', name: 'Chrysalis stair', x: -10, z: 47, destination: { realm: 'cap', gate: 'horizon' }, hint: 'Return to the Lanternwild.' },
       { id: 'bone', name: 'Ivory stair', x: 10, z: 47, destination: { realm: 'bone', gate: 'horizon' }, hint: 'Return to the Porcelain Expanse.' },
@@ -407,7 +444,7 @@
           future: locked, destination: locked ? undefined : { realm: id, gate: 'landing' },
           hint: locked ? 'This world is still sealed.' : 'Defeat ' + species.name + ' in the Colosseum.' };
       }),
-      { id: 'devourer', name: 'The Devourer', x: 0, z: 0, future: true, hint: 'Light all ten seals by clearing their worlds.' }
+      { id: 'devourer', name: 'The Devourer', x: 0, z: 0, destination: { realm: 'ruin', gate: 'landing' }, hint: 'Light all ten seals by clearing their worlds.' }
     ],
     delta: [{ id: 'landing', name: 'The Tuning Fork', x: 0, z: 165,
       destination: { realm: 'hub', gate: 'delta' }, hint: 'Return to the Orrery of Ruin.' }],
@@ -537,9 +574,15 @@
     return { ...vault, x: gate.x + vault.dx * 3, z: gate.z + vault.dz * 3, loot: { [vault.id]: 1 } };
   });
   const expeditionFinds = expeditionVaults.map(v => v.id);
-  const boundRelics = ['wayfinder', 'bloomKey', 'deepKey', ...D.legends, ...D.afterglowLegends, 'tideSeal', 'starSeal', 'rootSeal', 'reachKey', ...expeditionFinds, 'expeditionKey',
+  const boundRelics = ['underworldKey', 'wayfinder', 'bloomKey', 'deepKey', ...D.legends, ...D.afterglowLegends, 'tideSeal', 'starSeal', 'rootSeal', 'reachKey', ...expeditionFinds, 'expeditionKey',
     ...Object.values(wardRoutes).flatMap(f => [...f.keyFinds, f.key, ...f.wardFinds, f.writ])];
   const caches = {
+    ruin: [], hollow: [],
+    treasury: [
+      { id: 'solarKey', name: 'The Solar Reliquary', x: 0, z: -8, loot: { underworldKey: 1 }, hint: 'Under the rising sun.' },
+      { id: 'dawnPearls', name: 'Dawn pearls', x: -9, z: 0, loot: { pearl: 30, crystal: 15 }, hint: 'The western niche.' },
+      { id: 'dawnLight', name: 'First rays', x: 9, z: 0, loot: { gemheartLamp: 12, voidMeal: 16 }, hint: 'The eastern niche.' }
+    ],
     arena: [], hub: [],
     delta: [
       { id: 'lostVerse', name: 'The Lost Verse', x: -84, z: 79, loot: { galeBronze: 6, chord: 10, lyreLamp: 4 },
@@ -751,6 +794,7 @@
     ]
   };
   const approaches = {
+    sundial: 'From the south, climb north, turn east across the hand and head south to the tip.',
     bearDen: 'Enter between the sleeping bear’s front paws on the south side. Look behind the ice teeth.',
     bounce: 'Start on the low honeycomb in the west. Jump east up three tall steps. Release Jump to settle on each one.',
     aquifer: 'Dive under the layered roof. Follow the jade lamps north through the submerged arch.',

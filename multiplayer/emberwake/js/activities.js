@@ -243,9 +243,21 @@ export function activityPages({ content, el, button, icon, paragraph, recipe, ac
     }
     content.append(grid);
   }
-  function angling(s, myNumber) {
+  function angling(s, myNumber, mining = false) {
+    if (mining) {
+      const { today, yesterday, paid } = s.prospecting;
+      const wins = Object.values(yesterday).filter(r => r.number === myNumber).length;
+      content.append(el('div', Object.keys(s.homestead.stones).length + '/' + Object.keys(D.descent.stones).length + ' rare stones', 'metric'));
+      paragraph('In the Prism Hollows, aim at a gold-veined geode between two lamps and hold Mine with a pickaxe. A geode reforms after 45 seconds. Gold dots are ready, grey dots are resting.');
+      const prize = el('article', undefined, 'card prize');
+      prize.append(icon('crystal'), el('strong', paid ? '✓ Yesterday’s prizes collected' : wins ?
+        'Collect ' + wins + ' before midnight UTC' : 'Daily mining contest'));
+      paragraph('Largest stone of each type wins at midnight UTC. First find wins a tie. Next day, use the gold assay counter beside the entrance at 3, 145 for ' + supplies(D.descent.reward) + ' per win.', prize);
+      content.append(prize);
+      return records(Object.keys(D.descent.stones), s.homestead.stones, today, yesterday, myNumber, true);
+    }
     const { today, yesterday, paid, judge } = s.angling;
-    const { species, castSeconds, specialties, size } = D.provisions;
+    const { species, castSeconds } = D.provisions;
     const log = s.homestead.catches, count = Object.keys(log).length;
     const wins = Object.values(yesterday).filter(r => r.number === myNumber).length;
     const shoal = Math.hypot(judge.x - s.eventSite[0], judge.z - s.eventSite[1]) < window.EWWorld.realms.eventRadius;
@@ -258,13 +270,18 @@ export function activityPages({ content, el, button, icon, paragraph, recipe, ac
       (shoal ? 'Starfall Shoal' : 'the starter beach') + ' (' + judge.x + ', ' + judge.y + ', ' + judge.z +
       ') for ' + supplies(H.recordReward) + ' per win.', prize);
     content.append(prize);
+    records(species, log, today, yesterday, myNumber, false);
+  }
+  function records(species, log, today, yesterday, myNumber, mining) {
+    const { specialties, size } = D.provisions;
     const table = el('table', undefined, 'angling');
     const head = table.createTHead().insertRow();
-    for (const title of ['Species & water', 'Your best', 'Today', 'Yesterday']) head.append(el('th', title));
+    for (const title of [mining ? 'Stone & cave' : 'Species & water', 'Your best', 'Today', 'Yesterday']) head.append(el('th', title));
     const body = table.createTBody();
     for (const id of species) {
       const row = body.insertRow(), name = row.insertCell();
-      const realm = Object.keys(specialties).find(key => specialties[key] === id);
+      const realm = mining ? Object.keys(D.descent.pools).find(key => D.descent.pools[key].includes(id)) :
+        Object.keys(specialties).find(key => specialties[key] === id);
       const clue = realm ? window.EWWorld.realms.names[realm] :
         id === 'fish' ? 'Any water' : id === 'lagoonDarter' ? 'Shallows' : 'Depth 6+';
       name.append(icon(id), el('strong', D.items[id].name), el('small', clue));

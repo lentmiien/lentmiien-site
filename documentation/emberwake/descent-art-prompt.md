@@ -1,0 +1,11 @@
+# One key for everyone — cover art prompt
+
+Paint a wide 16:9 editorial cover for Emberwake Together, an original cooperative voxel adventure. Capture the instant the chains fall from the Underworld Gate on Sunwake Cay. We’re halfway down a lantern-lit sandstone staircase, looking past two sailors into the newly revealed Prism Hollows. Make the opening door and the sailors’ contrasting reactions readable at thumbnail size.
+
+In the lower left, a weathered sailor in a saffron scarf is still kneeling at the lock, one hand on a chunky gold key with a circular head and a small ivory diamond at its centre. An elegant dark violet bow is slung across their back. Two broken lengths of black iron chain tumble away in opposite directions, scattering sparks across the steps. A second sailor in a teal sea coat, carrying a humble pickaxe, has already slipped past. Catch them mid-stride, looking back with a delighted grin and reaching a free hand towards their crewmate.
+
+Place the tall stepped arch just right of centre. A luminous turquoise spiral curls around the inside of the doorway like the rim of a whirlpool. Through its clear centre, show the immense depth of the cave system. A jade path forks between dark purple basalt walls striped with opalescent blue. Between two small mint lanterns, a bright gold crystal rises from a violet geode. A pair of tiny prism bats cross the light. Let successive galleries fade into cool blue haze.
+
+Above the low rim of the cay, turn the last light of sunset into a great eclipsed sun shaped like the Devourer’s eye, a blazing amber iris around a vertical black pupil. Frame it with a broken gold halo and the faint, fading arcs of its shattered shield. Make this a celestial echo of the battle the crew has survived. Keep it softer and dimmer than the light spilling through the gate. Let a narrow streak of turquoise trace the flight of a little diamond-shaped, winged Sun Eater across the sky.
+
+Use bold cubic forms, stepped silhouettes and hand-painted pixel textures. Warm lantern light catches the key, falling chain links and scarf. Cold light from below catches the sailors’ faces and throws their long shadows back up the steps towards us. Leave quiet plum sky in the upper left for an editor to add a headline later. One continuous scene, no lettering, logos, interface elements, borders or watermark.

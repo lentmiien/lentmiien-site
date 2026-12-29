@@ -1,4 +1,4 @@
-/* Routes two through nine. Keep this order for the persistent voxel IDs.
+/* Routes two through ten. Keep this order for the persistent voxel IDs.
    The landmark mosaics double as plans for the small camp trophies. */
 (function (root, factory) {
   if (typeof module === 'object') module.exports = factory();
@@ -165,6 +165,26 @@
       rows: ['..TTT..', '.TGTGT.', '.TGOGT.', '..TTT..', 'GG.G.GG', '.GGGGG.', '...G...'],
       field: 'Rest on a wild rose to recover Life quickly. You can replant its petals on this chart.',
       story: 'A five-petalled lake feeds the garden. Look between the tall thorn canes for a rose that never sheds its petals.'
+    },
+    void: {
+      name: 'The Shattered Crown', court: 'The Last Throne', beast: ['Nadir, Keeper of Midnight', 'eclipse', 31000, 1210],
+      fauna: [
+        ['Comet tern', 'tern', 'The Astronomer’s Walk'],
+        ['Onyx chafer', 'chafer', 'The Fallen Belfry'],
+        ['Moon hare', 'briarHare', 'The Empty Palace']
+      ],
+      sky: ['#7263aa', '#e05388', '#181333', '#204678', '#3e204f'],
+      colors: ['#605183', '#322944', '#a15b68', '#ea76cf', '#87f6f1', '#dfa464'],
+      materials: ['Dusk moss', 'Orbit shale', 'Crownwood', 'Star blossom', 'Night prism', 'Coronation tile'],
+      goods: ['Midnight dew', 'Heart of midnight', 'Umbra lantern', 'Umbra bow', 'Moonscale broth', 'The lost crown'],
+      fish: ['moonScale', 'Moonscale ray', 320, 1430, 'lanternBean'],
+      sites: [
+        ['The Sundial', -83, 85, 'sundial'], ['The Bell', 106, 47, 'helix'],
+        ['Hall of Orbits', -91, -56, 'maze'], ['The Empty Crown', 30, -22, 'crown']
+      ],
+      rows: ['T..T..T', 'GT.G.TG', 'GGGTGGG', '.GGOGG.', '.GGGGG.', '.TOTOT.', '.GGGGG.'],
+      field: 'Follow the gold road north between the broken rings. The crown lights up when you stand on its stage.',
+      story: 'A drowned observatory circles a vacant throne. Climb the sundial and the bell, then enter the palace from the east.'
     }
   };
   // A second use for dew. The crew can trade these like earlier crafted
@@ -172,11 +192,12 @@
   const charms = {
     rime: ['Fjord runners', 'Sprint at 9 m/s on land and skate on Windpack anywhere', 'forge', { iron: 4, rimeLeaf: 6 }],
     wisp: ['Honey spoon', 'Gain 15 extra Life from each healing food', 'artisans', { honeySquash: 3, wispStem: 4 }],
-    cairn: ['Quarry loupe', 'Extract one extra crystal from natural seams in the nine Orrery worlds', 'glassKiln', { glass: 6, cairnRock: 8 }],
+    cairn: ['Quarry loupe', 'Extract one extra crystal from natural seams in the ten Orrery worlds', 'glassKiln', { glass: 6, cairnRock: 8 }],
     silk: ['Cocoon sash', 'Prevent fall damage and hold Jump to glide', 'artisans', { cloth: 4, silkLeaf: 8 }],
     gale: ['Kite tiller', 'Sail 25% faster within the chart’s warning line', 'stormFrame', { rope: 4, galeLeaf: 6 }],
     rust: ['Clockwork ratchet', 'Reduce weapon cooldowns by 15%', 'forge', { copper: 6, rustStem: 4 }],
     veil: ['Mirrorglass hook', 'Always catch the local specialty where one exists', 'glassKiln', { pearl: 3, veilRock: 5 }],
+    void: ['Midnight dial', 'Restore 1 Life on each damaging strike against the Devourer', 'artisans', { copper: 3, voidStem: 4 }],
     thorn: ['Rose signet', 'Recover 2 Life per damaging strike on an exposed guardian', 'artisans', { roseBark: 4, thornLeaf: 6 }]
   };
   const blocks = [], items = [], recipes = [], trophies = [];
@@ -206,7 +227,7 @@
     );
     const [weapon, swing, range] = {
       rime: [181, .81, 33], wisp: [113, .5, 26], cairn: [297, 1.3, 38], silk: [162, .68, 32],
-      gale: [95, .4, 30], rust: [137, .55, 25], veil: [211, .85, 34], thorn: [264, 1.05, 39]
+      gale: [95, .4, 30], rust: [137, .55, 25], veil: [211, .85, 34], thorn: [264, 1.05, 39], void: [240, .88, 40]
     }[id];
     const [charm, effect, station, parts] = charms[id];
     items.push([id + 'Dew', dew, gem], [id + 'Gem', crystal, gem], [id + 'Heart', heart, leaf],

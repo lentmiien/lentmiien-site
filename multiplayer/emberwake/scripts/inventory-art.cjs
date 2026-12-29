@@ -37,6 +37,7 @@ const dewMarks = {
   galeDew: 'M32 24l9 9-9 12-9-12zM23 33h18',
   rustDew: 'M24 34a8 8 0 1 0 16 0 8 8 0 1 0-16 0m8-8v16m-8-8h16',
   veilDew: 'M21 35q11-13 22 0-11 13-22 0m11-3v6',
+  voidDew: 'M21 28l5 6 6-9 6 9 5-6-3 13H24z',
   thornDew: 'M32 44V32m0 7-8-5m8 5 8-5m-12-6 4 4 4-4',
   arenaDew: 'M22 28q-3 16 12 17m8-17q3 16-12 17M21 33l6 2m16-2-6 2',
   hubDew: 'M32 23l3 8 8 3-8 3-3 8-3-8-8-3 8-3z',
@@ -71,7 +72,7 @@ function highwaterPad(c, bloom) {
 }
 function itemArt(item) {
   const c = item.color;
-  const local = /^(rime|wisp|cairn|silk|gale|rust|veil|thorn)(Gem|Heart|Meal|Bow|Charm)$/.exec(item.key);
+  const local = /^(rime|wisp|cairn|silk|gale|rust|veil|thorn|void)(Gem|Heart|Meal|Bow|Charm)$/.exec(item.key);
   if (local) {
     const mark = line(dewMarks[local[1] + 'Dew'], ink, 2);
     if (local[2] === 'Charm') return line('M12 8l12 14m28-14L40 22', brass, 5) +
@@ -163,6 +164,13 @@ function itemArt(item) {
     case 'kiteMarlin': return fish(c) + path('M1 30l18 2v5zM20 25L41 5l1 19z', '#325d9e') + line('M27 22l10-10', cream);
     case 'rivetCat': return fish(c) + line('M11 36Q4 36 4 46m9-8q-3 8-1 13M39 24l-7 17', ink, 2) + dot(37, 31, 3, brass);
     case 'mirrorSole': return fish(c) + dot(19, 37, 2, ink) + path('M30 23l8 8-8 9-7-9z', cream);
+    case 'underworldKey': return line('M17 47l22-22M14 44l7 7m0-14 7 7', brass, 7) +
+      dot(43, 20, 14, c) + dot(43, 20, 8, ink) + path('M43 12l5 8-5 8-5-8z', cream);
+    case 'moonScale': return fish(c) + path('M19 24l8-17 14 17zM20 40l6 14 12-14z', '#93f4e7');
+    case 'emberOpal': return gem(c) + path('M32 19l7 19-7 6-8-6z', cream);
+    case 'ghostJade': return gem(c) + line('M22 35l10-10 10 10-10 8z', cream, 3);
+    case 'starSpinel': return gem(c) + path('M32 18l4 10 10 4-10 4-4 10-4-10-10-4 10-4z', cream);
+    case 'deepIolite': return gem(c) + line('M23 28l9 9 9-9M26 37l6 6 6-6', cream, 3);
     case 'roseFin': return fish(c) + path('M20 25l11-14 2 7 10-7-4 13zM24 42l11 11 2-13z', '#ed4564');
     case 'lyreBass': return fish(c) + line('M41 24q8-14 17-12M40 38q10 14 18 8', brass);
     case 'inkPuffer': return path('M43 31l14-12v26l-14-6zM14 22l-3-10 13 4 7-9 6 10 10-5-2 13-8 21 1 11-12-6-9 6-1-12z', '#69c9be') +

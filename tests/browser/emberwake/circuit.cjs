@@ -165,7 +165,7 @@ async function run() {
     await tap('#touchUse');
     await page.locator('.boss-grid').waitFor();
     assert.equal(await page.locator('.boss-card').count(), 10);
-    assert.equal(await page.locator('.boss-card button:disabled').count(), 1);
+    assert.equal(await page.locator('.boss-card button:disabled').count(), 0);
     await page.waitForFunction(() => [...document.querySelectorAll('.boss-card img')].every(img => img.naturalWidth > 0));
     await page.setViewportSize({ width: 1024, height: 820 });
     await capture('register');
@@ -212,7 +212,7 @@ async function run() {
     await returned.stage(.5, 21, 39.5, 0);
     await returned.page.keyboard.press('e');
     await returned.page.getByRole('button', { name: 'Summon', exact: true }).first().waitFor();
-    assert.equal(await returned.page.locator('.boss-card button:enabled').count(), 9);
+    assert.equal(await returned.page.locator('.boss-card button:enabled').count(), 10);
     await returned.page.locator('#resume').click();
     await returned.page.waitForFunction(() => !!document.pointerLockElement);
     await returned.gate('stars', 'hub');
@@ -307,7 +307,7 @@ async function run() {
           a.island === id && qa.scene.actorMeshes.get(a.id)?.visible), region.id);
         if (region.species.form === 'snowHare') await capture('snow-hare');
       }
-      const views = { bearDen: .57, bounce: .42, aquifer: .1, loom: .52, glide: .24, furnace: .35, reflection: .38, thicket: .3 };
+      const views = { sundial: .45,  bearDen: .57, bounce: .42, aquifer: .1, loom: .52, glide: .24, furnace: .35, reflection: .38, thicket: .3 };
       const route = g.world.wayCaches.find(c => Object.hasOwn(views, c.structure));
       if (process.env.EVIDENCE_DIR) {
         const east = route.structure === 'thicket';
@@ -334,15 +334,17 @@ async function run() {
       assert(g.state.quest.circuit.clears.includes(id));
       State.decode(sea.checkpoint());
     }
-    await page.waitForFunction(() => qa.scene.circuit.seals.filter(s => s.halo.visible).length === 9);
+    await page.waitForFunction(() => qa.scene.circuit.seals.filter(s => s.halo.visible).length === 10);
     await stage(.5, 21, 27.5, .42);
-    await capture('nine-lights');
-    await checkSealed('void');
-    await checkSealed('devourer');
+    await capture('ten-lights');
+    await gate('devourer', 'ruin');
+    await capture('devourer-entrance');
+    await gate('landing', 'hub');
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();
     await host.close();
   }
 }
-run().catch(error => { console.error(error); process.exitCode = 1; });
+exports.join = join;
+if (require.main === module) run().catch(error => { console.error(error); process.exitCode = 1; });

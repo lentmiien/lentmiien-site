@@ -64,7 +64,7 @@ test('the central gate requires clears from ten distinct worlds, independent of 
   expect(locked([])).toBe(true);
   expect(locked([...routes.slice(1), routes[1]])).toBe(true);
   expect(locked(routes.slice().reverse())).toBe(false);
-  expect(gate.destination).toBeUndefined();
+  expect(gate.destination).toEqual({ realm: 'ruin', gate: 'landing' });
 });
 
 test('v12 retains wards, restores both stairways and round trips the exact current archive', () => {
@@ -99,7 +99,7 @@ test('ten illustrated challenges and every legacy guardian, server allowlist and
     if (locked) expect(start(a, id)).toBe(false);
   }
   expect(art.size).toBe(22);
-  for (const payload of [summon('__proto__'), summon('delta', 'void'), summon([]), { op: 'summon', boss: 'delta' },
+  for (const payload of [summon('__proto__'), summon('delta', 'ruin'), summon([]), { op: 'summon', boss: 'delta' },
     { ...summon(), user: bob }, { ...summon(), damage: 999 }]) expect(validAction(payload)).toBe(false);
   expect(sea.action(b, summon()).ok).toBe(false);
   face(a, desk);
@@ -345,7 +345,7 @@ test('the two stages reject edits, vessels, mining, placement and forged saves',
     s => { s.arena.expedition.bout.id = 'gale'; },
     s => { s.arena.expedition.bout.touched = -1; },
     s => { s.arena.expedition.creatures['bout-delta:0'].health = 0; },
-    s => { s.crew[0].data.quest.circuit.wins = ['void']; },
+    s => { s.crew[0].data.quest.circuit.wins = ['ruin']; },
     s => { s.crew[0].data.quest.circuit.clears = ['delta']; },
     s => { s.crew[0].data.quest.circuit.entry = ''; },
     s => { s.crew[0].data.realm = 'delta'; }
@@ -485,6 +485,7 @@ test('v13 keeps the active bout and Vesper contributors without granting new rou
   start(b);
   strike(b);
   const raw = sea.checkpoint(), old = JSON.parse(raw);
+  require('./legacy').beforeDescent(old);
   old.version = 13;
   for (const id of Object.keys(D.orrery.routes)) delete old[id];
   for (const { data } of old.crew) {
@@ -528,7 +529,7 @@ test('parallel hunts survive restart, expire separately and award an absent cont
   const raw = sea.checkpoint();
   expect(readArchive(archive(raw), clock.now)).toBe(raw);
   for (const patch of [{ hunts: ['silk', 'silk'] }, { hunts: ['silk'] }, { hunts: ['rime', 'silk'] },
-    { clears: ['thorn'] }, { wins: ['thorn', 'silk', 'silk'] }, { wins: ['thorn', 'silk', 'void'] }]) {
+    { clears: ['thorn'] }, { wins: ['thorn', 'silk', 'silk'] }, { wins: ['thorn', 'silk', 'ruin'] }]) {
     const bad = JSON.parse(raw);
     Object.assign(bad.crew[0].data.quest.circuit, patch);
     expect(() => State.validate(bad)).toThrow();
@@ -550,7 +551,7 @@ test('parallel hunts survive restart, expire separately and award an absent cont
   State.decode(restart.checkpoint());
 });
 
-test('all eight passages, local edits, returns and nine lights work in reverse order', () => {
+test('all ten passages, local edits, returns and ten lights work in reverse order', () => {
   const { a, sea } = crew();
   for (const [i, id] of [...W.realms.areas].reverse().entries()) {
     expect(start(a, id)).toBe(true);
@@ -568,8 +569,8 @@ test('all eight passages, local edits, returns and nine lights work in reverse o
     expect(cross(a, 'landing')).toBe(true);
     expect(a.state.player.x).toBe(a.world.gateArrival(id).x);
     expect(a.state.quest.circuit.clears).toHaveLength(i + 1);
-    expect(cross(a, 'devourer')).toBe(false);
-    expect(cross(a, 'void')).toBe(false);
+    expect(cross(a, 'devourer')).toBe(i === 9);
+    if (i === 9) expect(cross(a, 'landing')).toBe(true);
     expect(cross(a, 'landing')).toBe(true);
   }
   const saved = State.decode(sea.checkpoint());

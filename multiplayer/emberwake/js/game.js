@@ -158,7 +158,7 @@
     };
   }
   function newPassage() {
-    return { circuit: { entry: '', wins: [], clears: [], arenaHit: false, hunts: [] }, echoes: [], highwaterOpen: [], tuning: { bloom: 0, deep: 0 }, daily: {}, wayfinder: false, legendary: false, starBreaker: false,
+    return { circuit: { entry: '', wins: [], clears: [], arenaHit: false, hunts: [], finalHit: false, vault: false }, echoes: [], highwaterOpen: [], tuning: { bloom: 0, deep: 0 }, daily: {}, wayfinder: false, legendary: false, starBreaker: false,
       godTide: false, sunMantle: false, eclipseRing: false, nextMiniature: 0,
       ...Object.fromEntries(D.afterglowLegends.map(id => [id, false])) };
   }
@@ -384,6 +384,7 @@
     }
     canFightGuardian(actor) {
       if (!actor.species.guardian) return true;
+      if (actor.species.final) return W.realms.areas.every(id => this.state.quest.circuit.clears.includes(id));
       if (W.realms.highwater[this.world.realm]) return this.state.quest.tuning[this.world.realm] === 3;
       if (!W.realms.wardRoutes[this.world.realm] && !W.realms.courts[this.world.realm]) return true;
       const p = this.state.player;
@@ -394,7 +395,7 @@
         (!this.state.expedition.guardianDefeated && this.world.guardianGateAt(x, z));
     }
     isSanctuary(x, z) {
-      return this.state.expedition.guardianDefeated !== undefined &&
+      return (this.world.realm === 'hollow' || this.state.expedition.guardianDefeated !== undefined) &&
         this.world.isSacred(x, z) && !this.lockedGateAt(x, z);
     }
     creatureDamage(amount) {
@@ -856,6 +857,7 @@
         return true;
       }
       if (this.selected() === 'rod' && this.state.inventory.rod) {
+        if (this.world.realm === 'hollow') return this.notify('No water here. Select a pickaxe and hold Mine at a geode.');
         const d = this.direction(),
           x = p.x + d.x * 4,
           z = p.z + d.z * 4;
@@ -883,6 +885,7 @@
         this.notify('Boarded vessel. Mouse steers; E moors.');
         return true;
       }
+      if (this.world.realm === 'hollow') return this.notify('Use a crossing or the assay counter. Hold Mine with a pickaxe at a geode.');
       if (p.y < C.sea + .6 && !this.world.solid(p.x, C.sea - 1, p.z) && this.state.inventory[this.selected()] && items[this.selected()]?.boat) return this.launchBoat(this.selected());
       if (p.y < C.sea + 1.5 && p.y > C.sea - 2) {
         const beach = key(Math.floor(p.x / 6), 0, Math.floor(p.z / 6));

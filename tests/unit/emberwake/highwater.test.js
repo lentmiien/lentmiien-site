@@ -128,7 +128,7 @@ test('both personal crossings, the level cap, ordered trials and a single mirror
   }
 });
 
-test('each of seventeen wells is personal, protected, atomic on overflow and refreshed by the host’s UTC day', () => {
+test('each dew well is personal, protected, atomic on overflow and refreshed by the host’s UTC day', () => {
   let now = day - 1;
   const sea = new Simulation(State.initial(386), () => now);
   const a = sea.connect(alice), b = sea.connect(bob);
@@ -136,7 +136,7 @@ test('each of seventeen wells is personal, protected, atomic on overflow and ref
   expect(use(a, a.world.dewWell).ok).toBe(false);
   expect(a.state.quest.daily).toEqual({});
   a.give({ log: -100 });
-  for (const realm of Object.keys(W.realms.names)) {
+  for (const realm of Object.keys(W.realms.names).filter(id => !['hollow', 'treasury', 'ruin'].includes(id))) {
     for (const g of [a, b]) {
       sea.enterRealm(g, realm);
       const well = g.world.dewWell;

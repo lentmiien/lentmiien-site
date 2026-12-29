@@ -27,6 +27,7 @@ function encounter(realm, site) {
         expect(sea.action(g, { op: 'summon', boss: site.id.slice(5), replace: null }).ok).toBe(true);
       }
     }
+    if (realm === 'ruin') g.state.quest.circuit.clears = [...W.realms.areas];
     if (W.realms.areas.includes(realm)) g.state.quest.circuit.wins.push(realm);
     g.state.quest.wards.push(realm);
     g.state.quest.tuning[realm] = 3;

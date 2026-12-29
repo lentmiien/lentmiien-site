@@ -16,10 +16,10 @@ const shell = { x: -114, y: 25, z: 45 };
 test.each([0, 123, 741092, 2147483647])('Sunwake %i has a dry, walkable descent above the old cave', seed => {
   const sea = new Simulation(State.initial(seed)), g = sea.connect(alice);
   const world = sea.world, p = g.state.player;
-  expect(gate).toMatchObject({ x: D.islands[0].x, z: D.islands[0].z, future: true });
+  expect(gate).toMatchObject({ x: D.islands[0].x, z: D.islands[0].z, destination: { realm: 'hollow' } });
   expect(world.surfaceHeight(x, z + 5)).toBe(y - 1);
   expect(world.mapColumn(x, z + 5).h).toBe(y - 1);
-  expect(world.get(x, y, z)).toBe(D.ids.dormantGate);
+  expect(world.get(x, y, z)).toBe(D.ids.reachGate);
   expect(world.get(shell.x, shell.y, shell.z)).toBe(D.ids.relic);
   expect(world.get(shell.x - 5, shell.y, shell.z - 5)).toBe(D.ids.sandstone);
   expect(world.get(-119, 5, 83)).toBe(D.ids.relic);
@@ -47,10 +47,10 @@ test.each([0, 123, 741092, 2147483647])('Sunwake %i has a dry, walkable descent 
 test('both door leaves and the keystone can only report the lock, even to a veteran', () => {
   const sea = new Simulation(State.initial(123)), g = sea.connect(alice);
   const { player, quest } = g.state;
-  expect(gate.destination).toBeUndefined();
+  expect(gate.destination.realm).toBe('hollow');
   expect(W.realms.names.underworld).toBeUndefined();
-  expect(W.realms.opponent('void')).toBeNull();
-  expect(W.realms.gates.hub.find(g => g.id === 'devourer').destination).toBeUndefined();
+  expect(W.realms.opponent('void').species.form).toBe('king');
+  expect(W.realms.gates.hub.find(g => g.id === 'devourer').destination.realm).toBe('ruin');
   expect(use(g, gate)).toBe(false);
   expect(g.message).toMatch(/Locked.*Devourer.*whole crew/);
   g.world.set(100, 61, 0, D.ids.baseMarker);
@@ -108,6 +108,7 @@ function oldCrew() {
   g.state.secrets.push('tropic');
   sea.connect(bob);
   const save = State.decode(sea.checkpoint());
+  require('./legacy').beforeDescent(save);
   save.version = 13;
   for (const id of Object.keys(D.orrery.routes)) delete save[id];
   for (const { data } of save.crew) {
@@ -150,7 +151,7 @@ test('v13 fits the gate once, keeping offshore berths, loose storage, receipts a
   expect(sea.world.get(-257, 16, 150)).toBe(D.ids.plank);
   expect(sea.world.gates[0].x).toBe(-257 + old.homeLayout[0][0]);
   expect(sea.world.gates[1]).toEqual(gate);
-  expect(sea.world.get(x, y, z)).toBe(D.ids.dormantGate);
+  expect(sea.world.get(x, y, z)).toBe(D.ids.reachGate);
   expect(g.state.player).toMatchObject({ x: x + .5, y: y + .01, z: z + 7.5 });
   expect(sea.world.get(shell.x + 4, shell.y, shell.z)).toBe(D.ids.glass);
   const [rotated] = Object.keys(upgraded.facings);

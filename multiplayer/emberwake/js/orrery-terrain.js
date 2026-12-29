@@ -33,6 +33,8 @@
         return Math.min(19 + 4 * Math.floor(n * 3), 6 + 1.8 * Math.min(periodic(x - 30, 72), periodic(z + 17, 68)));
       case 'veil':
         return 5 + 22 * n + 3 * Math.cos((Math.abs(x) - z) / 16);
+      case 'void':
+        return Math.min(16 + n * 23, 6 + periodic(r + 9 * Math.cos(3 * Math.atan2(x, z)), 66));
       case 'thorn':
         return Math.min(14 + 19 * n, 5 + .67 * Math.abs(r - 77 - 30 * Math.cos(5 * Math.atan2(x, z))));
     }
@@ -42,6 +44,24 @@
   // the protected 16 m radius. No switches, inventory gates or shared timers.
   function treasureRoute(structure, { Ground, Stem, Rock, Leaf, Tile, Ore, Lamp }, put, square, coffer) {
     switch (structure) {
+      case 'sundial': {
+        square(13, (u, v, r) => {
+          if (Math.abs(r - 12) < .7) put(u, 20, v, Tile);
+          if (Math.abs(r - 12) < .6 && Math.cos(12 * Math.atan2(u, v)) > .95 && v < 11)
+            put(u, 21, v, Lamp);
+        });
+        for (let i = 0; i <= 28; i++) {
+          const x = Math.max(0, Math.min(8, i - 14)), z = Math.max(-4, 10 - i, i - 26);
+          const y = 20 + Math.floor(i / 2);
+          for (let w = -1; w <= 1; w++) {
+            const u = i < 14 || i > 22 ? x + w : x, v = u === x ? z + w : z;
+            put(u, y, v, w ? Stem : Tile);
+          }
+          if (i === 14 || i === 22) for (let j = 21; j < y; j++) put(x, j, z, Rock);
+        }
+        coffer(8, 35, 2);
+        break;
+      }
       case 'bearDen':
         // A sleeping polar bear forms the vault. Leave the lower jaw open.
         square(12, (u, v) => {
@@ -281,6 +301,7 @@
         case 'gale': inlay = periodic(x + z * .5, 12) < .75; break;
         case 'rust': inlay = Math.abs(r - (Math.sin(16 * a) > 0 ? 30 : 34)) < 1; break;
         case 'veil': inlay = Math.abs(Math.hypot(x, z * 1.5) - 34) < 1; break;
+        case 'void': inlay = Math.abs(r - 29 - 6 * Math.abs(Math.sin(5 * a))) < 1; break;
         case 'thorn': inlay = Math.abs(r - 30 - 7 * Math.cos(5 * a)) < 1; break;
       }
       return inlay ? Tile : Rock;
@@ -328,6 +349,10 @@
         case 'veil':
           for (let y = 0; y < 16; y++)
             if (bay < .19 || y > 6 + crown) put(21 + y, y % 7 ? Rock : Tile);
+          break;
+        case 'void':
+          for (let y = 0; y <= 6 + 3 * crown; y++)
+            put(21 + y, y === 6 + 3 * crown ? Leaf : y % 6 ? Rock : Tile);
           break;
         case 'thorn':
           for (let y = 0; y < 17; y++) {
@@ -396,6 +421,11 @@
           if (r < 5) put(top - Math.floor(r * .6), Leaf);
           if (r > 3.9 && r < 5 && dx * dz % 3)
             for (let y = top - 2; y > h + 2; y--) put(y, Leaf);
+          break;
+        case 'void':
+          if (!r) pillar(top, Stem);
+          if (r <= 4 && (r < 1 || Math.cos(5 * angle) > .15))
+            put(top + Math.floor(r / 2), r < 1 ? Ore : Leaf);
           break;
         case 'thorn':
           if (r < 1.5) pillar(top, Stem);

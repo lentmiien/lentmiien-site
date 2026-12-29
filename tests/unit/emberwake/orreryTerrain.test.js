@@ -11,10 +11,11 @@ function open(g, id) {
   expect(use(g, g.world.gates.find(site => site.id === id))).toBe(true);
 }
 
-// Walk each of the eight special routes using the real 20 Hz collider.
+// Walk each of the nine special routes using the real 20 Hz collider.
 // Coordinates are relative to the landmark. No equipment, edits or warps
 // after stepping into the clearing. The end of every route needs a Use ray.
 const traversals = {
+  sundial: [[0, 15], [0, -4], [8, -4], [8, 0]],
   bearDen: [[0, 15], [0, -3]],
   bounce: [[-9, 12], [-9, 0], [-3, 0, 'jump'], [3, 0, 'jump'], [9, 0, 'jump']],
   aquifer: [[0, 15], [0, 3, 'dive'], [0, 0, 'dive']],
@@ -164,7 +165,7 @@ test.each([1, 2147483647])('arrival, court, local materials and seams at seed %i
 test('all local crafts consume obtainable ingredients at the proper station', () => {
   const g = understory(), s = g.state;
   use(g, g.world.gates[1]);
-  expect(D.orrery.recipes).toHaveLength(56);
+  expect(D.orrery.recipes).toHaveLength(63);
   for (const id of routes) {
     open(g, id);
     for (const [out, count, cost, station] of D.orrery.recipes.filter(([key]) => key.startsWith(id))) {
@@ -297,7 +298,7 @@ test('tiller and hook affect travel and catches without changing the personal fi
   expect(State.decode(g.sea.checkpoint()).derby.today.kiteMarlin.mm).toBe(900);
 });
 
-test('each of the 24 local species can spawn near its landmark and supplies materials or a matching crop', () => {
+test('each of the 27 local species can spawn near its landmark and supplies materials or a matching crop', () => {
   const g = understory(), s = g.state;
   use(g, g.world.gates[1]);
   const forms = new Set();

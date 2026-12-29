@@ -1,4 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
+import { threshold } from './circuit-effects.js';
 
 // Shallow relief on the solid voxels. Keep all four chains and the lock
 // inside the player's collision margin, including when viewed edge-on.
@@ -79,6 +80,7 @@ export class UnderworldGate {
     box(0, 3.04, .256, .29, .62, .018, dark);
     box(0, 2.83, .256, .46, .21, .018, dark);
     // Gold threads down the stairs, continuing onto the lower flagstones.
+    const doorCount = relief.length;
     for (let v = 2; v <= window.EWRealms.sunwake.stairs.z - gate.z; v++) {
       const y = world.surfaceHeight(gate.x, gate.z + v) + 1 - gate.y;
       for (const sign of [-1, 1]) {
@@ -89,17 +91,39 @@ export class UnderworldGate {
     const geometry = new THREE.BoxGeometry(), material = new THREE.MeshBasicMaterial();
     this.metal = new THREE.InstancedMesh(geometry, material, relief.length);
     relief.forEach(([matrix, ink], i) => {
-      this.metal.setMatrixAt(i, matrix);
-      this.metal.setColorAt(i, color.set(ink));
+      // Keep the stair threads at the start of the batch after unlocking.
+      const slot = (i + relief.length - doorCount) % relief.length;
+      this.metal.setMatrixAt(slot, matrix);
+      this.metal.setColorAt(slot, color.set(ink));
     });
+    this.lockedCount = relief.length;
+    this.stairCount = relief.length - doorCount;
     this.sparks = new THREE.InstancedMesh(geometry, material, 88);
     this.sparks.frustumCulled = false;
     for (let i = 0; i < this.sparks.count; i++)
       this.sparks.setColorAt(i, color.set([glow, light, '#fff2c0', '#ff5020'][i % 4]));
-    root.add(this.metal, this.sparks);
+    // A luminous threshold replaces the locked relief. The same solid
+    // door cells remain the Use target on either side of the unlock.
+    this.passage = new THREE.Group();
+    this.clock = { value: 0 };
+    const current = threshold(true, this.clock);
+    for (let i = 0; i < 7; i++) {
+      const h = heights[Math.abs(i - 3)];
+      const panel = new THREE.PlaneGeometry(1, h);
+      // One continuous whirl across the stepped silhouette.
+      const uv = panel.attributes.uv;
+      for (let j = 0; j < uv.count; j++) uv.setXY(j, (i + uv.getX(j)) / 7, uv.getY(j) * h / heights[0]);
+      const strip = new THREE.Mesh(panel, current);
+      strip.position.set(i - 3, h / 2, .065);
+      this.passage.add(strip);
+    }
+    root.add(this.metal, this.sparks, this.passage);
     scene.add(root);
   }
-  render({ time, player, settings }) {
+  render({ time, player, settings, underworldOpen }) {
+    this.clock.value = time;
+    this.metal.count = underworldOpen ? this.stairCount : this.lockedCount;
+    this.passage.visible = !!underworldOpen;
     const { root, gate, sparks, piece } = this;
     root.visible = Math.hypot(player.x - gate.x, player.z - gate.z - 10) < settings.view * 16 + 12;
     if (!root.visible) return;

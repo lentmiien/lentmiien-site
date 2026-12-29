@@ -225,9 +225,9 @@
   .touch-play #objective { max-width: 29%; }
 }
 
-/* The court stays visible on small touch screens during shield counters. */
+/* Keep the court and underground maps visible on small touch screens. */
 @media (max-width: 920px), (max-height: 640px) {
-  .touch-play #miniChart.court {
+  .touch-play #miniChart:is(.court, .cave) {
     display: block;
     top: calc(max(6px, env(safe-area-inset-top)) + 54px);
     right: var(--side);
@@ -235,20 +235,20 @@
     padding: 3px;
     background: var(--glass);
   }
-  .touch-play #miniChart.court canvas {
+  .touch-play #miniChart:is(.court, .cave) canvas {
     width: 100%;
     height: auto;
     image-rendering: auto;
   }
 }
 @media (max-width: 700px) {
-  .touch-play #miniChart.court { top: calc(max(6px, env(safe-area-inset-top)) + 82px); }
-  .touch-play #miniChart.court + #objective { max-width: min(52%, calc(100% - 3 * var(--side) - 106px)); }
+  .touch-play #miniChart:is(.court, .cave) { top: calc(max(6px, env(safe-area-inset-top)) + 82px); }
+  .touch-play #miniChart:is(.court, .cave) + #objective { max-width: min(52%, calc(100% - 3 * var(--side) - 106px)); }
 }
 @media (max-height: 510px) {
-  .touch-play #miniChart.court + #objective { max-width: 42%; }
-  .touch-play #miniChart.court + #objective #objectiveText { display: none; }
+  .touch-play #miniChart:is(.court, .cave) + #objective { max-width: 42%; }
+  .touch-play #miniChart:is(.court, .cave) + #objective #objectiveText { display: none; }
 }
 @media (max-height: 360px) {
-  .touch-play #miniChart.court + #objective { max-width: 29%; }
+  .touch-play #miniChart:is(.court, .cave) + #objective { max-width: 29%; }
 }

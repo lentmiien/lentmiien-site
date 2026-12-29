@@ -14,9 +14,10 @@
     typeof module === 'object' ? require('./circuit-catalog.js') : root.EWCircuitCatalog,
     typeof module === 'object' ? require('./orrery-catalog.js') : root.EWOrreryCatalog,
     typeof module === 'object' ? require('./events.js') : root.EWEvents,
+    typeof module === 'object' ? require('./descent-catalog.js') : root.EWDescent,
     typeof module === 'object' ? require('./provisions.js') : root.EWProvisions);
   if (typeof module === 'object') module.exports = api;else root.EWData = api;
-})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach, expedition, frontier, highwater, solstice, house, eventCatalog, afterglow, understory, circuit, orrery, events, provisions) {
+})(typeof window !== 'undefined' ? window : globalThis, function (expansions, sky, reach, expedition, frontier, highwater, solstice, house, eventCatalog, afterglow, understory, circuit, orrery, events, descent, provisions) {
   'use strict';
 
   const C = {
@@ -32,7 +33,7 @@
     pack: 24000,
     stack: 12000,
     maxEdits: 45000,
-    version: 14
+    version: 15
   };
   // Only generated chunks use packed cells. Checkpoints and deltas store numeric IDs.
   function createChunk() {
@@ -581,7 +582,7 @@
   }
   block('baseMarker', 'Harbor pennant', '#ed9750', { shape: 'pennant', grain: 'sail' });
   block('tideCoffer', 'Salvager’s coffer', '#64c4bb', { shape: 'coffer', grain: 'coffer', tier: 99 });
-  for (const pack of [reach, expedition, frontier, highwater, solstice, house, eventCatalog, afterglow, understory, circuit, orrery]) {
+  for (const pack of [reach, expedition, frontier, highwater, solstice, house, eventCatalog, afterglow, understory, circuit, orrery, descent]) {
     if (blocks.length !== pack.firstBlock) throw new Error('Expedition block IDs changed');
     for (const args of pack.blocks) {
       if (args) block(...args);
@@ -616,6 +617,7 @@
     eventCatalog,
     events,
     orrery,
+    descent,
     provisions,
     legends: highwater.legends,
     statues: understory.statues,

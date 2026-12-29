@@ -59,7 +59,55 @@ class Circuit {
   touch() {
     if (this.state.bout) this.state.bout.touched = this.sea.now();
   }
+  // Encounter timers use active world seconds. Positions are transient, but
+  // reloading the room cannot refill a wounded sentinel or erase a wave.
+  advanceOrbit(visitors) {
+    const { expedition } = this.sea.realms.ruin.shared;
+    const { creatures } = expedition;
+    const now = this.sea.time;
+    if (creatures['devourer:0']?.health === 0) return;
+    const live = visitors.some(g => {
+      const p = g.state.player;
+      return p.health > 0 && !g.isSanctuary(p.x, p.z);
+    });
+    // Waiting in the sanctuary cannot restart the 30-second countdown.
+    // Resume with at most one wave, even after a long absence.
+    if (!live) return;
+    if (!expedition.nextWave) expedition.nextWave = now + D.descent.wave;
+    if (now < expedition.nextWave) return;
+    expedition.nextWave = now + D.descent.wave;
+    const imp = this.sea.realms.ruin.world.habitats.find(site => site.species.summon);
+    let spawned = 0;
+    for (let i = 0; i < imp.count && spawned < 2; i++) {
+      const id = imp.id + ':' + i;
+      if (creatures[id]?.health) continue;
+      creatures[id] = { health: imp.species.health, respawn: 0 };
+      spawned++;
+    }
+  }
+  resetOrbit(won = false) {
+    const { expedition } = this.sea.realms.ruin.shared;
+    expedition.nextWave = 0;
+    for (const id of Object.keys(expedition.creatures)) {
+      if (id !== 'devourer:0') delete expedition.creatures[id];
+    }
+    if (!won) {
+      const sentinel = this.sea.realms.ruin.world.habitats.find(site => site.species.sentinel);
+      expedition.creatures['sunEater:0'] = { health: sentinel.species.health, respawn: 0 };
+    }
+    for (const g of this.sea.online.values()) {
+      if (g.state.realm === 'ruin') for (const a of g.encounters.actors) a.alive = false;
+    }
+    this.eachSailor((c, sailor) => {
+      if (won && c.finalHit) {
+        c.vault = true;
+        sailor?.notify('The Devourer fell! Use the gold stone west of the entrance for the Dawn Vault.');
+      }
+      c.finalHit = false;
+    });
+  }
   resetHunt(id) {
+    if (id === 'ruin') return this.resetOrbit();
     this.eachSailor(c => { c.hunts = c.hunts.filter(area => area !== id); });
   }
   damage(g, actor, killed) {

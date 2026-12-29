@@ -1,4 +1,5 @@
 import { UnderworldGate } from './underworld-gate.js';
+import { DescentEffects, devourerShield } from './descent-effects.js';
 import { OrreryLights } from './orrery-lights.js';
 import { orreryFigure, orreryAnimal } from './orrery-figures.js';
 import * as THREE from '../vendor/three.module.min.js';
@@ -26,6 +27,9 @@ const skies = {
   spire: { day: '#a4e0eb', dusk: '#e59861', night: '#14334b', water: '#398f9d', storm: '#c05a35' },
   arena: { day: '#ffc890', dusk: '#ff6842', night: '#3f2752', water: '#602942', storm: '#a73531' },
   hub: { day: '#48366d', dusk: '#712e5a', night: '#130d2e', water: '#26134b', storm: '#a22b54' },
+  ruin: { day: '#421c46', dusk: '#871c47', night: '#170d2a', water: '#26134b', storm: '#a22b54' },
+  treasury: { day: '#ffa651', dusk: '#cd5473', night: '#493351', water: '#26134b', storm: '#a22b54' },
+  hollow: { day: '#151529', dusk: '#151529', night: '#151529', water: '#151529', storm: '#151529' },
   delta: { day: '#ffc1b9', dusk: '#d24c85', night: '#29204f', water: '#167e8e', storm: '#682c67' },
   cap: { day: '#71b7a5', dusk: '#d16697', night: '#161338', water: '#167972', storm: '#872862' },
   bone: { day: '#ffe0ae', dusk: '#ee824e', night: '#28295f', water: '#297fba', storm: '#b54228' },
@@ -35,6 +39,7 @@ const skies = {
 export class Renderer {
   constructor(canvas, game, audio) {
     this.game = game;
+    this.underground = game.world.realm === 'hollow';
     this.reach = game.world.realm === 'reach';
     this.continent = game.world.realm !== 'home';
     const palette = skies[game.world.realm];
@@ -63,11 +68,12 @@ export class Renderer {
     this.renderer.info.autoReset = false;
     this.scene = new THREE.Scene();
     if (game.world.realm === 'home') this.underworld = new UnderworldGate(this.scene, game.world);
-    if (W.realms.immutable(game.world.realm)) this.circuit = new CircuitEffects(this.scene, game.world);
+    if (D.descent.maps.includes(game.world.realm)) this.descent = new DescentEffects(this.scene, game.world);
+    if (['arena', 'hub'].includes(game.world.realm)) this.circuit = new CircuitEffects(this.scene, game.world);
     this.crew = new CrewAvatars(this.scene);
     if (game.world.realm === 'delta') this.keyboard = new KeyboardBridge(this.scene, game.world, audio);
     if (D.orrery.routes[game.world.realm]) this.orrery = new OrreryLights(this.scene, game.world);
-    if (!this.circuit) this.wildlife = new AmbientWildlife(this.scene, game.world, D.C.sea);
+    if (!W.realms.immutable(game.world.realm) && !this.underground) this.wildlife = new AmbientWildlife(this.scene, game.world, D.C.sea);
     this.far = new THREE.Scene();
     this.far.background = new THREE.Color('#87b8bc');
     this.scene.fog = new THREE.Fog('#87b8bc', 46, 86);
@@ -106,6 +112,7 @@ export class Renderer {
     this.horizonWater = farOcean.material;
     farOcean.position.y = D.C.sea - .2;
     this.far.add(farOcean);
+    farOcean.visible = !this.underground;
     this.material = new THREE.MeshLambertMaterial({
       vertexColors: true
     });
@@ -124,8 +131,8 @@ export class Renderer {
     this.scene.add(this.target);
     this.makeNightSky();
     this.distant = [];
-    if (this.continent) this.makeContinentalHorizon();
-    else this.makeDistant();
+    if (!this.continent) this.makeDistant();
+    else if (!this.underground) this.makeContinentalHorizon();
     this.horizonMaterials = new Set(this.distant.map(({ mesh }) => mesh.material));
     this.skyTiles = new Map();
     this.skyScene = new THREE.Scene();
@@ -209,18 +216,24 @@ export class Renderer {
     this.highwater?.light(time, sky, this.ambient);
     this.far.fog.color.copy(sky);
     this.scene.fog.color.copy(sky);
+    this.skyBodies.visible = !this.underground;
     this.skyBodies.position.set(player.x, player.y, player.z);
     this.sunDisc.position.set(-Math.cos(angle) * 490, elevation * 440, -170);
     this.moonDisc.position.copy(this.sunDisc.position).multiplyScalar(-1);
     this.sunDisc.visible = elevation > -.03;
     this.moonDisc.visible = elevation < .03;
-    const orrery = this.game.world.realm === 'hub';
+    const orrery = ['hub', 'ruin'].includes(this.game.world.realm);
     this.stars.material.opacity = orrery ? .95 : (1 - day) * .92;
     this.stars.visible = orrery || day < .99;
     this.sun.position.copy(elevation >= 0 ? this.sunDisc.position : this.moonDisc.position);
     this.sun.intensity = .48 + 1.52 * day;
     this.sun.color.setRGB(.58 + .42 * day, .71 + .18 * day, 1 - .24 * day);
-    this.ambient.intensity = .85 + 1.15 * day;
+    this.ambient.intensity = this.underground ? 1.65 : .85 + 1.15 * day;
+    if (this.underground) {
+      this.sun.intensity = .7;
+      this.sun.position.set(10, 50, 20);
+      this.sun.color.set('#bcbcff');
+    }
     this.skySun.position.copy(this.sun.position);
     this.skySun.color.copy(this.sun.color);
     this.skySun.intensity = this.sun.intensity;
@@ -248,6 +261,7 @@ export class Renderer {
     }
   }
   updateWater() {
+    if (this.underground) return;
     const world = this.game.world, p = this.game.state.player;
     const region = `${Math.floor(p.x / 32)},${Math.floor(p.z / 32)}`;
     if (this.waterRevision === world.revision && this.waterRegion === region || performance.now() < this.waterNext) return;
@@ -313,8 +327,8 @@ export class Renderer {
       this.actorMaterials = new Map();
       const realm = this.game.world.realm;
       const frontier = W.realms.wardRoutes[realm];
-      if (W.realms.surveys[realm] || frontier || this.highwater || W.realms.courts[realm]) {
-        this.gateRings = this.game.world.gates.map(gate => {
+      if (realm === 'ruin' || this.underground || W.realms.surveys[realm] || frontier || this.highwater || W.realms.courts[realm]) {
+        this.gateRings = this.game.world.gates.filter(g => g.id !== 'vault').map(gate => {
           const radius = W.realms.sacredRadius;
           const ring = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1.1, 64, 1, true),
             new THREE.MeshBasicMaterial({ transparent: true, opacity: .28, depthWrite: false, side: THREE.DoubleSide }));
@@ -358,10 +372,21 @@ export class Renderer {
           mesh.position.set(x, y, z); mesh.scale.set(sx, sy, sz); group.add(mesh);
           return mesh;
         };
-        if (actor.species.guardian) this.shapeGuardian(actor.species.form, box, group);
-        else if (actor.species.form === 'skimmer') this.shapeSkimmer(box, group);
+        if (actor.species.guardian) {
+          this.shapeGuardian(actor.species.form, box, group);
+          if (actor.species.final) devourerShield(group);
+        } else if (actor.species.sentinel) {
+          box(0, .48, 0, .69, .69, .69, 0).rotation.z = Math.PI / 4;
+          for (const side of [-1, 1]) {
+            box(0, .48, side * .36, .38, .38, .06, 1).rotation.z = Math.PI / 4;
+            for (let i = 0; i < 4; i++) {
+              const feather = box(side * (.49 + .08 * i), .67 - .1 * i, .13 + .16 * i, .34, .1, .5, 1);
+              feather.rotation.y = side * .45;
+            }
+          }
+        } else if (actor.species.form === 'skimmer') this.shapeSkimmer(box, group);
         else if (actor.species.roamer) this.shapeComet(box, group);
-        else if (this.orrery) orreryAnimal(actor.species.form, box, group);
+        else if (this.orrery || this.descent) orreryAnimal(actor.species.form, box, group);
         else {
           box(0, .43, 0, .9, .6, .8, 0);
           box(0, .78, 0, .65, .25, .6, 1);
@@ -417,10 +442,21 @@ export class Renderer {
         trim.emissive.set(actor.exposed ? '#ee9360' : this.highwater || W.realms.solstice[this.game.world.realm] ? actor.species.colors[1] : actor.species.form === 'bell' ? '#b387ed' : '#ffc863');
         trim.emissiveIntensity = charged ? .7 + .3 * Math.sin(this.game.state.time * 16) : actor.exposed ? .7 : .13;
         if (group.userData.animate) group.userData.animate(this.game.state.time, charged);
+        if (actor.species.final) {
+          const health = this.game.state.expedition.creatures[actor.id].health;
+          const stage = window.EWActors.finalStage(health, actor.species.health);
+          group.userData.shield(this.game.state.time, actor.exposed, stage, opacity);
+        }
         cast = actor.cast;
       }
-      if (this.orrery && !actor.species.guardian) group.userData.animate?.(this.game.state.time, actor.home.x);
-      if (actor.species.roamer) {
+      if (!actor.species.guardian && (this.orrery || this.descent)) group.userData.animate?.(this.game.state.time, actor.home.x);
+      if (actor.species.sentinel) {
+        group.scale.setScalar(actor.species.scale);
+        const trim = this.actorMaterials.get(actor.island)[1];
+        trim.emissive.set(actor.species.colors[1]);
+        trim.emissiveIntensity = .8 + .2 * Math.sin(this.game.state.time * 6);
+        group.rotation.y = Math.atan2(actor.z - .5, .5 - actor.x);
+      } else if (actor.species.roamer) {
         group.scale.setScalar(actor.species.scale);
         const flare = this.actorMaterials.get(actor.island)[1];
         flare.emissive.set(actor.winding ? '#ff482d' : actor.species.form === 'skimmer' ? actor.species.colors[1] : '#ffa321');
@@ -430,7 +466,7 @@ export class Renderer {
         if (x !== actor.x || z !== actor.z) group.rotation.y = Math.atan2(x - actor.x, z - actor.z);
       } else {
         const p = this.game.state.player;
-        if (!this.game.isSanctuary(p.x, p.z)) {
+        if (actor.species.final || !this.game.isSanctuary(p.x, p.z)) {
           // Orro banks around the centre. Keep the flukes and vent visible
           // from the ring while leaving the body over its actual hit box.
           const bank = actor.species.form === 'whale' ? .85 + .27 * Math.sin(this.game.state.time * 1.9) : 0;
@@ -960,7 +996,7 @@ export class Renderer {
   }
   makeClouds() {
     const g = new THREE.Group();
-    g.visible = this.game.world.realm !== 'hub';
+    g.visible = !this.underground && !['hub', 'ruin'].includes(this.game.world.realm);
     const mat = new THREE.MeshBasicMaterial({
       color: '#f5ebd9',
       transparent: true,
@@ -1127,7 +1163,8 @@ export class Renderer {
       this.lightChunkX = cx;
       this.lightChunkZ = cz;
       this.lightRevision = this.game.world.revision;
-      this.nearbyLights = this.underworld ? this.underworld.lights.map(lamp => ({ ...lamp })) : [];
+      const fixed = this.underworld?.lights || this.game.world.survey.lights || [];
+      this.nearbyLights = fixed.map(lamp => ({ ...lamp }));
       for (const [key, id] of Object.entries(this.game.state.placed)) {
         if (D.blocks[id].category !== 'light') continue;
         const [x, y, z] = W.decodeKey(key);
@@ -1247,6 +1284,7 @@ export class Renderer {
     this.keyboard?.render(s, this.game.peers);
     this.orrery?.render(s, this.game.peers);
     this.underworld?.render(s);
+    this.descent?.render(s);
     const elevation = this.updateDaylight(s.time, p);
     const site = this.game.world.eventIsland;
     const winter = site && s.eventId === D.events.winter26.id;
@@ -1261,7 +1299,7 @@ export class Renderer {
     this.camera.rotation.set(p.pitch, p.yaw, 0);
     this.highwater?.render(s, this.camera);
     this.headlight.position.copy(this.camera.position);
-    this.headlight.intensity = this.game.world.get(p.x, Math.min(79, p.y + 5), p.z) ? 30 : 8;
+    this.headlight.intensity = this.underground ? 26 : this.game.world.get(p.x, Math.min(79, p.y + 5), p.z) ? 30 : 8;
     const submerged = this.game.world.waterAt(eye.x,eye.y,eye.z);
     this.headlight.color.set(submerged ? '#9bdacf' : '#ffe4b2');
     const storm = s.status === 'disaster' || s.status === 'dead';

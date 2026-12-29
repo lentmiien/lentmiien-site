@@ -40,6 +40,35 @@ export function orreryFigure(form, box, group) {
     for (let i = -1; i <= 1; i++) box(i * .18, .43, -.37, .06, .12, .04, 1);
   }
   switch (form) {
+    case 'king':
+    case 'eclipse': {
+      const king = form === 'king';
+      box(0, .47, .05, .55, .66, .37, 0);
+      box(0, .16, .05, .78, .24, .46, 4);
+      box(0, .83, -.04, .43, .35, .38, 2);
+      eyes(.84, -.24, .1);
+      box(0, .49, -.16, .14, .14, .07, 1).rotation.z = .785;
+      for (const s of sides) {
+        swing(box(s * .39, .57, -.03, .17, .49, .22, 4), 'z', s * .45, .21, 3);
+        box(s * .38, .73, -.04, .27, .14, .37, 1);
+        if (king) {
+          box(s * .29, .94, .04, .08, .39, .12, 1).rotation.z = -s * .35;
+          box(s * .49, .49, -.22, .055, .96, .055, 3);
+          box(s * .49, .98, -.22, .14, .14, .11, 1).rotation.z = .785;
+        }
+      }
+      halo(.86, .2, king ? .32 : .51, king ? 7 : 18, king ? .14 : .09);
+      break;
+    }
+    case 'devourer':
+      halo(.54, .02, .53, 20, .16);
+      box(0, .54, 0, .79, .75, .58, 0);
+      box(0, .54, -.32, .7, .44, .1, 2).rotation.z = .785;
+      for (const s of sides) for (let i = 0; i < 4; i++) {
+        const x = (i - 1.5) * .18;
+        swing(box(x, .54 + s * .37, -.36, .12, .22, .13, 3), 'z', s * x, .23, 5);
+      }
+      break;
     case 'stag':
     case 'jackal':
     case 'bison':
@@ -307,6 +336,32 @@ export function orreryAnimal(form, box, group) {
       }
     };
     group.userData.animate(0, 0);
+  }
+  if (form === 'prismBat' || form === 'imp') {
+    const imp = form === 'imp';
+    box(0, .46, 0, .45, .43, .36, 0);
+    box(0, .7, -.12, .49, .31, .33, 0);
+    for (const s of sides) {
+      box(s * .18, .89, -.15, .09, imp ? .28 : .18, .11, imp ? 1 : 0).rotation.z = -s * .41;
+      box(s * .114, .72, -.3, .122, .065, .05, 1).rotation.z = s * .29;
+      box(s * .12, .25, .03, .095, .19, .16, 2);
+    }
+    box(0, .48, -.2, .15, .15, .04, 1).rotation.z = Math.PI / 4;
+    wings(.55, imp ? .45 : .64, .35, imp ? 13 : 18, 1);
+    return;
+  }
+  if (form === 'basaltCrab') {
+    box(0, .38, .04, .76, .4, .7, 0);
+    box(0, .61, .04, .56, .11, .5, 1);
+    for (const s of sides) {
+      box(s * .22, .61, -.31, .1, .21, .08, 2);
+      box(s * .22, .73, -.31, .14, .14, .12, 1);
+      for (let i = 0; i < 3; i++)
+        box(s * .41, .19, .16 * i - .14, .12, .38, .09, 0).rotation.z = .52 * s;
+      box(s * .41, .36, -.42, .26, .25, .29, 1);
+      box(s * .41, .53, -.52, .19, .08, .19, 1).rotation.x = .42;
+    }
+    return;
   }
   if (['tern', 'pollenKite', 'vulture', 'swift', 'heron', 'thornbill'].includes(form)) {
     const heron = form === 'heron', swift = form === 'swift', kite = form === 'pollenKite';

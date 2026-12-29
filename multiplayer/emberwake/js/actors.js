@@ -40,6 +40,13 @@
   function footprints(cast) {
     if (cast.beat !== undefined) return combat.shapes(cast);
     const [ox, oy, oz] = cast.origin, [x, y, z] = cast.aim;
+    if (cast.form === 'devourer') {
+      const shapes = [{ kind: 'disc', x, y, z, radius: 5 }];
+      const angle = Math.atan2(x - ox, z - oz);
+      if (cast.stage >= 2) shapes.push({ kind: 'fault', x, y, z, angle, length: 92, width: 5 });
+      if (cast.stage === 3) shapes.push({ kind: 'fault', x, y, z, angle: angle + Math.PI / 2, length: 92, width: 5 });
+      return shapes;
+    }
     // Afterglow shows the refuge instead of flooding the entire arena with
     // warning geometry. Both the shot check and the impact use this footprint.
     if (cast.form === 'lion') {
@@ -150,6 +157,7 @@
   }
   function castWarning(cast) {
     if (cast.beat !== undefined) return cast.name + ' · ' + combat.instruction(cast);
+    if (cast.form === 'devourer') return ['Falling star · leave the red disc!', 'Sun cleaver · dodge sideways!', 'Totality · dodge diagonally!'][cast.stage - 1];
     if (cast.form === 'lion') return cast.double ? 'Solar leap! Jump on the gold beacon at impact.' :
       'Pierce the sun! Shoot from the turquoise beacon and hold it.';
     if (cast.form === 'serpent') return cast.double ? 'Echo! Run to either turquoise pool.' : 'Aria! Return to the turquoise ring.';
@@ -253,8 +261,12 @@
     const first = !cast.landed;
     if (first) {
       a.pendingDodges = new Map();
-      a.exposedUntil = now + (shield ? 0 : cast.bell ? 1.15 : 1);
-      a.nextCast = a.exposedUntil + (shield ? .85 : .95);
+      if (a.species.final) {
+        a.nextCast = now + 2.4 - cast.stage * .35;
+      } else {
+        a.exposedUntil = now + (shield ? 0 : cast.bell ? 1.15 : 1);
+        a.nextCast = a.exposedUntil + (shield ? .85 : .95);
+      }
     }
     const pending = a.pendingDodges, holders = [];
     const deadline = cast.impactAt + dodgeSeconds;
@@ -272,7 +284,7 @@
         pending.set(v, safe);
       } else if (!safe) {
         const damage = v.creatureDamage(a.species.damage);
-        v.notify(`${strikeName(cast)} struck you (−${damage}).` + (shield ? '' : ' The guardian is exposed!'));
+        v.notify(`${strikeName(cast)} struck you (−${damage}).` + (shield || a.species.final ? '' : ' The guardian is exposed!'));
       } else if (shield) holders.push(v);
     }
     if (holders.length) {
@@ -418,6 +430,7 @@
     constructor(game) { this.game = game; this.actors = []; this.nextSwing = 0; }
     homeGround(x, z, island, home) {
       const world = this.game.world, reach = world.realm !== 'home';
+      if (world.realm === 'ruin') return 21;
       if (reach && world.realm !== 'reach' && world.isSacred(x, z)) return null;
       if (island.species?.guardian && world.arenaAt(island.x, island.z) && !world.arenaAt(x, z)) return null;
       if (island.posts) {
@@ -456,6 +469,10 @@
           const spacing = island.layer ? 7 : reach ? 19 : 13, depth = island.layer ? 8 : reach ? 19 : 10;
           const home = guardian || island.species?.roamer ? { x: island.x + .5, z: island.z + .5 } :
             { x: island.x + (n % 3 - 1) * spacing + .5, z: island.z - depth + Math.floor(n / 3) * depth * 2 + .5 };
+          if (island.species?.summon) {
+            const angle = 2 * Math.PI * n / island.count;
+            Object.assign(home, { x: .5 + 9 * Math.sin(angle), z: .5 + 9 * Math.cos(angle) });
+          }
           if (island.posts) {
             const [x, y, z] = island.posts[n];
             Object.assign(home, { x: x + .5, y, z: z + .5 });
@@ -467,6 +484,11 @@
         const maxHealth = a.species.health || 3;
         const guardian = !!a.species.guardian;
         const windowMs = recoveryWindow(a.species);
+        if ((a.species.sentinel || a.species.summon) && (!s.expedition.creatures['devourer:0']?.health ||
+            a.species.summon && !s.expedition.creatures[a.id]?.health)) {
+          a.alive = false;
+          continue;
+        }
         const record = s.expedition.creatures[a.id] ||= windowMs
           ? { health: maxHealth, recoveryAt: 0 }
           : { health: maxHealth, respawn: 0 };
@@ -481,6 +503,14 @@
           record.respawn = 0;
           a.alive = false;
         }
+        if (a.species.sentinel) {
+          // Constant arc speed regardless of player position, including
+          // while everyone is sheltering at the entrance.
+          const radius = D.descent.track, angle = s.time * a.species.speed / radius;
+          Object.assign(a, { x: .5 + radius * Math.cos(angle), z: .5 + radius * Math.sin(angle),
+            y: 21, alive: record.health > 0 });
+          continue;
+        }
         if (!a.alive && record.health) {
           Object.assign(a, { x: a.home.x, z: a.home.z, winding: false, nextBump: 0 });
           if (guardian) Object.assign(a, { mark: null, cast: null, sample: null, castTarget: null,
@@ -491,7 +521,7 @@
         if (!a.alive) continue;
         a.y = floor;
         // A moving practice boss can be more than 48 m from the opposite rim.
-        const detection = a.species.arena ? Infinity : guardian ? 48 : reach ? 23 : 9;
+        const detection = a.species.arena || a.species.final || a.species.summon ? Infinity : guardian ? 48 : reach ? 23 : 9;
         let targetGame = null, distance = detection;
         for (const visitor of visitors) {
           const sailor = visitor.state.player;
@@ -544,6 +574,23 @@
       const bell = form === 'bell' || form === 'manta' || form === 'nautilus' || form === 'owl';
       if (a.pendingDodges?.size) landCast(a, visitors, now);
       if (a.cast?.landed && now - a.cast.impactAt > .75) a.cast = null;
+      if (a.species.final) {
+        const records = this.game.state.expedition.creatures;
+        const sentinel = records['sunEater:0'];
+        a.exposedUntil = sentinel?.health === 0 ? sentinel.respawn : 0;
+        if (a.mark) {
+          if (now >= a.cast.impactAt) landCast(a, visitors, now);
+        } else if (target && now >= a.nextCast) {
+          const stage = finalStage(records[a.id].health, a.species.health);
+          const p = target.state.player;
+          a.mark = [p.x, a.y, p.z];
+          a.castTarget = target;
+          a.cast = { form, stage, origin: [a.x, a.y, a.z], aim: a.mark, name: ['Falling star', 'Sun cleaver', 'Totality'][stage - 1],
+            start: now, lockAt: now, impactAt: now + 2.4 - stage * .25, landed: false };
+          target.notify(castWarning(a.cast));
+        }
+        return true;
+      }
       if (a.species.timedShield) {
         challenge(a, target, visitors, now, this.game.state.expedition.creatures[a.id].health);
         return true;
@@ -615,10 +662,23 @@
       }
       if (s.time < this.nextSwing) return true;
       const record = s.expedition.creatures[a.id], held = g.selected();
+      const windowMs = recoveryWindow(a.species);
+      const hitAt = windowMs && !a.species.arena ? (g.sea ? g.sea.now() : Date.now()) : 0;
+      // The wall-clock hunt may expire between simulation and this swing.
+      // A fresh Devourer always starts shielded, with no pending credit.
+      if (a.species.final && record?.recoveryAt && hitAt >= record.recoveryAt) {
+        g.sea.refreshRecoveries();
+        return true;
+      }
       const weapon = s.inventory[held] && D.items[held];
       const quick = weapon?.weapon && g.hasAccessory('rustCharm');
       this.nextSwing = s.time + (weapon?.swing || .55) * (quick ? .85 : 1);
-      const exposed = s.time < a.exposedUntil;
+      const sentinel = s.expedition.creatures['sunEater:0'];
+      const exposed = a.species.final ? sentinel?.health === 0 && s.time < sentinel.respawn : s.time < a.exposedUntil;
+      if (a.species.final && !exposed) {
+        g.notify('Invulnerable · hunt the turquoise Sun Eater first.');
+        return true;
+      }
       if (a.species.arena) g.sea.circuit.touch();
       if (a.species.timedShield && !exposed) {
         const cast = castFor(a, g);
@@ -651,16 +711,30 @@
       if (!record || record.health <= 0) return true;
       if (exposed && a.species.guardian && s.player.health > 0 && g.hasAccessory('thornCharm'))
         s.player.health = Math.min(g.campStats().maxHealth, s.player.health + 2);
-      const windowMs = recoveryWindow(a.species);
+      if (a.species.final && g.hasAccessory('voidCharm'))
+        s.player.health = Math.min(g.campStats().maxHealth, s.player.health + 1);
       if (windowMs && !a.species.arena) {
-        const now = g.sea ? g.sea.now() : Date.now();
-        if (a.species.area && record.recoveryAt && now >= record.recoveryAt) g.sea.circuit.resetHunt(a.species.area);
-        recoverCreature(record, a.species.health, now);
-        if (!record.recoveryAt) record.recoveryAt = now + windowMs;
+        if (a.species.area && record.recoveryAt && hitAt >= record.recoveryAt) g.sea.circuit.resetHunt(a.species.area);
+        recoverCreature(record, a.species.health, hitAt);
+        if (!record.recoveryAt) record.recoveryAt = hitAt + windowMs;
       }
+      if (a.species.final) s.quest.circuit.finalHit = true;
       const circuit = a.species.arena || a.species.area;
       if (circuit && record.health > damage) g.sea.circuit.damage(g, a, false);
       if (record.health <= damage) {
+        if (a.species.final || a.species.summon || a.species.sentinel) {
+          a.alive = false;
+          record.health = 0;
+          if (a.species.final) {
+            s.expedition.guardianDefeated = true;
+            record.recoveryAt = g.sea.now() + 300000;
+            g.sea.circuit.resetOrbit(true);
+          } else if (a.species.sentinel) {
+            record.respawn = s.time + D.descent.exposure;
+            g.notify('Sun Eater down · fire at the Devourer for ' + D.descent.exposure + ' seconds!');
+          } else g.notify('Cinder imp defeated.');
+          return true;
+        }
         const gathered = a.species.arena || g.give(a.species.loot);
         if (!gathered && !a.species.guardian) return true;
         record.health = 0;
@@ -691,5 +765,8 @@
       return true;
     }
   }
-  return { tactics: combat.tactics, finale: combat.finale, Encounters, mite, insideCast, castFor, castShapes, castWarning, tacticalHint, guardianWindowMs, recoverCreature, recoveryWindow };
+  function finalStage(health, max) {
+    return health > max * 2 / 3 ? 1 : health > max / 3 ? 2 : 3;
+  }
+  return { finalStage, tactics: combat.tactics, finale: combat.finale, Encounters, mite, insideCast, castFor, castShapes, castWarning, tacticalHint, guardianWindowMs, recoverCreature, recoveryWindow };
 });
