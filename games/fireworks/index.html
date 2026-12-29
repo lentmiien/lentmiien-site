@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060a14">
+  <title>Hanabi · Lake Kawaguchi</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="reports.js"></script>
+  <script defer src="sound.js"></script>
+  <script defer src="show.js"></script>
+  <script defer src="renderer.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main id="scene">
+    <div id="land"></div>
+    <canvas id="sky" aria-label="Fireworks over Lake Kawaguchi. Click the sky to launch, drag to orbit or scroll to zoom."></canvas>
+  </main>
+  <header>
+    <div class="identity">
+      <img src="mark.svg" width="46" height="46" alt="">
+      <div><h1>Hanabi</h1><span>Lake Kawaguchi</span></div>
+    </div>
+    <div class="tools">
+      <button id="audio" aria-label="Sound" aria-pressed="false" title="Toggle sound (M)">
+        <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg>
+        <span>Sound off</span>
+      </button>
+      <button id="settings" aria-expanded="false" aria-controls="panel" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></svg>
+      </button>
+      <button id="full" aria-label="Fullscreen" title="Fullscreen (F)">
+        <svg viewBox="0 0 24 24"><path class="off" d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/><path class="on" d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/></svg>
+      </button>
+    </div>
+    <section id="panel" hidden aria-label="Show settings">
+      <div><strong>Settings</strong><button id="reset">Reset</button></div>
+      <label>Volume <output for="volume"></output><input id="volume" type="range" min="0" max="100" value="65"></label>
+      <label>Wind <output for="wind"></output><input id="wind" type="range" min="-10" max="10" value="3"></label>
+      <label>Zoom <output for="zoom"></output><input id="zoom" type="range" min="75" max="160" value="100"></label>
+      <label>Camera angle <output for="angle"></output><input id="angle" type="range" min="-35" max="35" value="0"></label>
+      <div><button id="pause">Pause show</button><button id="hide">Hide controls</button></div>
+      <p>Tap the sky to launch. Drag to orbit. Double-tap to toggle controls.</p>
+    </section>
+  </header>
+  <footer>
+    <button id="auto" role="switch" aria-checked="true" title="Toggle automatic launches (A)"><i></i>Auto show</button>
+    <div id="selector" role="group" aria-label="Choose and launch a shell"></div>
+    <button id="finale" title="Launch the grand finale (Enter)">
+      <svg viewBox="0 0 24 24"><path d="M11 4c1 7 2 8 9 9-7 1-8 2-9 9-1-7-2-8-9-9 7-1 8-2 9-9Z"/><path d="M19 2v6m-3-3h6M5 3v4M3 5h4"/></svg>
+      <span>Finale</span>
+    </button>
+    <div id="hint"><svg viewBox="0 0 24 24"><path d="M5 3l15 10-7 1-3 7z"/></svg>Tap sky to launch <b>·</b> Drag to orbit</div>
+  </footer>
+  <button hidden id="resume">Resume show</button>
+  <div id="notice" role="status"></div>
+  <noscript>Enable JavaScript to see the show.</noscript>
+</body>
+</html>
