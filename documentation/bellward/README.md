@@ -162,8 +162,9 @@ Walk north through the open arch beside **Guard Aven**. The road behind you lead
 Follow the trail under the thorn arch into **Thornhush**. You can enter without taking the hunt. Bring two well-equipped level-ten jobs, tonics and Ether. The way out is east. The entry lane gives you room to pick your first target.
 
 1. Walk quietly around Shroud moths. Watch the Cinderbacks’ facing. Briar hinds defend their clearings even if you walk. Fight in pairs and watch for returning patrols behind you.
-2. In the west, the **level-twelve White Bough** rears three times. Back out **past 5.5 m** before each [gold ring](BoughRing.webp) sounds. Keep the lane to the east clear for your retreat. A Briar hind guards the ground south of the stag. Move together so you can reach each other with heals. Earth attacks have an advantage.
-3. Stay within **12 m** when it falls. Everyone in range with the hunt gets credit. The ivory always drops. There’s a separate 35% chance of an antler. If you still need an antler, hunt a Briar hind or the Hollow Hart. Bring ivory, antler and silk to Senn for the **Ivory diadem**. Return to Io for **180 marks**.
+2. **Clear both flanks** before pulling the level-twelve White Bough. Each bell calls the surviving Briar hind and Shroud moth stationed beside the stag. They can return after a minute. Save MP for your abilities. The stag absorbs ten damage from a normal swing and breaks roots after one second. Earth attacks have an advantage.
+3. Back out **past 5.5 m** before each of the three [gold rings](BoughRing.webp) sounds. Keep the eastern lane open and move together for heals. A hit also weakens normal attacks. The stag strikes faster after each bell, so save a guard or a taunt for the last rush.
+4. Stay within **12 m** when it falls. Everyone in range with the hunt gets credit. The ivory always drops. There’s a separate 35% chance of an antler. If you still need an antler, hunt a Briar hind or the Hollow Hart. Bring ivory, antler and silk to Senn for the **Ivory diadem**. Return to Io for **180 marks**.
 
 See the [court and nest field notes](design/swift-court.md) for armour recipes and encounter details.
 
@@ -189,6 +190,8 @@ See the [court and nest field notes](design/swift-court.md) for armour recipes a
 Touch controls include a movement stick, drag orbit, pinch zoom, a walk toggle, targeting and a camera reset. Tap the text below a creature's HP to assess it. Friends in your field appear above your own HP and MP. Low HP stands out in red. Tap **Company** to see even friends who have gone ahead. Each room stays private. The desktop view is the main test target.
 
 ## Gear, skills and shortcuts
+
+Try **I → Gear → Appearance** in Larkspire or Rookfast. [Ember lynx](EmberLynx.webp) has copper fur, jade eyes and tall pointed ears. [Dusk lynx](DuskLynx.webp) has amber eyes, wider ears and a fuller tail. Press **H** to hide the interface and drag the camera around your courier. Run a few steps to see the tail sweep back. The look stays with you through job changes and has no effect on stats, reach or collision.
 
 Open **I → Gear**, pick a slot and check the stat changes before equipping. You can switch between issued and crafted weapons out of combat. A weapon that needs two hands puts away incompatible off-hand gear. Your outfit, skill path, experience and three action sets belong to the current job. Try **P** for the breakdown by job level, gear and passive traits.
 
@@ -243,7 +246,11 @@ Open **I → Storage** or use the chest. You can store and withdraw one item or 
 
 The six signatures recharge in nine seconds. Other skills have individual timers. Abilities share a 1.25-second pause. Follow a friend’s offensive ability with one of your own on the same foe for **Resonance** and 12 bonus damage. You have three seconds, or six if your friend opened with Updraft or Gale Arrow. Use a Bulwark to take attention after a ranged pull. With friends online, **G** reports who is currently within EXP and loot range of the selected creature. Check again after it moves. Normal swings take 1.5 seconds. Stepping out of reach or behind cover pauses your swings. They resume automatically with a clear line and enough reach. Moving more than 24 m away cancels the attack.
 
-**Stopping your attacks won’t end a pursuit.** Open a gap of more than **28 m** or leave the field. If a courier falls, pursuers turn on the nearest surviving courier within **12 m**, including a healer. With nobody nearby they walk home. Wounded enemies recover a fifth of their maximum HP every **30 seconds**, rounded up, until full. A fresh engagement interrupts recovery.
+**Watch who the foe is fighting.** Its target panel can change from a friend’s number to “Fighting you” when you take a clear lead in recent damage. A Bulwark’s taunt takes priority for **four seconds**. A pursuer gets up to **6.6 m/s** after a short start. You run at **6 m/s**. Cover, roots, a well-timed rescue or a field exit can give you room.
+
+**A Tonic used in combat starts a 15-second wait** before another one. The action bar and pack count down together. You can still use Ether and healing skills. Cancelling swings while your friend holds attention leaves you in combat if the foe remembers your damage.
+
+**Stopping your attacks won’t end a pursuit.** Open a gap of more than **28 m** or leave the field. A pursuer first looks for another recent attacker in range, then an engaged courier within **12 m**. If its target fell, even a nearby healer can inherit the fight. With nobody eligible it walks home. Wounded enemies recover a fifth of their maximum HP every **30 seconds**, rounded up, until full. A fresh engagement interrupts recovery.
 
 At defeat, every active friend in the same field **within 12 metres of the enemy** qualifies for EXP, drops and applicable quest credit. This includes nearby healers. The highest current job in that group sets the base award. Equal levels give 100 EXP. Add 50 per higher enemy level up to 500. Halve for each lower enemy level, dropping a base below ten to zero. **Four or more levels below you**, wildlife lets you pass unless you attack. Watch where Flashfire or Starfall lands.
 

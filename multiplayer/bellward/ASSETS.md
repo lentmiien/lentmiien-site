@@ -19,6 +19,16 @@ The outputs are [courier.glb](assets/courier.glb) and [traveller.glb](assets/tra
 
 In play one garment set, an appropriate face and a hair set are visible. The browser splits the lower and upper tracks and blends their motion independently. The selected weapon controls the handheld and stowed model and the attack motion. [Equipment](js/equipment.js) builds the blade, bow, chime, wand, spear, sheath, mantle, pack, tonic, buckler, quiver, grip, focus, book, charms and leg details locally. The [room](js/room.js) builds the furniture, chest, woven rug, candles, shutters and outside view with local materials and generated geometry. Town colours, appearances and job choices have no dependency on source file paths.
 
+### Lynx pilot
+
+[Ember](../../documentation/bellward/EmberLynx.webp) uses the cropped hair on the courier rig. [Dusk](../../documentation/bellward/DuskLynx.webp) uses the long hair on the traveller. Choose either one under **I → Gear → Appearance** in Larkspire or Rookfast. The four original choices remain available. The normal starting rotation now includes both lynxes. A saved appearance stays with the courier across jobs.
+
+The server accepts two additional preset IDs. [Couriers](js/couriers.js) selects the compatible rig and hair. [Catfolk](js/catfolk.js) builds the visible changes locally. It compresses the human ear area on a copy of the face and conceals it beneath temple locks. The original faces and weights are intact. It shades the cheek stripes and slit pupils on the existing maps. One mesh on `Head` carries the ears, locks and earring. A second on `pelvis` blends three tail poses with an individual phase for each courier. Speed changes the extension and combat quickens the sway. The tail is cosmetic. It has no collision body. The [mantle](js/equipment.js) uses a higher shoulder fold over leather.
+
+The extra geometry costs **1,504 triangles and two meshes per courier**. The ears and details use 1,072 triangles and the tail uses 432. With a drawn tempered sabre, brigandine, Felt gaiters and Ivory diadem, Ember totals 18,528 visible triangles and Dusk 19,992. With a swift surcoat they total 17,412 and 18,351. These are geometry counts before shadow passes. The GLB files and their embedded texture maps have not grown.
+
+These shapes fit the two current bind poses and the eye shader expects the current UV layout. Review side profiles, the diadem, quiver, pack, folded mantle and all weapon grips after changing an input body. A different body, hairline or eye atlas needs a fresh fit check. The two GLBs alone still show the original meshes in another viewer. The [workshop proposal](../../documentation/bellward/design/art.md#first-workshop-project) describes how to package the additions later.
+
 ### Matching input versions
 
 The conversion was tested with the following unmodified Standard exports mirrored in [atelier-packs](https://github.com/WaviestSun/atelier-packs). Use a scratch directory outside the repository. The checksums identify exactly which exports were used.

@@ -141,6 +141,7 @@ export function hotbar(catalog, shortcut, switchSet) {
       p.level,
       p.mp,
       Object.values(catalog.medicines).map(({ item }) => p.bag[item]),
+      p.tonicWait,
       cooldowns,
       locked
     ]);
@@ -152,7 +153,7 @@ export function hotbar(catalog, shortcut, switchSet) {
       const { button, icon, label, count, digit } = keys[i];
       const choice = choices[id];
       const title = choice?.name ?? 'Assign';
-      const cooldown = cooldowns[id] || 0;
+      const cooldown = id === 'tonic' ? p.tonicWait : cooldowns[id] || 0;
       button.title = choice ? title + (choice.help !== title ? ' · ' + choice.help : '') : 'Assign key ' + digit;
       const low = !!choice?.mp && p.mp < choice.mp;
       const cost = choice?.mp ? ' · ' + choice.mp + ' MP' + (low ? ' · Not enough MP' : '') : '';

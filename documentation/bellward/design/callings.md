@@ -30,6 +30,48 @@ The current cap is ten. Later steps in [progression](../../../services/bellward/
 
 In a later expansion, try a modest training bonus for a new job from revisiting personal landmarks up to the highest cleared band. End the bonus at the existing highest job level. Keep dangerous fields fixed. For friends at different levels offer a voluntary ceiling at a camp with explicitly previewed temporary effects. Scale high gear down to the local ceiling, retain its identity and return to the actual job on leaving. Never pull a remote member into a ceiling.
 
+## The next five levels
+
+**Proposal for the ice roads and Ossa. The playable cap stays at ten.** First test the six level-12 actions in isolated encounters. A pair should have a reason to call out who needs help, where to stand or when to spend an opening. Each action should also solve a solo problem. Test one new action at a time before adding the passive traits.
+
+The [level forecast](calibration.md#the-road-and-later-levels) gives a useful warning. With today's skills and the fixed comparison outfit, all six jobs clear every one-level-lower matchup at 24. At 32 only Cantor, Kestrel and Dancer do. At 40 only Kestrel and Dancer do. Both surviving jobs can double their attack speed. Test how haste scales with weapon damage and level before lengthening it or raising attack across the board. These opponents use projected vitals and existing moves. They cannot establish the balance of a future region.
+
+### What each job brings
+
+The numbers below are starting values for a trial. Keep the existing 1.25-second shared ability delay. Give each rescue a clear recipient in the HUD before use. “Ally” includes the user unless the description explicitly requires a companion.
+
+| Job | Level 12 action | Decision and limit |
+| --- | --- | --- |
+| Bulwark | **Interpose** · 8 MP, 18 s | Protect the nearest threatened companion within 5 m for one direct hit in the next 3 s. Move up to 12 of their damage to yourself. Alone, block up to 8 instead. No transfer of bell damage or repeat interception. Save Hold Fast for taking attention. |
+| Cantor | **Clear Note** · 8 MP, 18 s | Remove one poison or Attack down from the most affected ally within 7 m. If nobody needs cleansing, restore 12 HP to the most injured instead. Choose this or a larger heal when the bell lands. |
+| Kestrel | **Warning Shot** · 6 MP, 18 s | Delay one incoming ordinary strike by 0.75 s. A second archer cannot delay that swing twice. Does no damage and never delays a bell. Trade one action for time to reach cover or finish a heal. |
+| Cinder | **Cinder Veil** · 9 MP, 20 s | Ward yourself against the next direct blow for up to 12 damage within 4 s. If struck, the next White Coal within 4 s refunds 3 MP. Splash still risks drawing another foe. |
+| Dancer | **Slip Step** · 6 MP, 18 s | From a flank, shed a quarter of your recent damage score once if a companion is engaged. Alone, soften the next direct hit by 6 within 3 s. No extra haste, forced retarget or reset of pursuit. |
+| Gleaner | **Graft** · 7 MP, 16 s | For 5 s, send up to 12 of the next drain’s healing to the most injured nearby companion. Alone, bank up to 8 unused drain as protection for one hit. The same health cannot be spent twice. |
+
+### One unlock per level
+
+Use small traits at 11 and 13, a field technique at 14 and an alternative to the level-ten action at 15. The two finishers share a recast. A player can keep the original on the bar. Trial values can change independently of level thresholds.
+
+| Job | 11 · read danger | 13 · reward timing | 14 · field tool | 15 · alternative finisher |
+| --- | --- | --- | --- | --- |
+| Bulwark | Show remaining taunt time | Refund 2 MP on a completed intercept | Highlight companions about to leave guard range | **Last Gate** trades Citadel damage for a second, brief pull on an engaged guard |
+| Cantor | Highlight the next poison tick | Refund 2 MP on a timely cleanse | Show who would receive Refrain | **Still Choir** trades the High Chorus hit for a group cleanse |
+| Kestrel | Mark the next ordinary swing | Refund 1 MP when a delayed swing misses | Show the selected patrol's sense and facing to friends | **Quiet Flight** trades Gale Arrow’s root for 2 s of quiet footsteps within 5 m. The target still fights back |
+| Cinder | Preview splash victims | Recover 2 MP when White Coal closes Resonance | Warn before a spread cast would hit an idle patrol | **Glass Furnace** trades Starfall splash for protection from the target’s next direct hit |
+| Dancer | Mark the selected enemy’s flank | Refund 2 MP on a successful flank feint | Mark a safe side of a selected threat for friends | **Counterturn** trades Blade Reel haste for a short guard on nearby allies |
+| Gleaner | Preview wasted drain | Refund 2 MP on a fully used drain | Show the next recipient of Graft | **Winter Seed** trades Deep Furrow’s root for a delayed heal from its drain budget |
+
+Keep essential safety cues available to everyone. Cap trait refunds at one per 12 s. A refund never exceeds the original cost. Avoid stacking two refunds on one cast. The level-14 tools can share a single contextual shortcut. Do not make players fill more than the ten slots on the current bar to contribute.
+
+### Beyond Ossa
+
+- **16–25** · Offer a second weapon technique and equipment sidegrades. Test a fast, lightly armoured attacker, a slow heavy swing and a patrol pair using the same total rewards. Change one variable at a time. Keep an unassisted route through the story for every job.
+- **26–35** · Give specialists a reason to swap tactics. Test short defences, cleansing, interruption and burst windows against different foes. Check repeated roots, taunt rotations and overlapping haste with four and eight couriers before adding another team buff.
+- **36–40** · Spend the biggest rewards on coordinated options and distinctive gear. Keep mandatory travel possible. Reserve linked packs, reinforcement calls and severe failure penalties for clearly marked optional hunts.
+
+At every cap use the [same tests](calibration.md#the-first-nest) with ordinary gear, crafted gear, no tonics and a finite travel supply. Record time, MP, healing spent, threats switched, time a foe could not move and casualties. Repeat all 15 mixed pairs in both starting orders, then same-job pairs. On early and middle roads, aim for at least four jobs able to beat each equal-level species solo. On late roads, give each job a favourable matchup and a safe route around poor ones. For an optional two-player boss, aim for most prepared pairs surviving correct play, a clear cost for ignoring the warning and a viable win without either a Bulwark or Cantor. Check the result with people who have never seen the mechanics.
+
 ## Starter repertoire
 
 For the playable version see [24 job actions, two courier techniques and 24 passives](starter-guide.md#skills). The following table keeps the initial ideas for later expansion experiments. Only the opening column is in use. The current costs use [MP and cooldowns](battle.md#mp-and-elemental-damage). Resolve and high or low notes are [possible later experiments](battle.md#later-combat-layers-to-prototype-one-at-a-time).

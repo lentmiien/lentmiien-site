@@ -32,7 +32,7 @@ const jobs = {
     7,
     3,
     ['Sabres', 'Shields', 'Leather'],
-    art('skill', 'Hold Fast', 'Draw the foe and block 6 damage per hit for 6s.', 9, {
+    art('skill', 'Hold Fast', 'Draw the foe for 4s and block 6 damage per hit for 6s.', 9, {
       mp: 6,
       cue: 'guard',
       damage: 18,
@@ -57,7 +57,7 @@ const jobs = {
       'Vanguard',
       'Stalwart',
       { hp: 12 },
-      art('bellRush', 'Bell Rush', 'Draw the foe and stop its movement for 3s.', 15, {
+      art('bellRush', 'Bell Rush', 'Draw the foe for 4s and stop its movement for 3s.', 15, {
         mp: 7,
         element: 'Lightning',
         cue: 'strike',
@@ -72,7 +72,7 @@ const jobs = {
       art(
         'citadel',
         'Citadel',
-        'Draw the foe and guard allies within 7 m against 5 damage per hit for 5s.',
+        'Draw the foe for 4s and guard allies within 7 m against 5 damage per hit for 5s.',
         26,
         {
           at: 10,

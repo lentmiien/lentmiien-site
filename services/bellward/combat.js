@@ -56,8 +56,11 @@ function cast(world, p, enemy, art, now) {
     world.event(p.zone, p.id, art.cue, now, undefined, undefined, { skill: art.id });
     return;
   }
-  if (art.taunt) pursue(enemy, p.id);
-  if (art.root) enemy.root = Math.max(enemy.root, now + art.root * 1000);
+  if (art.taunt) pursue(enemy, p.id, now);
+  if (art.root) {
+    const seconds = Math.min(art.root, creatures[enemy.name].rootLimit ?? art.root);
+    enemy.root = Math.max(enemy.root, now + seconds * 1000);
+  }
   if (art.splash) splash(world, p, enemy, art.splash + potency, now, art);
   const combo = enemy.chain?.until > now && enemy.chain.id !== p.id;
   if (combo) p.message += ' · Resonance +12';

@@ -59,6 +59,45 @@ for (const evade of [false, true]) {
   if (evade) assert.ok(duo.won && !duo.lost);
 }
 
+// Count clean wins separately from victories with a casualty. Use the
+// catalog order once per distinct pairing to keep opening turns reproducible.
+function pairs(level, evade, tonics) {
+  const intact = [];
+  let wins = 0;
+  for (const [i, first] of roster.entries()) {
+    for (const second of roster.slice(i + 1)) {
+      const result = trial([first, second], 'The White Bough', {
+        level,
+        evade,
+        equipped: 'rookfast',
+        actions: 'all',
+        tonics
+      });
+      if (!result.won) continue;
+      wins++;
+      if (!result.lost) intact.push(first + '/' + second);
+    }
+  }
+  const row = [
+    'Bough pairs · Lv ' + level + (evade ? ' dodge' : ' hold'),
+    tonics + ' tonics each',
+    wins + ' wins',
+    intact.length + ' intact',
+    intact.join(', ') || '—'
+  ];
+  process.stdout.write(row.join(' · ') + '\n');
+  return intact.length;
+}
+for (const level of [8, 9, 10]) {
+  for (const tonics of [0, 6]) {
+    const hold = pairs(level, false, tonics);
+    const dodge = pairs(level, true, tonics);
+    assert.ok(dodge > hold, 'Dodging the bells should protect more pairs');
+    if (level === 8) assert.ok(dodge < 8, 'The nest should challenge most early pairs');
+    if (level === 10) assert.ok(dodge >= 10, 'Most prepared pairs should be able to win');
+  }
+}
+
 // Keep the approach, sightlines, timing, skill list and equipment fixed.
 // Only extend EXP thresholds and change the training opponent's vitals in
 // this process. Also try a hardy specimen and an unassisted auto-attack.
@@ -92,6 +131,14 @@ try {
         forecast(specimen, level, base, { actions: 'none' });
         process.stdout.write('Hardy · ');
         forecast(specimen, level, vitals(base.level, { health: Math.round(base.hp * 0.12), force: 2 }));
+        // Keep the crab's HP fixed to separate gear progression from incoming damage.
+        if (level >= 32) {
+          forecast(specimen, level, base, { equipped: 'rookfast' });
+          for (const equipped of ['full', 'rookfast']) {
+            process.stdout.write('85% strike · ');
+            forecast(specimen, level, { ...base, power: Math.round(base.power * 0.85) }, { equipped });
+          }
+        }
       }
     }
   }

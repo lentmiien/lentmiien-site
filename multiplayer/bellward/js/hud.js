@@ -50,6 +50,11 @@ function assessment(target, { me, party }, { creatures, rewardRadius, levels }, 
     '. ' +
     cue +
     (definition.pulse ? ' When it rears, move beyond the ' + definition.pulse.radius + ' m gold ring.' : '') +
+    (definition.rally
+      ? ' Bells call guards and speed up strikes. Ring hits deal ' +
+        definition.pulse.power + ' base damage and weaken swings. Normal attacks lose ' +
+        definition.armor + ' damage. Roots last up to ' + definition.rootLimit + 's.'
+      : '') +
     ' ' +
     affinity +
     (definition.ailment ? ' Strikes inflict ' + statusLabel(definition.ailment) + '.' : '') +
@@ -235,6 +240,7 @@ export function hud(catalog, scene, command, pendingVote, shortcut, switchSet) {
         p.survey?.returned,
         p.thread,
         p.fighting,
+        menu === 'kit-page' && p.tonicWait,
         menu === 'stats-page' && [p.hp, p.mp, p.statuses]
       ]);
       if (key === inventoryKey) return;

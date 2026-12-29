@@ -205,3 +205,95 @@ test('invalid story facts and impossible wound records fail closed', () => {
     expect(() => decode(JSON.stringify(data), 3000)).toThrow('Invalid Bellward checkpoint');
   }
 });
+
+test('a runner loses attention to the friend hitting from behind, even after that friend disengages', () => {
+  leader.z = 52;
+  near.z = 62;
+  pursue(foe, leader.id);
+  near.target = foe.id;
+  world.tick(250);
+  expect(foe).toMatchObject({ focus: near.id, phase: 'strike', hp: 23 });
+  expect(near.hp).toBe(74);
+  world.engage(near, { action: 'attack', target: foe.key }, 375);
+  expect(near.target).toBeNull();
+  world.tick(2250);
+  expect(near.hp).toBe(70);
+  expect(leader.hp).toBe(78);
+});
+
+test('real damage decays, a narrow lead cannot bounce focus and a taunt owns four seconds', () => {
+  const enemy = world.foes.nest.at(-1);
+  for (const p of [leader, near]) Object.assign(p, { zone: 'nest', x: enemy.x + 2, z: enemy.z });
+  pursue(enemy, leader.id);
+  world.hit(leader, enemy, 30, 250, 'cast');
+  world.hit(near, enemy, 34, 250, 'cast');
+  world.tick(500);
+  expect(enemy.focus).toBe(leader.id);
+  world.hit(near, enemy, 5, 750, 'cast');
+  world.tick(750);
+  expect(enemy.focus).toBe(near.id);
+  const deadline = enemy.swing;
+  world.engage(leader, { action: 'skill', target: enemy.key }, 1000);
+  leader.target = null;
+  world.hit(near, enemy, 50, 1000, 'cast');
+  world.tick(4750);
+  expect(enemy.focus).toBe(leader.id);
+  expect(enemy.swing).toBeGreaterThan(deadline);
+  world.tick(5000);
+  expect(enemy.focus).toBe(near.id);
+  // A fresh hit after one half-life defeats an older lead.
+  world.hit(leader, enemy, 30, 6250, 'cast');
+  world.tick(6250);
+  expect(enemy.focus).toBe(leader.id);
+  expect(world.snapshot(near, 6250).enemies.find((e) => e.key === enemy.key)).not.toHaveProperty('threat');
+});
+
+test('a full-speed straight run still gives a slower species a strike on contact', () => {
+  leader.z = 56;
+  pursue(foe, leader.id);
+  for (let time = 250; time <= 16000; time += 250) {
+    world.play('leader', { ...idle, z: -1 }, time);
+    if (time === 250) expect(foe.z).toBeCloseTo(59.3);
+    if (time === 2000) expect(leader.hp).toBe(78);
+  }
+  expect(leader.z).toBeCloseTo(-40);
+  expect(leader.hp).toBeLessThan(78);
+  expect(foe.focus).toBe(leader.id);
+});
+
+test('an expired damage lead cannot pull a bystander back into combat', () => {
+  pursue(foe, leader.id);
+  world.hit(near, foe, 6, 250, 'splash');
+  leader.zone = 'city';
+  world.tick(12250);
+  expect(foe.phase).toBe('return');
+  expect(foe.threat.size).toBe(0);
+});
+
+test('splash can draw two pursuers, and leaving removes the attacker from both fights', () => {
+  const other = world.foes.downs[1];
+  Object.assign(other, { x: 1, z: 60 });
+  near.job = 'Cinder';
+  for (const enemy of [foe, other]) pursue(enemy, leader.id);
+  world.engage(near, { action: 'skill', target: foe.key }, 125);
+  world.tick(250);
+  expect([foe.focus, other.focus]).toEqual([near.id, near.id]);
+  expect(other.threat.get(near.id).amount).toBe(creatures[other.name].hp - other.hp);
+  leader.target = foe.id;
+  near.zone = 'city';
+  world.leaveEncounter('downs', near, 375, false);
+  expect(foe.focus).toBe(leader.id);
+  expect(other.phase).toBe('return');
+  for (const enemy of [foe, other]) expect(enemy.threat.has(near.id)).toBe(false);
+});
+
+test('a fallen taunter hands off to recent damage before a closer bystander', () => {
+  far.z = 74;
+  world.hit(far, foe, 5, 125, 'cast');
+  pursue(foe, leader.id, 125);
+  leader.hp = 1;
+  world.tick(250);
+  expect(leader.zone).toBe('room');
+  expect(foe).toMatchObject({ focus: far.id, tauntUntil: 0, swing: 2250 });
+  expect(near.hp).toBe(78);
+});

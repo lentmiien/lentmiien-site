@@ -13,6 +13,7 @@ const {
   levels,
   equipment,
   creatures,
+  medicines,
   salePrices,
   actionSets,
   capacity,
@@ -118,7 +119,10 @@ const vanes = Object.values(zones).flatMap((zone) =>
 const nodes = Object.entries(zones).flatMap(([field, zone]) =>
   zone.sites.filter((s) => s.kind === 'node').map((s) => field + '/' + s.id)
 );
-const recasts = Object.keys(jobs).flatMap((job) => rules.abilities(job, 0).map((art) => job + '/' + art.id));
+const recasts = [
+  'tonic',
+  ...Object.keys(jobs).flatMap((job) => rules.abilities(job, 0).map((art) => job + '/' + art.id))
+];
 
 function validateStory(p) {
   check(integer(p.stage, story.length - 1) && integer(p.hares, 2));
@@ -235,6 +239,7 @@ function restoreCharacter(data, serial, strict, now) {
   validateStory(data);
   validateInventory(data);
   validateTraining(data);
+  if (strict && data.cooldowns.tonic) check(data.cooldowns.tonic <= now + medicines.tonic.recast * 1000);
   validateStatuses(data, strict, now);
   check(list(data.results, 8));
   for (const result of data.results) {

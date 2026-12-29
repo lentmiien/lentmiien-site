@@ -1,7 +1,7 @@
 const { World } = require('../../../services/bellward/world');
 const { encode, decode } = require('../../../services/bellward/checkpoint');
 const { levels, zones, recipes, jobs, equipment, creatures } = require('../../../services/bellward/catalog');
-const { gainExperience, rules } = require('../../../services/bellward/inventory');
+const { gainExperience, rules, stats } = require('../../../services/bellward/inventory');
 const { free } = require('../../../multiplayer/bellward/js/field');
 const { expedition } = require('../../../multiplayer/bellward/scripts/measure-nest.cjs');
 
@@ -154,9 +154,10 @@ test('all three protected rings resolve before the company can win ivory and mak
     const outside = peer.hp;
     now += 3000;
     world.tick(now);
-    expect(p.hp).toBe(before - 44); // Iron skin and Tempered hide absorb two points at the exact rim.
+    expect(p.hp).toBe(before - 64); // Iron skin and Tempered hide absorb two points at the exact rim.
     expect(peer.hp).toBe(outside);
     expect(boss.phase).toBe('pursue');
+    if (hp === 480) expect(world.use(p, { action: 'tonic' }, now)).toContain('restored 35 HP');
   }
   world.hit(peer, boss, 1000, now, 'attack');
   expect(boss.respawn).toBe(now + cooldown);
@@ -299,3 +300,87 @@ test.each([125, 1000])(
     expect(expedition('Kestrel', { interval })).toMatchObject({ cleared: zones.nest.spawns.length, living: 0 });
   }
 );
+
+test('the bell calls only living flank guards and weakens only couriers caught in the ring', () => {
+  const enemies = world.foes.nest;
+  const boss = enemies.at(-1);
+  const hind = enemies[8];
+  const moth = enemies[9];
+  Object.assign(p, { zone: 'nest', x: boss.x + 2, z: boss.z, safeUntil: Infinity });
+  Object.assign(peer, { zone: 'nest', x: boss.x + 6, z: boss.z, safeUntil: Infinity });
+  Object.assign(moth, { hp: 0, respawn: now + 60000 });
+  boss.focus = p.id;
+  world.hit(p, boss, 1000, now, 'attack');
+  expect(boss.threat.get(p.id).amount).toBe(209);
+  world.tick(now + 2750);
+  expect(hind.focus).toBeNull();
+  world.tick(now + 3000);
+  expect(enemies.filter((e) => e.focus)).toEqual([hind, boss]);
+  expect(hind.focus).toBe(p.id);
+  expect(moth.hp).toBe(0);
+  expect(p.statuses).toContainEqual({ id: 'attackDown', magnitude: 4, until: now + 11000 });
+  expect(peer.statuses).toEqual([]);
+});
+
+test('White Bough absorbs ordinary swings, respects arts with an attack cue and caps roots', () => {
+  const boss = world.foes.nest.at(-1);
+  Object.assign(p, { job: 'Kestrel', zone: 'nest', x: boss.x + 2, z: boss.z });
+  world.engage(p, { action: 'skill', target: boss.key }, now);
+  expect(boss.root).toBe(now + 1000);
+  expect(boss.hp).toBe(689 - 22);
+  world.hit(p, boss, 15, now, 'attack');
+  world.hit(p, boss, 15, now, 'attack', { id: 'updraft' });
+  expect(boss.hp).toBe(689 - 22 - 5 - 15);
+  p.target = null;
+  gainExperience(p, levels[9]);
+  p.hp = stats(p).hp;
+  for (const [hp, delay] of [[600, 1750], [480, 1500], [280, 1250], [100, 1000]]) {
+    boss.hp = hp;
+    now += 2000;
+    world.tick(now);
+    expect(boss.swing).toBe(now + delay);
+  }
+});
+
+test('a combat tonic has a personal timer across disengage and reload, independent of arts and Ether', () => {
+  p.bag.Tonic = 3;
+  p.bag.Ether = 1;
+  p.hp = 1;
+  p.mp = 1;
+  p.regen = now + 25000;
+  const boss = world.foes.nest.at(-1);
+  for (const a of [p, peer]) Object.assign(a, { zone: 'nest', x: boss.x + 2, z: boss.z });
+  // A friend holds attention while the attacker drops auto-attack.
+  boss.focus = peer.id;
+  world.hit(p, boss, 12, now, 'cast');
+  expect(play('tonic')).toMatchObject({ hp: 36, tonicWait: 15, bag: { Tonic: 2 }, cooldowns: { skill: 0 } });
+  const ready = now + 15000;
+  expect(world.snapshot(peer, now).me.tonicWait).toBe(0);
+  expect(play('ether').mp).toBe(25);
+  expect(play('tonic')).toMatchObject({ hp: 36, bag: { Tonic: 2 }, message: 'Tonic ready in 15s.' });
+  restore();
+  now = ready - 250;
+  expect(play('tonic')).toMatchObject({ tonicWait: 1, bag: { Tonic: 2 } });
+  expect(play('tonic')).toMatchObject({ tonicWait: 0, bag: { Tonic: 1 } });
+  expect(play('tonic').bag.Tonic).toBe(0);
+});
+
+test('a strict checkpoint accepts a new tonic timer but cannot extend it past its recast', () => {
+  p.cooldowns.tonic = now + 15000;
+  const read = () => decode(encode(world), now, { strict: true });
+  expect(read().characters.get('a').cooldowns.tonic).toBe(p.cooldowns.tonic);
+  p.cooldowns.tonic++;
+  expect(read).toThrow('Invalid Bellward checkpoint');
+});
+
+test.each(['lookEmber', 'lookDusk'])('%s stays with its owner through a checkpoint and cannot be forged', (look) => {
+  expect(play(look).look).toBe(look);
+  expect(world.snapshot(peer, now).looks.find((a) => a.id === p.id).look).toBe(look);
+  expect(world.play('b', { ...idle, action: look, owner: 'a' }, now + 125).status).toBe(400);
+  restore();
+  expect(p.look).toBe(look);
+  expect(peer.look).toBe('lookCopper');
+  p.zone = 'downs';
+  now += 1250;
+  expect(play('lookNight').look).toBe(look);
+});

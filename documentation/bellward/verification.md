@@ -4,6 +4,21 @@
 
 **Scope.** These checks use synthetic principals. Browser scripts run on loopback with a fresh memory repository. The separate MongoDB drill uses a disposable Docker container. The Games listing uses the signed-in playtest policy. No test signs in to the live site. Run the browser scripts one at a time. Each starts and stops its own server and browser. The standalone [preview](../../tests/browser/bellward/preview.cjs) is for manual play.
 
+## Lynx couriers, pursuit and Thornhush · 29 December 2026
+
+On Node 26.13.0 the [focused run](#automated-checks) passed **586 tests in 24 suites**. Full Jest coverage passed **8,703 tests in 572 suites**. The repository skipped 338 tests in 23 suites under the [fixture rules](../testing-guide.md). No Bellward unit tests were skipped. The world map, March map and starter guide matched their generators.
+
+| Check | Observed result |
+| --- | --- |
+| [Two looks](../../multiplayer/bellward/ASSETS.md#lynx-pilot) | Selected Ember and Dusk in Larkspire, turned the camera and checked the faces, side profiles and moving tails. Both choices survived checkpoints. Forged owner fields and attempts to restyle in the field failed. In the rendering exercise the two visitors had head-mounted ears and independent moving tails. Neither appeared in the private room. |
+| [WebGL resources](../../tests/browser/bellward/rendering.cjs) | Four passes through 13 areas with eight couriers, including both rigs, swapped presets and field gear. Each lap ended with 142 textures, 1,526 buffers, 75 programs and 700 vertex arrays in the headless test. This measures reuse. Frame rate on the player's GPU still needs a separate check. |
+| [Targeting](../../tests/unit/bellward/pursuit.test.js) | A runner took a hit at full speed. A trailing attacker drew attention. Splash could turn two pursuers. A narrow damage lead did not switch focus. A taunt took priority for four seconds and a fallen taunter handed the fight to a recent attacker ahead of a closer bystander. |
+| [The first nest](design/calibration.md#the-first-nest) | Tested all 15 distinct pairs at levels eight, nine and ten with and without supplies. Separately ran two level-ten parties from the entrance with returning guards. Both survived the boss at nine button intervals. One Kestrel fell after the kill on the optional return sweep. These scripts use known paths and precisely timed dodges. |
+| [Medicine](../../tests/browser/bellward/status.cjs) | The action bar and pack agreed on the 15-second wait at 320 × 568. The timer survived disengagement and checkpoint restoration. A premature drink used no item. Ether stayed available. An imported wait longer than the allowed recast failed validation. |
+| Travel | The solo browser route reached the Hart, returned to Pell and reported to Sela. Eight independent preview sessions reached Jori, entered Rookfast, visited the court and returned to Crownmead. The [offline itinerary](design/calibration.md#continue-to-level-ten) also reached level ten and accepted the second hunt. |
+
+**Save compatibility.** Existing checkpoints load without migration. An older build will reject a checkpoint containing a lynx appearance or the new Tonic cooldown key. Retain a pre-update save alongside the matching build if rollback is needed. The preview used synthetic state. No production account, database or save was changed.
+
 ## Drop chances, rare lives and timed effects · 27 December 2026
 
 On Node 26.13.0 the [focused command](#automated-checks) passed **574 checks in 24 suites**, including the shared ZIP helper and navigation. Full Jest coverage passed **8,641 tests in 568 suites**. The repository skipped 338 tests in 23 suites under its [fixture rules](../testing-guide.md). No Bellward tests were skipped. The maps, atlas, starter tables and [icon key](design/status-icons.svg) matched their generators.

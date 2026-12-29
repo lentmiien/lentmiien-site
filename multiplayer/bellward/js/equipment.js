@@ -191,7 +191,7 @@ export function bowstring(bow, hand) {
   };
 }
 
-function cowl(tint) {
+function cowl(tint, coat) {
   const p = new Parts();
   // A folded travelling hood rests behind the neck. Unequal folds throw the hem off centre.
   const folds = [
@@ -217,10 +217,12 @@ function cowl(tint) {
       const crease = (0.007 * Math.sin(5 * a + v * 2.3) + 0.005 * Math.cos(8 * a + v)) * v;
       const x = s * (w + crease);
       const z = -0.048 + c * (d + crease + 0.035 * back * v);
+      // Lift the side folds over the raised shoulders of the leather set.
+      const lift = coat ? 0.042 * s * s * Math.min(1, v * 2.3) : 0;
       const y = h - fall * back ** 4 + 0.01 * Math.sin(a * 3 + 2 * v) + 0.025 * s * s * v - 0.028 * Math.max(c, 0);
       const colour =
         j === 8 ? brass : j === 9 ? glint : new T.Color(tint).multiplyScalar(j === 5 || j === 10 ? 0.52 : 1);
-      return [x, y, z, colour];
+      return [x, y + lift, z, colour];
     })
   );
   p.add(new T.CylinderGeometry(0.024, 0.024, 0.012, 12), brass, 0, 1.46, 0.13, [Math.PI / 2, 0, 0]);
@@ -385,7 +387,7 @@ function beltTool(style) {
   return p.finish(metal);
 }
 
-export function outfit(root, { mantle, pack, offhand, charm, feet, female }, stowed) {
+export function outfit(root, { mantle, pack, offhand, charm, feet, female, coat }, stowed) {
   const rig = root.getObjectByName('Tunic').skeleton;
   function mount(item, boneName) {
     const bone = rig.getBoneByName(boneName);
@@ -394,7 +396,7 @@ export function outfit(root, { mantle, pack, offhand, charm, feet, female }, sto
   }
   if (mantle)
     mount(
-      piece(mantle, () => cowl(mantle)),
+      piece(mantle + (coat ? 'coat' : 'cloth'), () => cowl(mantle, coat)),
       'spine_03'
     );
   if (pack) mount(piece('pack', satchel), 'spine_01');

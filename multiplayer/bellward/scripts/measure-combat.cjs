@@ -108,6 +108,7 @@ function trial(
     return { id, p, full, arts: rules.abilities(job, 0).filter((art) => art.at <= level) };
   });
   let lastSeq = 0,
+    used = 0,
     received = 0,
     waves = 0;
   const power = creatures[species].power;
@@ -122,7 +123,7 @@ function trial(
         p.mp >= jobs[p.job].signature.mp &&
         (p.cooldowns[p.job + '/skill'] || 0) <= time &&
         (p.job === 'Cantor' ? target.focus && heal : !tolling && inReach);
-      const tonic = p.bag.Tonic && (p.hp <= full - 35 || p.hp <= power);
+      const tonic = !(p.cooldowns.tonic > time) && p.bag.Tonic && (p.hp <= full - 35 || p.hp <= power);
       const art =
         actions === 'all'
           ? technique(p, target, arts, team, time, inReach)
@@ -144,6 +145,8 @@ function trial(
       const reply = world.play(id, input, time);
       assert.equal(reply.status, 200);
       for (const event of world.events) {
+        // A successful hunt can also put a new tonic in the bag.
+        if (event.seq > lastSeq && event.action === 'drink' && event.skill === 'tonic') used++;
         if (event.seq > lastSeq && event.source === target.key) {
           if (event.action === 'attack') received++;
           if (event.action === 'wave') waves++;
@@ -152,7 +155,6 @@ function trial(
       }
       const lost = team.filter((a) => a.p.zone !== zone).length;
       if (target.hp <= 0 || lost === team.length) {
-        const used = team.reduce((n, a) => n + tonics - a.p.bag.Tonic, 0);
         return { won: target.hp <= 0, seconds: (time - step) / 1000, blows: received, waves, lost, used };
       }
     }

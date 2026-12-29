@@ -191,6 +191,10 @@ async function visit(page, server) {
   const boss = world.foes.nest.at(-1);
   await key('f');
   await until(() => p.target === boss.id);
+  await key('g');
+  await page.locator('#message').filter({
+    hasText: /Bells call guards.*66 base damage.*Normal attacks lose 10 damage.*Roots last up to 1s/
+  }).waitFor();
   await shoot('boss');
   if (captures) {
     await key('h');

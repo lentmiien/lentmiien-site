@@ -31,6 +31,7 @@ function fixtures() {
     const enemy = world.foes[zone].find((foe) => catalog.creatures[foe.name].boss) || world.foes[zone][0];
     world.party.forEach((p, i) => {
       p.job = keys[i % keys.length];
+      if (i === 4 || i === 5) p.look = ['lookEmber', 'lookDusk'][(i + index) % 2];
       const kit = build(p);
       if (i >= 4) kit.outfit.body = catalog.jobs[p.job].categories.includes('Leather') ? 'Coat' : 'Robe';
       kit.outfit.weapon = catalog.jobs[p.job].weapon;
@@ -138,6 +139,7 @@ async function exercise(states) {
         ? s.party.map((p) => ({ seq: ++seq, source: p.id, target: foe.key, amount: 2, action: 'attack' }))
         : [];
       scene.receive(s, ignore, cue);
+      let tails;
       for (let i = 0; i < 19; i++) {
         const pulse = catalog.creatures[foe?.name]?.pulse;
         if (pulse && i === 6) {
@@ -152,6 +154,17 @@ async function exercise(states) {
         }
         now += 100;
         scene.frame(s, controls, foe, 0.1, now);
+        if (i === 0) {
+          const parts = drawn.getObjectsByProperty('name', 'Ringtail');
+          const ears = drawn.getObjectsByProperty('name', 'Lynx ears');
+          const expected = s.me.zone === 'room' ? 0 : 2;
+          if (parts.length !== expected || ears.length !== expected ||
+            parts.some((m) => m.parent.name !== 'pelvis') || ears.some((m) => m.parent.name !== 'Head'))
+            throw Error('Check lynx parts and joints in ' + s.me.zone);
+          tails = parts.map((mesh) => ({ mesh, start: mesh.morphTargetInfluences[0] }));
+        }
+        if (i === 5 && tails.some(({ mesh, start }) => !(Math.abs(mesh.morphTargetInfluences[0] - start) > 0)))
+          throw Error('A lynx tail did not move');
       }
       checkSkyline(s.me.zone);
       await new Promise((resolve) => {

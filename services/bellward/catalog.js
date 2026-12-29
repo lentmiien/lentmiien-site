@@ -7,7 +7,9 @@ const portraits = {
   lookAsh: 'Chestnut crop',
   lookCopper: 'Copper buns',
   lookBeard: 'Sandy beard',
-  lookNight: 'Long black hair'
+  lookNight: 'Long black hair',
+  lookEmber: 'Ember lynx',
+  lookDusk: 'Dusk lynx'
 };
 
 // Each attack element has an advantage over the next. An enemy's affinity
@@ -195,7 +197,12 @@ creatures['The White Bough'] = {
   speed: 5,
   respawnSeconds: 300,
   loot: [drop('ivory', 100), drop('antler', 35), drop('Ether', 15)],
-  pulse: { at: [480, 280, 100], radius: 5.5, duration: 3000, power: 46 }
+  rally: 14,
+  waveStatus: { id: 'attackDown', magnitude: 4, seconds: 8 },
+  armor: 10,
+  rootLimit: 1,
+  fury: [1750, 1500, 1250, 1000],
+  pulse: { at: [480, 280, 100], radius: 5.5, duration: 3000, power: 66 }
 };
 creatures['Mooncrest hare'] = {
   ...creatures['Tuft hare'],
@@ -344,7 +351,13 @@ const medicines = {
     status: { id: 'ward', magnitude: 25, seconds: 120 },
     effect: 'Adds 25% status resistance for 120s'
   },
-  tonic: { item: 'Tonic', stat: 'hp', amount: 35, effect: 'Restores 35 HP plus healing' },
+  tonic: {
+    item: 'Tonic',
+    stat: 'hp',
+    amount: 35,
+    recast: 15,
+    effect: 'Restores 35 HP plus healing. Drinking in combat starts a 15s cooldown.'
+  },
   ether: { item: 'Ether', stat: 'mp', amount: 24, effect: 'Restores 24 MP' }
 };
 const shortcuts = {

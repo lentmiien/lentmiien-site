@@ -40,8 +40,8 @@ Add one character at a time in the order below. Weapons, jobs and positioning ma
 | Group | Last to join | Prepared stand, seconds | Prepared move, seconds | Note hits, stand |
 | ---: | --- | ---: | ---: | ---: |
 | 1 | Bulwark | 15.6 | 16.1 | 2 |
-| 2 | Cantor | 9.6 | 10.1 | 4 |
-| 3 | Kestrel | 8.1 | 8.4 | 6 |
+| 2 | Cantor | 9.6 | 11.1 | 4 |
+| 3 | Kestrel | 8.1 | 9.0 | 6 |
 | 4 | Dancer | 6.6 | 7.1 | 8 |
 | 5 | Cinder | 6.6 | 6.6 | 10 |
 | 6 | Gleaner | 6.4 | 6.6 | 12 |
@@ -64,7 +64,7 @@ The Cinder fell to the eel in 12.1 seconds at melee distance. In the [browser hu
 
 ## The road and later levels
 
-Run `node multiplayer/bellward/scripts/measure-bands.cjs` in a separate process. It uses [normal play commands](../../../multiplayer/bellward/scripts/measure-combat.cjs) at 125 ms intervals. Start solo 35 cm inside the base weapon reach, or start a Bulwark and Cantor at 2.16 m. Use learned abilities on the default branch as MP, injury and cooldowns permit. The full set adds the matching tempered weapon, coat or robe, appropriate offhand where available, Fell boots and Shell clasp. No tonic, Ether, adds, accuracy rolls or human reaction delays. Each number counts jobs able to finish one isolated fight across all six jobs.
+Run `node multiplayer/bellward/scripts/measure-bands.cjs` in a separate process. It uses [normal play commands](../../../multiplayer/bellward/scripts/measure-combat.cjs) at 125 ms intervals. Start solo 35 cm inside the base weapon reach, or start a Bulwark and Cantor at 2.16 m. Use learned abilities on the default branch as MP, injury and cooldowns permit. The full set adds the matching tempered weapon, coat or robe, appropriate offhand where available, Fell boots and Shell clasp. The ordinary and forecast trials use no tonics, Ether, additional enemies, accuracy rolls or human reaction delays. Each number counts jobs able to finish one isolated fight across all six jobs.
 
 **Opening result.** With issued weapons, every job won against each ordinary species at the same level and one below where the cap allows. The level-five Hart takes all six jobs longer than the level-five Giltwing. Against Old Bellwether at eight, one job in issued equipment won while holding position. All six won with the full set in both strategies. A fully equipped Bulwark and Cantor holding position finished in about 11 seconds without losing either player. This is an optional early group lesson.
 
@@ -79,9 +79,23 @@ Run `node multiplayer/bellward/scripts/measure-bands.cjs` in a separate process.
 | 36 vs 35 | 2/6 | 0/6 | 2/6 | Both standing |
 | 40 vs 39 | 2/6 | 0/6 | 2/6 | Both standing |
 
-The wider check gives all fourteen ordinary species the same HP and strike one level below the job. Across 84 job and enemy pairings, all six jobs won every matchup at 20 and 24. At 32, Cantor, Kestrel and Dancer won all fourteen each for **42 wins**. At 36 and 40, Kestrel and Dancer accounted for all **28 wins** at each level. These forecasts hold skills at today’s level-ten set. Rerun them with the required new skills before shipping any higher cap. The Bulwark and Cantor stayed standing throughout.
+The wider check gives sixteen non-boss profiles, including both rare replacements, the same HP and strike one level below the job. Across 96 job and enemy pairings, all six jobs won every matchup at 20 and 24. At 32, Cantor, Kestrel and Dancer won all sixteen each for **48 wins**. At 36 and 40, Kestrel and Dancer accounted for all **32 wins** at each level. These forecasts hold skills at today’s level-ten set. Rerun them with the [proposed higher-level skills](callings.md#the-next-five-levels) before shipping any higher cap. The Bulwark and Cantor stayed standing throughout.
 
 The late results favour the same jobs regardless of opponent. Before opening those levels, try different enemy reach, wind-ups and pressure on ranged attackers. Repeat with each real region’s roster, gear and recovery costs. Aim for changing advantages as a party travels.
+
+### Separating gear from enemy power
+
+The same command keeps a Sedge crab’s projected HP fixed and varies its unmitigated strike and the player's equipment. The columns count solo jobs that won out of six. All use the same learned skills, starting ranges and no consumables. The reduced strike is 85% of the standard projection, rounded to the nearest point.
+
+| Job vs foe | Tempered | Rookfast | Tempered, reduced strike | Rookfast, reduced strike |
+| --- | ---: | ---: | ---: | ---: |
+| 32 vs 31 | 3 | 6 | 6 | 6 |
+| 36 vs 35 | 2 | 3 | 3 | 6 |
+| 40 vs 39 | 2 | 2 | 3 | 6 |
+
+As an extra check at 40 vs 39, changing the attack speed multiplier during haste from 2 to 1.5 in an isolated run with tempered equipment and the original strike left the same two winners. Kestrel slowed from 17 to 18 seconds and Dancer from 11 to 15, rounded up. The actions still spent MP. Removing the speed bonus altogether left only Kestrel standing. No live haste, gear or progression values changed.
+
+**Decision.** Test incoming damage, expected armour and the next job actions together before increasing the cap. At 40, better gear alone still left four jobs losing, while combining that gear with reduced incoming damage made all six win. A blanket change can easily go too far. Use the combined case as a comparison, then give each job a distinct way to earn similar breathing room in selected fights.
 
 ## Optional replacements
 
@@ -89,18 +103,41 @@ The [level-band probe](../../../multiplayer/bellward/scripts/measure-bands.cjs) 
 
 ## The first nest
 
-Test the [White Bough](swift-court.md#thornhush) with level-ten jobs and the matching rooksteel weapon, watch brigandine or swift surcoat, appropriate offhand, Fell boots and Shell clasp. No one starts with ivory. The isolated trials above use no consumables. Holding position lost all six solo fights. Dodging the warnings let the Kestrel win in 32 seconds. The Bulwark and Cantor won together in 18 seconds holding and 20 seconds dodging, both still standing in each case. A time advantage for staying put is only safe if a healer can keep up with all three hits.
+### Isolated boss · 29 December 2026
 
-For the entire field, run `node multiplayer/bellward/scripts/measure-nest.cjs`. The [drill](../../../multiplayer/bellward/scripts/measure-nest.cjs) starts on the east landing with the second hunt accepted, full vitals and felt gaiters. Both take six tonics each. The slower pair wears Shell clasps and takes three Ethers each. The faster pair wears Shepherd’s whorls and takes five Ethers each. The Cantor holds restorative attacks until a friend has lost at least the base heal. Each command passes through the normal play handler. Time advances 125 ms between turns. Enemies notice, pursue and return during the run.
+Run `node multiplayer/bellward/scripts/measure-bands.cjs` to replay the current build. Compare all 15 distinct two-job combinations in catalog order, once per condition. Each starts on opposite sides 2.16 m from the [White Bough](swift-court.md#thornhush) with full HP and MP, all learned arts on the default path, the correct rooksteel weapon, brigandine or surcoat, compatible offhand, Fell boots and Shell clasp. No other enemies or Ether. The script chooses an action every 125 ms. It either holds position or steps clear during every bell.
 
-| Level-ten pair | Time | Defeats | Still alive in the nest | Tonic / Ether used by the pair |
-| --- | ---: | ---: | ---: | ---: |
-| Bulwark and Cantor | 107.25 s | 11 | 6 | 3 / 6 |
-| Kestrel and Cantor | 120.00 s | 17 | 0 | 0 / 10 |
+Each cell counts **boss kills / finishes with both couriers still standing** out of 15. These are fixed scenarios. They cannot predict the percentage of players who will win. The comparison build was `431f2d82`.
 
-Both pairs defeated every resident once or more, survived and received hunt credit. The first pair passed the entrance patrols on the way in and finished on the west side. The second took the south flank, looped back north and cleared the returning patrols while the stag was down. The empty field is temporary. Players can return to Io as soon as the boss falls. The drill knows the path and can press a button every 125 ms. To separate action timing from movement, add `--interval=1000` to limit each player to one command button per second. Held movement, targeting decisions and evasion still update every 125 ms. The Bulwark pair took 108 seconds. The Kestrel pair took 119 seconds and needed 17 defeats to leave the field empty.
+| Jobs | Tonics each | Earlier, hold | Current, hold | Earlier, dodge | Current, dodge |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 8 | 0 | 15 / 10 | 0 / 0 | 15 / 15 | 9 / 1 |
+| 8 | 6 | 15 / 15 | 0 / 0 | 15 / 15 | 14 / 6 |
+| 9 | 0 | 15 / 12 | 0 / 0 | 15 / 15 | 15 / 12 |
+| 9 | 6 | 15 / 15 | 5 / 3 | 15 / 15 | 15 / 13 |
+| 10 | 0 | 15 / 14 | 3 / 3 | 15 / 15 | 15 / 14 |
+| 10 | 6 | 15 / 15 | 9 / 4 | 15 / 15 | 15 / 14 |
 
-Both pairs beat the boss and each of the ten patrols at all seven tested intervals. The Kestrel pair left the field completely empty at 125, 500, 750, 1,000, 1,250, 1,500 and 2,000 ms. Changing the time of a pull also changes where the next patrol will be. Compare the results with a first visit by two friends, especially the cost of drawing a second patrol and returning from the inn.
+The eighth-level pair can still win early by preparing supplies and reading every ring. A late casualty costs that courier the hunt credit. At ten, every pair killed the stag when evading. Cantor and Cinder lost a courier. All six level-ten solo jobs lost with this gear and no consumables. The Bulwark and Cantor took 29.125 seconds holding position and 27.375 seconds evading. Their earlier times were 17.375 and 19.875 seconds.
+
+**Opening order matters.** An extra check reversed every mixed pair. With six tonics and evasion, seven of fifteen reversed pairs finished intact at eight and all fifteen at ten. With two copies of the same job, four of six pairs at eight and all six at ten finished intact. The sample supports keeping healers optional. Try these setups with real input delays.
+
+**Why test supplies separately?** In an intermediate build all fifteen level-eight pairs could stand through the warnings with six tonics each. The final build combines a personal 15-second Tonic timer, armour on automatic attacks, stronger rings, faster late swings and a short root limit. Check the outcome again after changing any one of these. Scoring uses real damage after armour. See [target choice](battle.md#target-choice).
+
+### Live patrols and respawns
+
+Run `node multiplayer/bellward/scripts/measure-nest.cjs` and repeat with `--interval=1000`. The [drill](../../../multiplayer/bellward/scripts/measure-nest.cjs) begins at the east landing. Both level-ten pairs wear Rookfast gear and Felt gaiters. Each carries six tonics. Bulwark and Cantor use Shell clasps and three Ethers each. Kestrel and Cantor use Shepherd’s whorls and five Ethers each. Both pairs clear the western guards before the boss. The shield pair saves MP on the way in. The archer pair doubles back after the boss until every post is down at once.
+
+| Pair | Button interval | Time | Defeats | Enemies still up | Tonics / Ethers spent |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bulwark and Cantor | 125 ms | 111.5 s | 11 | 6 | 3 / 6 |
+| Bulwark and Cantor | 1,000 ms | 114.25 s | 11 | 7 | 3 / 6 |
+| Kestrel and Cantor | 125 ms | 112.75 s | 16 | 0 | 2 / 10 |
+| Kestrel and Cantor | 1,000 ms | 113 s | 16 | 0 | 4 / 10 |
+
+Both pairs survived the boss at button intervals of 125, 250, 500, 750, 1,000, 1,250, 1,500, 1,750 and 2,000 ms. Movement and evasion still update every 125 ms. At 1,750 ms the Kestrel fell to a returning Cinderback at 172.25 seconds, well after the boss fell at 60.5 seconds. The hunt only requires the stag.
+
+**Next playtest.** Repeat with the same two people and jobs at eight and ten. Try the old running tactic, then swap who opens. On the first normal attempt leave the flank patrols up. On the second, clear them. Record who got credit, rings missed, guards called, tonics used and time to recover. If prepared level-ten pairs still struggle, check which cue they missed before changing stats. If level-eight pairs can repeatedly ignore rings, check the actual gear and heals against the isolated comparison.
 
 ## A whole trip from level one
 

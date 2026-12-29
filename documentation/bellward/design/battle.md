@@ -83,7 +83,7 @@ Move beyond the boundary and watch the warning change. A healer or archer can st
 
 On the west shoulder of Brasswind Scar, **Old Bellwether** braces at 157 and 58 HP. The 5 m ring sounds after 2.8 seconds and deals 28 before guard and defence. Wait beyond it. A cooperative burst cannot bypass either warning or drain HP from a blocked hit. Aven’s gate and Nessa’s signal can both be reached without this fight.
 
-The **White Bough** in [Thornhush](swift-court.md#thornhush) braces at 480, 280 and 100 HP. Three seconds later the note hits everyone within 5.5 m for 46 before mitigation. A defeat can transfer pursuit to another courier. After a wave, choose only among survivors in the same field.
+The **White Bough** in [Thornhush](swift-court.md#thornhush) braces at 480, 280 and 100 HP. Every bell hits everyone within 5.5 m three seconds later for 66 before mitigation and applies Attack down (−4 for eight seconds before resistance). The stag absorbs ten points from ordinary swings, with a minimum of one damage. Offensive arts including Updraft bypass this armour. Roots last at most one second. The stag calls surviving guards after each bell and its strike interval drops from 1.75 through 1.5 and 1.25 to 1 second.
 
 [Starter measurements](calibration.md) cover all six jobs, both response strategies and groups up to eight. The longer target durations above are for later challenges.
 
@@ -128,11 +128,15 @@ Use names and a brief sentence in addition to colour. For early testing, compare
 
 For the public balance pass test a modest accuracy and mitigation adjustment for substantial level differences. Start by multiplying basic damage by `clamp(1 + 0.06 × (attackerLevel − defenderLevel), 0.65, 1.25)` before armour, with a minimum of one. Measure before adding misses. A high-level creature should look strong and hit hard even if it is unaware of a scout. Make success through a risky detour possible. Avoid hiding a level requirement in a 100% miss rate.
 
+## Target choice
+
+Detection still starts the fight. Each enemy then remembers actual HP removed, including splash and damage clipped at a boss threshold. Each attacker’s score halves over five seconds. A new hit adds to the decayed score. Twelve seconds without a hit clears its influence. On each 250 ms combat tick outside a bell warning, a challenger within 28 m needs **more than 120%** of the current score. A runner dealing no damage can lose attention on the very first hit from behind. Stopping automatic swings leaves the remaining score intact.
+
+Hold Fast, Bell Rush and Citadel draw the foe for four seconds even under heavy allied damage. The next valid taunt takes over. Damage still accrues during the hold. The attack timer keeps running. On departure or defeat, forget that courier and [choose a survivor](wildlife.md#state-and-ownership). Healing generates no score. A healer can still inherit the fight if a companion falls. The server sends the current focus to clients and discards scores on retreat, respawn and restart.
+
+**Combat Tonics.** A successful Tonic used while attacking, being pursued or remembered for recent damage starts a personal 15-second wait. It follows the courier across job switches, disengagement and save/load. Full health and empty bottles never start the timer. Once it expires, drinking outside combat starts no new timer. Ether, Bitterleaf and job cooldowns remain independent. The action bar and Gear pack display seconds remaining.
+
 ## Later combat layers to prototype one at a time
-
-### Attention
-
-Keep detection separate from battle priorities. Per-enemy, keep one entry per nearby participant with damage pressure, effective healing pressure and explicit provocations. As an initial rule use one point per effective damage, half a point per effective heal to an engaged ally and a temporary lead of 15 for a successful challenge. Ignore overhealing. Review targets once per second. Require a challenger to exceed current pressure by 15% to avoid jitter. Break ties by previous focus then stable company number. Drop entries for a KO, lost membership, completed retreat or zone change. Never let a patient in town be chased by a field creature.
 
 ### Resources
 

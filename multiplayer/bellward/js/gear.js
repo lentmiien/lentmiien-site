@@ -109,7 +109,13 @@ export function gearMenu(catalog, rules, command) {
         const key = id.toLowerCase();
         const stack = count + ' × ' + label(id);
         if (!Object.hasOwn(medicines, key)) return node('span', '', stack);
-        const drink = choice('drink-' + id, true, () => command(key), stack + ' · Drink');
+        const wait = key === 'tonic' && p.tonicWait;
+        const drink = choice(
+          'drink-' + id,
+          !wait,
+          () => command(key),
+          stack + (wait ? ' · ' + wait + 's' : ' · Drink')
+        );
         drink.title = medicines[key].effect;
         return drink;
       });

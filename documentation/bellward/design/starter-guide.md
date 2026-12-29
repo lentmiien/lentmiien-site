@@ -38,16 +38,16 @@ Basic attacks are free. A successful ability spends MP once per use, even when s
 
 | Level | Path | Skill | MP | Base damage | Recast | Effect |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Signature | Hold Fast | 6 | 18 neutral | 9 s | Draw the foe and block 6 damage per hit for 6s. |
+| 1 | Signature | Hold Fast | 6 | 18 neutral | 9 s | Draw the foe for 4s and block 6 damage per hit for 6s. |
 | 2 | Bastion | Iron skin | — | — | — | Passive · +1 defense, +10% status resistance |
 | 3 | Bastion | Shelter | 10 | — | 22 s | Guard nearby allies against 4 damage per hit for 8s. |
 | 4 | Vanguard | Stalwart | — | — | — | Passive · +12 HP |
-| 5 | Vanguard | Bell Rush | 7 | 23 Lightning | 15 s | Draw the foe and stop its movement for 3s. |
+| 5 | Vanguard | Bell Rush | 7 | 23 Lightning | 15 s | Draw the foe for 4s and stop its movement for 3s. |
 | 6 | Courier | Updraft | 8 | 24 Wind | 18 s | Leave a 6s opening for a friend to trigger Resonance. |
 | 7 | Courier | Lampguard | 14 | — | 32 s | Heal allies within 6 m for 14 HP and guard against 5 damage per hit for 4s. |
 | 8 | Mastery | Tempered hide | — | — | — | Passive · +1 defense |
 | 9 | Mastery | Watchman’s breath | — | — | — | Passive · +5 MP |
-| 10 | Mastery | Citadel | 13 | 29 Earth | 26 s | Draw the foe and guard allies within 7 m against 5 damage per hit for 5s. |
+| 10 | Mastery | Citadel | 13 | 29 Earth | 26 s | Draw the foe for 4s and guard allies within 7 m against 5 damage per hit for 5s. |
 
 ### Cantor
 
@@ -208,7 +208,7 @@ Issued gear and keepsakes take no space. Crafting consumes only carried ingredie
 | Item | At either forge | Nim charges | Sell for | Use |
 | --- | --- | --- | --- | --- |
 | Bitterleaf | 2 reed + 1 ore | 10 marks | 8 marks | Adds 25% status resistance for 120s |
-| Tonic | 2 reed | 6 marks | 3 marks | Restores 35 HP plus healing |
+| Tonic | 2 reed | 6 marks | 3 marks | Restores 35 HP plus healing. Drinking in combat starts a 15s cooldown. |
 | Ether | 1 reed + 1 ore | 8 marks | 6 marks | Restores 24 MP |
 
 ## Field rewards

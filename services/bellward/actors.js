@@ -5,6 +5,8 @@ const { distance, free, clearLine } = require('../../multiplayer/bellward/js/fie
 const TICK_MS = 250;
 const RECOVERY_MS = 30000;
 const PURSUIT_RANGE = 28;
+const CHASE_SPEED = 6.6; // Couriers run at 6 m/s.
+const TAUNT_MS = 4000;
 const turn = (actor, target) => Math.atan2(target.x - actor.x, target.z - actor.z);
 
 function createEnemy(field, id, life = 1, now = 0, variant = false, rareAt = 0) {
@@ -23,6 +25,9 @@ function createEnemy(field, id, life = 1, now = 0, variant = false, rareAt = 0) 
     swing: 0,
     root: 0,
     focus: null,
+    threat: new Map(),
+    chaseAt: 0,
+    tauntUntil: 0,
     chain: null,
     watch: null,
     course: 0,
@@ -45,7 +50,33 @@ function respawnEnemy(field, e, now) {
   return createEnemy(field, e.id, e.life + 1, now, e.nextRare, rareAt);
 }
 
-function pursue(e, playerId) {
+// Only actual damage counts. A short half-life lets a defender take back
+// attention without competing with all the damage dealt since the pull.
+function threat(e, id, now) {
+  const hit = e.threat.get(id);
+  return hit && now - hit.at < 12000 ? hit.amount * 2 ** ((hit.at - now) / 5000) : 0;
+}
+
+function recordDamage(e, id, damage, now) {
+  e.threat.set(id, { amount: threat(e, id, now) + damage, at: now });
+}
+
+function challenger(e, players, now, current) {
+  let best = current;
+  let score = current ? threat(e, current.id, now) * 1.2 : 0;
+  for (const p of players) {
+    const value = threat(e, p.id, now);
+    if (value > score && distance(e, p) <= PURSUIT_RANGE) {
+      best = p;
+      score = value;
+    }
+  }
+  return best;
+}
+
+// Opening a normal pursuit never grants the exclusive window of a taunt.
+function pursue(e, playerId, tauntAt) {
+  if (tauntAt !== undefined) e.tauntUntil = tauntAt + TAUNT_MS;
   e.phase = 'pursue';
   e.focus = playerId;
   e.healAt = e.stalled = 0;
@@ -167,6 +198,8 @@ function wander(zone, e, players, now) {
 function retreat(e, players, now) {
   for (const p of players) if (p.target === e.id) p.target = null;
   e.phase = 'return';
+  e.threat.clear();
+  e.chaseAt = e.tauntUntil = 0;
   if (e.hp < creatures[e.name].hp) e.healAt = now + RECOVERY_MS;
   e.focus = e.watch = e.chain = null;
   e.root = e.swing = e.tollEnd = 0;
@@ -185,8 +218,13 @@ function recover(e, now) {
 // A defeat keeps the fight live even for a nearby healer. On a voluntary
 // departure only another engaged courier inherits the pursuit.
 function lostCourier(e, players, now, defeated) {
-  const next = players.filter((p) => (defeated || p.target === e.id) && distance(e, p) <= rewardRadius)
-    .sort((a, b) => distance(e, a) - distance(e, b) || a.id - b.id)[0];
+  e.threat.delete(e.focus);
+  e.tauntUntil = 0;
+  const next =
+    challenger(e, players, now) ||
+    players
+      .filter((p) => (defeated || p.target === e.id) && distance(e, p) <= rewardRadius)
+      .sort((a, b) => distance(e, a) - distance(e, b) || a.id - b.id)[0];
   if (!next) return retreat(e, players, now);
   e.focus = next.id;
   e.stalled = 0;
@@ -239,7 +277,7 @@ function updateEnemy(zone, e, players, now, strike) {
   recover(e, now);
   if (e.phase === 'return') return returnHome(zone, e, now);
   if (e.phase === 'roam' || e.phase === 'notice') return watch(zone, e, players, now);
-  const target =
+  let target =
     players.find((p) => p.id === e.focus && distance(e, p) <= PURSUIT_RANGE) ||
     lostCourier(e, players, now, false);
   if (!target) return;
@@ -255,38 +293,52 @@ function updateEnemy(zone, e, players, now, strike) {
     e.swing = now + 1250;
     return;
   }
+  if (now >= e.tauntUntil) {
+    target = challenger(e, players, now, target);
+    if (target.id !== e.focus) {
+      e.focus = target.id;
+      e.stalled = 0;
+    }
+  }
+  const spec = creatures[e.name];
+  e.chaseAt ||= now + 1500;
   e.angle = turn(e, target);
   const range = distance(target, e);
   if (range > 2.25 || !clearLine(zone, e, target)) {
     e.phase = 'pursue';
     if (e.root > now) return;
-    const spec = creatures[e.name];
-    const speed = range > 2.25 ? Math.min(spec.speed, ((range - spec.space) * 1000) / TICK_MS) : spec.speed;
+    const pace = now >= e.chaseAt ? CHASE_SPEED : spec.speed;
+    const speed = range > 2.25 ? Math.min(pace, ((range - spec.space) * 1000) / TICK_MS) : pace;
     trailStep(zone, e, target, speed, true);
     if (distance(e, target) >= range - 0.03) e.stalled = (e.stalled || 0) + 1;
     else e.stalled = 0;
     if (e.stalled >= 40) {
       e.stalled = 0;
-      retreat(e, players, now);
+      return retreat(e, players, now);
     }
-  } else {
-    e.phase = 'strike';
-    // Make room for the next lunge if a courier came to a stop inside the animal.
-    const gap = creatures[e.name].space;
-    if (range < gap && !(e.root > now)) {
-      const back = { x: target.x - Math.sin(e.angle) * gap, z: target.z - Math.cos(e.angle) * gap };
-      trailStep(zone, e, back, 3.9);
-      e.angle = turn(e, target);
-    }
-    e.stalled = 0;
-    if (now >= e.swing) {
-      e.swing = now + 2000;
-      strike(target);
-    }
+    // A runner moves another 1.5 m before the next tick. Resolve contact now.
+    if (distance(e, target) > 2.25 || !clearLine(zone, e, target)) return;
+    e.angle = turn(e, target);
+  }
+  e.phase = 'strike';
+  // Make room for the next lunge if a courier came to a stop inside the animal.
+  const gap = spec.space;
+  if (range < gap && !(e.root > now)) {
+    const back = { x: target.x - Math.sin(e.angle) * gap, z: target.z - Math.cos(e.angle) * gap };
+    trailStep(zone, e, back, 3.9);
+    e.angle = turn(e, target);
+  }
+  e.stalled = 0;
+  if (now >= e.swing) {
+    const stage = spec.fury ? spec.pulse.at.filter((hp) => e.hp <= hp).length : 0;
+    e.swing = now + (spec.fury?.[stage] ?? 2000);
+    strike(target);
   }
 }
 
 module.exports = {
+  threat,
+  recordDamage,
   recover,
   RECOVERY_MS,
   lostCourier,

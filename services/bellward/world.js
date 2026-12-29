@@ -12,6 +12,8 @@ const {
   capacity
 } = require('./catalog');
 const {
+  threat,
+  recordDamage,
   lostCourier,
   recover,
   pursue,
@@ -443,8 +445,12 @@ class World {
     if (this.events.length > 48) this.events.shift();
   }
 
-  inCombat(p) {
-    return p.target !== null || this.foes[p.zone].some((enemy) => alive(enemy) && enemy.focus === p.id);
+  inCombat(p, now = this.clock) {
+    // Cancelling auto-attack while a friend holds attention is still part of the fight.
+    return (
+      p.target !== null ||
+      this.foes[p.zone].some((enemy) => alive(enemy) && (enemy.focus === p.id || threat(enemy, p.id, now) > 0))
+    );
   }
 
   active(now) {
@@ -459,7 +465,7 @@ class World {
       return 'Courier #' + p.id + ' · ' + p.alias;
     }
     if (action === 'equip') {
-      if (this.inCombat(p)) return 'Leave combat to change equipment.';
+      if (this.inCombat(p, now)) return 'Leave combat to change equipment.';
       return equip(p, input);
     }
     if (['store', 'withdraw', 'discard', 'recoverPack', 'recoverRoom'].includes(action)) return transfer(p, input);
@@ -473,9 +479,11 @@ class World {
       return 'Appearance · ' + portraits[action];
     }
     if (Object.hasOwn(medicines, action)) {
-      const { item, stat, amount, status, effect } = medicines[action];
+      const { item, stat, amount, status, effect, recast } = medicines[action];
       const current = stats(p);
       if (!p.bag[item]) return 'No ' + item + ' in your pack. Visit Nim in Larkspire or Lio in Rookfast.';
+      if (p.cooldowns[action] > now)
+        return item + ' ready in ' + Math.ceil((p.cooldowns[action] - now) / 1000) + 's.';
       if (status) {
         if (strength(p, status.id, now)) return item + ' is still active.';
         p.bag[item]--;
@@ -485,6 +493,7 @@ class World {
       }
       if (p[stat] >= current[stat]) return stat.toUpperCase() + ' already full.';
       const gain = Math.min(current[stat] - p[stat], amount + (stat === 'hp' ? current.healing : 0));
+      if (recast && this.inCombat(p, now)) p.cooldowns[action] = now + recast * 1000;
       p.bag[item]--;
       p[stat] += gain;
       this.event(p.zone, p.id, 'drink', now, p.id, gain, { skill: action });
@@ -536,7 +545,7 @@ class World {
     }
     if (site.kind === 'mechanism') {
       const wasRestored = restored(p, site.id);
-      const message = frontier(p, site, now, this.inCombat(p));
+      const message = frontier(p, site, now, this.inCombat(p, now));
       if (!wasRestored && restored(p, site.id)) this.event(p.zone, p.id, 'operate', now, site.id);
       return message;
     }
@@ -548,6 +557,7 @@ class World {
   hit(p, enemy, damage, now, action, art, primary) {
     if (!alive(enemy) || enemy.phase === 'toll') return;
     const spec = creatures[enemy.name];
+    if (action === 'attack' && !art && spec.armor) damage = Math.max(1, damage - spec.armor);
     const result = applyHit(enemy, damage);
     this.event(p.zone, p.id, action, now, enemy.key, result.damage, {
       skill: art?.id,
@@ -555,6 +565,7 @@ class World {
       primary
     });
     if (enemy.hp > 0) {
+      recordDamage(enemy, p.id, result.damage, now);
       // Warning notes belong to the encounter. Reaching a threshold freezes
       // the boss even if a second friend is ready to strike in this same tick.
       if (result.pulse) {
@@ -642,6 +653,7 @@ class World {
     const survivors = this.party.filter((a) => a !== p && a.zone === field);
     for (const foe of this.foes[field]) {
       if (alive(foe) && foe.focus === p.id) lostCourier(foe, survivors, now, defeated);
+      else foe.threat.delete(p.id);
     }
   }
 
@@ -650,6 +662,7 @@ class World {
     const current = stats(p);
     const power = wave ? spec.pulse.power : spec.power;
     const damage = Math.max(1, power - strength(p, 'guard', now) - current.defense);
+    if (wave && spec.waveStatus) applyStatus(p, spec.waveStatus, now, resistance(p, current.resistance, now));
     if (!wave && spec.ailment && !(e.ailmentAt > now)) {
       applyStatus(p, spec.ailment, now, resistance(p, current.resistance, now));
       e.ailmentAt = now + spec.ailment.recast * 1000;
@@ -687,7 +700,7 @@ class World {
         p.swing = now + 1500 / (strength(p, 'haste', now) || 1);
         this.hit(p, enemy, attackPower(p, attacking.power, now), now, 'attack');
       }
-      if (now >= (p.regen || 0) && !this.inCombat(p)) {
+      if (now >= (p.regen || 0) && !this.inCombat(p, now)) {
         // A killing swing may just have raised the job level and HP cap.
         const current = stats(p);
         p.regen = now + 2000;
@@ -720,7 +733,17 @@ class World {
           now,
           (p, wave) => this.strike(field, e, p, now, wave)
         );
-        if (charging && e.phase === 'pursue') this.event(field, e.key, 'toll', now);
+        if (charging && e.phase === 'pursue') {
+          this.event(field, e.key, 'toll', now);
+          // Only surviving patrols stationed at the clearing answer the bell.
+          const radius = creatures[e.name].rally;
+          if (radius) {
+            for (const guard of enemies) {
+              if (guard.hp && ['roam', 'notice'].includes(guard.phase) && distance(guard.home, e.home) <= radius)
+                pursue(guard, e.focus);
+            }
+          }
+        }
       }
     }
   }
@@ -823,7 +846,8 @@ class World {
       maxHp: current.hp,
       maxMp: current.mp,
       reach: current.range,
-      fighting: this.inCombat(p),
+      fighting: this.inCombat(p, now),
+      tonicWait: Math.max(0, Math.ceil(((p.cooldowns.tonic || 0) - now) / 1000)),
       effects: { guard: strength(p, 'guard', now), haste: !!strength(p, 'haste', now) },
       statuses: statusView(p, now),
       resistance: resistance(p, current.resistance, now),

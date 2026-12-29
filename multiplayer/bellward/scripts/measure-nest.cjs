@@ -51,15 +51,21 @@ function command(p, party, target, now, ready) {
   const d = distance(p, target);
   const { range, hp } = stats(p);
   const evade = target.phase === 'toll' && d < 6.1;
-  const move = evade ? -1 : d > Math.min(9.9, range - 0.3) ? 1 : 0;
+  // Close together instead of shooting from maximum range.
+  const move = evade ? -1 : d > Math.min(8, range - 0.3) ? 1 : 0;
   const input = { ...walk(p, target, move), action: '' };
   if (!ready) return input;
-  if (p.hp < hp - 40 && p.bag.Tonic) input.action = 'tonic';
+  if (!(p.cooldowns.tonic > now) && p.hp < hp - 40 && p.bag.Tonic) input.action = 'tonic';
   else if (p.mp < 12 && p.bag.Ether) input.action = 'ether';
   else if (!evade && clearLine(zones.nest, p, target)) {
     if (p.recast <= now && target.phase !== 'toll' && d <= range) {
       for (const art of rules.abilities(p.job, build(p).first)) {
         if (p.cooldowns[p.job + '/' + art.id] > now || p.mp < art.mp) continue;
+        // The shield pair saves MP for the stag with cheap taunts and targeted healing.
+        if (p.job === 'Bulwark' && target.name !== 'The White Bough' && !['skill', 'bellRush'].includes(art.id))
+          continue;
+        if (p.job === 'Cantor' && party[0].job === 'Bulwark' && !art.heal) continue;
+        if (target.hp <= 15 && !art.heal) continue; // Finish with a free swing.
         if (art.support && art.haste && strength(p, 'haste', now)) continue;
         // Save restorative attacks for injuries, so the Cantor has MP left for returning patrols.
         if (art.heal && party.every((a) => a.hp >= stats(a).hp - art.heal)) continue;
@@ -84,7 +90,7 @@ function expedition(leader, { interval = 125, log = () => {} } = {}) {
   for (const job of [leader, 'Cantor']) prepare(world, job, sweep);
   const enemies = world.foes.nest,
     [front, back] = world.party;
-  const order = sweep ? [0, 2, 4, 5, 7, 8, 10, 9, 6, 3, 1] : [0, 1, 2, 4, 5, 3, 6, 7, 8, 9, 10];
+  const order = sweep ? [0, 2, 4, 7, 8, 9, 10, 6, 3, 5, 1] : [0, 1, 2, 4, 5, 3, 6, 7, 8, 9, 10];
   const defeated = new Set();
   let target,
     kills = 0;

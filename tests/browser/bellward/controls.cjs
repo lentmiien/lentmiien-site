@@ -119,10 +119,19 @@ async function check() {
 
     const origin = (await next()).me;
     await key('i');
-    await page.locator('#wardrobe button').filter({ hasText: 'Copper buns' }).click();
-    await next(({ me }) => me.look === 'lookCopper');
-    await key('i');
-    await page.locator('#portrait').filter({ hasText: 'Copper buns' }).waitFor();
+    for (const [label, look] of [
+      ['Ember lynx', 'lookEmber'],
+      ['Dusk lynx', 'lookDusk'],
+      ['Copper buns', 'lookCopper']
+    ]) {
+      const changed = next(({ me }) => me.look === look);
+      await page.locator('#wardrobe button').filter({ hasText: label }).click();
+      await changed;
+      await key('i');
+      await page.locator('#portrait').filter({ hasText: label }).waitFor();
+      // The tailor limits changes to once per second.
+      if (look !== 'lookCopper') await page.waitForTimeout(1000);
+    }
     await key('Escape');
     await page.mouse.move(370, 280);
     await page.mouse.down();

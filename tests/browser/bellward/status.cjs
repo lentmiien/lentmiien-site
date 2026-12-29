@@ -119,6 +119,25 @@ async function inspect(page, url) {
   await press('g');
   await has('#message', /wax 90%/);
   assert.doesNotMatch(await page.locator('#message').textContent(), /Lamp oil/);
+  // A field tonic has the same remaining time on the bar and in the pack.
+  // Resume the seat after the two-minute status expiry above.
+  w.play('one', { x: 0, z: 0, action: '' }, now);
+  p.target = next.id;
+  p.bag.Tonic = 2;
+  p.hp = 35;
+  await press('2');
+  const shortcut = '[data-binding="tonic"]';
+  await has(shortcut + ' .count', '15s');
+  await press('i');
+  const drink = '[data-choice="drink-Tonic"]';
+  await has(drink, '15s');
+  assert.ok(await page.locator(drink).isDisabled());
+  await page.locator(drink).scrollIntoViewIfNeeded();
+  await shoot('tonic');
+  now += 15000;
+  await has(drink, 'Drink');
+  assert.ok(await page.locator(drink).isEnabled());
+  assert.equal(p.bag.Tonic, 1);
   assert.deepEqual(errors, []);
   process.stdout.write(
     'Both rares, drop previews, quest evidence, three awards, drink, buff, poison and expiry passed.\n'

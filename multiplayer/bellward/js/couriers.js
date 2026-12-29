@@ -1,3 +1,4 @@
+import { catfolk } from './catfolk.js';
 import * as T from '../vendor/three.module.min.js';
 import { GLTFLoader, clone } from './lib/three-addons.min.js';
 import { outfit, weapon, bowstring, tonic } from './equipment.js';
@@ -7,7 +8,9 @@ const portraits = {
   lookAsh: { style: 'SimpleParted', hair: 0x573729 },
   lookCopper: { female: true, style: 'Buns', hair: 0x9a4222 },
   lookBeard: { beard: true, style: 'Buzzed', hair: 0xa77a45 },
-  lookNight: { female: true, style: 'Long', hair: 0x302834 }
+  lookNight: { female: true, style: 'Long', hair: 0x302834 },
+  lookEmber: { feline: 'ember', style: 'SimpleParted', hair: 0xb0491f },
+  lookDusk: { feline: 'dusk', female: true, style: 'Long', hair: 0x524e79 }
 };
 const residents = {
   Pip: { hair: 0x68351e, style: 'Buzzed', pack: true },
@@ -227,6 +230,7 @@ export async function loadCouriers() {
     const item = data.weapon && !data.town ? weapon(data.weapon, data.tempered, data.offhand === 'Grip') : null;
     const bow = data.weapon === 'Bow';
     if (item) body.getObjectByName(bow ? 'grip_l' : 'grip_r').add(item);
+    const sway = look.feline && catfolk(body, look, data.id);
     const animator = new Motion(body, clips, data);
     const flask = resident ? null : tonic();
     if (flask) body.getObjectByName('grip_l').add(flask);
@@ -246,6 +250,7 @@ export async function loadCouriers() {
       },
       update(dt, speed, engaged, pitch) {
         animator.update(dt, speed, engaged, pitch);
+        if (sway) sway(dt, speed, engaged);
         if (item) item.visible = !animator.stowed;
         if (flask) flask.visible = animator.current === 'drink' && animator.left < 1.02 && animator.left > 0.05;
         if (string) string(animator.current === 'shoot' ? 1 - animator.left / poses.shoot[1] : -1);
