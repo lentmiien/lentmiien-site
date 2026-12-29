@@ -1,8 +1,9 @@
-const logger = require('../utils/logger');
+const { createQwenLogger } = require('../utils/qwenLogging');
 const Qwen3LoraGatewayService = require('../services/qwen3LoraGatewayService');
 const { buildGatewayErrorMessage } = require('../services/qwen3LoraGatewayService');
 const TrainingDataService = require('../services/trainingDataService');
 
+const log = createQwenLogger('qwen3_lora_admin');
 const qwen3LoraGateway = new Qwen3LoraGatewayService();
 const trainingDataService = new TrainingDataService();
 const MAX_COMPARE_TARGETS = readPositiveInteger(process.env.QWEN3_LORA_MAX_COMPARE_TARGETS, 8);
@@ -245,16 +246,6 @@ function sanitizeErrorDetail(detail) {
   }
 }
 
-function requestMetadata(req, extra = {}) {
-  return {
-    method: req.method,
-    path: req.originalUrl || req.url,
-    user: req.user?.name || null,
-    ip: req.ip || req.connection?.remoteAddress || null,
-    ...extra,
-  };
-}
-
 function redirectTrainingGroups(params = {}) {
   const query = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
@@ -272,15 +263,8 @@ function csvFilename(groupId) {
   return `${safeName}.csv`;
 }
 
-function sendUnexpectedError(req, res, action, error) {
-  logger.error('Unhandled Qwen3 LoRA admin route error', {
-    category: 'qwen3_lora_admin',
-    metadata: requestMetadata(req, {
-      action,
-      message: error?.message || String(error),
-      stack: error?.stack || null,
-    }),
-  });
+function sendUnexpectedError(res, action, error) {
+  log('error', 'Unhandled Qwen3 LoRA admin route error', { route: action, error });
 
   if (res.headersSent) {
     return;
@@ -291,14 +275,7 @@ function sendUnexpectedError(req, res, action, error) {
       error: 'Unable to load the Qwen3 LoRA admin tool. Check qwen3_lora_admin logs for details.',
     }, (renderError, html) => {
       if (renderError) {
-        logger.error('Failed to render Qwen3 LoRA fallback error page', {
-          category: 'qwen3_lora_admin',
-          metadata: requestMetadata(req, {
-            action,
-            message: renderError?.message || String(renderError),
-            stack: renderError?.stack || null,
-          }),
-        });
+        log('error', 'Failed to render Qwen3 LoRA fallback error page', { route: action, error: renderError });
         return res.type('text/plain').send('Unable to load the Qwen3 LoRA admin tool.');
       }
       return res.send(html);
@@ -313,18 +290,13 @@ function sendUnexpectedError(req, res, action, error) {
 function routeGuard(action, handler) {
   return (req, res, next) => {
     Promise.resolve(handler(req, res, next)).catch((error) => {
-      sendUnexpectedError(req, res, action, error);
+      sendUnexpectedError(res, action, error);
     });
   };
 }
 
 async function renderQwen3LoraPage(req, res) {
-  logger.notice('Rendering Qwen3 LoRA admin page', {
-    category: 'qwen3_lora_admin',
-    metadata: requestMetadata(req, {
-      gatewayBaseUrl: qwen3LoraGateway.gatewayBaseUrl,
-    }),
-  });
+  log('notice', 'Rendering Qwen3 LoRA admin page');
 
   const trainingGroups = await trainingDataService.listGroupsWithStats({ includeInactive: false });
 
@@ -337,7 +309,7 @@ async function renderQwen3LoraPage(req, res) {
     trainingGroups,
   }, (error, html) => {
     if (error) {
-      return sendUnexpectedError(req, res, 'render', error);
+      return sendUnexpectedError(res, 'render', error);
     }
     return res.send(html);
   });
@@ -355,7 +327,7 @@ exports.trainingGroups = routeGuard('trainingGroups', async (req, res) => {
     },
   }, (error, html) => {
     if (error) {
-      return sendUnexpectedError(req, res, 'trainingGroups', error);
+      return sendUnexpectedError(res, 'trainingGroups', error);
     }
     return res.send(html);
   });
@@ -411,14 +383,9 @@ exports.uploadTrainingGroupDataset = routeGuard('uploadTrainingGroupDataset', as
     const requestedName = typeof req.body?.name === 'string' && req.body.name.trim()
       ? req.body.name.trim()
       : dataset.datasetName;
-    logger.notice('Qwen3 LoRA training group dataset upload requested', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        groupId: dataset.group.groupId,
-        rowCount: dataset.rows.length,
-        skippedCount: dataset.skipped.length,
-        name: requestedName,
-      }),
+    log('notice', 'Qwen3 LoRA training group dataset upload requested', {
+      rowCount: dataset.rows.length,
+      skippedCount: dataset.skipped.length,
     });
     const result = await qwen3LoraGateway.uploadDataset({
       file: dataset.file,
@@ -431,44 +398,23 @@ exports.uploadTrainingGroupDataset = routeGuard('uploadTrainingGroupDataset', as
       skipped_entries: dataset.skipped,
     });
   } catch (error) {
-    logger.warning('Qwen3 LoRA training group dataset upload failed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        groupId: req.params.groupId,
-        status: error?.response?.status || error?.statusCode || null,
-        message: error?.message || String(error),
-      }),
-    });
+    log('warning', 'Qwen3 LoRA training group dataset upload failed', { error });
     return sendControllerError(res, error, 'Unable to upload training group dataset.');
   }
 });
 
 exports.state = routeGuard('state', async (req, res) => {
-  logger.debug('Fetching Qwen3 LoRA admin state', {
-    category: 'qwen3_lora_admin',
-    metadata: requestMetadata(req, {
-      gatewayBaseUrl: qwen3LoraGateway.gatewayBaseUrl,
-    }),
-  });
+  log('debug', 'Fetching Qwen3 LoRA admin state');
 
   try {
     const state = await qwen3LoraGateway.getDashboardState();
     const errorKeys = Object.keys(state.errors || {});
     if (!errorKeys.length) {
-      logger.debug('Qwen3 LoRA admin state returned successfully', {
-        category: 'qwen3_lora_admin',
-        metadata: requestMetadata(req),
-      });
+      log('debug', 'Qwen3 LoRA admin state returned successfully');
     }
     return res.json(state);
   } catch (error) {
-    logger.error('Failed to build Qwen3 LoRA admin state', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        message: error?.message || String(error),
-        stack: error?.stack || null,
-      }),
-    });
+    log('error', 'Failed to build Qwen3 LoRA admin state', { error });
     return sendControllerError(res, error, 'Unable to fetch Qwen3 LoRA state.');
   }
 });
@@ -476,114 +422,62 @@ exports.state = routeGuard('state', async (req, res) => {
 exports.containerAction = routeGuard('containerAction', async (req, res) => {
   const action = req.params?.action;
   try {
-    logger.notice('Qwen3 LoRA container action requested', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        action,
-        wait: parseBoolean(req.body?.wait, true),
-      }),
+    log('notice', 'Qwen3 LoRA container action requested', {
+      action,
+      outcome: 'requested',
+      wait: parseBoolean(req.body?.wait, true),
     });
     const result = await qwen3LoraGateway.containerAction(action, {
       wait: parseBoolean(req.body?.wait, true),
     });
-    logger.notice('Qwen3 LoRA container action completed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, { action, result: sanitizeErrorDetail(result) }),
-    });
+    log('notice', 'Qwen3 LoRA container action completed', { action, outcome: 'completed' });
     return res.json(result);
   } catch (error) {
-    logger.warning('Qwen3 LoRA container action failed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        action,
-        status: error?.response?.status,
-        message: error?.message || String(error),
-      }),
-    });
+    log('warning', 'Qwen3 LoRA container action failed', { action, outcome: 'failed', error });
     return sendControllerError(res, error, 'Unable to update Qwen3 LoRA container.');
   }
 });
 
 exports.downloadModel = routeGuard('downloadModel', async (req, res) => {
   try {
-    logger.notice('Qwen3 LoRA model cache verification requested', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req),
-    });
+    log('notice', 'Qwen3 LoRA model cache verification requested');
     const result = await qwen3LoraGateway.downloadModel();
-    logger.notice('Qwen3 LoRA model cache verification completed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, { status: result?.status || null }),
-    });
+    log('notice', 'Qwen3 LoRA model cache verification completed');
     return res.json(result);
   } catch (error) {
-    logger.warning('Qwen3 LoRA model cache verification failed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        status: error?.response?.status || null,
-        message: error?.message || String(error),
-      }),
-    });
+    log('warning', 'Qwen3 LoRA model cache verification failed', { error });
     return sendControllerError(res, error, 'Unable to download or verify the base model.');
   }
 });
 
 exports.unloadModel = routeGuard('unloadModel', async (req, res) => {
   try {
-    logger.notice('Qwen3 LoRA model unload requested', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req),
-    });
+    log('notice', 'Qwen3 LoRA model unload requested');
     const result = await qwen3LoraGateway.unloadModel();
-    logger.notice('Qwen3 LoRA model unload completed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req),
-    });
+    log('notice', 'Qwen3 LoRA model unload completed');
     return res.json(result);
   } catch (error) {
-    logger.warning('Qwen3 LoRA model unload failed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        status: error?.response?.status || null,
-        message: error?.message || String(error),
-      }),
-    });
+    log('warning', 'Qwen3 LoRA model unload failed', { error });
     return sendControllerError(res, error, 'Unable to unload the model.');
   }
 });
 
 exports.uploadDataset = routeGuard('uploadDataset', async (req, res) => {
   try {
-    logger.notice('Qwen3 LoRA dataset upload requested', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        fileName: req.file?.originalname || null,
-        size: req.file?.size || req.file?.buffer?.length || null,
-        name: req.body?.name || null,
-      }),
-    });
+    log('notice', 'Qwen3 LoRA dataset upload requested', { size: req.file?.size || req.file?.buffer?.length || null });
     const result = await qwen3LoraGateway.uploadDataset({
       file: req.file,
       name: req.body?.name,
     });
-    logger.notice('Qwen3 LoRA dataset upload completed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        datasetId: result?.dataset_id || null,
-        rowCount: result?.row_count || null,
-        formatReady: result?.format_ready === true,
-      }),
+    log('notice', 'Qwen3 LoRA dataset upload completed', {
+      rowCount: result?.row_count || null,
+      formatReady: result?.format_ready === true,
     });
     return res.json(result);
   } catch (error) {
-    logger.warning('Qwen3 LoRA dataset upload failed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        fileName: req.file?.originalname || null,
-        size: req.file?.size || req.file?.buffer?.length || null,
-        status: error?.response?.status,
-        message: error?.message || String(error),
-      }),
+    log('warning', 'Qwen3 LoRA dataset upload failed', {
+      error,
+      size: req.file?.size || req.file?.buffer?.length || null,
     });
     return sendControllerError(res, error, 'Unable to upload dataset.');
   }
@@ -592,25 +486,12 @@ exports.uploadDataset = routeGuard('uploadDataset', async (req, res) => {
 exports.deleteDataset = routeGuard('deleteDataset', async (req, res) => {
   const datasetId = req.params?.datasetId;
   try {
-    logger.notice('Qwen3 LoRA dataset delete requested', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, { datasetId }),
-    });
+    log('notice', 'Qwen3 LoRA dataset delete requested');
     const result = await qwen3LoraGateway.deleteDataset(datasetId);
-    logger.notice('Qwen3 LoRA dataset delete completed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, { datasetId }),
-    });
+    log('notice', 'Qwen3 LoRA dataset delete completed');
     return res.json(result);
   } catch (error) {
-    logger.warning('Qwen3 LoRA dataset delete failed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        datasetId,
-        status: error?.response?.status || null,
-        message: error?.message || String(error),
-      }),
-    });
+    log('warning', 'Qwen3 LoRA dataset delete failed', { error });
     return sendControllerError(res, error, 'Unable to delete dataset.');
   }
 });
@@ -618,35 +499,12 @@ exports.deleteDataset = routeGuard('deleteDataset', async (req, res) => {
 exports.createTrainingJob = routeGuard('createTrainingJob', async (req, res) => {
   try {
     const payload = buildTrainingPayload(req.body || {});
-    logger.notice('Qwen3 LoRA training job requested', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        datasetId: payload.dataset_id,
-        adapterName: payload.adapter_name || null,
-        overwriteAdapter: payload.overwrite_adapter === true,
-        params: payload.params || {},
-      }),
-    });
+    log('notice', 'Qwen3 LoRA training job requested', { overwriteAdapter: payload.overwrite_adapter === true });
     const result = await qwen3LoraGateway.createTrainingJob(payload);
-    logger.notice('Qwen3 LoRA training job created', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        jobId: result?.job_id || null,
-        adapterName: result?.adapter_name || payload.adapter_name || null,
-        status: result?.status || null,
-      }),
-    });
+    log('notice', 'Qwen3 LoRA training job created');
     return res.json(result);
   } catch (error) {
-    logger.warning('Qwen3 LoRA training job creation failed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        datasetId: req.body?.dataset_id || null,
-        adapterName: req.body?.adapter_name || null,
-        status: error?.response?.status,
-        message: error?.message || String(error),
-      }),
-    });
+    log('warning', 'Qwen3 LoRA training job creation failed', { error });
     return sendControllerError(res, error, 'Unable to start training job.');
   }
 });
@@ -657,14 +515,7 @@ exports.getTrainingJob = routeGuard('getTrainingJob', async (req, res) => {
     const result = await qwen3LoraGateway.getTrainingJob(jobId);
     return res.json(result);
   } catch (error) {
-    logger.warning('Qwen3 LoRA training job fetch failed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        jobId,
-        status: error?.response?.status || null,
-        message: error?.message || String(error),
-      }),
-    });
+    log('warning', 'Qwen3 LoRA training job fetch failed', { error });
     return sendControllerError(res, error, 'Unable to fetch training job.');
   }
 });
@@ -672,37 +523,19 @@ exports.getTrainingJob = routeGuard('getTrainingJob', async (req, res) => {
 exports.generate = routeGuard('generate', async (req, res) => {
   try {
     const payload = buildGenerationPayload(req.body || {});
-    logger.notice('Qwen3 LoRA generation requested', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        adapterName: payload.adapter_name || null,
-        promptLength: payload.prompt ? payload.prompt.length : null,
-        messageCount: Array.isArray(payload.messages) ? payload.messages.length : null,
-        maxNewTokens: payload.max_new_tokens || null,
-        temperature: payload.temperature ?? null,
-      }),
+    log('notice', 'Qwen3 LoRA generation requested', {
+      messageCount: Array.isArray(payload.messages) ? payload.messages.length : null,
     });
     const result = await qwen3LoraGateway.generate(payload);
-    logger.notice('Qwen3 LoRA generation completed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        adapterName: result?.adapter_name || payload.adapter_name || null,
-        promptTokens: result?.usage?.prompt_tokens || null,
-        completionTokens: result?.usage?.completion_tokens || null,
-        totalTokens: result?.usage?.total_tokens || null,
-        toolCallCount: Array.isArray(result?.tool_calls) ? result.tool_calls.length : null,
-      }),
+    log('notice', 'Qwen3 LoRA generation completed', {
+      promptTokens: result?.usage?.prompt_tokens || null,
+      completionTokens: result?.usage?.completion_tokens || null,
+      totalTokens: result?.usage?.total_tokens || null,
+      toolCallCount: Array.isArray(result?.tool_calls) ? result.tool_calls.length : null,
     });
     return res.json(result);
   } catch (error) {
-    logger.warning('Qwen3 LoRA generation failed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        adapterName: req.body?.adapter_name || null,
-        status: error?.response?.status,
-        message: error?.message || String(error),
-      }),
-    });
+    log('warning', 'Qwen3 LoRA generation failed', { error });
     return sendControllerError(res, error, 'Unable to run Qwen3 LoRA generation.');
   }
 });
@@ -714,34 +547,16 @@ exports.compare = routeGuard('compare', async (req, res) => {
       ...req.body,
       adapter_name: undefined,
     });
-    logger.notice('Qwen3 LoRA comparison requested', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        targetCount: targets.length,
-        targets: targets.map((target) => target.adapter_name || 'base'),
-        promptLength: payload.prompt ? payload.prompt.length : null,
-        maxNewTokens: payload.max_new_tokens || null,
-        temperature: payload.temperature ?? null,
-      }),
-    });
+    log('notice', 'Qwen3 LoRA comparison requested', { targetCount: targets.length });
     const result = await qwen3LoraGateway.compareGenerations({ targets, payload });
-    logger.notice('Qwen3 LoRA comparison completed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        targetCount: targets.length,
-        successCount: Array.isArray(result?.results) ? result.results.filter((entry) => entry.ok).length : null,
-        failedCount: Array.isArray(result?.results) ? result.results.filter((entry) => !entry.ok).length : null,
-      }),
+    log('notice', 'Qwen3 LoRA comparison completed', {
+      targetCount: targets.length,
+      successCount: Array.isArray(result?.results) ? result.results.filter((entry) => entry.ok).length : null,
+      failedCount: Array.isArray(result?.results) ? result.results.filter((entry) => !entry.ok).length : null,
     });
     return res.json(result);
   } catch (error) {
-    logger.warning('Qwen3 LoRA comparison failed', {
-      category: 'qwen3_lora_admin',
-      metadata: requestMetadata(req, {
-        status: error?.response?.status,
-        message: error?.message || String(error),
-      }),
-    });
+    log('warning', 'Qwen3 LoRA comparison failed', { error });
     return sendControllerError(res, error, 'Unable to compare Qwen3 LoRA generations.');
   }
 });

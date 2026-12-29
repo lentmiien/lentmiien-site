@@ -1,4 +1,4 @@
-const logger = require('../utils/logger');
+const { createQwenLogger } = require('../utils/qwenLogging');
 const Qwen3QloraGatewayService = require('../services/qwen3QloraGatewayService');
 const TrainingDataService = require('../services/trainingDataService');
 const {
@@ -10,6 +10,7 @@ const {
 const qwen3QloraGateway = new Qwen3QloraGatewayService();
 const trainingDataService = new TrainingDataService();
 const LOG_CATEGORY = 'qwen3_qlora_admin';
+const log = createQwenLogger(LOG_CATEGORY);
 const TOOL_NAME = 'Qwen3 QLoRA';
 const ADMIN_BASE = '/admin/qwen3-qlora';
 const MAX_COMPARE_TARGETS = readPositiveInteger(process.env.QWEN3_QLORA_MAX_COMPARE_TARGETS, 4);
@@ -49,23 +50,6 @@ function sanitizeErrorDetail(detail) {
   }
 }
 
-function requestMetadata(req, extra = {}) {
-  return {
-    method: req.method,
-    path: req.originalUrl || req.url,
-    user: req.user?.name || null,
-    ip: req.ip || req.connection?.remoteAddress || null,
-    ...extra,
-  };
-}
-
-function log(level, message, req, metadata = {}) {
-  logger[level](message, {
-    category: LOG_CATEGORY,
-    metadata: requestMetadata(req, metadata),
-  });
-}
-
 function sendControllerError(res, error, fallback) {
   const status = error?.statusCode || error?.response?.status || 502;
   const detail = sanitizeErrorDetail(error?.response?.data || null);
@@ -75,12 +59,8 @@ function sendControllerError(res, error, fallback) {
   return res.status(status).json({ error: message, detail });
 }
 
-function sendUnexpectedError(req, res, action, error) {
-  log('error', `Unhandled ${TOOL_NAME} admin route error`, req, {
-    action,
-    message: error?.message || String(error),
-    stack: error?.stack || null,
-  });
+function sendUnexpectedError(res, action, error) {
+  log('error', `Unhandled ${TOOL_NAME} admin route error`, { route: action, error });
 
   if (res.headersSent) {
     return;
@@ -91,10 +71,7 @@ function sendUnexpectedError(req, res, action, error) {
       error: `Unable to load the ${TOOL_NAME} admin tool. Check ${LOG_CATEGORY} logs for details.`,
     }, (renderError, html) => {
       if (renderError) {
-        log('error', `Failed to render ${TOOL_NAME} fallback error page`, req, {
-          action,
-          message: renderError?.message || String(renderError),
-        });
+        log('error', `Failed to render ${TOOL_NAME} fallback error page`, { route: action, error: renderError });
         return res.type('text/plain').send(`Unable to load the ${TOOL_NAME} admin tool.`);
       }
       return res.send(html);
@@ -109,7 +86,7 @@ function sendUnexpectedError(req, res, action, error) {
 function routeGuard(action, handler) {
   return (req, res, next) => {
     Promise.resolve(handler(req, res, next)).catch((error) => {
-      sendUnexpectedError(req, res, action, error);
+      sendUnexpectedError(res, action, error);
     });
   };
 }
@@ -123,9 +100,7 @@ function csvFilename(groupId) {
 }
 
 exports.render = routeGuard('render', async (req, res) => {
-  log('notice', `Rendering ${TOOL_NAME} admin page`, req, {
-    gatewayBaseUrl: qwen3QloraGateway.gatewayBaseUrl,
-  });
+  log('notice', `Rendering ${TOOL_NAME} admin page`);
 
   const trainingGroups = await trainingDataService.listGroupsWithStats({ includeInactive: false });
   return res.render('admin_qwen3_lora', {
@@ -151,7 +126,7 @@ exports.render = routeGuard('render', async (req, res) => {
     modelActionHelp: 'An empty cache takes at least about 58 minutes at the enforced download rate.',
   }, (error, html) => {
     if (error) {
-      return sendUnexpectedError(req, res, 'render', error);
+      return sendUnexpectedError(res, 'render', error);
     }
     return res.send(html);
   });
@@ -175,11 +150,9 @@ exports.uploadTrainingGroupDataset = routeGuard('uploadTrainingGroupDataset', as
     const requestedName = typeof req.body?.name === 'string' && req.body.name.trim()
       ? req.body.name.trim()
       : dataset.datasetName;
-    log('notice', `${TOOL_NAME} training group dataset upload requested`, req, {
-      groupId: dataset.group.groupId,
+    log('notice', `${TOOL_NAME} training group dataset upload requested`, {
       rowCount: dataset.rows.length,
       skippedCount: dataset.skipped.length,
-      name: requestedName,
     });
     const result = await qwen3QloraGateway.uploadDataset({
       file: dataset.file,
@@ -192,28 +165,19 @@ exports.uploadTrainingGroupDataset = routeGuard('uploadTrainingGroupDataset', as
       skipped_entries: dataset.skipped,
     });
   } catch (error) {
-    log('warning', `${TOOL_NAME} training group dataset upload failed`, req, {
-      groupId: req.params.groupId,
-      status: error?.response?.status || error?.statusCode || null,
-      message: error?.message || String(error),
-    });
+    log('warning', `${TOOL_NAME} training group dataset upload failed`, { error });
     return sendControllerError(res, error, 'Unable to upload training group dataset.');
   }
 });
 
 exports.state = routeGuard('state', async (req, res) => {
-  log('debug', `Fetching ${TOOL_NAME} admin state`, req, {
-    gatewayBaseUrl: qwen3QloraGateway.gatewayBaseUrl,
-  });
+  log('debug', `Fetching ${TOOL_NAME} admin state`);
 
   try {
     const state = await qwen3QloraGateway.getDashboardState();
     return res.json(state);
   } catch (error) {
-    log('error', `Failed to build ${TOOL_NAME} admin state`, req, {
-      message: error?.message || String(error),
-      stack: error?.stack || null,
-    });
+    log('error', `Failed to build ${TOOL_NAME} admin state`, { error });
     return sendControllerError(res, error, `Unable to fetch ${TOOL_NAME} state.`);
   }
 });
@@ -223,10 +187,7 @@ exports.getReservation = routeGuard('getReservation', async (req, res) => {
     const reservation = await qwen3QloraGateway.getGpuReservation();
     return res.set('Cache-Control', 'no-store').json({ reservation });
   } catch (error) {
-    log('warning', `${TOOL_NAME} GPU reservation fetch failed`, req, {
-      status: error?.response?.status || null,
-      message: error?.message || String(error),
-    });
+    log('warning', `${TOOL_NAME} GPU reservation fetch failed`, { error });
     return sendControllerError(res, error, 'Unable to fetch the GPU reservation.');
   }
 });
@@ -241,95 +202,70 @@ exports.reserveGpu = routeGuard('reserveGpu', async (req, res) => {
   }
 
   try {
-    log('notice', `${TOOL_NAME} GPU reservation requested`, req, { idleTimeoutSec });
+    log('notice', `${TOOL_NAME} GPU reservation requested`, { idleTimeoutSec });
     const reservation = await qwen3QloraGateway.reserveGpu({ idleTimeoutSec });
-    log('notice', `${TOOL_NAME} GPU reservation created`, req, {
-      service: reservation?.service || null,
-      idleTimeoutSec,
-    });
+    log('notice', `${TOOL_NAME} GPU reservation created`, { idleTimeoutSec });
     return res.json({ reservation });
   } catch (error) {
-    log('warning', `${TOOL_NAME} GPU reservation failed`, req, {
-      status: error?.response?.status || error?.statusCode || null,
-      message: error?.message || String(error),
-    });
+    log('warning', `${TOOL_NAME} GPU reservation failed`, { error });
     return sendControllerError(res, error, 'Unable to reserve the QLoRA GPU service.');
   }
 });
 
 exports.releaseReservation = routeGuard('releaseReservation', async (req, res) => {
   try {
-    log('notice', `${TOOL_NAME} GPU reservation release requested`, req);
+    log('notice', `${TOOL_NAME} GPU reservation release requested`);
     const reservation = await qwen3QloraGateway.releaseGpuReservation();
-    log('notice', `${TOOL_NAME} GPU reservation released`, req, {
-      active: reservation?.active === true,
-    });
+    log('notice', `${TOOL_NAME} GPU reservation released`, { active: reservation?.active === true });
     return res.json({ reservation });
   } catch (error) {
-    log('warning', `${TOOL_NAME} GPU reservation release failed`, req, {
-      status: error?.response?.status || error?.statusCode || null,
-      message: error?.message || String(error),
-    });
+    log('warning', `${TOOL_NAME} GPU reservation release failed`, { error });
     return sendControllerError(res, error, 'Unable to release the QLoRA GPU reservation.');
   }
 });
 
 exports.downloadModel = routeGuard('downloadModel', async (req, res) => {
   try {
-    log('notice', `${TOOL_NAME} model cache verification requested`, req);
+    log('notice', `${TOOL_NAME} model cache verification requested`);
     const result = await qwen3QloraGateway.downloadModel();
-    log('notice', `${TOOL_NAME} model cache verification completed`, req, {
-      status: result?.status || result?.download?.status || null,
-      sourceId: result?.source_id || result?.model_source_id || null,
-    });
+    log('notice', `${TOOL_NAME} model cache verification completed`);
     return res.json(result);
   } catch (error) {
-    log('warning', `${TOOL_NAME} model cache verification failed`, req, {
-      status: error?.response?.status || null,
-      message: error?.message || String(error),
-    });
+    log('warning', `${TOOL_NAME} model cache verification failed`, { error });
     return sendControllerError(res, error, 'Unable to download or verify the quantized base model.');
   }
 });
 
 exports.unloadModel = routeGuard('unloadModel', async (req, res) => {
   try {
-    log('notice', `${TOOL_NAME} model unload requested`, req);
+    log('notice', `${TOOL_NAME} model unload requested`);
     const result = await qwen3QloraGateway.unloadModel();
-    log('notice', `${TOOL_NAME} model unload completed`, req);
+    log('notice', `${TOOL_NAME} model unload completed`);
     return res.json(result);
   } catch (error) {
-    log('warning', `${TOOL_NAME} model unload failed`, req, {
-      status: error?.response?.status || null,
-      message: error?.message || String(error),
-    });
+    log('warning', `${TOOL_NAME} model unload failed`, { error });
     return sendControllerError(res, error, 'Unable to unload the model.');
   }
 });
 
 exports.uploadDataset = routeGuard('uploadDataset', async (req, res) => {
   try {
-    log('notice', `${TOOL_NAME} dataset upload requested`, req, {
-      fileName: req.file?.originalname || null,
+    log('notice', `${TOOL_NAME} dataset upload requested`, {
       size: req.file?.size || req.file?.buffer?.length || null,
-      name: req.body?.name || null,
     });
     const result = await qwen3QloraGateway.uploadDataset({
       file: req.file,
       name: req.body?.name,
     });
-    log('notice', `${TOOL_NAME} dataset upload completed`, req, {
-      datasetId: result?.dataset_id || null,
+    log('notice', `${TOOL_NAME} dataset upload completed`, {
       rowCount: result?.row_count || null,
       formatReady: result?.format_ready === true,
     });
     return res.json(result);
   } catch (error) {
-    log('warning', `${TOOL_NAME} dataset upload failed`, req, {
-      fileName: req.file?.originalname || null,
+    log('warning', `${TOOL_NAME} dataset upload failed`, {
+      error,
       size: req.file?.size || req.file?.buffer?.length || null,
-      status: error?.response?.status || null,
-      message: error?.message || String(error),
     });
     return sendControllerError(res, error, 'Unable to upload dataset.');
   }
@@ -338,16 +274,12 @@ exports.uploadDataset = routeGuard('uploadDataset', async (req, res) => {
 exports.deleteDataset = routeGuard('deleteDataset', async (req, res) => {
   const datasetId = req.params?.datasetId;
   try {
-    log('notice', `${TOOL_NAME} dataset delete requested`, req, { datasetId });
+    log('notice', `${TOOL_NAME} dataset delete requested`);
     const result = await qwen3QloraGateway.deleteDataset(datasetId);
-    log('notice', `${TOOL_NAME} dataset delete completed`, req, { datasetId });
+    log('notice', `${TOOL_NAME} dataset delete completed`);
     return res.json(result);
   } catch (error) {
-    log('warning', `${TOOL_NAME} dataset delete failed`, req, {
-      datasetId,
-      status: error?.response?.status || null,
-      message: error?.message || String(error),
-    });
+    log('warning', `${TOOL_NAME} dataset delete failed`, { error });
     return sendControllerError(res, error, 'Unable to delete dataset.');
   }
 });
@@ -355,26 +287,12 @@ exports.deleteDataset = routeGuard('deleteDataset', async (req, res) => {
 exports.createTrainingJob = routeGuard('createTrainingJob', async (req, res) => {
   try {
     const payload = buildTrainingPayload(req.body || {});
-    log('notice', `${TOOL_NAME} training job requested`, req, {
-      datasetId: payload.dataset_id,
-      adapterName: payload.adapter_name || null,
-      overwriteAdapter: payload.overwrite_adapter === true,
-      params: payload.params || {},
-    });
+    log('notice', `${TOOL_NAME} training job requested`, { overwriteAdapter: payload.overwrite_adapter === true });
     const result = await qwen3QloraGateway.createTrainingJob(payload);
-    log('notice', `${TOOL_NAME} training job created`, req, {
-      jobId: result?.job_id || null,
-      adapterName: result?.adapter_name || payload.adapter_name || null,
-      status: result?.status || null,
-    });
+    log('notice', `${TOOL_NAME} training job created`);
     return res.json(result);
   } catch (error) {
-    log('warning', `${TOOL_NAME} training job creation failed`, req, {
-      datasetId: req.body?.dataset_id || null,
-      adapterName: req.body?.adapter_name || null,
-      status: error?.response?.status || error?.statusCode || null,
-      message: error?.message || String(error),
-    });
+    log('warning', `${TOOL_NAME} training job creation failed`, { error });
     return sendControllerError(res, error, 'Unable to start QLoRA training job.');
   }
 });
@@ -385,11 +303,7 @@ exports.getTrainingJob = routeGuard('getTrainingJob', async (req, res) => {
     const result = await qwen3QloraGateway.getTrainingJob(jobId);
     return res.json(result);
   } catch (error) {
-    log('warning', `${TOOL_NAME} training job fetch failed`, req, {
-      jobId,
-      status: error?.response?.status || null,
-      message: error?.message || String(error),
-    });
+    log('warning', `${TOOL_NAME} training job fetch failed`, { error });
     return sendControllerError(res, error, 'Unable to fetch QLoRA training job.');
   }
 });
@@ -397,17 +311,12 @@ exports.getTrainingJob = routeGuard('getTrainingJob', async (req, res) => {
 exports.generate = routeGuard('generate', async (req, res) => {
   try {
     const payload = buildGenerationPayload(req.body || {}, { supportsThinking: true });
-    log('notice', `${TOOL_NAME} generation requested`, req, {
-      adapterName: payload.adapter_name || null,
-      promptLength: payload.prompt ? payload.prompt.length : null,
+    log('notice', `${TOOL_NAME} generation requested`, {
       messageCount: Array.isArray(payload.messages) ? payload.messages.length : null,
-      maxNewTokens: payload.max_new_tokens || null,
-      temperature: payload.temperature ?? null,
       enableThinking: payload.enable_thinking === true,
     });
     const result = await qwen3QloraGateway.generate(payload);
-    log('notice', `${TOOL_NAME} generation completed`, req, {
-      adapterName: result?.adapter_name || payload.adapter_name || null,
+    log('notice', `${TOOL_NAME} generation completed`, {
       promptTokens: result?.usage?.prompt_tokens || null,
       completionTokens: result?.usage?.completion_tokens || null,
       totalTokens: result?.usage?.total_tokens || null,
@@ -416,11 +325,7 @@ exports.generate = routeGuard('generate', async (req, res) => {
     });
     return res.json(result);
   } catch (error) {
-    log('warning', `${TOOL_NAME} generation failed`, req, {
-      adapterName: req.body?.adapter_name || null,
-      status: error?.response?.status || error?.statusCode || null,
-      message: error?.message || String(error),
-    });
+    log('warning', `${TOOL_NAME} generation failed`, { error });
     return sendControllerError(res, error, `Unable to run ${TOOL_NAME} generation.`);
   }
 });
@@ -432,30 +337,19 @@ exports.compare = routeGuard('compare', async (req, res) => {
       ...req.body,
       adapter_name: undefined,
     }, { supportsThinking: true });
-    log('notice', `${TOOL_NAME} comparison requested`, req, {
+    log('notice', `${TOOL_NAME} comparison requested`, {
       targetCount: targets.length,
-      targets: targets.map((target) => target.adapter_name || 'base'),
-      promptLength: payload.prompt ? payload.prompt.length : null,
-      maxNewTokens: payload.max_new_tokens || null,
-      temperature: payload.temperature ?? null,
       enableThinking: payload.enable_thinking === true,
     });
     const result = await qwen3QloraGateway.compareGenerations({ targets, payload });
-    log('notice', `${TOOL_NAME} comparison completed`, req, {
+    log('notice', `${TOOL_NAME} comparison completed`, {
       targetCount: targets.length,
-      successCount: Array.isArray(result?.results)
-        ? result.results.filter((entry) => entry.ok).length
-        : null,
-      failedCount: Array.isArray(result?.results)
-        ? result.results.filter((entry) => !entry.ok).length
-        : null,
+      successCount: Array.isArray(result?.results) ? result.results.filter((entry) => entry.ok).length : null,
+      failedCount: Array.isArray(result?.results) ? result.results.filter((entry) => !entry.ok).length : null,
     });
     return res.json(result);
   } catch (error) {
-    log('warning', `${TOOL_NAME} comparison failed`, req, {
-      status: error?.response?.status || error?.statusCode || null,
-      message: error?.message || String(error),
-    });
+    log('warning', `${TOOL_NAME} comparison failed`, { error });
     return sendControllerError(res, error, `Unable to compare ${TOOL_NAME} generations.`);
   }
 });

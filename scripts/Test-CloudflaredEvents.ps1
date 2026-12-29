@@ -9,7 +9,7 @@ function Read-RecentEvents([string]$Channel) {
   $oldest = Get-WinEvent -LogName $Channel -Oldest -MaxEvents 1
   if (!$oldest.TimeCreated -or $oldest.TimeCreated.ToUniversalTime() -gt $start) { throw 'Incomplete history' }
   $filter = @{ LogName = $Channel; StartTime = $start; EndTime = $end }
-  if ($Channel -eq 'System') { $filter.Id = 7031; $filter.ProviderName = 'Service Control Manager' }
+  if ($Channel -eq 'System') { $filter.Id = @(7031, 7034); $filter.ProviderName = 'Service Control Manager' }
   try {
     $events = @(Get-WinEvent -FilterHashtable $filter -MaxEvents 4097)
   } catch {
@@ -22,8 +22,9 @@ function Read-RecentEvents([string]$Channel) {
 
 try {
   $service = Get-CimInstance -ClassName Win32_Service -Filter "Name='Cloudflared'" -OperationTimeoutSec 15
+  if ($service -and [string]::IsNullOrWhiteSpace($service.PathName)) { throw 'Missing service configuration' }
   $literal = [bool]($service.PathName -match $literalFlag)
-  $fileFlag = [bool]($service.PathName -match '(?i)--token-file(?:\s+|=)\S')
+  $fileFlag = [bool]($service.PathName -match '(?i)(?:^|\s)--token-file(?:\s+|=)(?:"[^"]+"|[^"\s-]\S*)(?:\s|$)')
   $running = $service.State -eq 'Running'
   $expected = $running -and $fileFlag
   if ($Retired) {
@@ -32,9 +33,11 @@ try {
 
   $checked = 0
   $flagged = 0
+  $errors = 0
   foreach ($event in (Read-RecentEvents 'Application')) {
     if ($event.ProviderName -notmatch 'cloudflared') { continue }
     $checked++
+    if ($event.Level -in @(1, 2)) { $errors++ }
     # Inspect insertion data even when Windows cannot render the message.
     if ($event.ToXml() -match $literalFlag -or $event.Message -match $literalFlag) { $flagged++ }
   }
@@ -48,6 +51,8 @@ try {
   [ordered]@{
     ok = $ok; fromUtc = $start.ToString('o'); throughUtc = $end.ToString('o')
     servicePresent = [bool]$service; running = $running; literalTokenFlag = $literal; tokenFileFlag = $fileFlag
+    automatic = $service.StartMode -eq 'Auto'; disabled = $service.StartMode -eq 'Disabled'
+    applicationErrors = $errors
     applicationEvents = $checked; literalTokenEvents = $flagged; unexpectedTerminations = $crashes
   } | ConvertTo-Json -Compress
   if (!$ok) { exit 1 }

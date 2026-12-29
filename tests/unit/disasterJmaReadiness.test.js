@@ -45,12 +45,13 @@ function harness() {
       summaries.set(filter._id, value);
     }),
     findById: id => ({ select: () => ({ maxTimeMS: () => ({ lean: async () => summaries.get(id) }) }) }),
+    find: () => chain(() => [...summaries.values()]),
   };
   const localSummary = createLocalSummaryService({ model: summaryModel, now: () => new Date() });
   const record = data => ({ ...data, _id: data.dedupeKey, save: jest.fn(async () => {}) });
   function chain(read) {
     const query = { select: jest.fn(() => query), limit: jest.fn(() => query), maxTimeMS: jest.fn(() => query),
-      lean: jest.fn(async () => read()), then: (resolve, reject) => Promise.resolve(read()).then(resolve, reject) };
+      lean: jest.fn(() => query), exec: async () => read(), then: (resolve, reject) => Promise.resolve(read()).then(resolve, reject) };
     return query;
   }
   const model = {
@@ -725,4 +726,54 @@ test('reconstructed local duplicate and older revision cannot overwrite newer co
   await h.localSummary.ingestAlert(parsed);
   expect(h.summaries.get(key('warnings')).data.hazards.filter(hazard => hazard.active)).toEqual([]);
   expect(h.summaries.get(key('warnings')).data.at).toEqual(clear.reportAt);
+});
+
+test('local warning outage survives restart and feed recovery until the view has fresh local evidence', async () => {
+  const h = harness();
+  const service = h.service;
+  let stored = {};
+  const readState = async () => ({
+    ...structuredClone(stored),
+    async save() { stored = { warningUnavailableSince: this.warningUnavailableSince }; },
+  });
+  const poll = async (instance, warningReady) => {
+    instance.getState = readState;
+    instance.localSummary.bootstrap = jest.fn();
+    instance.pollJmaFeeds = async () => {
+      jest.setSystemTime(Date.now() + 1);
+      return { feeds: [], counters: { feedErrors: warningReady ? 0 : 1, warningReady } };
+    };
+    await instance.runOnce();
+    jest.setSystemTime(Date.now() + 15 * 60000 - 1);
+  };
+  await poll(service, false);
+  expect(stored.warningUnavailableSince).toEqual(new Date(+now + 1));
+  const restarted = new DisasterIngestionService({ localSummary: h.localSummary, logger: h.logger });
+  await poll(restarted, true);
+  expect(h.warnings().state).toBe('unavailable');
+  expect(h.logger.notice).not.toHaveBeenCalled();
+  expect(h.logger.warning).toHaveBeenCalledTimes(1);
+  await h.localSummary.ingestAlert(parseJmaAlert({ xmlText: detail(entry()), entry: entry() }));
+  await poll(restarted, true);
+  expect(stored.warningUnavailableSince).toBeNull();
+  await poll(restarted, true);
+  expect(h.logger.notice).toHaveBeenCalledTimes(1);
+  expect(h.logger.notice).toHaveBeenCalledWith('Local JMA warning availability recovered', {
+    category: 'disaster_ingestion', metadata: { durationMs: 30 * 60000, localCoverage: true, pollReady: true,
+      healthFreshness: 'fresh', evidenceFreshness: 'fresh' },
+  });
+});
+
+test('failed observation keeps the incident open without failing ingestion or revealing the database error', async () => {
+  const h = harness();
+  h.state.warningUnavailableSince = localAt;
+  h.state.save = jest.fn();
+  h.service.getState = async () => h.state;
+  h.localSummary.bootstrap = jest.fn();
+  h.localSummary.checkWarnings = jest.fn().mockRejectedValue(new Error('private detail'));
+  await expect(h.service.runOnce()).resolves.toMatchObject({ status: 'ok', warningReady: true });
+  expect(h.state.warningUnavailableSince).toBe(localAt);
+  expect(h.logger.notice).not.toHaveBeenCalled();
+  expect(h.logger.warning).toHaveBeenCalledTimes(1);
+  expect(JSON.stringify(h.logger.warning.mock.calls)).not.toContain('private');
 });

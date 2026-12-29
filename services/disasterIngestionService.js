@@ -1306,6 +1306,29 @@ class DisasterIngestionService {
     } finally { this.weatherRunning = false; }
   }
 
+  async observeWarningAvailability(state) {
+    // Sample the same evidence and freshness gates as the local view, after
+    // publication. The temporary in-progress health flag is not an incident.
+    let sample;
+    try {
+      sample = await this.localSummary.checkWarnings();
+    } catch {
+      this.logger.warning('Local JMA warning availability check failed; previous incident state retained', {
+        category: 'disaster_ingestion',
+      });
+      return null;
+    }
+    const { available, checkedAt, pollReady, localCoverage, evidenceFreshness, healthFreshness } = sample;
+    const started = state.warningUnavailableSince;
+    const wasUnavailable = Boolean(started);
+    if (wasUnavailable === !available) return null;
+    const at = new Date(checkedAt);
+    state.warningUnavailableSince = available ? null : at;
+    const metadata = { pollReady, localCoverage, evidenceFreshness, healthFreshness };
+    if (available) metadata.durationMs = at >= started ? at - started : null;
+    return { available, metadata };
+  }
+
   async runOnce(options = {}) {
     if (this.running) return { status: 'skipped', reason: 'already-running' };
     this.running = true;
@@ -1332,7 +1355,20 @@ class DisasterIngestionService {
       state.lastError = null;
       state.feeds = jmaResult.feeds;
       state.counters = { reason: options.reason || 'scheduled', ...jmaResult.counters, backup: backupCounters };
-      await state.save();
+      const previous = state.warningUnavailableSince;
+      const transition = await this.observeWarningAvailability(state);
+      try {
+        await state.save();
+      } catch (error) {
+        // The failure path saves the state again under unhealthy poll status.
+        state.warningUnavailableSince = previous;
+        throw error;
+      }
+      if (transition) {
+        const details = { category: 'disaster_ingestion', metadata: transition.metadata };
+        if (transition.available) this.logger.notice('Local JMA warning availability recovered', details);
+        else this.logger.warning('Local JMA warning status unavailable', details);
+      }
       return { status: 'ok', ...state.counters };
     } catch (error) {
       await this.localSummary.health(false).catch(() => {});

@@ -74,7 +74,10 @@ run('approved-code registry integration', () => {
   test('generation warns on unknown/revoked codes and never rewrites model descriptions', async () => {
     const generated = () => service.warmSessions.generate({}, {}, [], 200, {});
     expect(await generated()).toMatchObject({ warnings: ['unapproved_taric_code'], approved_code: { status: 'unapproved' }, description: 'Model wording' });
-    expect(logger.warning).toHaveBeenCalled();
+    expect(logger.notice).toHaveBeenCalledWith(expect.stringContaining('unapproved code'), {
+      category: 'taric', metadata: { operation: 'generation.approval', code: '0000000002' },
+    });
+    expect(logger.warning).not.toHaveBeenCalled();
     await seed();
     expect(await generated()).toMatchObject({ approved_code: { status: 'approved' } });
     await edit({ approved: false });

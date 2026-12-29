@@ -185,12 +185,7 @@ const handleQwen3LoraDatasetUpload = (req, res, next) => {
         : 'Unable to process the uploaded CSV file.';
       logger.warning('Qwen3 LoRA CSV upload rejected before controller', {
         category: 'qwen3_lora_admin',
-        metadata: {
-          path: req.originalUrl || req.url,
-          user: req.user?.name || null,
-          code: err.code || null,
-          message: err.message || String(err),
-        },
+        metadata: { status: 400, code: err.code === 'LIMIT_FILE_SIZE' ? 'LIMIT_FILE_SIZE' : 'INVALID_UPLOAD' },
       });
       return res.status(400).json({ error: message });
     }
@@ -206,12 +201,7 @@ const handleQwen3QloraDatasetUpload = (req, res, next) => {
         : 'Unable to process the uploaded CSV file.';
       logger.warning('Qwen3 QLoRA CSV upload rejected before controller', {
         category: 'qwen3_qlora_admin',
-        metadata: {
-          path: req.originalUrl || req.url,
-          user: req.user?.name || null,
-          code: err.code || null,
-          message: err.message || String(err),
-        },
+        metadata: { status: 400, code: err.code === 'LIMIT_FILE_SIZE' ? 'LIMIT_FILE_SIZE' : 'INVALID_UPLOAD' },
       });
       return res.status(400).json({ error: message });
     }

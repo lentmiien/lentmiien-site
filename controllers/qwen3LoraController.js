@@ -1,7 +1,8 @@
-const logger = require('../utils/logger');
+const { createQwenLogger } = require('../utils/qwenLogging');
 const Qwen3LoraGatewayService = require('../services/qwen3LoraGatewayService');
 const { buildGatewayErrorMessage } = require('../services/qwen3LoraGatewayService');
 
+const log = createQwenLogger('qwen3_lora_user');
 const qwen3LoraGateway = new Qwen3LoraGatewayService();
 const MAX_NEW_TOKENS = 1024;
 const DEFAULT_MAX_NEW_TOKENS = 160;
@@ -243,15 +244,6 @@ function assertKnownAdapter(adapterName, adapters = []) {
   }
 }
 
-function requestMetadata(req, extra = {}) {
-  return {
-    method: req.method,
-    path: req.originalUrl || req.url,
-    user: req.user?.name || null,
-    ...extra,
-  };
-}
-
 function generationKey(req) {
   return req.user?._id?.toString?.() || req.user?.name || req.sessionID || 'anonymous';
 }
@@ -273,22 +265,13 @@ exports.state = async (req, res) => {
   try {
     const state = await fetchUserState();
     if (!state.availability.enabled) {
-      logger.notice('Qwen3 LoRA user tool disabled by service state', {
-        category: 'qwen3_lora_user',
-        metadata: requestMetadata(req, {
-          containerState: state.availability.containerState,
-          reason: state.availability.reason,
-        }),
+      log('notice', 'Qwen3 LoRA user tool disabled by service state', {
+        containerState: state.availability.containerState,
       });
     }
     return res.json(state);
   } catch (error) {
-    logger.warning('Failed to fetch Qwen3 LoRA user state', {
-      category: 'qwen3_lora_user',
-      metadata: requestMetadata(req, {
-        message: error?.message || String(error),
-      }),
-    });
+    log('warning', 'Failed to fetch Qwen3 LoRA user state', { error });
     return sendError(res, error, 'Unable to fetch Qwen3 LoRA state.');
   }
 };
@@ -303,55 +286,33 @@ exports.generate = async (req, res) => {
   try {
     const state = await fetchUserState();
     if (!state.availability.enabled) {
-      logger.notice('Qwen3 LoRA user generation blocked by service state', {
-        category: 'qwen3_lora_user',
-        metadata: requestMetadata(req, {
-          containerState: state.availability.containerState,
-          reason: state.availability.reason,
-        }),
+      log('notice', 'Qwen3 LoRA user generation blocked by service state', {
+        containerState: state.availability.containerState,
       });
       return res.status(503).json({ error: state.availability.reason || 'Qwen3 LoRA service is not available.' });
     }
 
     const payload = buildGenerationPayload(req.body || {});
     assertKnownAdapter(payload.adapter_name, state.adapters);
-    logger.notice('Qwen3 LoRA user generation requested', {
-      category: 'qwen3_lora_user',
-      metadata: requestMetadata(req, {
-        adapterName: payload.adapter_name || null,
-        promptLength: payload.prompt.length,
-        systemLength: payload.system ? payload.system.length : 0,
-        maxNewTokens: payload.max_new_tokens,
-        temperature: payload.temperature,
-        hasTools: Array.isArray(payload.tools),
-        hasResponseFormat: Boolean(payload.response_format),
-      }),
+    log('notice', 'Qwen3 LoRA user generation requested', {
+      hasTools: Array.isArray(payload.tools),
+      hasResponseFormat: Boolean(payload.response_format),
     });
 
     const result = await qwen3LoraGateway.generate(payload, {
       debugLog: false,
     });
 
-    logger.notice('Qwen3 LoRA user generation completed', {
-      category: 'qwen3_lora_user',
-      metadata: requestMetadata(req, {
-        adapterName: result?.adapter_name || payload.adapter_name || null,
-        promptTokens: result?.usage?.prompt_tokens || null,
-        completionTokens: result?.usage?.completion_tokens || null,
-        totalTokens: result?.usage?.total_tokens || null,
-        toolCallCount: Array.isArray(result?.tool_calls) ? result.tool_calls.length : null,
-      }),
+    log('notice', 'Qwen3 LoRA user generation completed', {
+      promptTokens: result?.usage?.prompt_tokens || null,
+      completionTokens: result?.usage?.completion_tokens || null,
+      totalTokens: result?.usage?.total_tokens || null,
+      toolCallCount: Array.isArray(result?.tool_calls) ? result.tool_calls.length : null,
     });
 
     return res.json(result);
   } catch (error) {
-    logger.warning('Qwen3 LoRA user generation failed', {
-      category: 'qwen3_lora_user',
-      metadata: requestMetadata(req, {
-        status: error?.response?.status || error?.statusCode || null,
-        message: error?.message || String(error),
-      }),
-    });
+    log('warning', 'Qwen3 LoRA user generation failed', { error });
     return sendError(res, error);
   } finally {
     activeGenerations.delete(key);

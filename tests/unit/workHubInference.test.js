@@ -83,3 +83,16 @@ test('embeddings include every document chunk, have unit length and use the same
   request.mockResolvedValue({ data: { model: embeddingModel, dim: 2, vectors: [[3, 0], [1]] } });
   await expect(ai.embed('document')).rejects.toThrow('invalid_embedding');
 });
+
+test.each([
+  [{ error: 'private details' }, 'generation_error'],
+  [{ done_reason: 'length', message: { content: 'partial' } }, 'generation_truncated'],
+  [{ message: { content: 'partial', tool_calls: [{ name: 'private' }] } }, 'generation_tool_calls'],
+  [{ message: { content: {} } }, 'generation_invalid_content'],
+  [{ message: { content: '  ' } }, 'generation_empty'],
+  [{ message: { content: 'x'.repeat(64001) } }, 'generation_oversized'],
+])('rejects unusable generation with a fixed diagnostic (case %#)', async (data, reason) => {
+  const request = jest.fn().mockResolvedValueOnce(catalog).mockResolvedValueOnce({ data });
+  await expect(createInference({}, { request }).chat('system', 'private')).rejects.toMatchObject({ message: reason });
+  expect(request).toHaveBeenCalledTimes(2);
+});

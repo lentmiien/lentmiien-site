@@ -85,6 +85,13 @@ measures availability, without reporting a hazard or an all-clear. A check
 during ingestion can see the temporary unknown state. The command never polls
 JMA or writes to MongoDB.
 
+After publishing a poll, the ingester samples those same two records. The
+first unavailable sample opens `warningUnavailableSince` in the ingestion
+state. This timestamp survives restarts and stays open if the diagnostic
+read fails. The recovery notice measures elapsed time between observations,
+including any monitoring gaps. It cannot establish exact downtime. A feed
+recovery alone does not close the incident if local evidence is stale.
+
 When exactly one current and one long feed are configured, incident and
 recovery logs include `pairedFeed` from the same poll. Compare each feed's
 `feedUpdatedAt` and `latestEntryUpdatedAt` with `transport.retrievedAt`,

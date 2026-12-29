@@ -1,6 +1,7 @@
 const axios = require('axios');
 const FormData = require('form-data');
 const logger = require('../utils/logger');
+const { failureMetadata } = require('../utils/qwenLogging');
 const { createApiDebugLogger } = require('../utils/apiDebugLogger');
 
 const DEFAULT_GATEWAY_BASE_URL = process.env.AI_GATEWAY_BASE_URL || 'http://192.168.0.20:8080';
@@ -21,21 +22,6 @@ function joinUrl(base, path) {
   const normalizedBase = String(base || '').replace(/\/+$/, '');
   const normalizedPath = String(path || '').startsWith('/') ? path : `/${path}`;
   return `${normalizedBase}${normalizedPath}`;
-}
-
-function summarizeFile(file) {
-  return {
-    fileName: file?.originalname || 'dataset.csv',
-    fileSize: Buffer.isBuffer(file?.buffer) ? file.buffer.length : 0,
-    mimeType: file?.mimetype || null,
-  };
-}
-
-function getErrorPayload(error) {
-  if (error?.response?.data !== undefined) {
-    return error.response.data;
-  }
-  return error?.message || 'Unknown error';
 }
 
 function extractDetail(data) {
@@ -72,63 +58,6 @@ function buildGatewayErrorMessage(
     return 'The AI Gateway request timed out.';
   }
   return error?.message || fallback;
-}
-
-function fireAndForgetLog(promise, {
-  serviceLabel = 'Qwen3 LoRA',
-  logCategory = 'qwen3_lora_gateway',
-} = {}) {
-  if (!promise || typeof promise.catch !== 'function') {
-    return;
-  }
-  promise.catch((error) => {
-    logger.warning(`${serviceLabel} API debug logging failed`, {
-      category: logCategory,
-      metadata: {
-        message: error?.message || String(error),
-      },
-    });
-  });
-}
-
-function recordDebugLog(payload, {
-  recorder = recordApiDebugLog,
-  serviceLabel,
-  logCategory,
-} = {}) {
-  fireAndForgetLog(recorder(payload), { serviceLabel, logCategory });
-}
-
-function requestLogMetadata({
-  method,
-  path,
-  requestUrl,
-  startedAt,
-  error = null,
-  response = null,
-  errorMessageBuilder = buildGatewayErrorMessage,
-}) {
-  const durationMs = Date.now() - startedAt;
-  const base = {
-    method: String(method || 'get').toUpperCase(),
-    path,
-    requestUrl,
-    durationMs,
-  };
-
-  if (response) {
-    base.status = response.status;
-  }
-
-  if (error) {
-    base.status = error?.response?.status || null;
-    base.code = error?.code || null;
-    base.message = error?.message || String(error);
-    base.gatewayMessage = errorMessageBuilder(error);
-    base.responseDetail = extractDetail(error?.response?.data);
-  }
-
-  return base;
 }
 
 class Qwen3LoraGatewayService {
@@ -186,23 +115,29 @@ class Qwen3LoraGatewayService {
     headers,
     timeout,
     functionName,
-    requestBodyForLog,
-    responseBodyForLog,
     debugLog = true,
     logFailure = true,
   }) {
     const requestUrl = this.url(path);
     const startedAt = Date.now();
+    const category = this.logCategory;
+    const operation = { method: method.toUpperCase(), functionName };
     logger.debug(`${this.serviceLabel} gateway request started`, {
-      category: this.logCategory,
-      metadata: {
-        method: String(method || 'get').toUpperCase(),
-        path,
-        requestUrl,
-        timeout: timeout || this.infoTimeoutMs,
-        functionName,
-      },
+      category, metadata: { ...operation, timeout: timeout || this.infoTimeoutMs },
     });
+
+    // Both log sinks get the same bounded diagnostics. Paths may contain user
+    // identifiers, and even error bodies or headers can contain private text.
+    const recordOutcome = (outcome, diagnostics) => {
+      const metadata = { ...operation, durationMs: Date.now() - startedAt, ...diagnostics };
+      if (debugLog) {
+        this.recordApiDebugLog({
+          functionName, requestUrl: this.servicePrefix, responseBody: { outcome, ...metadata },
+        })?.catch(() => logger.warning(`${this.serviceLabel} API debug logging failed`, { category }));
+      }
+      if (outcome === 'completed') logger.debug(`${this.serviceLabel} gateway request completed`, { category, metadata });
+      else if (logFailure) logger.warning(`${this.serviceLabel} gateway request failed`, { category, metadata });
+    };
 
     try {
       const response = await axios({
@@ -216,60 +151,10 @@ class Qwen3LoraGatewayService {
         maxBodyLength: Infinity,
       });
 
-      if (debugLog) {
-        recordDebugLog({
-          functionName,
-          requestUrl,
-          requestBody: requestBodyForLog === undefined ? data || params || null : requestBodyForLog,
-          responseHeaders: response.headers || null,
-          responseBody: responseBodyForLog === undefined ? response.data : responseBodyForLog,
-        }, {
-          recorder: this.recordApiDebugLog,
-          serviceLabel: this.serviceLabel,
-          logCategory: this.logCategory,
-        });
-      }
-
-      logger.debug(`${this.serviceLabel} gateway request completed`, {
-        category: this.logCategory,
-        metadata: requestLogMetadata({
-          method,
-          path,
-          requestUrl,
-          startedAt,
-          response,
-          errorMessageBuilder: (requestError) => this.gatewayErrorMessage(requestError),
-        }),
-      });
-
+      recordOutcome('completed', { status: Number.isInteger(response.status) ? response.status : null });
       return response.data;
     } catch (error) {
-      if (debugLog) {
-        recordDebugLog({
-          functionName,
-          requestUrl,
-          requestBody: requestBodyForLog === undefined ? data || params || null : requestBodyForLog,
-          responseHeaders: error?.response?.headers || null,
-          responseBody: responseBodyForLog === undefined ? getErrorPayload(error) : responseBodyForLog,
-        }, {
-          recorder: this.recordApiDebugLog,
-          serviceLabel: this.serviceLabel,
-          logCategory: this.logCategory,
-        });
-      }
-
-      if (logFailure) logger.warning(`${this.serviceLabel} gateway request failed`, {
-        category: this.logCategory,
-        metadata: requestLogMetadata({
-          method,
-          path,
-          requestUrl,
-          startedAt,
-          error,
-          errorMessageBuilder: (requestError) => this.gatewayErrorMessage(requestError),
-        }),
-      });
-
+      recordOutcome('failed', failureMetadata(error));
       throw error;
     }
   }
@@ -279,7 +164,7 @@ class Qwen3LoraGatewayService {
       method: 'get',
       path: this.servicePath(path),
       timeout: this.infoTimeoutMs,
-      functionName: `${this.functionPrefix}_get_${String(path || 'root').replace(/[^a-z0-9]+/gi, '_')}`,
+      functionName: `${this.functionPrefix}_get_${['/container', '/health', '/adapters'].includes(path) ? path.slice(1) : 'service'}`,
     });
   }
 
@@ -311,7 +196,7 @@ class Qwen3LoraGatewayService {
       } catch (error) {
         return [key, null, this.gatewayErrorMessage(error), {
           endpoint: key, path: endpoint.path,
-          status: error?.response?.status || null, code: error?.code || null,
+          ...failureMetadata(error),
         }];
       }
     };
@@ -357,16 +242,13 @@ class Qwen3LoraGatewayService {
       logger.warning(`${this.serviceLabel} dashboard state loaded with endpoint errors`, {
         category: this.logCategory,
         metadata: {
-          baseUrl: this.gatewayBaseUrl,
           failedEndpoints: errorKeys,
-          errors: state.errors,
           failures: results.filter(result => result[3]).map(result => result[3]),
         },
       });
     } else {
       logger.debug(`${this.serviceLabel} dashboard state loaded`, {
         category: this.logCategory,
-        metadata: { baseUrl: this.gatewayBaseUrl },
       });
     }
 
@@ -419,10 +301,9 @@ class Qwen3LoraGatewayService {
     }
 
     const formData = new FormData();
-    const fileSummary = summarizeFile(file);
     formData.append('file', file.buffer, {
-      filename: fileSummary.fileName,
-      contentType: fileSummary.mimeType || 'text/csv',
+      filename: file.originalname || 'dataset.csv',
+      contentType: file.mimetype || 'text/csv',
     });
     if (typeof name === 'string' && name.trim()) {
       formData.append('name', name.trim());
@@ -435,10 +316,6 @@ class Qwen3LoraGatewayService {
       headers: formData.getHeaders(),
       timeout: this.uploadTimeoutMs,
       functionName: `${this.functionPrefix}_dataset_upload`,
-      requestBodyForLog: {
-        ...fileSummary,
-        name: typeof name === 'string' ? name.trim() : '',
-      },
     });
   }
 
@@ -448,7 +325,6 @@ class Qwen3LoraGatewayService {
       path: this.servicePath(`/datasets/${encodeURIComponent(datasetId)}`),
       timeout: this.actionTimeoutMs,
       functionName: `${this.functionPrefix}_dataset_delete`,
-      requestBodyForLog: { datasetId },
     });
   }
 
@@ -468,7 +344,6 @@ class Qwen3LoraGatewayService {
       path: this.servicePath(`/train/jobs/${encodeURIComponent(jobId)}`),
       timeout: this.infoTimeoutMs,
       functionName: `${this.functionPrefix}_train_job_get`,
-      requestBodyForLog: { jobId },
     });
   }
 
@@ -479,8 +354,6 @@ class Qwen3LoraGatewayService {
       data: payload,
       timeout: this.generateTimeoutMs,
       functionName: `${this.functionPrefix}_generate`,
-      requestBodyForLog: options.requestBodyForLog,
-      responseBodyForLog: options.responseBodyForLog,
       debugLog: options.debugLog !== false,
     });
   }

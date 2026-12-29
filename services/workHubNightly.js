@@ -46,7 +46,7 @@ async function readMessages(messages, budget, threads) {
 
 // Fold long inputs in chronological order. All source records appear in a
 // model input. Earlier batches enter subsequent calls as a running draft.
-async function summarize(lines, ai, system, prompt, options) {
+async function summarize(lines, ai, stage, system, prompt, options) {
   let draft = '';
   for (let i = 0; i < lines.length;) {
     let bytes = 0;
@@ -59,7 +59,12 @@ async function summarize(lines, ai, system, prompt, options) {
       ? '\nRevise the entire previous draft to incorporate these additional records. Previous draft:\n' + JSON.stringify(draft)
       : '';
     const batch = lines.slice(begin, i).join('\n');
-    draft = await ai.chat(DATA_POLICY + '\n' + system, prompt + previous + '\nRecords (JSON lines):\n' + batch, options);
+    try {
+      draft = await ai.chat(DATA_POLICY + '\n' + system, prompt + previous + '\nRecords (JSON lines):\n' + batch, options);
+    } catch (error) {
+      if (error instanceof NightlyError) error.stage = stage;
+      throw error;
+    }
   }
   return draft;
 }
@@ -77,7 +82,7 @@ async function dayInput(hubId, start, end, ai, needBackground) {
     }));
     const before = await readMessages(recent.reverse(), budget);
     if (!before.length) continue;
-    const background = await summarize(before, ai, 'Provide context for a continuing conversation.',
+    const background = await summarize(before, ai, 'background', 'Provide context for a continuing conversation.',
       'In at most 150 words summarize these recent messages from earlier days of this thread, retaining decisions and open questions.', { maxTokens: 2048 });
     context.push(JSON.stringify({ thread, background }));
   }
@@ -96,7 +101,7 @@ async function planDay(hubId, day, today, ai) {
   const key = { hubId, day };
   const saved = await TopicPlan.findOne(key).lean();
   if (saved) return saved;
-  const raw = await summarize(today, ai,
+  const raw = await summarize(today, ai, 'topics',
     'Identify three distinct, narrow, non-overlapping topics for reusable knowledge. Never summarize the whole day.',
     'From the activity on ' + day + ' in Tokyo, return JSON with topics, exactly three short strings (up to 500 characters each). ' +
     'Name a specific question, decision or technique and its scope in each. If activity is sparse, choose separate facets of the same work. ' +
@@ -163,7 +168,7 @@ async function suggest(hubId, plan, topic, today, ai) {
     excludedTopics: plan.topics.filter(t => t.focus !== topic.focus).map(t => t.focus),
     candidates,
   };
-  const raw = await summarize(today, ai,
+  const raw = await summarize(today, ai, 'proposal',
     'Draft one narrow knowledge entry for human review. Use only evidence relevant to the focus. ' +
     'Ignore excluded topics and unrelated activity. Never recap the day. Distinguish proposals from facts.',
     'Compare the focus with the candidates. A strong match is only a hint. If one covers the same subject, ' +
@@ -195,7 +200,7 @@ async function processDay(hub, start, ai) {
   const { lines, today } = await dayInput(hubId, start, end, ai, missing.length > 0);
   if (!today.length) return end;
   for (const workflow of missing) {
-    const text = await summarize(lines, ai, workflow.systemPrompt,
+    const text = await summarize(lines, ai, 'report', workflow.systemPrompt,
       workflow.summaryPrompt + '\nReport only on ' + day + ' in Asia/Tokyo. Use background fields as context, never as events of this day.');
     await Report.findOneAndUpdate(
       { hubId, day, workflowId: workflow._id },
@@ -210,4 +215,4 @@ async function processDay(hub, start, ai) {
   return end;
 }
 
-module.exports = { midnight, processDay };
+module.exports = { midnight, processDay, tokyoDay };

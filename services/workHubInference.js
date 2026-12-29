@@ -95,10 +95,13 @@ function createInference(env = process.env, client = axios) {
     });
     if (data?.error && contextError({ response: { data } })) throw new NightlyError('context_limit');
     const result = data?.message?.content;
-    if (data?.error || data?.done_reason === 'length' || data?.message?.tool_calls?.length ||
-      typeof result !== 'string' || !result.trim() || result.length > 64000) {
-      throw new NightlyError('invalid_or_incomplete_generation');
-    }
+    // Never include provider-supplied reasons or partial text in diagnostics.
+    if (data?.error) throw new NightlyError('generation_error');
+    if (data?.done_reason === 'length') throw new NightlyError('generation_truncated');
+    if (data?.message?.tool_calls?.length) throw new NightlyError('generation_tool_calls');
+    if (typeof result !== 'string') throw new NightlyError('generation_invalid_content');
+    if (result.length > 64000) throw new NightlyError('generation_oversized');
+    if (!result.trim()) throw new NightlyError('generation_empty');
     return result.trim();
   }
 

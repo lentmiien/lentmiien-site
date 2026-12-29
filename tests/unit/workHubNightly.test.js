@@ -1,4 +1,4 @@
-jest.mock('../../utils/logger', () => ({ error: jest.fn(), warning: jest.fn() }));
+jest.mock('../../utils/logger', () => ({ error: jest.fn(), warning: jest.fn(), notice: jest.fn() }));
 jest.mock('../../services/workHubHistory', () => ({ history: jest.fn() }));
 jest.mock('../../models/work_hub', () => ({
   Hub: { findOneAndUpdate: jest.fn(), updateOne: jest.fn() },
@@ -13,6 +13,7 @@ const { history } = require('../../services/workHubHistory');
 const { Hub, Report, TopicPlan, Suggestion, Knowledge } = require('../../models/work_hub');
 const { midnight, processDay } = require('../../services/workHubNightly');
 const { catchUp } = require('../../schedulers/workHubNightly');
+const { NightlyError } = require('../../services/workHubInference');
 
 const start = new Date('2026-01-01T15:00:00Z');
 const end = new Date('2026-01-02T15:00:00Z');
@@ -228,7 +229,7 @@ test('a failure retains the day for retry and redacts private content from logs'
   ai.chat.mockRejectedValueOnce(new Error('secret transcript'));
   await catchUp(ai, new Date(+end + 10 * 60000));
   expect(Hub.updateOne).toHaveBeenCalledWith({ _id: 'a', leaseToken: expect.any(String) },
-    { $set: { leaseUntil: expect.any(Date) }, $unset: { leaseToken: 1 } }, { timestamps: false });
+    { $set: { leaseUntil: expect.any(Date), failedDay: start }, $unset: { leaseToken: 1 } }, { timestamps: false });
   expect(JSON.stringify(logger.error.mock.calls)).not.toContain('secret transcript');
   expect(reports).toHaveLength(0);
 });
@@ -241,6 +242,40 @@ test('scheduler claims completed Tokyo days with a lease and advances empty days
   expect(criteria.createdAt).toEqual({ $lt: end });
   expect(criteria.$and[0].$or).toContainEqual({ processedThrough: { $lt: end } });
   expect(Hub.updateOne).toHaveBeenCalledWith({ _id: hub._id, leaseToken: update.$set.leaseToken },
-    { $set: { processedThrough: end }, $unset: { leaseToken: 1, leaseUntil: 1 } }, { timestamps: false });
+    { $set: { processedThrough: end }, $unset: { leaseToken: 1, leaseUntil: 1, failedDay: 1 } }, { timestamps: false });
   expect(ai.chat).not.toHaveBeenCalled();
+});
+
+test('a truncated proposal retries only missing work and reports recovery after committing the checkpoint', async () => {
+  const run = async record => {
+    Hub.findOneAndUpdate.mockResolvedValueOnce(record).mockResolvedValueOnce(null);
+    await catchUp(ai, new Date(+end + 10 * 60000));
+  };
+  ai.chat.mockResolvedValueOnce('private report').mockResolvedValueOnce('another report')
+    .mockResolvedValueOnce(JSON.stringify({ topics })).mockResolvedValueOnce(draft)
+    .mockRejectedValueOnce(new NightlyError('generation_truncated'));
+  await run(hub);
+  expect(logger.error).toHaveBeenCalledWith(expect.any(String), {
+    category: 'work_hub', metadata: { day: '2026-01-02', stage: 'proposal', reason: 'generation_truncated' },
+  });
+  expect(suggestions).toHaveLength(1);
+  suggestions[0].status = 'accepted';
+  const { failedDay } = Hub.updateOne.mock.calls[0][1].$set;
+  expect(failedDay).toEqual(start);
+  expect(logger.notice).not.toHaveBeenCalled();
+
+  // Even with all artifacts saved, a lost lease must not announce recovery.
+  Hub.updateOne.mockResolvedValueOnce({ matchedCount: 0 });
+  await run({ ...hub, failedDay });
+  expect(logger.notice).not.toHaveBeenCalled();
+  await run({ ...hub, failedDay });
+  expect(reports).toHaveLength(2);
+  expect(TopicPlan.findOneAndUpdate).toHaveBeenCalledTimes(1);
+  expect(suggestions.map(s => s.status)).toEqual(['accepted', 'pending', 'pending']);
+  expect(ai.chat).toHaveBeenCalledTimes(7);
+  expect(Hub.updateOne.mock.calls.at(-1)[1]).toMatchObject({ $set: { processedThrough: end }, $unset: { failedDay: 1 } });
+  expect(logger.notice).toHaveBeenCalledTimes(1);
+  expect(logger.notice).toHaveBeenCalledWith('Work hub daily processing recovered', {
+    category: 'work_hub', metadata: { day: '2026-01-02' },
+  });
 });

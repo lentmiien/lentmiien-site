@@ -2,15 +2,18 @@ const { randomUUID } = require('node:crypto');
 const mongoose = require('mongoose');
 const logger = require('../utils/logger');
 const { Hub } = require('../models/work_hub');
-const { midnight, processDay } = require('../services/workHubNightly');
+const { midnight, processDay, tokyoDay } = require('../services/workHubNightly');
 const { createInference, NightlyError } = require('../services/workHubInference');
 
 const MINUTE = 60000;
 const INTERVAL = 15 * MINUTE;
 
-function diagnostics(error) {
+function diagnostics(error, start) {
   // Upstream and Mongo errors can contain the complete private input.
-  return { category: 'work_hub', metadata: { reason: error instanceof NightlyError ? error.message : 'processing_failed' } };
+  const metadata = { reason: error instanceof NightlyError ? error.message : 'processing_failed' };
+  if (start) metadata.day = tokyoDay(start);
+  if (error instanceof NightlyError && error.stage) metadata.stage = error.stage;
+  return { category: 'work_hub', metadata };
 }
 
 function boundedInference(ai, deadline) {
@@ -44,17 +47,21 @@ async function catchUp(ai, now = new Date()) {
     });
     if (!hub) break;
     const claim = { _id: hub._id, leaseToken };
+    const start = hub.processedThrough || midnight(hub.createdAt);
     try {
-      const start = hub.processedThrough || midnight(hub.createdAt);
       const processedThrough = await processDay(hub, start, boundedInference(ai, deadline));
       const result = await Hub.updateOne(claim,
-        { $set: { processedThrough }, $unset: { leaseToken: 1, leaseUntil: 1 } }, { timestamps: false });
+        { $set: { processedThrough }, $unset: { leaseToken: 1, leaseUntil: 1, failedDay: 1 } }, { timestamps: false });
       if (!result.matchedCount) throw new NightlyError('lease_lost');
     } catch (error) {
-      logger.error('Work hub daily processing failed. Check local inference and database availability. The day will retry.', diagnostics(error));
+      logger.error('Work hub daily processing failed. Check local inference and database availability. The day will retry.', diagnostics(error, start));
       await Hub.updateOne(claim, {
-        $set: { leaseUntil: new Date(Date.now() + 30 * MINUTE) }, $unset: { leaseToken: 1 },
+        $set: { leaseUntil: new Date(Date.now() + 30 * MINUTE), failedDay: start }, $unset: { leaseToken: 1 },
       }, { timestamps: false });
+      continue;
+    }
+    if (+hub.failedDay === +start) {
+      logger.notice('Work hub daily processing recovered', { category: 'work_hub', metadata: { day: tokyoDay(start) } });
     }
   }
 }

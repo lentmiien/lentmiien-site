@@ -26,6 +26,7 @@ const hub = new Schema({
   links: [{ label: string(60), url: string(2048) }],
   workflows: { type: [workflow], default: defaultWorkflows },
   processedThrough: Date,
+  failedDay: Date,
   leaseUntil: Date,
   leaseToken: String,
 }, options);

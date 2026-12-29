@@ -23,6 +23,7 @@ const DisasterIngestionStateSchema = new Schema({
   feeds: { type: [DisasterFeedStateSchema], default: [] },
   warningPending: { type: [Schema.Types.Mixed], default: [] },
   warningPendingOverflowUntil: { type: Date, default: null },
+  warningUnavailableSince: Date,
   counters: { type: Schema.Types.Mixed, default: {} },
 }, {
   minimize: false,
