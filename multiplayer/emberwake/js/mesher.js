@@ -273,7 +273,7 @@
     farm: [[0, 0, 0, 1, .22, 1]],
     trellis: [[.05, 0, .4, .15, 1, .6], [.85, 0, .4, .95, 1, .6], [.05, .45, .4, .95, .55, .6], [.05, .9, .4, .95, 1, .6]]
   };
-  for (const { reward, rows, cells } of D.statues) {
+  for (const { reward, rows, cells } of [...D.statues, ...D.orrery.trophies]) {
     const scale = .86 / Math.max(rows.length, rows[0].length);
     shapes[reward] = [[.05,0,.25,.95,.09,.75,'darkwood'], [.1,.09,.3,.9,.13,.7],
       ...cells.map(({ x, y, key }) => {

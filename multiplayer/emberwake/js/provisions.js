@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object') module.exports = factory();
-  else root.EWProvisions = factory();
-})(typeof window !== 'undefined' ? window : globalThis, function () {
+  if (typeof module === 'object') module.exports = factory(require('./orrery-catalog.js'));
+  else root.EWProvisions = factory(root.EWOrreryCatalog);
+})(typeof window !== 'undefined' ? window : globalThis, function (orrery) {
   'use strict';
 
   const crops = {
@@ -87,6 +87,7 @@
   const specialties = { reach: 'saltglassPerch', light: 'dawnKoi', dark: 'veilEel', glass: 'brineChar', loom: 'ribbonRay',
       bloom: 'petalFin', deep: 'reefSkate', ash: 'coalBream', frost: 'glassSmelt',
       spire: 'giltSailfin', ink: 'inkPuffer', cap: 'glowLoach', bone: 'glazeCarp', delta: 'lyreBass' };
+  for (const [id, { fish }] of Object.entries(orrery.routes)) specialties[id] = fish[0];
   const species = ['fish', 'lagoonDarter', 'bluewaterBonito', ...Object.values(specialties)];
   // Keep existing collectors' pearl bonus as the species list grows.
   const pearlThreshold = 12;
@@ -99,6 +100,7 @@
     giltSailfin: [160, 860], inkPuffer: [100, 420],
     glowLoach: [85, 315], glazeCarp: [310, 1430], lyreBass: [460, 1680]
   };
+  for (const { fish: [key, , min, max] } of Object.values(orrery.routes)) lengths[key] = [min, max];
   function measure(id, roll) {
     const [min, max] = lengths[id];
     return min + Math.floor((max - min + 1) * roll);

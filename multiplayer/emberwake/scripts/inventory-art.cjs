@@ -30,6 +30,14 @@ function crossingKey(c, seal) {
 }
 // Each day's glass phial has a different etched seal for identification without colour.
 const dewMarks = {
+  rimeDew: 'M32 25v18m-8-9h16m-14-6 12 12m-12 0 12-12',
+  wispDew: 'M27 27h10l5 8-5 8H27l-5-8z',
+  cairnDew: 'M22 41h20m-17-6h14m-10-6h6',
+  silkDew: 'M35 25a10 10 0 1 0 6 16q-16-1-6-16z',
+  galeDew: 'M32 24l9 9-9 12-9-12zM23 33h18',
+  rustDew: 'M24 34a8 8 0 1 0 16 0 8 8 0 1 0-16 0m8-8v16m-8-8h16',
+  veilDew: 'M21 35q11-13 22 0-11 13-22 0m11-3v6',
+  thornDew: 'M32 44V32m0 7-8-5m8 5 8-5m-12-6 4 4 4-4',
   arenaDew: 'M22 28q-3 16 12 17m8-17q3 16-12 17M21 33l6 2m16-2-6 2',
   hubDew: 'M32 23l3 8 8 3-8 3-3 8-3-8-8-3 8-3z',
   deltaDew: 'M28 40V28l11-3v12m-11 3h-5m16-3h-5',
@@ -63,6 +71,22 @@ function highwaterPad(c, bloom) {
 }
 function itemArt(item) {
   const c = item.color;
+  const local = /^(rime|wisp|cairn|silk|gale|rust|veil|thorn)(Gem|Heart|Meal|Bow|Charm)$/.exec(item.key);
+  if (local) {
+    const mark = line(dewMarks[local[1] + 'Dew'], ink, 2);
+    if (local[2] === 'Charm') return line('M12 8l12 14m28-14L40 22', brass, 5) +
+      dot(32, 34, 21, brass) + dot(32, 34, 18, ink) + dot(32, 34, 15, c) + mark + dot(32, 55, 4, c);
+    if (local[2] === 'Gem') return gem(c) + mark;
+    if (local[2] === 'Heart') return path('M32 56L8 32Q5 6 32 17Q59 6 56 32Z', c) + mark;
+    if (local[2] === 'Meal') return bowl(c) + line('M17 32q12 6 29 0', cream, 2);
+    if (/cannon|gun|repeater/.test(item.name))
+      return path('M8 45l30-30 12 12-31 29z', c) + line('M36 14l15 15M41 9l15 15M23 35l10 10', brass, 5) +
+        path('M22 45l14 1-1 12-6 1z', wood);
+    if (item.name.includes('sling')) return line('M16 14l12 27 1 15m-1-15 20-24', wood, 6) +
+      line('M16 14l12 15 20-12', brass) + dot(29, 27, 8, c);
+    return line('M10 50Q3 5 53 12', c, 6) + line('M10 50l43-38M9 9l44 44', brass, 2) +
+      path('M6 6l13 4-9 8z', cream);
+  }
   if (dewMarks[item.key]) return dewIcon(item);
   if (sealMark[item.key]) return path('M31 6l21 11 5 23-16 16-25-3L6 32l9-20z', '#6d665d') + path('M31 11l16 8 5 19-13 13-20-2-8-17 8-16z', c) + line(sealMark[item.key], ink, 3);
   switch (item.key) {
@@ -132,6 +156,14 @@ function itemArt(item) {
     case 'chorusStew': return bowl(c);
     case 'glowLoach': return fish(c) + line('M10 36L4 43m10-5-6 10M25 31l12-3', cream, 2) + dot(43, 22, 4, brass);
     case 'glazeCarp': return fish(c) + line('M31 20l4 8-6 6 4 8m2-14 9-3', brass);
+    case 'auroraChar': return fish(c) + line('M22 33q10-12 25 0m-23 3q10-10 20 0', '#458890', 2);
+    case 'honeyBarb': return fish(c) + line('M23 27l6 14m0-16 6 15m1-15 5 12', ink, 4);
+    case 'jadeGar': return fish(c) + path('M4 33l14-4-3 9zM35 25l10-17v15z', c) + line('M21 36l17-7', '#336747');
+    case 'silkMinnow': return fish(c) + line('M38 23Q53 3 57 14M38 38q16 20 22 7', '#dc66af', 3);
+    case 'kiteMarlin': return fish(c) + path('M1 30l18 2v5zM20 25L41 5l1 19z', '#325d9e') + line('M27 22l10-10', cream);
+    case 'rivetCat': return fish(c) + line('M11 36Q4 36 4 46m9-8q-3 8-1 13M39 24l-7 17', ink, 2) + dot(37, 31, 3, brass);
+    case 'mirrorSole': return fish(c) + dot(19, 37, 2, ink) + path('M30 23l8 8-8 9-7-9z', cream);
+    case 'roseFin': return fish(c) + path('M20 25l11-14 2 7 10-7-4 13zM24 42l11 11 2-13z', '#ed4564');
     case 'lyreBass': return fish(c) + line('M41 24q8-14 17-12M40 38q10 14 18 8', brass);
     case 'inkPuffer': return path('M43 31l14-12v26l-14-6zM14 22l-3-10 13 4 7-9 6 10 10-5-2 13-8 21 1 11-12-6-9 6-1-12z', '#69c9be') +
       dot(28, 33, 20, c) + path('M10 39q16-8 34-1-18 25-34 1Z', cream) +

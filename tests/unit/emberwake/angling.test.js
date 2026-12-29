@@ -34,10 +34,10 @@ function claim(g, distance = 2) {
   return g.sea.action(g, { op: 'use' });
 }
 
-test('all seventeen sizes are bounded, real catches stack normally and collection perks affect casting', () => {
+test('all twenty-five sizes are bounded, real catches stack normally and collection perks affect casting', () => {
   const { sea, a } = contest();
   const { species, measure, lengths, size } = D.provisions;
-  expect(species).toHaveLength(17);
+  expect(species).toHaveLength(25);
   for (const id of species) {
     expect(measure(id, 0)).toBe(lengths[id][0]);
     expect(measure(id, .999999)).toBe(lengths[id][1]);

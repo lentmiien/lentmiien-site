@@ -1,7 +1,7 @@
 const D = require('../../../multiplayer/emberwake/js/data');
 
 function beforeCircuit(save) {
-  for (const id of ['arena', 'hub', 'delta']) delete save[id];
+  for (const id of ['arena', 'hub', 'delta', ...Object.keys(D.orrery.routes)]) delete save[id];
   for (const { data } of save.crew) delete data.quest.circuit;
   save.version = 12;
   return save;

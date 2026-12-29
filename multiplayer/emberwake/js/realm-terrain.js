@@ -75,7 +75,10 @@
         x: site.x + (layout?.[i][0] || 0),
         z: site.z + (layout?.[i][1] || 0)
       });
-      R.gates[world.realm].forEach((site) => this.gate(reach ? site : move(site, 0), reach));
+      for (const site of reach ? R.gates.reach : R.homeGates(layout)) {
+        if (site.id === R.sunwake.gate.id) R.sunwake.build(this);
+        else this.gate(site, reach);
+      }
       if (reach) {
         R.caches.reach.forEach((site, i) => {
           if (site.gate) this.surveyVault(site);
@@ -204,7 +207,8 @@
       this.cache(site, [site.x, floor - 2, site.z]);
     }
     chartMark(x, z) {
-      for (const { x: gx, y, z: gz } of this.gates) {
+      for (const { x: gx, y, z: gz, id } of this.gates) {
+        if (id === R.sunwake.gate.id) continue; // The hollow has its own terrain profile.
         const r = Math.hypot(x - gx, z - gz);
         if (r <= 8) return { h: y - 1 - Math.max(0, Math.ceil(r) - 5), color: D.blocks[B.wardBrick].color };
       }

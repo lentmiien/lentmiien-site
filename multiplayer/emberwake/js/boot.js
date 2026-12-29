@@ -263,12 +263,12 @@ function registerPage() {
     const { species, locked } = entry;
     const card = el('article', undefined, 'card boss-card');
     const title = practice ? W.realms.names[entry.id] : 'Portal ' + (index + 1) + (locked ? ' · Sealed' :
-      game.state.quest.circuit.wins.includes(entry.id) ? ' · Open' : ' · Singing Delta');
+      ' · ' + W.realms.names[entry.id] + (game.state.quest.circuit.wins.includes(entry.id) ? ' · Open' : ''));
     const portrait = icon('boss-' + species.form);
     portrait.alt = '';
     card.append(el('small', title), portrait, el('strong', species.name));
     paragraph(species.health + ' HP · ' + species.damage + ' damage' + (species.timedShield ? ' · Shield' : ''), card);
-    if (!practice && !locked) paragraph('Shoot from turquoise. Jump on gold at impact. Fire again when the mane flashes orange.', card);
+    if (!practice && !locked) paragraph(window.EWActors.tactics[species.form] || 'Shoot from turquoise. Jump on gold at impact. Fire again when the mane flashes orange.', card);
     const select = button(locked ? 'Locked' : entry.id === id ? 'On the floor' : id ? 'Replace boss' : 'Summon',
       () => act({ op: 'summon', boss: entry.id, replace: id }, closePanel), 'primary');
     select.disabled = !!(locked || wait || entry.id === id);
@@ -288,13 +288,49 @@ function circuitNotes() {
   content.append(el('h3', 'The Tenfold Circuit · ' + clears.length + '/10 lights'));
   paragraph('Hit a Colosseum challenger to earn passage when it falls. Hit the guardian beyond its portal to light your seal when the crew wins. You keep your contribution even if you leave.');
   if (realm === 'arena') {
-    paragraph('Follow the red carpet to the register at 0, 36. Aim at the brass herald or a gold diamond and press E. Choose a portal boss or practise against any of twelve former guardians. Only one fight can run at a time. After more than 30 minutes without combat the desk can replace it.');
-    paragraph('Bosses attack as soon as you enter the gold rim. Shots from outside cannot hurt them. Shoot Aurex from the turquoise circle and stay there until impact. On the next cast jump from the gold beacon at impact. Aim at the lion and fire during each opening. The targets shrink below half health.');
+    paragraph('Follow the red carpet to the register at 0, 36. Aim at the brass herald or a gold diamond and press E or tap Use. Choose a portal boss or practise against any of twelve former guardians. Only one fight can run at a time. After more than 30 minutes without combat the desk can replace it.');
+    paragraph('Bosses attack as soon as you enter the gold rim. Shots from outside cannot hurt them. Stand on turquoise, jump from gold at impact and avoid red even where it crosses a ring. Watch the counter above the clock. Some challenges require you to turn or to shoot from safety. A shot can move the target for everyone. When the shield breaks, fire for double damage. Targets shrink at half health. In challenges 2–9 the local map shows the whole court. The white arrow is you. The amber rim counts down to impact.');
+    const active = W.realms.opponent(expedition.bout?.id);
+    if (active && !active.species.breachRealm) {
+      paragraph(active.species.name + ' · ' + (window.EWActors.tactics[active.species.form] ||
+        'Shoot from the turquoise circle and stay there. On the next cast jump from the gold beacon at impact.'));
+      if (window.EWActors.tactics[active.species.form])
+        paragraph('At half health · ' + window.EWActors.finale(active.species.form));
+    }
     paragraph('The northern Star Road at 0, −39 leads to the Orrery. The southern stairs return to charts where you opened the ward and your crew won.');
   } else if (realm === 'hub') {
-    paragraph('Portal 1 is east of the southern arch at 14, 42. Nine further roads await future voyages. The Devourer at the centre needs ten lights.');
+    paragraph('Portal 1 is east of the southern arch at 14, 42. Win portals 1–9 in any order. Portal 10 awaits a future voyage. The Devourer at the centre needs ten lights.');
     for (const gate of game.world.gates.filter(g => g.route))
-      paragraph(gate.name + ' · ' + (clears.includes(gate.id) ? 'Lit' : wins.includes(gate.id) ? 'Open' : gate.hint));
+      paragraph(gate.name + ' · ' + gate.x + ', ' + gate.z + ' · ' + (clears.includes(gate.id) ? 'Lit' : wins.includes(gate.id) ? 'Open' : gate.hint));
+  } else if (D.orrery.routes[realm]) {
+    const route = D.orrery.routes[realm];
+    const { species, id } = game.world.regions.at(-1);
+    paragraph(route.story);
+    paragraph(route.field);
+    paragraph('Step on the patterned floor south of the large emblem. Each sailor nearby adds light.');
+    paragraph('Cast for ' + route.fish[1] + ' in the spring at 26, 142 or along the coast. Use a Solstice pick for ' +
+      route.materials[1] + ' and the ' + route.materials[4] + ' seams. An outcrop stands at −20, 142.');
+    content.append(el('h3', 'Wildlife'));
+    for (const region of game.world.regions.slice(0, 3)) {
+      const animal = region.species;
+      const loot = Object.entries(animal.loot).map(([item, n]) => n + ' × ' + D.items[item].name);
+      paragraph(region.name + ' · ' + animal.name + ' · ' + loot.join(', '));
+    }
+    content.append(el('h3', 'Optional treasures'));
+    for (const site of game.world.wayCaches)
+      paragraph((quest.finds.includes(site.id) ? '✓ ' : '○ ') + site.name + ' · ' + site.x + ', ' + site.z + ' · ' + site.hint);
+    paragraph('The last coffer contains a ' + route.goods[3] + '. You can also forge one. It pierces this guardian’s armour.');
+    content.append(el('h3', route.court + ' · 0, −144'));
+    paragraph(species.name + ' · ' + species.health + ' HP · ' + species.damage + ' damage. ' + window.EWActors.tactics[species.form]);
+    paragraph('At half health · ' + window.EWActors.finale(species.form));
+    paragraph('Approach within 25 m. Hold turquoise, jump on gold and avoid red. Attack during each opening. The hunt lasts 24 hours from the first wound. The guardian returns five minutes after defeat.');
+    const record = expedition.creatures[id + ':0'];
+    if (record?.recoveryAt) paragraph((record.health ? 'Recovery' : 'Return') + ' · ' + new Date(record.recoveryAt).toLocaleString());
+    paragraph((clears.includes(realm) ? '✓ Seal lit. The Wayfinder shortcut is open.' : 'Deal damage during the winning hunt to light your seal.') +
+      ' Return south to 0, 165 for the Orrery.');
+    content.append(el('h3', 'Local crafts'));
+    paragraph(D.items[realm + 'Charm'].name + ' · ' + D.items[realm + 'Charm'].effect + '. Equip in Pack.');
+    for (const suffix of ['Bow', 'Charm', 'Meal', 'Tile', 'Lamp', 'Portal', 'Trophy']) paragraph(recipeClue(realm + suffix));
   } else {
     paragraph('Cut the golden reeds, search the pipe tops for violet geodes with a Solstice pick and cast for Lyretail bass. Recover four hidden scores to claim a playable pocket cathedral for your camp.');
     paragraph('Play the keyboard bridge at 0, 0. Walk along the white keys on the east side or step west for the black keys. Bring friends to play chords. Turn on sound to hear each step.');
@@ -303,7 +339,7 @@ function circuitNotes() {
     paragraph('At 0, −144 alternate between the turquoise ring and either echo pool. Hold position until impact, then fire for double damage. A first wound starts a 24-hour hunt. Vesper returns five minutes after defeat.');
     const record = expedition.creatures['deltaCourt:0'];
     if (record?.recoveryAt) paragraph((record.health ? 'Recovery' : 'Return') + ' · ' + new Date(record.recoveryAt).toLocaleString());
-    paragraph(clears.includes('delta') ? '✓ Your first light burns. Return south or take the Causeway shortcut on a later trip.' : 'Defeat Vesper to clear the Delta. Return by the southern arch.');
+    paragraph(clears.includes('delta') ? '✓ Your Delta seal burns. Return south or take the Causeway shortcut on a later trip.' : 'Defeat Vesper to clear the Delta. Return by the southern arch.');
     for (const key of ['tuningBow', 'concertHarp', 'deltaPortal', 'chorusStew']) paragraph(recipeClue(key));
   }
 }
@@ -460,7 +496,7 @@ function dewNotes() {
   const taken = quest.daily[realm] >= utcDay;
   paragraph((taken ? '✓ Collected ' : '○ Gather ') + D.items[realm + 'Dew'].name + ' · well at ' + x + ', ' + z +
     '. Press E at the arrival plinth. Each sailor gets one drop per chart per day, resetting at midnight UTC. ' +
-    (W.realms.circuit.includes(realm) ? 'Use these drops for star marble, a bow or a harp.' : W.realms.understory[realm] ? 'Save these drops for the Gallery of Echoes.' : W.realms.afterglow[realm] ? 'Save these drops for the Treasury of Rain.' : 'See Craft → Accessories.'));
+    (D.orrery.routes[realm] ? 'Use one drop for the local accessory or trophy.' : W.realms.circuit.includes(realm) ? 'Use these drops for star marble, a bow or a harp.' : W.realms.understory[realm] ? 'Save these drops for the Gallery of Echoes.' : W.realms.afterglow[realm] ? 'Save these drops for the Treasury of Rain.' : 'See Craft → Accessories.'));
 }
 function expeditionPage() {
   content.className = 'notes';
@@ -498,6 +534,9 @@ function expeditionPage() {
   content.append(list, el('h3', 'Beyond the keystone'));
   paragraph('Bring a weapon, cooked food, light and a pick. The Reach is one wild continent. Its creatures can kill, and glowing mineral vents burn underfoot. Walk away from the glow or mine the vent. Losing an expedition returns you to your home pennant with your pack.');
   paragraph('Use the arrival keystone to retrace your crossing. Each buildable chart has its own craftable travel pad. Place two outside sacred ground, then step onto one to choose your exit.');
+  const { gate: underworld, stairs } = W.realms.sunwake;
+  content.append(el('h3', underworld.name));
+  paragraph(`On Sunwake Cay, look for lanterns at ${stairs.x}, ${stairs.z}. Descend the south steps into the hollow. ` + underworld.hint);
   if (!quest.restored) return;
   content.append(el('h3', 'Shortcuts from home'));
   paragraph(quest.wayfinder ? '✓ Your compass is installed. Press E at the Causeway and pick any open route.' :
@@ -1253,7 +1292,10 @@ function chartPage() {
     ctx.fillText(i.name, map(i.x), baseline);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffc247';
-    if (!onExpedition()) ctx.fillText('✦', map(i.x + 12), map(i.z - 10));
+    if (!onExpedition()) {
+      const tablet = W.realms.sunwake.tablet(i);
+      ctx.fillText('✦', map(tablet.x), map(tablet.z));
+    }
   }
   for (const site of game.world.sky.sites) {
     ctx.fillStyle = '#f4e8d4';
@@ -1274,7 +1316,7 @@ function chartPage() {
   }
   for (const gate of game.world.gates) {
     ctx.fillStyle = sealed(gate) ? '#dec3a3' : '#b1ffff';
-    ctx.font = 'bold 19px system-ui';
+    ctx.font = gate.id === W.realms.sunwake.gate.id ? 'bold 11px system-ui' : 'bold 19px system-ui';
     const symbol = gate.route ? String(gate.route) : sealed(gate) ? '◆' : '◇';
     if (W.realms.wardRoutes[game.state.realm]) {
       ctx.strokeStyle = '#182536';
@@ -1373,6 +1415,11 @@ function chartPage() {
     return;
   }
   const realm = game.state.realm, point = waypoints.get(realm);
+  function markPoint({ x, z }) {
+    waypoints.set(realm, { x, z });
+    miniSignature = '';
+    renderPanel();
+  }
   canvas.classList.add('waypoint-chart');
   canvas.onclick = event => {
     const rect = canvas.getBoundingClientRect();
@@ -1380,9 +1427,7 @@ function chartPage() {
     const x = coord((event.clientX - rect.left) / rect.width);
     const z = coord((event.clientY - rect.top) / rect.height);
     if (Math.hypot(x, z) >= limits.border) return notice('Choose a point inside the storm line.');
-    waypoints.set(realm, { x, z });
-    miniSignature = '';
-    renderPanel();
+    markPoint({ x, z });
   };
   const controls = el('div', undefined, 'waypoint');
   if (point) {
@@ -1411,6 +1456,11 @@ function chartPage() {
   notes.append(el('h3', realmName()));
   for (const gate of game.world.gates) {
     paragraph((gate.guarded && !game.state.expedition.guardianDefeated ? '◆ Guardian’s precinct · ' : sealed(gate) ? '◆ Dormant arch · ' : '◇ Crossing · ') + gate.name + ' · ' + gate.x + ', ' + gate.z, notes);
+  }
+  if (realm === 'home') {
+    const { stairs, shell } = W.realms.sunwake;
+    paragraph(`South stairs · ${stairs.x}, ${stairs.z} · The gate is locked. The Listening Shell stands on the northeast rim at ${shell.x}, ${shell.z}.`, notes);
+    notes.append(button('Mark the Underworld stairs', () => markPoint(stairs)));
   }
   for (const site of W.realms.surveys[game.state.realm] || []) {
     paragraph('▲ ' + site.name + ' · ' + site.x + ', ' + site.z, notes);
@@ -1897,7 +1947,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 addEventListener('pagehide', () => socket?.disconnect());
-let miniChart, miniSignature = '',
+let miniChart, miniSignature = '', courtActive = false,
   miniNext = 0;
 function hud(now) {
   const s = game.state,
@@ -1906,7 +1956,8 @@ function hud(now) {
     boat = s.boats.find(b => b.id === p.boat);
   $('location').textContent = boat
     ? 'Under sail · ' + D.items[boat.type].name
-    : island?.name || realmName();
+    : s.realm === 'home' && p.y >= W.realms.sunwake.gate.y && W.realms.sunwake.approach(Math.floor(p.x), Math.floor(p.z))
+      ? W.realms.sunwake.gate.name : island?.name || realmName();
   $('coordinates').textContent =
     `${Math.round(p.x)}, ${Math.round(p.z)} · elevation ${Math.floor(p.y)} · day ${1 + Math.floor(s.time / 1200)}`;
   const stats = game.campStats();
@@ -1958,6 +2009,7 @@ function hud(now) {
   const encounter = $('encounter');
   const fox = game.encounters.actors.find(a => a.species.roamer && a.alive && Math.hypot(a.x - p.x, a.z - p.z) < 30);
   encounter.hidden = !guardian && !sanctuary && !fox;
+  let counterCue = '';
   if (!encounter.hidden) {
     const details = [];
     if (fox) details.push(fox.species.name + ' · ' + s.expedition.creatures[fox.id].health + ' HP' + (fox.winding ? ' · Dodge!' : ''));
@@ -1965,11 +2017,13 @@ function hud(now) {
     if (guardian) {
       details.push(`${guardian.species.name} · ${s.expedition.creatures[guardian.id]?.health ?? guardian.species.health}/${guardian.species.health} HP`);
       const tactic = !sanctuary && window.EWActors.tacticalHint(guardian, p, s.time);
-      if (!game.canFightGuardian(guardian)) details.push(W.realms.courts[s.realm] ? 'Enter the gold rim to fight' : W.realms.highwater[s.realm] ? 'Tune all three buds to fight' : 'Enter the ward to fight');
+      if (!game.canFightGuardian(guardian)) details.push(W.realms.courts[s.realm] ? s.realm === 'arena' ? 'Enter the gold rim to fight' : 'Enter the court to fight' : W.realms.highwater[s.realm] ? 'Tune all three buds to fight' : 'Enter the ward to fight');
       else if (tactic) {
         const countdown = W.realms.courts[s.realm] && guardian.mark
           ? ' · ' + Math.max(0, guardian.cast.impactAt - s.time).toFixed(1) + ' s' : '';
         details.push(tactic + countdown);
+        if (guardian.mark && guardian.cast.beat !== undefined && p.health > 0)
+          counterCue = window.EWActors.castWarning(guardian.cast);
       }
       else if (guardian.mark && window.EWActors.insideCast(guardian, p) && !sanctuary)
         details.push(s.time < guardian.cast.lockAt ? 'Tracking your path…' : window.EWActors.castWarning(guardian.cast));
@@ -1989,11 +2043,18 @@ function hud(now) {
     const bout = s.expedition.bout;
     $('objectiveText').textContent = !bout ? 'Register · 0, 36   /   Orrery · 0, −39' :
       W.realms.roster.find(entry => entry.id === bout.id)?.practice ? 'Practice · No rewards' :
-      s.quest.circuit.arenaHit ? 'Hit recorded · Defeat Aurex' : 'Enter the sand · 0, 0';
+      s.quest.circuit.arenaHit ? 'Hit recorded · Defeat ' + W.realms.opponent(bout.id).species.name :
+      game.world.arenaAt(p.x, p.z) ? 'Break the shield and deal damage' : 'Enter the sand · 0, 0';
   }
-  if (s.realm === 'delta' && s.quest.circuit.deltaHit) $('objectiveText').textContent = 'Hit recorded · Defeat Vesper';
-  if (s.realm === 'hub') $('objectiveText').textContent = s.quest.circuit.clears.length + '/10 lights · ' +
-    (s.quest.circuit.wins.length ? 'Singing Delta · 14, 42' : 'Defeat Aurex at Sunfall');
+  if (s.quest.circuit.hunts.includes(s.realm))
+    $('objectiveText').textContent = 'Hit recorded · Defeat ' + game.world.regions.at(-1).species.name;
+  if (s.realm === 'hub') {
+    const { wins, clears } = s.quest.circuit;
+    const gate = game.world.gates.find(g => g.route && wins.includes(g.id) && !clears.includes(g.id));
+    $('objectiveText').textContent = clears.length + '/10 lights · ' +
+      (gate ? gate.name + ' · ' + gate.x + ', ' + gate.z :
+        clears.length === W.realms.areas.length ? 'Await the Crownless King' : 'Challenge a boss at Sunfall');
+  }
   if (W.realms.highwater[s.realm]) {
     const count = s.quest.tuning[s.realm], bud = game.world.trials[count];
     const next = bud ? 'Next · ' + bud.name + ' (' + bud.x + ', ' + bud.z + ')' :
@@ -2030,6 +2091,7 @@ function hud(now) {
       : game.fishing
         ? `Fishing · ${Math.ceil(game.fishing)}s`
         : '';
+  if (s.realm === 'home' && W.realms.sunwake.doorAt(target)) label = 'Underworld Gate · Locked · E to inspect';
   if (target?.id === D.ids.victoryDesk || W.realms.heraldAt(game, target)) label = 'Front desk · E to select a boss';
   if (target && W.realms.circuit.includes(s.realm) && [D.ids.reachGate, D.ids.dormantGate].includes(target.id)) {
     const gate = game.world.gates.find(g => g.x === target.x && g.z === target.z);
@@ -2087,10 +2149,10 @@ function hud(now) {
   if (noticeSerial !== game.messageSerial) {
     noticeSerial = game.messageSerial;
     noticeTime = now;
-    $('notice').textContent = game.message;
     if (game.message.startsWith('Gathered')) audio.effect('mine');
   }
-  if (now - noticeTime > 6500) $('notice').textContent = '';
+  const line = counterCue || (now - noticeTime > 6500 ? '' : game.message);
+  if ($('notice').textContent !== line) $('notice').textContent = line;
   const signature = JSON.stringify([touchMode, s.hotbar, s.inventory, s.selected]);
   if (signature !== hotSignature) {
     hotSignature = signature;
@@ -2108,7 +2170,20 @@ function hud(now) {
     });
   }
   document.body.classList.toggle('underwater', game.world.waterAt(p.x, p.y + 1.62, p.z));
-  if (now >= miniNext) {
+  const court = W.realms.courts[s.realm];
+  const showCourt = !!(court && guardian && window.EWActors.tactics[guardian.species.form] && game.canFightGuardian(guardian));
+  if (showCourt !== courtActive) {
+    courtActive = showCourt;
+    $('miniChart').classList.toggle('court', showCourt);
+    $('miniCaption').textContent = showCourt ? 'N ↑ · Court · ' + court.radius * 2 + ' m' : 'N ↑ · 128 m · M chart';
+    $('miniMap').setAttribute('aria-label', showCourt ? 'Court, incoming strikes and safe areas' : 'Local map');
+    miniNext = 0;
+    miniSignature = '';
+  }
+  if (showCourt) {
+    const fields = guardian.mark ? window.EWActors.castShapes(guardian.cast) : [];
+    window.EWChart.drawCourt($('miniMap').getContext('2d'), court, p, peers, guardian, fields, s.time);
+  } else if (now >= miniNext) {
     miniNext = now + 750;
     const signature =
       peers.map(o => Math.floor(o.x) + ',' + Math.floor(o.z)).join('/') +

@@ -18,6 +18,7 @@
   const ExpeditionTerrain = typeof module === 'object' ? require('./expedition-terrain.js') : window.EWExpeditionTerrain;
   const FrontierTerrain = typeof module === 'object' ? require('./frontier-terrain.js') : window.EWFrontierTerrain;
   const SolsticeTerrain = typeof module === 'object' ? require('./solstice-terrain.js') : window.EWSolsticeTerrain;
+  const OrreryTerrain = typeof module === 'object' ? require('./orrery-terrain.js') : window.EWOrreryTerrain;
   const CircuitTerrain = typeof module === 'object' ? require('./circuit-terrain.js') : window.EWCircuitTerrain;
   const UnderstoryTerrain = typeof module === 'object' ? require('./understory-terrain.js') : window.EWUnderstoryTerrain;
   const AfterglowTerrain = typeof module === 'object' ? require('./afterglow-terrain.js') : window.EWAfterglowTerrain;
@@ -76,10 +77,11 @@
       const r = Math.hypot(x - i.x, z - i.z) / i.r;
       if (r < 1) h = Math.max(h, Math.floor(9 + (1 - r) * 10));
     }
-    return {
-      h,
-      island
-    };
+    if (island?.id === 'tropic') {
+      const site = realms.sunwake.profile(x, z, h);
+      if (site) return { h: site.h, island, sunwake: true, top: site.top, color: blocks[site.top]?.color };
+    }
+    return { h, island };
   }
   function strataPattern(i, x, z, h, seed) {
     let offset = x / 12;
@@ -160,7 +162,7 @@
         const [cx, cz] = ck.split(',').map(Number);
         for (const index of map.keys()) this.editedColumns.add(`${cx * 16 + index % 16},${cz * 16 + Math.floor(index / 16) % 16}`);
       }
-      const Terrain = realms.circuit.includes(realm) ? CircuitTerrain : realms.understory[realm] ? UnderstoryTerrain : realms.afterglow[realm] ? AfterglowTerrain : realms.solstice[realm] ? SolsticeTerrain : realms.highwater[realm] ? HighwaterTerrain :
+      const Terrain = D.orrery.routes[realm] ? OrreryTerrain : realms.circuit.includes(realm) ? CircuitTerrain : realms.understory[realm] ? UnderstoryTerrain : realms.afterglow[realm] ? AfterglowTerrain : realms.solstice[realm] ? SolsticeTerrain : realms.highwater[realm] ? HighwaterTerrain :
         realms.frontiers[realm] ? FrontierTerrain : realms.surveys[realm] ? ExpeditionTerrain : RealmTerrain;
       this.survey = new Terrain(this, noise, hash, homeLayout);
       if (this.eventPortal) this.survey.put(...decodeKey(this.eventPortal), B.portal);
@@ -229,7 +231,7 @@
       const shoal = this.eventIsland;
       return (shoal && Math.hypot(Math.floor(x) - shoal.x, Math.floor(z) - shoal.z) <= realms.eventRadius) ||
         realms.isProtectedSite(this.realm, Math.floor(x), Math.floor(z), includeCourt) ||
-        this.gates.some(g => Math.hypot(Math.floor(x) - g.x, Math.floor(z) - g.z) <= realms.sacredRadius);
+        this.gates.some(g => realms.gateProtects(g, Math.floor(x), Math.floor(z)));
     }
     arenaAt(x, z) { return realms.inArena(this.realm, x, z); }
     guardianGateAt(x, z) {
@@ -252,7 +254,7 @@
     }
     nearbyHabitats(x, y, z) {
       if (this.realm === 'arena') return this.bout && Math.hypot(x, z) < 66 ? [this.bout] : [];
-      if (this.realm === 'delta') return this.habitats.filter(site => Math.hypot(x - site.x, z - site.z) < 66);
+      if (realms.areas.includes(this.realm)) return this.habitats.filter(site => Math.hypot(x - site.x, z - site.z) < 66);
       if (!realms.surveys[this.realm] && !realms.wardRoutes[this.realm] && !realms.highwater[this.realm]) {
         const site = this.habitatAt(x, z);
         return site ? [site] : [];
@@ -325,7 +327,7 @@
           z = cz * 16 + lz,
           {
             h,
-            island: i
+            island: i, sunwake, top
           } = this.column(x, z),
           [lo, hi] = caveColumn(x, z, this.networks);
         const surface = h <= 14 ? B.sand : i?.id === 'dunes' ? B.sandstone : i?.id === 'frost' && h > 24 ? B.snow : i?.id === 'cinder' ? B.basalt : i?.surface ? B[i.surface] : B.grass;
@@ -340,10 +342,14 @@
           if (i?.ore && y > 0 && y < h - 3 && n % 37 < 5) id = B[i.ore];
           if (y === h && h > 13 && h < 20 && n % 5 === 0) id = B.clay;
           if (i?.shades && y > 0 && y > h - 12) id = strataBlock(i, pattern, y, n);
+          if (top && y >= 13) {
+            if (y === h) id = top;
+            else id = (y + Math.floor(x / 6)) % 5 === 0 ? B.stone : B.basalt;
+          }
           if (y >= lo && y < hi) id = 0;
           arr[y * 256 + lz * 16 + lx] = id;
         }
-        if (h <= 14 || !i || lo < h + 6) continue;
+        if (sunwake || h <= 14 || !i || lo < h + 6) continue;
         if (i.plant && hash(x, z, this.seed + 77) % 29 === 0) {
           for (let y = h + 1; y <= Math.min(C.height - 1, h + 4); y++) arr[y * 256 + lz * 16 + lx] = B[i.plant];
         }
@@ -353,7 +359,9 @@
           tz = gz * 10 + 4 + hash(gz, gx, this.seed + 1) % 2;
         const tree = rand(gx, gz, this.seed + 7) > (i.id === 'forest' ? .2 : i.id === 'tropic' ? .5 : .45) && ['tropic', 'forest', 'frost'].includes(i.id);
         if (tree && Math.abs(x - tx) <= 2 && Math.abs(z - tz) <= 2) {
-          const th = column(tx, tz, this.seed).h;
+          const base = column(tx, tz, this.seed);
+          if (base.sunwake) continue;
+          const th = base.h;
           if (th > 15 && Math.abs(th - h) < 4 && caveColumn(tx, tz, this.networks)[0] > th + 8) {
             const crown = i.id === 'frost' ? 8 : i.id === 'forest' ? 7 : 6;
             for (let y = th + 1; y <= th + crown && y < C.height; y++) {
@@ -369,8 +377,7 @@
       for (const p of this.starterProps()) if (Math.floor(p[0] / 16) === cx && Math.floor(p[2] / 16) === cz) arr[this.index(...p.slice(0, 3))] = p[3];
       for (const p of this.landmarkProps()) if (Math.floor(p[0] / 16) === cx && Math.floor(p[2] / 16) === cz) arr[this.index(...p.slice(0, 3))] = p[3];
       for (const i of islands) {
-        const x = i.x + 12,
-          z = i.z - 10,
+        const { x, z } = realms.sunwake.tablet(i),
           y = column(x, z, this.seed).h + 1;
         if (Math.floor(x / 16) === cx && Math.floor(z / 16) === cz) arr[this.index(x, y, z)] = B.relic;
       }
@@ -393,14 +400,11 @@
       if (this._landmarks) return this._landmarks;
       const props = [];
       islands.forEach((i, n) => {
-        const x = i.x + 12,
-          z = i.z - 15,
+        const { x, z: tabletZ } = realms.sunwake.tablet(i),
+          z = tabletZ - 5,
           y = column(x, z, this.seed).h + 1;
         const add = (dx, dy, dz, id) => props.push([x + dx, y + dy, z + dz, id]);
-        if (n === 0) {
-          for (let dx = -5; dx <= 5; dx++) for (let dy = 0; dy < 7; dy++) if (Math.abs(Math.hypot(dx, dy) - 5) < .9) add(dx, dy, 0, B.sandstone);
-          for (let dx = -4; dx <= 4; dx++) add(dx, 0, 1, B.sandstone);
-        }
+        if (n === 0) props.push(...realms.sunwake.arch);
         if (n === 1) {
           for (let dx = -3; dx <= 3; dx++) for (let dz = -2; dz <= 2; dz++) add(dx, 0, dz, B.cobble);
           for (let dy = 1; dy <= 5; dy++) {

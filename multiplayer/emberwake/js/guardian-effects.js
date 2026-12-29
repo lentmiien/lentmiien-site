@@ -77,7 +77,7 @@ export class GuardianEffects {
       const floor = new THREE.Mesh(plane, new THREE.ShaderMaterial({
         vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false,
         side: THREE.DoubleSide, uniforms: {
-          ink: { value: ink }, flare: { value: flare }, disc: { value: 1 },
+          ink: { value: ink.clone() }, flare: { value: flare.clone() }, disc: { value: 1 },
           charge: { value: 0 }, impact: { value: 0 }, phase: { value: 0 },
           hole: { value: 0 }, low: { value: 0 }
         }
@@ -85,7 +85,7 @@ export class GuardianEffects {
       const beam = new THREE.Mesh(shaft, new THREE.ShaderMaterial({
         vertexShader: vertex, fragmentShader: beamFragment, transparent: true,
         depthWrite: false, side: THREE.DoubleSide,
-        uniforms: { flare: { value: flare }, phase: { value: 0 }, brightness: { value: 1 }, bell: { value: Number(bell) } }
+        uniforms: { flare: { value: floor.material.uniforms.flare.value }, phase: { value: 0 }, brightness: { value: 1 }, bell: { value: Number(bell) } }
       }));
       this.group.add(floor, beam);
       return { floor, beam };
@@ -96,7 +96,7 @@ export class GuardianEffects {
     this.group.add(this.flecks);
     this.particle = new THREE.Object3D();
   }
-  render(cast, time) {
+  render(cast, time, eye) {
     this.group.visible = !!cast;
     if (!cast) return;
     // Animate between network snapshots without running ahead of the next tick.
@@ -123,11 +123,16 @@ export class GuardianEffects {
       floor.rotation.y = angle;
       floor.scale.set(w, 1, l);
       const u = floor.material.uniforms;
-      if (this.arena) {
+      if (cast.beat !== undefined) {
+        u.ink.value.set(s.safe ? '#007f83' : '#8a1031');
+        u.flare.value.set(s.safe ? '#63fff2' : '#ff493e');
+        floor.renderOrder = s.safe ? 0 : 1;
+      } else if (this.arena) {
+        floor.renderOrder = 0;
         u.ink.value.set(s.safe ? '#007f83' : '#744216');
         if (!s.safe) u.flare.value.set('#fff6b2');
       }
-      if (s.safe) u.flare.value.set(s.leap || cast.primed ? '#ffd86c' : '#63fff2');
+      if (s.safe) u.flare.value.set(s.leap || cast.primed && cast.beat === undefined ? '#ffd86c' : '#63fff2');
       u.disc.value = disc ? 1 : 0;
       u.hole.value = s.inner ? s.inner / s.radius : 0;
       u.low.value = s.leap || s.clearance ? 1 : 0;
@@ -162,14 +167,21 @@ export class GuardianEffects {
         }
         const trail = (seed * 7.3 + age) % 1;
         const y = cast.landed ? .4 + (2 + 6 * trail) * Math.sin(Math.PI * impact) : .24 + (cast.bell ? trail : 1 - trail) * (1 + charge * 2);
-        const size = cast.landed ? .19 * (1 - impact) : .08 + .04 * charge;
         this.particle.position.set(s.x + x, s.y + y, s.z + z);
+        // Shrink nearby sparks so a jump inside a beacon never obscures
+        // the player's sight line to the next mark.
+        const fade = eye && cast.beat !== undefined
+          ? Math.min(1, Math.max(0, this.particle.position.distanceTo(eye) - .8) / 2) : 1;
+        const size = fade * (cast.landed ? .19 * (1 - impact) : .08 + .04 * charge);
         this.particle.rotation.set(.25 * Math.sin(theta), theta, .2 * Math.cos(theta));
         this.particle.scale.set(size, size * (cast.bell ? 3 : 5), size);
         this.particle.updateMatrix();
+        this.flecks.setColorAt(count, u.flare.value);
         this.flecks.setMatrixAt(count++, this.particle.matrix);
       }
     }
+    this.flecks.material.color.set('#ffffff');
+    if (count) this.flecks.instanceColor.needsUpdate = true;
     this.flecks.count = count;
     this.flecks.instanceMatrix.needsUpdate = true;
   }

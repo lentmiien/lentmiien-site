@@ -4,6 +4,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const D = require('../../../multiplayer/emberwake/js/data');
 const State = require('../../../services/emberwake/state');
 const { understory, addSailor } = require('../../unit/emberwake/lateVoyage');
 const { fixture } = require('./fixture.cjs');
@@ -75,11 +76,15 @@ async function join(browser, host, user, errors, desktop = false) {
     try {
       const b = await page.locator('#touchMine').boundingBox();
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] });
-      await page.waitForFunction(flag => qa.game.state.quest.circuit[flag], name === 'lion' ? 'arenaHit' : 'deltaHit');
+      const arena = g.world.realm === 'arena', id = arena ? g.state.expedition.bout.id : g.world.realm;
+      await page.waitForFunction(([arena, id]) => {
+        const c = qa.game.state.quest.circuit;
+        return arena ? c.arenaHit : c.hunts.includes(id);
+      }, [arena, id]);
       await page.waitForFunction(() => document.querySelector('#objectiveText').textContent.includes('Hit recorded'));
       if (finish) {
         record.health = 1;
-        await page.waitForFunction(flag => qa.game.state.quest.circuit[flag].length, name === 'lion' ? 'wins' : 'clears');
+        await page.waitForFunction(([flag, id]) => qa.game.state.quest.circuit[flag].includes(id), [arena ? 'wins' : 'clears', id]);
       }
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     } finally {
@@ -94,7 +99,13 @@ async function run() {
   const seed = understory();
   seed.state.difficulty = 'easy';
   seed.state.inventory.boneLance = 1;
-  // Survive one cast even when software rendering spans the whole warning.
+  // Furnish the existing pennant so a late-game Easy sailor can survive
+  // a missed 1,150 damage cast while software WebGL finishes a screenshot.
+  const display = ['cometHearth', 'spireGlobe', 'inkGlobe', 'skimmerMobile', 'capTrophy', 'boneTrophy', 'concertHarp', 'pocketOrgan'];
+  for (const [i, key] of display.entries()) {
+    seed.sea.world.set(102 + i, 61, 0, D.ids[key]);
+    seed.sea.shared.placed[[102 + i, 61, 0].join(',')] = D.ids[key];
+  }
   seed.state.inventory.inkCoat = 1;
   seed.equipArmor('inkCoat');
   seed.state.hotbar[0] = 'boneLance';
@@ -118,12 +129,31 @@ async function run() {
     const { page, tap, stage, capture, gate, hit, g } = await join(browser, host, 'alice', errors);
     const sea = host.room.sea;
     async function fight(name) {
-      g.state.player.health = 100;
+      g.state.player.health = g.campStats().maxHealth;
       const { x, z } = g.world.realm === 'arena' ? g.world.bout : g.world.regions.at(-1);
       await stage(x + .5, 21, z + 26.5, -.03);
       await capture(name);
       await stage(x + .5, 21, z + 10.5, -.03);
       await page.waitForFunction(() => qa.game.encounters.actors.some(a => a.mark && a.species.guardian));
+      if (name.includes('-')) {
+        await page.locator('#miniChart.court').waitFor();
+        if (name === 'rime-challenger') {
+          for (const [width, height] of [[390, 844], [667, 375]]) {
+            await page.setViewportSize({ width, height });
+            await page.locator('#miniChart.court').waitFor();
+            const clear = await page.evaluate(() => {
+              const area = s => document.querySelector(s).getBoundingClientRect();
+              const chart = area('#miniChart');
+              return chart.left > area('#objective').right && chart.top >= area('.topbar').bottom &&
+                chart.bottom < area('.touch-actions').top && chart.right <= innerWidth;
+            });
+            assert(clear, 'Court layout at ' + width + 'px');
+            await capture('court-' + width);
+          }
+          await page.setViewportSize({ width: 1024, height: 680 });
+          g.state.player.health = g.campStats().maxHealth;
+        }
+      }
       await capture(name + '-cast');
       await hit(name, true);
     }
@@ -135,7 +165,7 @@ async function run() {
     await tap('#touchUse');
     await page.locator('.boss-grid').waitFor();
     assert.equal(await page.locator('.boss-card').count(), 10);
-    assert.equal(await page.locator('.boss-card button:disabled').count(), 9);
+    assert.equal(await page.locator('.boss-card button:disabled').count(), 1);
     await page.waitForFunction(() => [...document.querySelectorAll('.boss-card img')].every(img => img.naturalWidth > 0));
     await page.setViewportSize({ width: 1024, height: 820 });
     await capture('register');
@@ -147,7 +177,7 @@ async function run() {
     await bob.gate('horizon', 'arena');
     await bob.stage(-1.5, 21, 39.5, -.36);
     await bob.tap('#touchUse');
-    await bob.page.locator('.boss-card button:enabled').waitFor();
+    await bob.page.locator('.boss-card button:enabled').first().waitFor();
     await page.getByText('Practice · 12').tap();
     assert.equal(await page.locator('.boss-card').count(), 12);
     await page.waitForFunction(() => [...document.querySelectorAll('.boss-card img')].every(img => img.naturalWidth > 0));
@@ -160,8 +190,8 @@ async function run() {
     assert.match(await page.locator('#floorHealth').textContent(), /Hollow Bell/);
     assert.equal(await page.locator('.boss-card button:enabled').count(), 0);
     g.state.expedition.bout.touched -= 1800001;
-    await page.locator('.boss-card button:enabled').waitFor();
-    await page.getByText('Replace boss', { exact: true }).tap();
+    await page.locator('.boss-card button:enabled').first().waitFor();
+    await page.locator('.boss-card').filter({ hasText: 'Aurex' }).getByText('Replace boss', { exact: true }).tap();
     await page.waitForFunction(() => qa.game.state.expedition.bout?.id === 'delta');
     await bob.page.locator('#floorHealth').filter({ hasText: 'Aurex' }).waitFor();
     await bob.tap('#resume');
@@ -181,8 +211,8 @@ async function run() {
     assert.deepEqual(returned.g.state.quest.circuit.wins, ['delta']);
     await returned.stage(.5, 21, 39.5, 0);
     await returned.page.keyboard.press('e');
-    await returned.page.getByRole('button', { name: 'Summon', exact: true }).waitFor();
-    assert.equal(await returned.page.locator('.boss-card button:enabled').count(), 1);
+    await returned.page.getByRole('button', { name: 'Summon', exact: true }).first().waitFor();
+    assert.equal(await returned.page.locator('.boss-card button:enabled').count(), 9);
     await returned.page.locator('#resume').click();
     await returned.page.waitForFunction(() => !!document.pointerLockElement);
     await returned.gate('stars', 'hub');
@@ -195,13 +225,15 @@ async function run() {
     const ice = g.world.gates.find(site => site.route === 2);
     await stage(ice.x + .5 - 14 * Math.sin(ice.angle), 21, ice.z + .5 - 14 * Math.cos(ice.angle), .21, ice.angle - Math.PI);
     await capture('sealed');
-    for (const id of ['rime', 'devourer']) {
+    async function checkSealed(id) {
       const { x, y, z, hint } = g.world.gates.find(site => site.id === id);
       await stage(x + .5, y, z + 2.5, -.51);
       await tap('#touchUse');
       await page.waitForFunction(text => document.querySelector('#panelFoot').textContent.includes(text), hint);
       assert.equal(g.state.realm, 'hub');
     }
+    await checkSealed('rime');
+    await checkSealed('devourer');
     await stage(.5, 21, 33.5, .31);
     await capture('orrery');
     await stage(34.5, 21, .5, .35, Math.PI / 2);
@@ -243,7 +275,70 @@ async function run() {
     await capture('first-light');
     await returned.page.waitForFunction(() => qa.game.peers.length === 1);
     assert.equal(await returned.page.evaluate(() => qa.scene.circuit.seals.some(s => s.halo.visible)), false);
-    State.decode(sea.checkpoint());
+    await returned.context.close();
+    for (const id of Object.keys(D.orrery.routes)) {
+      await gate('landing', 'arena');
+      await stage(.5, 21, 39.5, .12);
+      await tap('#touchUse');
+      const card = page.locator('.boss-card').filter({ hasText: D.orrery.routes[id].name });
+      await card.getByRole('button', { name: 'Summon' }).tap();
+      await page.waitForFunction(id => qa.game.state.expedition.bout?.id === id, id);
+      await fight(id + '-challenger');
+      await gate('stars', 'hub');
+      await gate(id, id);
+      await capture(id + '-arrival');
+      await tap('#menuButton');
+      await page.getByRole('button', { name: 'Expedition', exact: true }).tap();
+      const notes = page.locator('#panelContent');
+      await notes.filter({ hasText: 'Local crafts' }).waitFor();
+      const text = await notes.textContent();
+      assert(text.includes(D.items[id + 'Charm'].name));
+      assert(D.orrery.routes[id].fauna.every(([animal]) => text.includes(animal)));
+      await capture(id + '-notes');
+      await page.getByRole('button', { name: 'Angling', exact: true }).tap();
+      await page.locator('#panelContent').filter({ hasText: D.orrery.routes[id].fish[1] }).waitFor();
+      await page.getByRole('button', { name: 'Chart', exact: true }).tap();
+      if (id === 'silk') await capture('silk-chart');
+      await tap('#resume');
+      for (const region of g.world.regions.slice(0, 3)) {
+        g.state.player.health = g.campStats().maxHealth;
+        await stage(region.x + .5, 21, region.z + 14.5, -.72, Math.PI);
+        await page.waitForFunction(id => qa.game.encounters.actors.some(a =>
+          a.island === id && qa.scene.actorMeshes.get(a.id)?.visible), region.id);
+        if (region.species.form === 'snowHare') await capture('snow-hare');
+      }
+      const views = { bearDen: .57, bounce: .42, aquifer: .1, loom: .52, glide: .24, furnace: .35, reflection: .38, thicket: .3 };
+      const route = g.world.wayCaches.find(c => Object.hasOwn(views, c.structure));
+      if (process.env.EVIDENCE_DIR) {
+        const east = route.structure === 'thicket';
+        g.state.player.health = g.campStats().maxHealth;
+        await stage(route.x + (east ? 16.5 : .5), 21, route.z + (east ? .5 : 16.5),
+          views[route.structure], east ? Math.PI / 2 : 0);
+        await capture(id + '-treasure');
+      }
+      if (route.structure === 'bounce' || route.structure === 'glide') {
+        // The collider tests play the approach. Stand on the final
+        // platform here and use the real touch action on the coffer.
+        const [x, y, z] = route.chest;
+        await stage(x - 1.5, y, z + .5, Math.atan2(-1.13, 2), -Math.PI / 2);
+        await tap('#touchUse');
+        await page.waitForFunction(id => qa.game.state.quest.finds.includes(id), route.id);
+        assert(g.state.quest.finds.includes(route.id));
+      }
+      const emblem = g.world.wayCaches.at(-1);
+      await stage(emblem.x + .5, 21, emblem.z + 12.5, .8);
+      await page.waitForFunction(() => qa.scene.orrery.lights.count >= 156);
+      await capture(id + '-emblem');
+      await fight(id + '-guardian');
+      await gate('landing', 'hub');
+      assert(g.state.quest.circuit.clears.includes(id));
+      State.decode(sea.checkpoint());
+    }
+    await page.waitForFunction(() => qa.scene.circuit.seals.filter(s => s.halo.visible).length === 9);
+    await stage(.5, 21, 27.5, .42);
+    await capture('nine-lights');
+    await checkSealed('void');
+    await checkSealed('devourer');
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

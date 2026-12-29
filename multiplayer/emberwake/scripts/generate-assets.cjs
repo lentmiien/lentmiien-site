@@ -53,6 +53,29 @@ function skyGrain(grain, x, y) {
 function reachColor(block, x, y, radius) {
   const diagonal = Math.abs(x - 7.5) + Math.abs(y - 7.5);
   switch (block.grain) {
+    case 'rimeFoliage': return x === 7 || y % 5 === Math.abs(x - 7) % 5 ? '#bafff0' : null;
+    case 'wispFoliage': {
+      const row = Math.floor(y / 8);
+      const dx = Math.abs((x + row * 4) % 8 - 3.5), dy = Math.abs(y % 8 - 3.5);
+      return dx + dy * .5 > 3.8 ? '#d78021' : dy === 2.5 ? '#ffe68b' : null;
+    }
+    case 'cairnFoliage': return (Math.round(radius) + (x > y ? 1 : 0)) % 4 === 0 ? '#437f5c' : null;
+    case 'silkFoliage': return (x + y) % 8 === 0 || (x - y) % 8 === 0 ? '#ffe0f2' : null;
+    case 'galeFoliage': return y === 1 || x === 1 ? '#ffb596' : x === 0 || y === 0 ? '#a03541' : null;
+    case 'rustFoliage': return y % 4 === 1 ? '#33777b' : y % 4 === 2 ? '#9bdec4' : null;
+    case 'veilFoliage': return (x - y) % 11 === 0 || x === 1 ? '#e6faff' : null;
+    case 'thornFoliage': return radius < 2 ? '#ffdb69' : radius < 5 + Math.cos(5 * Math.atan2(x - 8, y - 8)) ? '#dc265e' : null;
+    case 'sealPad':
+      if (radius > 7) return block.inlay;
+      if (radius > 6) return '#ffe8a8';
+      return block.rows[(y - 1) >> 1]?.[(x - 1) >> 1] === '.' ? null : '#ffefdc';
+    case 'inclusion':
+      return diagonal < 6 && Math.abs(x - y) < 4 || (x === 3 || x === 12) && y >= 5 && y <= 10 ?
+        block.mineral : null;
+    case 'motif': {
+      const cell = block.rows[(y - 1) >> 1]?.[(x - 1) >> 1];
+      return cell === 'O' ? '#fff4b5' : cell === 'T' || cell === 'G' ? block.inlay : null;
+    }
     case 'chord': return Math.abs(x - 8) + Math.abs(y - 8) < 6 && x % 3 ? '#e7baff' : null;
     case 'stars': return (x * 7 + y * 11) % 101 === 1 ? '#b28a68' : x + y === 15 ? '#403661' : null;
     case 'score': return (y >= 4 && y <= 12 && y % 2 === 0) || (x === 9 && y > 2 && y < 11) ||

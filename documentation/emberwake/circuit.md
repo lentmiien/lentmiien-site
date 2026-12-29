@@ -1,13 +1,13 @@
 # The Tenfold Circuit
 
-Two roads meet on the same sunlit sand. Win your first challenge there, then carry a flame back from a drowned orchestra. [Return to the game guide](README.md)
+Two roads meet on the same sunlit sand. Pick a challenger and follow its arch to one of nine worlds. [Guide to portals 2–9](orrery.md) · [Return to the game guide](README.md)
 
 ## The Sunfall Colosseum
 
 Open your ward in either **The Lanternwild** or **The Porcelain Expanse**. Once the crew has defeated that guardian, use the Chrysalis Door or the Ivory Door in the north. You arrive at the corresponding stair on the south side of the Colosseum. The other stair works after you open its ward and the crew wins there.
 
 1. Find the red carpet. Aim at the brass herald or any gold diamond on the front desk at **0, 36** and press **E** or tap **Use**.
-2. Choose **Portal bosses** for ten illustrated challengers. Only the first can be summoned in this release. **Practice** offers all twelve guardians from the older charts, including the other branch of the voyage. Their attacks, health and weapon resistances carry over. Practice gives no drops, passage or quest credit.
+2. Choose **Portal bosses** for ten illustrated challengers. Summon any of the first nine in any order. The tenth, **The Crownless King**, stays sealed. **Practice** offers all twelve guardians from the older charts, including the other branch of the voyage. Their attacks, health and weapon resistances carry over. Practice gives no drops, passage or quest credit.
 3. Choose **Summon** and cross the gold rim north of the desk. Both portal and practice bosses start attacking as soon as you enter the 31 m radius, even on Easy. Shots from outside the rim cannot hurt the boss or earn credit. Hold left click or **Mine** to attack. Check the HUD for the counter and the time until impact. **Hit recorded** confirms that you have dealt damage in this fight.
 4. Return to the desk immediately after any victory. The northern **Star Road** at **0, −39** leads to the Orrery whenever you want to see your progress.
 
@@ -26,11 +26,11 @@ A successful counter exposes the lion for **2.2 seconds** of double damage. Ever
 
 ## The Orrery of Ruin
 
-The Sun Road in the south takes you back to the Colosseum. Ten numbered arches encircle the Devourer. Open **J → Expedition** for their status or **M** for bearings. Portal **1** lies just east of the southern entrance at **14, 42**. Its gold lock disappears and the ring turns turquoise when you win against Aurex. Aim at the keystone and use it. Portals 2–10 stay sealed for future voyages.
+The Sun Road in the south takes you back to the Colosseum. Ten numbered arches encircle the Devourer. Open **J → Expedition** for their status or **M** for bearings. Portal **1** lies just east of the southern entrance at **14, 42**. Its gold lock disappears and the ring turns turquoise when you win against Aurex. Aim at the keystone and use it. The [other eight challenges](orrery.md) each open their own numbered arch the same way. Only portal 10 remains sealed.
 
-Look up at the Devourer. Each of its ten sockets holds a light for one completed world. The first lights when you help defeat Vesper. Winning more Colosseum fights cannot fill the other sockets. The central gate requires all ten different clears. Its final boss area is reserved for a later expansion.
+Look up at the Devourer. Each of its ten sockets holds a light for one completed world. Vesper lights the first. Each other world’s guardian lights its own socket when you help defeat it. You can light nine in any order. The central gate requires all ten different clears. Its final boss area is reserved for a later expansion. The planned reward includes a key for the [Underworld Gate on Sunwake Cay](underworld.md). The gate is visible now and stays locked for everyone.
 
-Both the Colosseum and Orrery protect the whole chart against mining, construction, local pads and vessels. A Wayfinder installed at the home Causeway can return you to either after your first Colosseum crossing. The Delta becomes a direct destination after your first clear.
+Both the Colosseum and Orrery protect the whole chart against mining, construction, local pads and vessels. A Wayfinder installed at the home Causeway can return you to either after your first Colosseum crossing. Each world becomes a direct destination after you earn its seal. Return through the landing to arrive back at the matching Orrery arch.
 
 ## The Singing Delta
 
@@ -38,7 +38,7 @@ The landing arch at **0, 165** is your way back. Travel north along three waterw
 
 **Vesper, the Choir Serpent** waits on the Silent Stage at **0, −144**, with **16,400 HP** and **760 base damage**. Use a Resonance bow or an all-piercing weapon. Stand on the turquoise band about 13 m from Vesper for Aria. For Echo, hold either of the two pools. Wait for impact before leaving the safe area. Fire during the opening. The warning and target shrink at half health.
 
-Deal damage during the successful hunt to clear this world and light your first seal, even if a crewmate lands the final hit. The finisher also receives the Heart of the aria and 18 Chorus crystals if they fit. The first wound starts a 24-hour recovery clock. If Vesper heals, contributions reset. After a victory Vesper returns in five minutes so others can earn their lights. You can clear the Delta without opening any coffer. There is no onward gate here.
+Deal damage during the successful hunt to clear this world and light the Delta seal, even if a crewmate lands the final hit. The finisher also receives the Heart of the aria and 18 Chorus crystals if they fit. The first wound starts a 24-hour recovery clock. If Vesper heals, contributions reset. After a victory Vesper returns in five minutes so others can earn their lights. You can clear the Delta without opening any coffer. There is no onward gate here.
 
 <details>
 <summary>Five optional coffers and what they hold</summary>
@@ -61,13 +61,17 @@ Collect one dew per chart each day after midnight UTC. See **J → Expedition** 
 
 The recipe book also includes Opera velvet, Sheet music tile, Lyrebird lamps and local Singing Delta portals. Catch a **Firefly loach** in the Lanternwild, a **Kintsugi carp** in the Porcelain Expanse and a **Lyretail bass** in the Delta. All three count toward the log and daily contest. Combine one of each at the Enamel range cooker for six servings of Three rivers stew.
 
+## Beyond the Delta
+
+[The eight new routes](orrery.md) each have a duel that gains a fourth attack at half health, four personal treasures, a responsive landmark, a fish, seven recipes and a second boss on its own court. Vesper’s recovery, respawn and participation rules apply separately in each world. A crew can have active hunts in several worlds and a fight at the desk at the same time.
+
 ## Verification
 
 [Front desk](validation/circuit-arrival.jpg) · [Register](validation/circuit-register.jpg) · [Aurex](validation/circuit-lion-cast.jpg) · [Orrery](validation/circuit-south-gate.jpg) · [Open arch](validation/circuit-first-portal.jpg) · [Sealed arch](validation/circuit-sealed.jpg) · [Keyboard bridge](validation/circuit-keyboard.jpg) · [Vesper](validation/circuit-serpent-cast.jpg) · [First light](validation/circuit-first-light.jpg)
 
-Run these from the repository root with the pinned Node version. The [browser fixture](../../tests/browser/emberwake/circuit.cjs) uses in-memory storage and two synthetic sessions. Both players start on touch. One lands a hit, disconnects and rejoins on desktop after the win. The test checks the live register, portal access, two simultaneous keyboard notes and different seal counts in the same hub. It stages earlier progress, gear, starting health, positions, aim and idle time. It reduces the remaining HP after a real hit on each boss. Omit `EVIDENCE_DIR` for a lighter run with both clients on Low view distance.
+Run these from the repository root with the pinned Node version. The [browser fixture](../../tests/browser/emberwake/circuit.cjs) uses in-memory storage and two synthetic sessions. Both players start on touch. One lands a hit, disconnects and rejoins on desktop after the win. The test checks the live register, portal access, two simultaneous keyboard notes and different seal counts in the same hub. It then plays through portals 2–9, checks the touch court view, charts, field notes, fish, 24 wildlife models and landmark effects, returns from each court and verifies nine lights with the last two locks intact. It also checks touch claims on the last honeycomb step and the suspended kite. See the [additional frames](orrery.md#screenshots). The fixture stages earlier progress, gear, starting health, positions, aim and idle time. It reduces the remaining HP after a real hit on each boss. Omit `EVIDENCE_DIR` for a lighter run with both clients on Low view distance.
 
-The [combat tests](../../tests/unit/emberwake/circuit.test.js) run both fights from full health on Normal with movement, jumps and weapon rays. The [terrain tests](../../tests/unit/emberwake/circuitTerrain.test.js) cover the paths, treasure approaches, ore, bridge and crafting. The [difficulty tests](../../tests/unit/emberwake/difficulty.test.js) check both bosses in mixed parties.
+The [combat tests](../../tests/unit/emberwake/circuit.test.js) run both fights from full health on Normal with movement, jumps and weapon rays. The [terrain tests](../../tests/unit/emberwake/circuitTerrain.test.js) cover the paths, treasure approaches, ore, bridge and crafting. The [new combat tests](../../tests/unit/emberwake/orreryCombat.test.js) run all sixteen further bosses from full health on Normal. The [new terrain tests](../../tests/unit/emberwake/orreryTerrain.test.js) cover all 32 coffers, court approaches, catches, local effects and recipes. They use real movement and collision on the eight special routes, including the underwater approach, honeycomb jumps, glide and safe walk through the hot foundry. The [difficulty tests](../../tests/unit/emberwake/difficulty.test.js) check every portal boss and guardian in mixed parties.
 
 ```sh
 npm test -- tests/unit/emberwake --coverage=false
@@ -75,10 +79,12 @@ NODE_ENV=test PLAYWRIGHT_MODULE=/path/to/playwright CHROMIUM_PATH=/path/to/chrom
   EVIDENCE_DIR=/tmp/emberwake-circuit node tests/browser/emberwake/circuit.cjs
 ```
 
-For deployment and rollback see [checkpoints and maintenance](README.md#checkpoints-and-maintenance). The v13 checkpoint holds one optional bout, a real-time interaction timestamp and health in the arena region. Personal `quest.circuit` stores the last valid entry stair, route wins, area clears and the two live participation flags. The room saves the fight and all personal receipts together.
+For deployment and rollback see [checkpoints and maintenance](README.md#checkpoints-and-maintenance). The v14 checkpoint holds one optional bout, a real-time interaction timestamp and health in the arena region. Personal `quest.circuit` stores the last valid entry stair, route wins, area clears, an arena hit flag and the IDs of active hunts with a hit. The room saves the fight and all personal receipts together.
 
 ## Security contract
 
 This logged-in expansion uses the existing private voyage room. Admin, family and user accounts need `emberwake.world.play`. There is no machine principal or gameplay override. Crew members share the arena and terrain. Only the owner receives personal progress. The server keeps contributor flags inside each private character record. No public interface, uploads, outbound requests or new media service are involved.
 
-The session, Origin and CSRF-checked voyage socket carries Use and one rate-limited selection with an exact catalog ID. Recheck the live character, chart, desk ray, lock and server time on selection. Derive damage, participation and rewards on the server. Bound participants to 64 crew and receipts to ten entries. Use trusted local art and text nodes on private no-store pages. The existing room logger handles operational failures without payloads. Routine missed interactions need no logging. The existing world and backup retention rules apply. Validate the v12 migration, unknown and locked IDs, forged credit, remote use, replacement races, protected edits and crossing denial alongside the existing admission tests. No new secrets, capabilities or proxy rules.
+The session, Origin and CSRF-checked voyage socket carries Use and one rate-limited selection with an exact catalog ID. Recheck the live character, chart, desk ray, lock and server time on selection. Derive damage, participation and rewards on the server. Bound participants to 64 crew and receipts to ten entries. Use trusted local art and text nodes on private no-store pages. The existing room logger handles operational failures without payloads. Routine missed interactions need no logging. The existing world and backup retention rules apply. Validate the v12 and v13 migrations, unknown and locked IDs, forged credit, remote use, replacement races, protected edits and crossing denial alongside the existing admission tests. No new secrets, capabilities or proxy rules.
+
+Routes 2–9 inherit this logged-in contract. The existing summon allowlist opens eight more IDs. Each active world has its own server-owned guardian and each account has a bounded list of current hunts. Only a personal win permits travel, finds and participation there. Only contributors earn a clear. Validate all claims and recovery clocks during checkpoint load, including overlapping hunts, and reject route 10. No new commands, credentials, data destinations or privileged roles.

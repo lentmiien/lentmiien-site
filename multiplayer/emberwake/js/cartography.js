@@ -81,5 +81,93 @@
       return { data: this.data, width: size, height: size };
     }
   }
-  return { color, raster, LocalChart };
+  // Zoom onto the court during a counter. Keep north up just like the
+  // local chart. The fields already include this sailor's difficulty margin.
+  function drawCourt(ctx, court, player, peers, boss, fields, time) {
+    const tau = Math.PI * 2, scale = 58 / court.radius;
+    const x = p => (p.x - court.x - .5) * scale;
+    const z = p => (p.z - court.z - .5) * scale;
+    const ink = '#111418', gold = '#ffc247';
+    ctx.save();
+    ctx.fillStyle = ink;
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.translate(64, 64);
+    function circle(r) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, tau);
+    }
+    circle(58);
+    ctx.fillStyle = '#222830';
+    ctx.fill();
+    ctx.strokeStyle = '#626a75';
+    ctx.stroke();
+    for (let r = 10; r < court.radius - 3; r += 10) {
+      circle(r * scale);
+      ctx.strokeStyle = '#3b434e';
+      ctx.stroke();
+    }
+    if (boss.mark) {
+      const { start, impactAt } = boss.cast;
+      const left = Math.max(0, Math.min(1, (impactAt - time) / (impactAt - start)));
+      ctx.beginPath();
+      ctx.arc(0, 0, 61, -tau / 4, tau * (left - .25));
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    ctx.lineWidth = 1;
+    for (const field of fields) {
+      ctx.save();
+      ctx.translate(x(field), z(field));
+      if (field.safe) {
+        const color = field.leap ? '#ffd86c' : '#63fff2';
+        circle(field.radius * scale);
+        if (field.inner) {
+          ctx.moveTo(field.inner * scale, 0);
+          ctx.arc(0, 0, field.inner * scale, 0, tau);
+        }
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color + '9c';
+        ctx.fill('evenodd');
+        ctx.stroke();
+      } else {
+        // Faults are measured along the bearing clockwise from positive Z.
+        ctx.rotate(-field.angle);
+        const w = field.width * scale, h = field.length * scale;
+        ctx.fillStyle = '#e63342db';
+        ctx.fillRect(-w / 2, -h / 2, w, h);
+        ctx.strokeStyle = '#ff8086';
+        ctx.strokeRect(-w / 2, -h / 2, w, h);
+      }
+      ctx.restore();
+    }
+    for (const other of peers) {
+      if (Math.hypot(x(other), z(other)) > 58) continue;
+      ctx.fillStyle = other.color;
+      ctx.fillRect(x(other) - 2, z(other) - 2, 4, 4);
+    }
+    ctx.save();
+    ctx.translate(x(boss), z(boss));
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = boss.exposed ? '#ff6a1f' : gold;
+    ctx.fillRect(-3, -3, 6, 6);
+    ctx.strokeStyle = ink;
+    ctx.strokeRect(-3, -3, 6, 6);
+    ctx.restore();
+    ctx.fillStyle = '#ffffff';
+    ctx.translate(x(player), z(player));
+    ctx.rotate(-player.yaw);
+    ctx.beginPath();
+    ctx.moveTo(0, -6);
+    ctx.lineTo(4, 4);
+    ctx.lineTo(0, 2);
+    ctx.lineTo(-4, 4);
+    ctx.closePath();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+  }
+  return { color, raster, LocalChart, drawCourt };
 });

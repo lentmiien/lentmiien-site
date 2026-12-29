@@ -6,7 +6,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 async function run() {
   const app = express();
-  const modules = ['expansions', 'spectrum', 'sky-isles', 'reach-catalog', 'expedition-catalog', 'frontier-catalog', 'highwater-catalog', 'solstice-catalog', 'house-catalog', 'event-catalog', 'afterglow-catalog', 'understory-catalog', 'circuit-catalog', 'events', 'provisions', 'data', 'sky-terrain', 'soundings', 'realm-content', 'realm-terrain', 'expedition-terrain', 'frontier-terrain', 'highwater-terrain', 'solstice-terrain', 'afterglow-terrain', 'understory-terrain', 'circuit-terrain', 'world', 'cartography', 'mesher', 'actors', 'homestead', 'game'];
+  const modules = ['expansions', 'spectrum', 'sky-isles', 'reach-catalog', 'expedition-catalog', 'frontier-catalog', 'highwater-catalog', 'solstice-catalog', 'house-catalog', 'event-catalog', 'afterglow-catalog', 'understory-catalog', 'circuit-catalog', 'orrery-catalog', 'events', 'provisions', 'data', 'sky-terrain', 'soundings', 'sunwake', 'realm-content', 'realm-terrain', 'expedition-terrain', 'frontier-terrain', 'highwater-terrain', 'solstice-terrain', 'afterglow-terrain', 'understory-terrain', 'circuit-terrain', 'orrery-terrain', 'world', 'cartography', 'mesher', 'orrery-combat', 'actors', 'homestead', 'game'];
   app.get('/', (_req, res) => res.send('<canvas></canvas>' + modules.map(m => '<script src="/js/' + m + '.js"></script>').join('')));
   app.use(express.static(path.resolve(__dirname, '../../../multiplayer/emberwake')));
   const server = await new Promise(resolve => {

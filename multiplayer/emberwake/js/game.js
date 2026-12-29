@@ -158,7 +158,7 @@
     };
   }
   function newPassage() {
-    return { circuit: { entry: '', wins: [], clears: [], arenaHit: false, deltaHit: false }, echoes: [], highwaterOpen: [], tuning: { bloom: 0, deep: 0 }, daily: {}, wayfinder: false, legendary: false, starBreaker: false,
+    return { circuit: { entry: '', wins: [], clears: [], arenaHit: false, hunts: [] }, echoes: [], highwaterOpen: [], tuning: { bloom: 0, deep: 0 }, daily: {}, wayfinder: false, legendary: false, starBreaker: false,
       godTide: false, sunMantle: false, eclipseRing: false, nextMiniature: 0,
       ...Object.fromEntries(D.afterglowLegends.map(id => [id, false])) };
   }
@@ -376,7 +376,7 @@
     }
     wardOpen() {
       if (this.world.realm === 'arena') return !!this.state.quest.circuit.entry;
-      if (this.world.realm === 'delta') return this.state.quest.circuit.wins.includes('delta');
+      if (W.realms.areas.includes(this.world.realm)) return this.state.quest.circuit.wins.includes(this.world.realm);
       return this.state.quest.wards.includes(this.world.realm);
     }
     sealedArenaAt(x, z) {
@@ -562,7 +562,8 @@
     }
     miningSpeed(b, tool) {
       const speed = 1 + (tool?.tool || 0) * .4 + (tool?.axe && b.key === 'log' ? 3 : 0) + (tool?.shovel && ['dirt', 'sand', 'clay', 'grass'].includes(b.key) ? 4 : 0);
-      return speed * (this.hasAccessory('deepCompass') ? 1.6 : 1);
+      const fracture = this.state.realm === 'cairn' && b.id === B.cairnOre;
+      return speed * (fracture ? 2 : 1) * (this.hasAccessory('deepCompass') ? 1.6 : 1);
     }
     mine(dt) {
       if (this.state.status !== 'alive') return false;
@@ -592,6 +593,10 @@
         delta = {
           [drop]: 1
         };
+      if (this.state.realm === 'cairn' && b.id === B.cairnOre) delta[drop] = 2;
+      if (!this.state.placed[k] && W.realms.areas.includes(this.state.realm) &&
+          b.id === (this.state.realm === 'delta' ? B.chordOre : B[this.state.realm + 'Ore']) &&
+          this.hasAccessory('cairnCharm')) delta[drop]++;
       if (b.key === 'log') delta.resin = 1;
       if (b.key === 'leaves' || b.key === 'berryBush') {
         delta.fiber = 2;
@@ -659,7 +664,9 @@
         [id]: -1
       });
       this.state.player.food = clamp(this.state.player.food + items[id].food, 0, 100);
-      this.state.player.health = clamp(this.state.player.health + (items[id].healing ?? 15), 0, this.campStats().maxHealth);
+      const healing = items[id].healing ?? 15;
+      const bonus = healing > 0 && this.hasAccessory('wispCharm') ? 15 : 0;
+      this.state.player.health = clamp(this.state.player.health + healing + bonus, 0, this.campStats().maxHealth);
       if (this.state.player.health > 0) this.state.reviveUntil = 0;
       this.state.buff = Math.max(this.state.buff, items[id].buff || 0);
       this.notify(`Enjoyed ${items[id].name}`);
@@ -764,7 +771,10 @@
           this.notify(`${islands.find(i => i.id === cave.island).caveName || names[islands.findIndex(i => i.id === cave.island)]} · A sealed tidekeeper cache waits among mineral echoes. Its chart is now recorded in your collection.`);
           return true;
         }
-        const i = islands.find(i => Math.hypot(i.x + 12 - hit.x, i.z - 10 - hit.z) < 2);
+        const i = islands.find(island => {
+          const { x, z } = W.realms.sunwake.tablet(island);
+          return hit.x === x && hit.z === z;
+        });
         if (i && !this.state.secrets.includes(i.id)) {
           if (!this.give({ pearl: 2, shell: 4 })) return false;
           this.state.secrets.push(i.id);
@@ -1008,10 +1018,12 @@
       const wintertide = this.hasAccessory('wintertide'),
         swimming = this.world.waterAt(p.x, p.y, p.z),
         boat = s.boats.find(b => b.id === p.boat),
+        runners = input.sprint && this.hasAccessory('rimeCharm'),
+        skate = input.sprint && (s.realm === 'rime' || runners) && this.world.get(p.x, p.y - .2, p.z) === B.rimeGround,
         glide = input.sprint && s.realm === 'bone' && p.y < 17 && this.world.get(p.x, p.y - .2, p.z) === B.boneTile,
-        baseSpeed = boat ? items[boat.type].boat : swimming
+        baseSpeed = boat ? items[boat.type].boat * (this.hasAccessory('galeCharm') ? 1.25 : 1) : swimming
           ? 4.2 * (this.hasAccessory('tideKnot') ? 1.5 : 1) * (wintertide ? 1.25 : 1)
-          : glide ? 12 : input.sprint ? 7 : 4.7,
+          : skate ? 14 : glide ? 12 : runners ? 9 : input.sprint ? 7 : 4.7,
         radius = Math.hypot(p.x, p.z),
         speed = Math.min(baseSpeed, boat && radius > this.world.limits.danger ? 6 : boat && radius > this.world.limits.warning ? 8 : baseSpeed);
       let f = (input.forward ? 1 : 0) - (input.back ? 1 : 0),
@@ -1064,7 +1076,9 @@
         this.velocity = 0;
       } else {
         if (input.jump && (this.grounded || swimming)) {
-          if (!swimming && s.realm === 'bloom' && this.world.get(p.x, p.y - .2, p.z) === B.springPetal) {
+          if (!swimming && s.realm === 'wisp' && this.world.get(p.x, p.y - .2, p.z) === B.wispLeaf) {
+            this.velocity = 18;
+          } else if (!swimming && s.realm === 'bloom' && this.world.get(p.x, p.y - .2, p.z) === B.springPetal) {
             this.velocity = 28.5;
             this.pollenUntil = s.time + 30;
           } else {
@@ -1086,7 +1100,7 @@
           this.velocity += ((C.sea - .5 - p.y) * 9 - this.velocity * 4) * dt;
           if (input.down) this.velocity = -3;
         } else this.velocity -= 20 * dt;
-        const gliding = !swimming && input.jump && this.state.inventory.sailMantle;
+        const gliding = !swimming && input.jump && (this.state.inventory.sailMantle || s.realm === 'gale' || this.hasAccessory('silkCharm'));
         this.velocity = clamp(this.velocity, gliding ? -3 : -30, 28.5);
         let dy = Math.min(this.velocity * dt, 83 - p.y),
           vs = Math.max(1, Math.ceil(Math.abs(dy) / .15));
@@ -1095,7 +1109,10 @@
           if (!this.collides(p.x, p.y + dy / vs, p.z)) p.y += dy / vs;else {
             if (this.velocity < 0) {
               this.grounded = true;
-              if (this.velocity < -13 && this.world.get(p.x, p.y - .2, p.z) !== B.springPetal)
+              const landing = this.world.get(p.x, p.y - .2, p.z);
+              const cushioned = landing === B.springPetal || s.realm === 'silk' && landing === B.silkLeaf ||
+                s.realm === 'wisp' && landing === B.wispLeaf;
+              if (this.velocity < -13 && !cushioned && !this.hasAccessory('silkCharm'))
                 p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health -
                   Math.abs(this.velocity) * .6 * exposure * (this.hasAccessory('windGreaves') ? .1 : 1) * (this.hasAccessory('feather') ? .25 : 1));
             }
@@ -1117,7 +1134,8 @@
         p.health = Math.max(s.realm === 'home' ? 25 : 0, p.health - dt * .1 * exposure);
       } else {
         const recovery = (this.hasAccessory('moonMoth') ? 3 : 1) * (this.hasAccessory('recovery') ? .3 : .2) * (this.hasAccessory('eclipse') ? 2 : 1);
-        p.health = Math.min(maxHealth, p.health + dt * recovery);
+        const rose = s.realm === 'thorn' && this.grounded && this.world.get(p.x, p.y - .2, p.z) === B.thornLeaf;
+        p.health = Math.min(maxHealth, p.health + dt * (rose ? 5 : recovery));
       }
       if (s.realm !== 'home') {
         // A single shock on the downbeat. Airborne travellers can clear it with a normal jump.
@@ -1140,7 +1158,8 @@
           this.fishing -= dt;
           if (this.fishing <= 0) {
             this.fishing = 0;
-            const species = D.provisions.catchFish(this.world.realm, this.fishAt.depth, Math.random());
+            const local = this.hasAccessory('veilCharm') && D.provisions.specialties[s.realm];
+            const species = local || D.provisions.catchFish(s.realm, this.fishAt.depth, Math.random());
             const reward = { [species]: 1 };
             const log = s.homestead.catches, first = !log[species];
             const interval = Object.keys(log).length >= D.provisions.pearlThreshold ? 2 : 4;

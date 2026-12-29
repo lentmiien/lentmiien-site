@@ -6,6 +6,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (D) {
   'use strict';
 
+  const sunwake = typeof module === 'object' ? require('./sunwake.js') : window.EWSunwake;
   const limits = { extent: 544, warning: 440, danger: 487, border: 520 };
   const regions = [
     {
@@ -153,12 +154,22 @@
       { x: -51, z: -60, name: 'The Undertow' }
     ] }
   };
-  const circuit = ['arena', 'hub', 'delta'];
+  const areas = ['delta', ...Object.keys(D.orrery.routes)];
+  const circuit = ['arena', 'hub', ...areas];
   const courts = { arena: { x: 0, z: 0, radius: 31 }, delta: { x: 0, z: -144, radius: 39 } };
   const immutable = realm => realm === 'arena' || realm === 'hub';
+  function isOrreryLandmark(realm, x, z) {
+    const route = D.orrery.routes[realm];
+    return !!route && route.sites.some(([, u, v]) => (Math.floor(x) - u) ** 2 + (Math.floor(z) - v) ** 2 <= 16 ** 2);
+  }
   function isProtectedSite(realm, x, z, includeCourt = true) {
     if (includeCourt && immutable(realm)) return true;
-    if (realm === 'delta') return includeCourt && Math.hypot(x, z - courts.delta.z) <= courts.delta.radius + 5;
+    if (areas.includes(realm)) {
+      const court = courts[realm];
+      // Protect the jumps, glides and floors for later visitors. Hunting
+      // is still possible here, just as on the guardian court.
+      return includeCourt && (Math.hypot(x - court.x, z - court.z) <= court.radius + 5 || isOrreryLandmark(realm, x, z));
+    }
     const course = highwater[realm] || afterglow[realm] || understory[realm];
     if (!course) return false;
     // Keep the guardian floor and the approach to its lock intact, even
@@ -190,7 +201,7 @@
       district('deltaBass', 'The Low Choir', 'Basalt pipes', 'The hollow drum', -80, -65, 'organStone',
         { name: 'Drum beetle', form: 'mite', colors: ['#4b245e', '#92ffe5'], speed: 3.8, health: 650, damage: 225, loot: { chord: 3 } }),
       district('deltaCourt', 'The Silent Stage', 'Black amphitheatre', 'The final aria', 0, -144, 'starMarble',
-        { name: 'Vesper, the Choir Serpent', form: 'serpent', colors: ['#80397c', '#ffcb66'], speed: 4,
+        { name: 'Vesper, the Choir Serpent', area: 'delta', form: 'serpent', colors: ['#80397c', '#ffcb66'], speed: 4,
           health: 16400, damage: 760, loot: { ariaHeart: 1, chord: 18 }, guardian: true, timedShield: true })
     ],
     light: [
@@ -326,6 +337,25 @@
           health: 9000, damage: 530, loot: { inkHeart: 1, irisOpal: 12 }, guardian: true, timedShield: true })
     ]
   };
+  for (const [id, route] of Object.entries(D.orrery.routes)) {
+    names[id] = route.name;
+    portalKeys[id] = id + 'Portal';
+    courts[id] = { x: 0, z: -144, radius: 39 };
+    const [name, form, health, damage] = route.beast;
+    const [, stone, wood, leaf, gem] = route.colors;
+    districts[id] = route.fauna.map(([animal, form, districtName], i) => {
+      const [landmark, x, z] = route.sites[i];
+      const material = [id + 'Leaf', id + 'Stem', route.fish[4]][i];
+      const surface = [id + 'Ground', id + 'Rock', id + 'Leaf'][i];
+      const [hide, trim] = [[wood, leaf], [stone, gem], [leaf, gem]][i];
+      return district(id + 'Wild' + i, districtName, D.items[surface].name, landmark, x, z, surface,
+        { name: animal, form, colors: [hide, trim, '#221d31', '#fff1d4'], speed: 3.6 + i * .45, health: 470 + i * 75,
+          damage: 175 + i * 25, loot: { [id + 'Gem']: i + 1, [material]: i === 2 ? 1 : 3 } });
+    });
+    districts[id].push(district(id + 'Court', route.court, route.materials[5], name, 0, -144, id + 'Tile',
+      { name, form, colors: [stone, gem, '#19162e', leaf, wood], speed: 4, health, damage,
+        loot: { [id + 'Heart']: 1, [id + 'Gem']: 18 }, guardian: true, timedShield: true, area: id }));
+  }
   // The ID is also the permanent route receipt. Locked entries are previews only.
   const challengers = [
     ['delta', 'Aurex, the Lion of Noon', 'lion', '#aa3829', '#ffcc51', 14800, 720],
@@ -339,7 +369,7 @@
     ['thorn', 'Briar Wyrm', 'wyrm', '#205746', '#ebfe78', 26100, 1100],
     ['void', 'The Crownless King', 'king', '#65213f', '#ff5771', 28000, 1200]
   ].map(([id, name, form, body, trim, health, damage]) => ({
-    id, locked: id !== 'delta', species: { name, form, colors: [body, trim], health, damage, guardian: true, timedShield: true, speed: 4 }
+    id, locked: !areas.includes(id), species: { name, form, colors: [body, trim], health, damage, guardian: true, timedShield: true, speed: 4 }
   }));
   const practice = Object.keys(districts).filter(key => !circuit.includes(key)).flatMap(origin =>
     districts[origin].filter(d => d.species?.guardian).map(d => ({ id: origin, species: d.species, practice: true })));
@@ -390,7 +420,8 @@
         future: false,
         destination: { realm: 'reach', gate: 'landing' },
         hint: 'Off the southwest shore of Sunwake Cay. Touch the spiral keystone at the foot of the arch.'
-      }
+      },
+      sunwake.gate
     ],
     reach: [
       {
@@ -719,6 +750,39 @@
         hint: 'On the fourth canal northwest of the Gallery, enter the westbound passage below the last pavilion.' }
     ]
   };
+  const approaches = {
+    bearDen: 'Enter between the sleeping bear’s front paws on the south side. Look behind the ice teeth.',
+    bounce: 'Start on the low honeycomb in the west. Jump east up three tall steps. Release Jump to settle on each one.',
+    aquifer: 'Dive under the layered roof. Follow the jade lamps north through the submerged arch.',
+    loom: 'Start at the southwest foot of the loom. Follow the zigzag thread to the east end. Drop onto pink silk to return.',
+    glide: 'Walk up the western ramp. Face east, run off the lip and hold Jump to glide to the red kite.',
+    furnace: 'Enter through the south pipe. Follow the cool rivets to the back, avoiding the orange seams.',
+    reflection: 'Two towers share a staircase. At the fork follow the violet lamps to the western mirror.',
+    thicket: 'Slip between the roots in the east. Follow the trail of healing petals around the bud.',
+    dive: 'Dive between the two pylons to the bottom of the pool.',
+    stair: 'Climb from the west. Look just below the top step.',
+    igloo: 'Find the low door facing north and search inside the dome.',
+    burrow: 'Descend the trench from the south and follow the tunnel.',
+    maze: 'Enter from the east. The gaps in the next two walls face north and west.',
+    flower: 'Climb the broad leaves from the south to the centre of the flower.',
+    helix: 'Follow the square spiral clockwise from the southwest corner.',
+    bridge: 'Cross from the west and look under the eastern end of the span.'
+  };
+  for (const [id, route] of Object.entries(D.orrery.routes)) {
+    gates[id] = [{ id: 'landing', name: route.name + ' landing', x: 0, z: 165,
+      destination: { realm: 'hub', gate: id }, hint: 'Return to the Orrery of Ruin.' }];
+    const prizes = [
+      { [id + 'Gem']: 12, [id + 'Lamp']: 4 },
+      { [id + 'Meal']: 8, [id + 'Tile']: 48 },
+      { [id + 'Portal']: 2, [id + 'Gem']: 8 },
+      { [id + 'Bow']: 1, [id + 'Lamp']: 8, [id + 'Gem']: 24 }
+    ];
+    caches[id] = route.sites.map(([name, x, z, structure], i) => ({
+      id: id + 'Find' + i, x, z, name, structure, loot: prizes[i],
+      hint: approaches[structure] || 'Find the other three treasures, then search beneath the great emblem.',
+      ...(i === 3 ? { requires: [0, 1, 2].map(n => id + 'Find' + n) } : {})
+    }));
+  }
   // New key parts lie inside the old protected plinths, clear of existing edits.
   for (const { origin, keyFinds } of [...Object.values(solstice), ...Object.values(afterglow), ...Object.values(understory)]) {
     for (const [i, id] of keyFinds.entries()) {
@@ -863,7 +927,17 @@
     return [...districts, ...extra];
   }
   const sacredRadius = 8;
-  const homeSites = [...gates.home, ...caches.home];
+  function gateProtects(gate, x, z) {
+    return (gate.x - x) ** 2 + (gate.z - z) ** 2 <= sacredRadius ** 2 ||
+      gate.id === sunwake.gate.id && sunwake.approach(x, z);
+  }
+  // The four pinned offshore offsets predate the fixed island gate.
+  const homeSites = [gates.home[0], ...caches.home];
+  function homeGates(layout) {
+    const [causeway, underworld] = gates.home;
+    const [dx, dz] = layout?.[0] || [0, 0];
+    return [{ ...causeway, x: causeway.x + dx, z: causeway.z + dz }, underworld];
+  }
   // The existing fixed sites occupy small reserves that cannot host a new
   // salvage wreck, even when an active base sends it well past its first berth.
   const soundings = typeof module === 'object' ? require('./soundings.js') : window.EWSoundings;
@@ -997,5 +1071,5 @@
       '.'
     );
   }
-  return { circuit, courts, immutable, herald, heraldAt, challengers, roster, circuitSealed, opponent, names, highwater, isProtectedSite, frontiers, solstice, afterglow, understory, wardRoutes, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue, eventRadius, eventSite, validEventSite };
+  return { sunwake, homeGates, gateProtects, areas, circuit, courts, immutable, herald, heraldAt, challengers, roster, circuitSealed, opponent, names, highwater, isOrreryLandmark, isProtectedSite, frontiers, solstice, afterglow, understory, wardRoutes, inArena, surveys, settings, habitatsFor, fieldworks, portalKeys, boundRelics, expeditionFinds, regionsFor, limitsFor, limits, regions, gates, caches, sacredRadius, homeLayout, validHomeLayout, homeClue, eventRadius, eventSite, validEventSite };
 });

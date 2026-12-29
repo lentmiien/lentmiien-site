@@ -34,6 +34,7 @@ class Voyager extends Game {
     if (this.sealedArenaAt(x, z)) return this.notify('The arena ward is sealed. Bring your writ to the ward lock.');
     if (this.world.isSacred(x, z))
       return this.notify('Sacred crossing ground. Its stones and surroundings are protected.');
+    if (realms.isOrreryLandmark(this.state.realm, x, z)) return this.notify('Keep the treasure route clear for the crew.');
     if (this.world.isProtected(x, z)) return this.notify('The guardian court must stay clear.');
     return this.notify('A crew base protects this spot. Visitors can explore and take portals.');
   }
@@ -47,9 +48,10 @@ class Voyager extends Game {
     // An aimed attack there still uses the normal ward and sanctuary checks.
     const courtFight = actor && (realms.courts[this.state.realm] || realms.afterglow[this.state.realm] || realms.understory[this.state.realm]) && this.world.arenaAt(actor.x, actor.z) &&
       this.wardOpen() && !this.world.isSacred(actor.x, actor.z);
-    if (target && !courtFight && !this.canBuild(target.x, target.z)) {
+    const landmark = target && realms.isOrreryLandmark(this.state.realm, target.x, target.z);
+    if (target && !courtFight && !(actor && landmark) && !this.canBuild(target.x, target.z)) {
       this.mineProgress = 0;
-      const message = this.world.isSacred(target.x, target.z)
+      const message = landmark ? 'Treasure route · no mining.' : this.world.isSacred(target.x, target.z)
         ? 'Sacred crossing ground · viewing only.'
         : this.world.isProtected(target.x, target.z) ? 'Guardian court · no mining.' : 'Protected base · viewing only.';
       if (this.message !== message) this.notify(message);
@@ -386,6 +388,8 @@ class Voyager extends Game {
     }
     const host = D.events.hostAt(this, hit);
     if (host) return this.visitHost(host);
+    if (p.boat === null && this.state.realm === 'home' && realms.sunwake.doorAt(hit))
+      return this.useCrossing(realms.sunwake.gate);
     if (p.boat === null && hit && [D.ids.reachGate, D.ids.dormantGate].includes(hit.id))
       return this.useCrossing(hit);
     if (p.boat === null && hit?.id === D.ids.dewWell) return this.gatherDew(hit);

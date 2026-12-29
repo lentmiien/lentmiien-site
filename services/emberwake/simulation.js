@@ -39,7 +39,7 @@ class Simulation {
       const region = { world, shared, changes: new Map(), cropChanges: new Set(), facingChanges: new Set() };
       this.realms[name] = region;
       for (const { id, species } of world.habitats) {
-        if (recoveryWindow(species)) this.recoveries.push({ creatures: shared.expedition.creatures, id: id + ':0', health: species.health });
+        if (recoveryWindow(species)) this.recoveries.push({ area: species.area, creatures: shared.expedition.creatures, id: id + ':0', health: species.health });
       }
       world.turnsAt = (x, y, z) => shared.facings[W.key(x, y, z)] || 0;
       world.onEdit = (x, y, z, id) => {
@@ -66,7 +66,7 @@ class Simulation {
       ...this.world.wayCaches.map(s => s.chest),
       ...[...this.world.sky.vaults.keys()].map(W.decodeKey),
       ...this.world.networks.map(c => [c.chamber[0], c.chamber[1], c.chamber[2] + 3]),
-      ...D.islands.map(i => [i.x + 12, 0, i.z - 10])
+      ...D.islands.map(W.realms.sunwake.tablet).map(({ x, z }) => [x, 0, z])
     ].map(([x, , z]) => ({ x: x + 0.5, z: z + 0.5 }));
     // A process may stop after a periodic checkpoint with sailors still aboard.
     // All persisted vessels are moored until a live character boards them again.
@@ -330,9 +330,9 @@ class Simulation {
   }
   refreshRecoveries() {
     const now = this.now();
-    for (const { creatures, id, health } of this.recoveries) {
+    for (const { area, creatures, id, health } of this.recoveries) {
       const record = creatures[id];
-      if (record?.recoveryAt && now >= record.recoveryAt && id === 'deltaCourt:0') this.circuit.resetDelta();
+      if (record?.recoveryAt && now >= record.recoveryAt && area) this.circuit.resetHunt(area);
       recoverCreature(record, health, now);
     }
   }

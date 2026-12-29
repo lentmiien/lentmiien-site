@@ -1,3 +1,6 @@
+import { UnderworldGate } from './underworld-gate.js';
+import { OrreryLights } from './orrery-lights.js';
+import { orreryFigure, orreryAnimal } from './orrery-figures.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { CircuitEffects, KeyboardBridge } from './circuit-effects.js';
 import { GuardianEffects } from './guardian-effects.js';
@@ -10,6 +13,7 @@ const D = window.EWData,
   W = window.EWWorld,
   M = window.EWMesh;
 const skies = {
+  ...Object.fromEntries(Object.entries(D.orrery.routes).map(([id, route]) => [id, route.skies])),
   home: { day: '#87b8bc', dusk: '#d09d88', night: '#283951', water: '#338f99', storm: '#263d4f' },
   reach: { day: '#a6b3bc', dusk: '#c88e78', night: '#302f49', water: '#509498', storm: '#71493e' },
   light: { day: '#cce3dc', dusk: '#f4b877', night: '#405674', water: '#70bdb3', storm: '#92745a' },
@@ -58,9 +62,11 @@ export class Renderer {
     this.renderer.autoClear = false;
     this.renderer.info.autoReset = false;
     this.scene = new THREE.Scene();
+    if (game.world.realm === 'home') this.underworld = new UnderworldGate(this.scene, game.world);
     if (W.realms.immutable(game.world.realm)) this.circuit = new CircuitEffects(this.scene, game.world);
     this.crew = new CrewAvatars(this.scene);
     if (game.world.realm === 'delta') this.keyboard = new KeyboardBridge(this.scene, game.world, audio);
+    if (D.orrery.routes[game.world.realm]) this.orrery = new OrreryLights(this.scene, game.world);
     if (!this.circuit) this.wildlife = new AmbientWildlife(this.scene, game.world, D.C.sea);
     this.far = new THREE.Scene();
     this.far.background = new THREE.Color('#87b8bc');
@@ -341,7 +347,8 @@ export class Renderer {
       if (!group) {
         group = new THREE.Group();
         if (!this.actorMaterials.has(actor.island)) {
-          const trim = actor.species.form === 'lion' ? ['#250f21', '#fff2c8', '#661027', '#ff963b'] :
+          const trim = window.EWActors.tactics[actor.species.form] ? ['#1d152c', '#fff0c5', '#593447'] :
+            actor.species.form === 'lion' ? ['#250f21', '#fff2c8', '#661027', '#ff963b'] :
             actor.species.form === 'serpent' ? ['#150e29', '#ffebda', '#38cfcc', '#482047'] : ['#263942'];
           this.actorMaterials.set(actor.island, [...actor.species.colors, ...trim].map(color => new THREE.MeshLambertMaterial({ color })));
         }
@@ -354,6 +361,7 @@ export class Renderer {
         if (actor.species.guardian) this.shapeGuardian(actor.species.form, box, group);
         else if (actor.species.form === 'skimmer') this.shapeSkimmer(box, group);
         else if (actor.species.roamer) this.shapeComet(box, group);
+        else if (this.orrery) orreryAnimal(actor.species.form, box, group);
         else {
           box(0, .43, 0, .9, .6, .8, 0);
           box(0, .78, 0, .65, .25, .6, 1);
@@ -411,6 +419,7 @@ export class Renderer {
         if (group.userData.animate) group.userData.animate(this.game.state.time, charged);
         cast = actor.cast;
       }
+      if (this.orrery && !actor.species.guardian) group.userData.animate?.(this.game.state.time, actor.home.x);
       if (actor.species.roamer) {
         group.scale.setScalar(actor.species.scale);
         const flare = this.actorMaterials.get(actor.island)[1];
@@ -431,7 +440,7 @@ export class Renderer {
       group.rotation.x += ((actor.winding ? -.28 : 0) - group.rotation.x) * .3;
       group.position.set(actor.x, actor.y + Math.sin(this.game.state.time * 5 + actor.home.x) * .035, actor.z);
     }
-    this.guardianEffects?.render(cast, this.game.state.time);
+    this.guardianEffects?.render(cast, this.game.state.time, cast ? this.game.eye() : null);
   }
   shapeSkimmer(box, group) {
     const wings = [], tail = new THREE.Group();
@@ -500,6 +509,7 @@ export class Renderer {
     };
   }
   shapeGuardian(form, box, group) {
+    if (orreryFigure(form, box, group)) return;
     if (form === 'lion') {
       const rays = [];
       box(0, .49, .08, .58, .48, .77, 0);
@@ -1117,7 +1127,7 @@ export class Renderer {
       this.lightChunkX = cx;
       this.lightChunkZ = cz;
       this.lightRevision = this.game.world.revision;
-      this.nearbyLights = [];
+      this.nearbyLights = this.underworld ? this.underworld.lights.map(lamp => ({ ...lamp })) : [];
       for (const [key, id] of Object.entries(this.game.state.placed)) {
         if (D.blocks[id].category !== 'light') continue;
         const [x, y, z] = W.decodeKey(key);
@@ -1235,6 +1245,8 @@ export class Renderer {
     this.updateActors();
     this.circuit?.render(s);
     this.keyboard?.render(s, this.game.peers);
+    this.orrery?.render(s, this.game.peers);
+    this.underworld?.render(s);
     const elevation = this.updateDaylight(s.time, p);
     const site = this.game.world.eventIsland;
     const winter = site && s.eventId === D.events.winter26.id;
@@ -1348,6 +1360,8 @@ export class Renderer {
     this.flares?.dispose();
     for (const mesh of this.cropGroup.children) mesh.dispose();
     this.keyboard?.tiles.dispose();
+    this.orrery?.lights.dispose();
+    this.underworld?.dispose();
     for (const mesh of this.wildlife?.batches || []) mesh.dispose();
     removeEventListener('resize', this.resize);
     for (const scene of [this.scene, this.far, this.skyScene]) scene.traverse(o => {

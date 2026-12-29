@@ -11,7 +11,7 @@ const bob = 'b'.repeat(24);
 const guardians = State.EXPEDITIONS.flatMap(realm => W.realms.habitatsFor(realm)
   .filter(h => h.species?.guardian).map(h => [realm, h]));
 // A summoned opponent only belongs to the arena during an active fight.
-guardians.push(['arena', W.realms.opponent('delta')]);
+for (const id of W.realms.areas) guardians.push(['arena', W.realms.opponent(id)]);
 const shields = guardians.filter(([, h]) => h.species.timedShield);
 
 function encounter(realm, site) {
@@ -24,17 +24,17 @@ function encounter(realm, site) {
       g.state.quest.circuit.entry = 'cap';
       if (g === normal) {
         face(g, [0, 21, 36]);
-        expect(sea.action(g, { op: 'summon', boss: 'delta', replace: null }).ok).toBe(true);
+        expect(sea.action(g, { op: 'summon', boss: site.id.slice(5), replace: null }).ok).toBe(true);
       }
     }
-    if (realm === 'delta') g.state.quest.circuit.wins.push(realm);
+    if (W.realms.areas.includes(realm)) g.state.quest.circuit.wins.push(realm);
     g.state.quest.wards.push(realm);
     g.state.quest.tuning[realm] = 3;
     g.state.inventory.godTide = 1;
     g.state.hotbar[0] = 'godTide';
     // A large test health pool lets us measure even the strongest strike.
     Object.assign(g.state.player, { x: site.x + .5, y: g.world.top(site.x, site.z) + .01,
-      z: site.z + 3.5, yaw: 0, pitch: 0, health: 1000 });
+      z: site.z + 3.5, yaw: 0, pitch: 0, health: 1500 });
   }
   function advance(t) {
     sea.time = normal.state.time = easy.state.time = t;
@@ -53,14 +53,14 @@ test.each(guardians)('%s resolves one missed cast separately for both difficulti
   expect(cast(easy).impactAt).toBeCloseTo(impact + .5);
   expect(cast(normal).impactAt).toBe(impact);
   advance(impact);
-  expect(normal.state.player.health).toBe(1000 - damage);
-  expect(easy.state.player.health).toBe(1000);
+  expect(normal.state.player.health).toBe(1500 - damage);
+  expect(easy.state.player.health).toBe(1500);
   expect(cast(normal).landed).toBe(true);
   expect(cast(easy).landed).toBe(false);
   advance(impact + .5);
   advance(impact + .6);
-  expect(normal.state.player.health).toBe(1000 - damage);
-  expect(easy.state.player.health).toBe(1000 - damage / 2);
+  expect(normal.state.player.health).toBe(1500 - damage);
+  expect(easy.state.player.health).toBe(1500 - damage / 2);
   expect(cast(easy).landed).toBe(true);
 });
 
@@ -75,11 +75,11 @@ test.each(shields)('%s gives space and late entry, preserves ward checks and all
   };
   const weapon = D.items.godTide.weapon;
   if (realm === 'arena') easy.state.quest.circuit.entry = '';
-  if (realm === 'delta') easy.state.quest.circuit.wins = [];
+  if (W.realms.areas.includes(realm)) easy.state.quest.circuit.wins = [];
   easy.state.quest.wards = [];
   expect(hit(easy)).toBe(0);
   if (realm === 'arena') easy.state.quest.circuit.entry = 'cap';
-  if (realm === 'delta') easy.state.quest.circuit.wins.push(realm);
+  if (W.realms.areas.includes(realm)) easy.state.quest.circuit.wins.push(realm);
   easy.state.quest.wards.push(realm);
   expect(hit(normal)).toBe(0);
   const guarded = weapon * 2 * .15;
@@ -93,18 +93,35 @@ test.each(shields)('%s gives space and late entry, preserves ward checks and all
   if (zone.inner) expect(expanded.inner).toBeCloseTo(zone.inner - .75);
   advance(impact);
   const p = easy.state.player;
-  Object.assign(p, { x: zone.x, z: zone.z + zone.radius + .6, y: zone.y });
+  // Use the same outer margin for every counter. Step around any
+  // fault on a ring and meet the personal orientation and jump checks.
+  const diagonal = (zone.radius + .6) / Math.SQRT2;
+  const action = boss.cast.action;
+  function enter(field, avoidFaults = false) {
+    Object.assign(p, { x: field.x + (avoidFaults ? diagonal : 0),
+      z: field.z + (avoidFaults ? diagonal : field.radius + .6), y: field.y + (field.leap ? .5 : 0) });
+    p.yaw = Math.atan2(p.x - boss.x, p.z - boss.z);
+    if (action === 'side') p.yaw += Math.PI / 2;
+    if (action === 'away') p.yaw += Math.PI;
+  }
+  enter(zone, castShapes(boss.cast).some(s => s.kind === 'fault'));
   expect(insideCast({ mark: boss.cast.aim, cast: boss.cast }, p)).toBe(true);
+  if (action === 'relay') {
+    expect(guardedHits).toContain(hit(easy));
+    expect(boss.cast.primed).toBe(true);
+    expect(insideCast({ mark: boss.cast.aim, cast: cast(easy) }, p)).toBe(true);
+    enter(castShapes(boss.cast)[0]);
+  }
   expect(insideCast({ mark: boss.cast.aim, cast: cast(easy) }, p)).toBe(false);
   advance(impact + .3);
-  p.yaw = Math.atan2(p.x - boss.x, p.z - boss.z);
-  if (['kraken', 'lion'].includes(boss.cast.form)) {
+  if (action === 'shoot' || ['kraken', 'lion'].includes(boss.cast.form)) {
     expect(guardedHits).toContain(hit(easy));
     expect(boss.cast.primed).toBe(true);
   }
   advance(impact + .5);
-  expect(easy.state.player.health).toBe(1000);
+  expect(easy.state.player.health).toBe(1500);
   expect(boss.exposedUntil).toBeGreaterThan(easy.state.time);
+  p.yaw = Math.atan2(p.x - boss.x, p.z - boss.z);
   expect(hit(normal)).toBe(weapon * 2);
   expect(hit(easy)).toBe(weapon * 2);
 });

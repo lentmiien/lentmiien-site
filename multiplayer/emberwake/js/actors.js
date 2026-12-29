@@ -1,8 +1,9 @@
 /* Small bounded encounter system. Runtime positions reset home on load; health and respawn timers persist. */
 (function (root, factory) {
-  const api = factory(typeof module === 'object' ? require('./data.js') : root.EWData);
+  const api = factory(typeof module === 'object' ? require('./data.js') : root.EWData,
+    typeof module === 'object' ? require('./orrery-combat.js') : root.EWOrreryCombat);
   if (typeof module === 'object') module.exports = api; else root.EWActors = api;
-})(typeof window !== 'undefined' ? window : globalThis, function (D) {
+})(typeof window !== 'undefined' ? window : globalThis, function (D, combat) {
   'use strict';
   const mite = { name: 'Pebble mite', form: 'mite', speed: 1.3, colors: ['#bd9862', '#efd08a'], loot: { fossil: 1, amber: 1 } };
   const sunfallRadius = 4.15, faultWidth = 2.7, guardRadius = 3.55;
@@ -37,6 +38,7 @@
     return shapes;
   }
   function footprints(cast) {
+    if (cast.beat !== undefined) return combat.shapes(cast);
     const [ox, oy, oz] = cast.origin, [x, y, z] = cast.aim;
     // Afterglow shows the refuge instead of flooding the entire arena with
     // warning geometry. Both the shot check and the impact use this footprint.
@@ -122,7 +124,7 @@
   function insideCast(actor, p) {
     return !!actor.mark && !!actor.cast && castHits(actor.cast, p);
   }
-  function castHits(cast, p) {
+  function castHits(cast, p, firing = false) {
     const shapes = castShapes(cast);
     const misses = shape => {
       const distance = Math.hypot(p.x - shape.x, p.z - shape.z);
@@ -130,20 +132,24 @@
       const wrongHeight = shape.leap ? height < shape.leap || height > 6 : Math.abs(height) > (cast.easy ? 1 : .6);
       return wrongHeight || distance < (shape.inner || 0) || distance > shape.radius;
     };
-    if (shapes[0].safe) return shapes.every(misses);
-    return shapes.some(shape => {
-      const dx = p.x - shape.x, dz = p.z - shape.z;
-      if (shape.kind === 'disc') {
-        if (shape.clearance && p.y >= shape.y + shape.clearance) return false;
-        const r = Math.hypot(dx, dz);
-        return r >= (shape.inner || 0) && r <= shape.radius;
-      }
-      const sin = Math.sin(shape.angle), cos = Math.cos(shape.angle);
-      return Math.abs(dx * sin + dz * cos) <= shape.length / 2 &&
-        Math.abs(dx * cos - dz * sin) <= shape.width / 2;
-    });
+    return (shapes[0].safe && shapes.every(shape => !shape.safe || misses(shape))) ||
+      shapes.some(shape => !shape.safe && dangerHits(shape, p)) ||
+      (cast.beat !== undefined && !firing && (!combat.facing(cast, p) ||
+        cast.shot && !cast.primed && !['shoot', 'doubleShot'].includes(cast.action)));
+  }
+  function dangerHits(shape, p) {
+    const dx = p.x - shape.x, dz = p.z - shape.z;
+    if (shape.kind === 'disc') {
+      if (shape.clearance && p.y >= shape.y + shape.clearance) return false;
+      const r = Math.hypot(dx, dz);
+      return r >= (shape.inner || 0) && r <= shape.radius;
+    }
+    const sin = Math.sin(shape.angle), cos = Math.cos(shape.angle);
+    return Math.abs(dx * sin + dz * cos) <= shape.length / 2 &&
+      Math.abs(dx * cos - dz * sin) <= shape.width / 2;
   }
   function castWarning(cast) {
+    if (cast.beat !== undefined) return cast.name + ' · ' + combat.instruction(cast);
     if (cast.form === 'lion') return cast.double ? 'Solar leap! Jump on the gold beacon at impact.' :
       'Pierce the sun! Shoot from the turquoise beacon and hold it.';
     if (cast.form === 'serpent') return cast.double ? 'Echo! Run to either turquoise pool.' : 'Aria! Return to the turquoise ring.';
@@ -167,12 +173,14 @@
     return actor.species.arena || distance <= 25;
   }
   function tacticalHint(actor, p, now) {
-    if (!actor.species.timedShield || actor.exposed) return '';
+    if (!actor.species.timedShield || (actor.exposed && !actor.mark)) return '';
     if (!actor.mark) {
       if (!inChallengeRange(actor, Math.hypot(p.x - actor.x, p.z - actor.z))) return 'Approach within 25 m to challenge';
       return actor.species.form === 'whale' ? 'Shielded · watch for the ring' : 'Shielded · watch for turquoise';
     }
     const cast = actor.cast, zones = castShapes(cast);
+    if (cast.beat !== undefined) return combat.hint(cast, p, now, zones, !castHits(cast, p),
+      zones.some(shape => !shape.safe && dangerHits(shape, p)));
     const range = s => Math.hypot(s.x - p.x, s.z - p.z);
     const zone = zones.length === 2 && range(zones[1]) < range(zones[0]) ? zones[1] : zones[0];
     const dx = zone.x - p.x, dz = zone.z - p.z, distance = Math.hypot(dx, dz);
@@ -222,6 +230,7 @@
   }
 
   function strikeName(cast) {
+    if (cast.name) return cast.name;
     return {
       lion: cast.double ? 'Solar leap' : 'Sun lance', serpent: cast.double ? 'Echo' : 'Aria',
       moth: 'Spore burst', whale: cast.double ? 'Breach' : 'Ballast',
@@ -237,7 +246,7 @@
   // to dodge (or fire from the ring) can finish during the next half second.
   // Keep visitor references on the actor, never in the replicated cast.
   function requiresShot(cast) {
-    return cast.form === 'kraken' || cast.form === 'lion' && !cast.double;
+    return cast.shot || cast.form === 'kraken' || cast.form === 'lion' && !cast.double;
   }
   function landCast(a, visitors, now) {
     const cast = a.cast, shield = a.species.timedShield;
@@ -289,6 +298,14 @@
     const dx = p.x - a.x, dz = p.z - a.z, distance = Math.hypot(dx, dz);
     if (!inChallengeRange(a, distance)) return;
     const fierce = health <= a.species.health / 2;
+    if (combat.tactics[form]) {
+      a.castTarget = target;
+      a.cast = combat.begin(a, p, now, fierce);
+      a.mark = a.cast.aim;
+      // Each viewer reads the live cast. A one-off notice can go stale
+      // the instant a crewmate moves a relay or finishes a pair of shots.
+      return;
+    }
     const origin = [a.x, a.y, a.z];
     const alternate = a.nextDouble ?? (form === 'kraken' && distance > 13.5);
     let twin;
@@ -467,7 +484,7 @@
         if (!a.alive && record.health) {
           Object.assign(a, { x: a.home.x, z: a.home.z, winding: false, nextBump: 0 });
           if (guardian) Object.assign(a, { mark: null, cast: null, sample: null, castTarget: null,
-            nextDouble: null, nextCast: 0, exposedUntil: 0, pendingDodges: null });
+            beat: 0, lastFierce: undefined, nextDouble: null, nextCast: 0, exposedUntil: 0, pendingDodges: null });
         }
         const floor = this.homeGround(a.x, a.z, island, a.home);
         a.alive = record.health > 0 && floor !== null;
@@ -599,21 +616,29 @@
       if (s.time < this.nextSwing) return true;
       const record = s.expedition.creatures[a.id], held = g.selected();
       const weapon = s.inventory[held] && D.items[held];
-      this.nextSwing = s.time + (weapon?.swing || .55);
+      const quick = weapon?.weapon && g.hasAccessory('rustCharm');
+      this.nextSwing = s.time + (weapon?.swing || .55) * (quick ? .85 : 1);
       const exposed = s.time < a.exposedUntil;
       if (a.species.arena) g.sea.circuit.touch();
       if (a.species.timedShield && !exposed) {
         const cast = castFor(a, g);
-        if (cast && requiresShot(cast) && !cast.landed && s.time < cast.impactAt && weapon?.weapon && !castHits(cast, s.player))
-          a.cast.primed = true;
+        if (cast && requiresShot(cast) && !cast.primed && !cast.landed &&
+            s.time < cast.impactAt && weapon?.weapon && !castHits(cast, s.player, true)) {
+          // The authoritative cast is shared, even for an Easy viewer's
+          // delayed shot. A second sailor may finish a two-shot counter.
+          if (a.cast.remaining) a.cast.remaining--;
+          a.cast.primed = !a.cast.remaining;
+        }
         if (s.difficulty !== 'easy') {
-          const hint = tacticalHint(a, s.player, s.time);
-          if (hint !== g.message) g.notify(hint);
+          if (!combat.tactics[a.species.form]) {
+            const hint = tacticalHint(a, s.player, s.time);
+            if (hint !== g.message) g.notify(hint);
+          }
           return true;
         }
       }
       const armorRealm = a.species.arena ? a.species.breachRealm : g.world.realm;
-      const armored = a.species.guardian && ['glass', 'loom', 'bloom', 'deep', 'ash', 'frost', 'spire', 'ink', 'cap', 'bone', 'delta'].includes(armorRealm);
+      const armored = a.species.guardian && (a.species.area || ['glass', 'loom', 'bloom', 'deep', 'ash', 'frost', 'spire', 'ink', 'cap', 'bone'].includes(armorRealm));
       const resisted = armored && weapon?.breach !== 'all' && weapon?.breach !== armorRealm;
       // An Easy hit through the shield never grants exposure to the party.
       const multiplier = exposed ? exposedMultiplier : a.species.timedShield ? exposedMultiplier * easyShieldFraction : 1;
@@ -624,14 +649,16 @@
       const whole = Math.floor(strength);
       const damage = Math.max(1, whole + (strength > whole && Math.random() < strength - whole ? 1 : 0));
       if (!record || record.health <= 0) return true;
+      if (exposed && a.species.guardian && s.player.health > 0 && g.hasAccessory('thornCharm'))
+        s.player.health = Math.min(g.campStats().maxHealth, s.player.health + 2);
       const windowMs = recoveryWindow(a.species);
       if (windowMs && !a.species.arena) {
         const now = g.sea ? g.sea.now() : Date.now();
-        if (a.island === 'deltaCourt' && record.recoveryAt && now >= record.recoveryAt) g.sea.circuit.resetDelta();
+        if (a.species.area && record.recoveryAt && now >= record.recoveryAt) g.sea.circuit.resetHunt(a.species.area);
         recoverCreature(record, a.species.health, now);
         if (!record.recoveryAt) record.recoveryAt = now + windowMs;
       }
-      const circuit = a.species.arena || a.island === 'deltaCourt';
+      const circuit = a.species.arena || a.species.area;
       if (circuit && record.health > damage) g.sea.circuit.damage(g, a, false);
       if (record.health <= damage) {
         const gathered = a.species.arena || g.give(a.species.loot);
@@ -645,7 +672,7 @@
             record.recoveryAt = g.sea.now() + 300000;
           }
           g.sea.circuit.damage(g, a, true);
-          if (!gathered) g.notify('Delta cleared! Your pack was full. Vesper returns in five minutes.');
+          if (!gathered) g.notify('Area cleared! Your pack was full. The guardian returns in five minutes.');
           return true;
         }
         if (a.species.guardian) {
@@ -664,5 +691,5 @@
       return true;
     }
   }
-  return { Encounters, mite, insideCast, castFor, castShapes, castWarning, tacticalHint, guardianWindowMs, recoverCreature, recoveryWindow };
+  return { tactics: combat.tactics, finale: combat.finale, Encounters, mite, insideCast, castFor, castShapes, castWarning, tacticalHint, guardianWindowMs, recoverCreature, recoveryWindow };
 });

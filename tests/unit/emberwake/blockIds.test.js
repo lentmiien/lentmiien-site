@@ -5,7 +5,7 @@ const State = require('../../../services/emberwake/state');
 const { Simulation } = require('../../../services/emberwake/simulation');
 const highwater = require('./fixtures/highwater-v6.json');
 const { beforeAfterglow } = require('./legacy');
-const laterRealms = ['ash', 'frost', 'spire', 'ink', 'cap', 'bone', 'arena', 'hub', 'delta'];
+const laterRealms = ['ash', 'frost', 'spire', 'ink', 'cap', 'bone', 'arena', 'hub', 'delta', ...Object.keys(D.orrery.routes)];
 
 test('the Highwater checkpoint retains every original block ID and all eight edited realms', () => {
   // Synthetic checkpoint and ordered catalog fingerprint from f88e95db, before widening.
@@ -24,7 +24,7 @@ test('the Highwater checkpoint retains every original block ID and all eight edi
     expect(world.get(47, 79, 47)).toBe(D.ids.orchidLamp);
   }
   const saved = JSON.parse(sea.checkpoint());
-  expect(saved.version).toBe(13);
+  expect(saved.version).toBe(14);
   expect(saved.crew[0].data.homestead).toEqual(H.fresh());
   for (const realm of laterRealms) expect(saved[realm]).toEqual(State.initial(1)[realm]);
   expect(saved.crew[0].data.quest).toMatchObject({ godTide: false, sunMantle: false, eclipseRing: false });
@@ -66,7 +66,7 @@ test('unregistered and out-of-range IDs cannot wrap into valid edits', () => {
 test('wide catalog IDs survive live edits, chart sampling, replication, remeshing and reload', () => {
   jest.isolateModules(() => {
     // Extend only this module graph through the first atlas width change.
-    const pack = require('../../../multiplayer/emberwake/js/circuit-catalog');
+    const pack = require('../../../multiplayer/emberwake/js/orrery-catalog');
     for (let id = pack.firstBlock + pack.blocks.length; id <= 2057; id++) {
       pack.blocks.push(['fixture' + id, 'Fixture', '#123456']);
     }
@@ -116,4 +116,11 @@ test('wide catalog IDs survive live edits, chart sampling, replication, remeshin
       expect(uvs[i * 5 * 8 + 1]).toBeCloseTo(1 - (row * 16 + 15.5) / catalog.atlas.height, 6);
     }
   });
+});
+
+test('the Orrery keeps the original Circuit IDs and gives each world its own permanent nine-block span', () => {
+  expect(D.ids.pocketOrgan).toBe(565);
+  const ids = ['rime', 'wisp', 'cairn', 'silk', 'gale', 'rust', 'veil', 'thorn'];
+  const kinds = ['Ground', 'Rock', 'Stem', 'Leaf', 'Ore', 'Tile', 'Lamp', 'Portal', 'Trophy'];
+  expect(D.blocks.slice(566, 638).map(b => b.key)).toEqual(ids.flatMap(id => kinds.map(kind => id + kind)));
 });

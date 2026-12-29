@@ -59,8 +59,8 @@ class Circuit {
   touch() {
     if (this.state.bout) this.state.bout.touched = this.sea.now();
   }
-  resetDelta() {
-    this.eachSailor(c => { c.deltaHit = false; });
+  resetHunt(id) {
+    this.eachSailor(c => { c.hunts = c.hunts.filter(area => area !== id); });
   }
   damage(g, actor, killed) {
     const arena = actor.species.arena;
@@ -71,18 +71,21 @@ class Circuit {
       }
       return;
     }
-    const flag = arena ? 'arenaHit' : 'deltaHit';
-    g.state.quest.circuit[flag] = true;
+    const id = arena ? this.state.bout.id : actor.species.area;
+    const progress = g.state.quest.circuit;
+    if (arena) progress.arenaHit = true;
+    else if (!progress.hunts.includes(id)) progress.hunts.push(id);
     if (!killed) return;
-    const id = arena ? this.state.bout.id : g.world.realm;
     if (arena) this.clearFloor();
     this.eachSailor((c, sailor) => {
-      if (!c[flag]) return;
-      c[flag] = false;
+      if (arena ? !c.arenaHit : !c.hunts.includes(id)) return;
+      if (arena) c.arenaHit = false;
+      else c.hunts = c.hunts.filter(area => area !== id);
       const receipts = arena ? c.wins : c.clears;
       if (!receipts.includes(id)) receipts.push(id);
-      sailor?.notify(arena ? 'Victory! Take the north arch to the Orrery. Portal 1 is open.' :
-        'Singing Delta cleared! Your first light now burns on the Devourer.');
+      const gate = realms.gates.hub.find(site => site.id === id);
+      sailor?.notify(arena ? 'Victory! Take the north arch to the Orrery. Portal ' + gate.route + ' is open.' :
+        realms.names[id] + ' cleared! ' + c.clears.length + '/10 lights on the Devourer.');
     });
   }
 }

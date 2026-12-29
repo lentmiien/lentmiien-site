@@ -99,7 +99,7 @@ test('ten illustrated challenges and every legacy guardian, server allowlist and
     if (locked) expect(start(a, id)).toBe(false);
   }
   expect(art.size).toBe(22);
-  for (const payload of [summon('__proto__'), summon('delta', 'rime'), summon([]), { op: 'summon', boss: 'delta' },
+  for (const payload of [summon('__proto__'), summon('delta', 'void'), summon([]), { op: 'summon', boss: 'delta' },
     { ...summon(), user: bob }, { ...summon(), damage: 999 }]) expect(validAction(payload)).toBe(false);
   expect(sea.action(b, summon()).ok).toBe(false);
   face(a, desk);
@@ -315,7 +315,7 @@ test('recovery after a day ends participation in that instance of the Delta guar
   expect(record.health).toBe(W.realms.regionsFor('delta').at(-1).species.health);
   strike(b, true);
   expect(b.state.quest.circuit.clears).toEqual(['delta']);
-  expect(sea.connect(alice).state.quest.circuit).toMatchObject({ clears: [], deltaHit: false });
+  expect(sea.connect(alice).state.quest.circuit).toMatchObject({ clears: [], hunts: [] });
   expect(sea.checkpoint()).toBeTruthy();
 });
 
@@ -474,4 +474,141 @@ test('Delta treasures, local fishing holes, lengths and craft chain survive a sa
   expect(g.state.inventory.chorusStew).toBe(14);
   expect(g.state.inventory.pocketOrgan).toBe(1);
   expect(State.decode(sea.checkpoint()).crew[0].data.homestead.catches).toEqual(g.state.homestead.catches);
+});
+
+test('v13 keeps the active bout and Vesper contributors without granting new routes', () => {
+  const { a, b, sea, clock } = crew();
+  a.state.quest.circuit.wins.push('delta');
+  cross(a, 'stars');
+  cross(a, 'delta');
+  strike(a);
+  start(b);
+  strike(b);
+  const raw = sea.checkpoint(), old = JSON.parse(raw);
+  old.version = 13;
+  for (const id of Object.keys(D.orrery.routes)) delete old[id];
+  for (const { data } of old.crew) {
+    const c = data.quest.circuit;
+    c.deltaHit = c.hunts.includes('delta');
+    delete c.hunts;
+  }
+  const upgraded = State.decode(JSON.stringify(old));
+  expect(upgraded).toEqual(JSON.parse(raw));
+  expect(readArchive(archive(raw), clock.now)).toBe(raw);
+  expect(() => readArchive(archive(JSON.stringify(old)), clock.now)).toThrow();
+  for (const patch of [{ wins: ['rime'] }, { deltaHit: 1 }, { hunts: ['delta'] }]) {
+    const bad = structuredClone(old);
+    Object.assign(bad.crew[0].data.quest.circuit, patch);
+    expect(() => State.validate(bad)).toThrow();
+  }
+});
+
+test('parallel hunts survive restart, expire separately and award an absent contributor out of order', () => {
+  const { a, b, e, sea, clock } = crew();
+  for (const id of ['thorn', 'silk']) {
+    expect(start(a, id)).toBe(true);
+    strike(a);
+    strike(b, true);
+  }
+  expect(cross(e, 'stars')).toBe(true);
+  expect(cross(e, 'thorn')).toBe(false);
+  expect(cross(e, 'silk')).toBe(false);
+  for (const g of [a, b]) {
+    expect(cross(g, 'stars')).toBe(true);
+    expect(cross(g, 'thorn')).toBe(true);
+  }
+  strike(a);
+  clock.now += 3600000;
+  expect(cross(a, 'landing')).toBe(true);
+  expect(cross(a, 'silk')).toBe(true);
+  strike(a);
+  expect(a.state.quest.circuit.hunts).toEqual(['thorn', 'silk']);
+  expect(b.state.quest.circuit.hunts).toEqual([]);
+  sea.disconnect(alice);
+  const raw = sea.checkpoint();
+  expect(readArchive(archive(raw), clock.now)).toBe(raw);
+  for (const patch of [{ hunts: ['silk', 'silk'] }, { hunts: ['silk'] }, { hunts: ['rime', 'silk'] },
+    { clears: ['thorn'] }, { wins: ['thorn', 'silk', 'silk'] }, { wins: ['thorn', 'silk', 'void'] }]) {
+    const bad = JSON.parse(raw);
+    Object.assign(bad.crew[0].data.quest.circuit, patch);
+    expect(() => State.validate(bad)).toThrow();
+  }
+  clock.now += 23 * 3600000;
+  const restart = new Simulation(State.decode(raw), () => clock.now);
+  const finisher = restart.connect(bob);
+  restart.wildlife(.05);
+  strike(finisher, true);
+  cross(finisher, 'landing');
+  cross(finisher, 'silk');
+  strike(finisher, true);
+  expect(finisher.state.quest.circuit.clears).toEqual(['thorn', 'silk']);
+  const absent = restart.connect(alice);
+  expect(absent.state.quest.circuit).toMatchObject({ hunts: [], clears: ['silk'] });
+  expect(G.shortcuts(absent.state.quest)).toContain('silk');
+  expect(G.shortcuts(absent.state.quest)).not.toContain('thorn');
+  expect(restart.connect(eve).state.quest.circuit.wins).toEqual([]);
+  State.decode(restart.checkpoint());
+});
+
+test('all eight passages, local edits, returns and nine lights work in reverse order', () => {
+  const { a, sea } = crew();
+  for (const [i, id] of [...W.realms.areas].reverse().entries()) {
+    expect(start(a, id)).toBe(true);
+    strike(a, true);
+    expect(cross(a, 'stars')).toBe(true);
+    expect(cross(a, id)).toBe(true);
+    expect(a.world.realm).toBe(id);
+    expect(a.state.quest.circuit.wins).toContain(id);
+    expect(G.shortcuts(a.state.quest)).not.toContain(id);
+    expect(a.world.get(42, 72, 42)).toBe(0);
+    expect(a.world.set(42, 72, 42, a.portalBlock)).toBe(true);
+    a.state.placed['42,72,42'] = a.portalBlock;
+    strike(a, true);
+    expect(G.shortcuts(a.state.quest)).toContain(id);
+    expect(cross(a, 'landing')).toBe(true);
+    expect(a.state.player.x).toBe(a.world.gateArrival(id).x);
+    expect(a.state.quest.circuit.clears).toHaveLength(i + 1);
+    expect(cross(a, 'devourer')).toBe(false);
+    expect(cross(a, 'void')).toBe(false);
+    expect(cross(a, 'landing')).toBe(true);
+  }
+  const saved = State.decode(sea.checkpoint());
+  for (const id of W.realms.areas) expect(saved[id].placed['42,72,42']).toBe(D.ids[id + 'Portal']);
+});
+
+test('two valid rays can split the Queen’s Swarm across the party without granting passage for priming', () => {
+  const { a, b, sea } = crew();
+  expect(start(a, 'wisp')).toBe(true);
+  const boss = aim(a, 16);
+  expect(aim(b, 16)).toBe(boss);
+  const record = a.state.expedition.creatures[boss.id];
+  const advance = t => {
+    sea.time = a.state.time = b.state.time = t;
+    sea.wildlife(.05);
+  };
+  // The first attack accepts one hit. Trigger the change of phase while open.
+  expect(a.mine(.05)).toBe(true);
+  expect(boss.cast.primed).toBe(true);
+  advance(boss.cast.impactAt);
+  record.health = Math.ceil(boss.species.health / 2) + 1;
+  expect(a.mine(.05)).toBe(true);
+  expect(record.health).toBeLessThan(boss.species.health / 2);
+  advance(boss.nextCast);
+  const { cast } = boss;
+  expect(cast).toMatchObject({ name: 'Swarm', remaining: 2, fierce: true, primed: false });
+  expect(a.mine(.05)).toBe(true);
+  expect(cast.remaining).toBe(1);
+  expect(a.mine(.05)).toBe(true);
+  expect(cast.remaining).toBe(1);
+  expect(cast.primed).toBe(false);
+  expect(tacticalHint(boss, b.state.player, sea.time)).toContain('One more hit');
+  expect(b.mine(.05)).toBe(true);
+  expect(cast.primed).toBe(true);
+  advance(cast.impactAt);
+  expect(boss.exposedUntil).toBeGreaterThan(sea.time);
+  expect(b.state.quest.circuit.arenaHit).toBe(false);
+  strike(a, true);
+  expect(a.state.quest.circuit.wins).toEqual(['wisp']);
+  expect(b.state.quest.circuit.wins).toEqual([]);
+  State.decode(sea.checkpoint());
 });

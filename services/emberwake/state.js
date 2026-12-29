@@ -25,6 +25,7 @@ const V9_REGIONS = [...V6_REGIONS, ...SOLSTICE];
 const V11_REGIONS = [...V9_REGIONS, ...AFTERGLOW];
 const UNDERSTORY = Object.keys(W.realms.understory);
 const V12_REGIONS = [...V11_REGIONS, ...UNDERSTORY];
+const V13_REGIONS = [...V12_REGIONS, 'arena', 'hub', 'delta'];
 const EXPEDITIONS = [...V12_REGIONS, ...W.realms.circuit];
 const NEW_FLAGS = [...D.afterglowLegends, 'nextMiniature'];
 const AFTERGLOW_FLAGS = ['godTide', 'sunMantle', 'eclipseRing'];
@@ -82,7 +83,7 @@ function emptyRegion(realm) {
       defeated: 0,
       creatures: {},
       ...(realm === 'arena' ? { bout: null } : {}),
-      ...(realm === 'delta' || W.realms.gates[realm]?.some(g => g.guarded) ? { guardianDefeated: false, fieldworks: {} } : {})
+      ...(W.realms.areas.includes(realm) || W.realms.gates[realm]?.some(g => g.guarded) ? { guardianDefeated: false, fieldworks: {} } : {})
     }
   };
 }
@@ -335,23 +336,100 @@ function addCircuit(s) {
   const crew = s.crew.map(r => {
     const { quest } = r.data;
     valid(plain(quest) && !Object.hasOwn(quest, 'circuit'));
-    return { ...r, data: { ...r.data, quest: { ...quest, circuit: G.newPassage().circuit } } };
+    return { ...r, data: { ...r.data, quest: { ...quest, circuit: { entry: '', wins: [], clears: [], arenaHit: false, deltaHit: false } } } };
   });
-  return { ...s, version: 13, ...Object.fromEntries(W.realms.circuit.map(id => [id, emptyRegion(id)])), crew };
+  return { ...s, version: 13, ...Object.fromEntries(['arena', 'hub', 'delta'].map(id => [id, emptyRegion(id)])), crew };
 }
+function addOrrery(s) {
+  exact(s, ['version', 'derby', 'statues', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...V13_REGIONS, 'crew']);
+  valid(Array.isArray(s.crew) && s.crew.length <= MAX_CREW);
+  const bout = s.arena?.expedition?.bout;
+  if (bout) valid(bout.id === 'delta' || W.realms.opponent(bout.id)?.species.breachRealm);
+  const crew = s.crew.map(r => {
+    const q = r.data?.quest;
+    exact(q?.circuit, ['entry', 'wins', 'clears', 'arenaHit', 'deltaHit']);
+    const { deltaHit, ...c } = q.circuit;
+    valid(typeof deltaHit === 'boolean');
+    list(c.wins, ['delta']);
+    return { ...r, data: { ...r.data, quest: { ...q, circuit: { ...c, hunts: deltaHit ? ['delta'] : [] } } } };
+  });
+  return { ...s, version: 14, ...Object.fromEntries(Object.keys(D.orrery.routes).map(id => [id, emptyRegion(id)])), crew };
+}
+// Sunwake's old surface tablet excluded pennants from this whole site.
+// Ordinary digging, loose furnishings and logged-out sailors are still possible.
+function uncoverSunwake(s) {
+  const { sunwake, gateProtects } = W.realms, { gate } = sunwake;
+  const displaced = [];
+  let altered = false;
+  const edits = { ...s.edits };
+  for (const [chunk, pairs] of Object.entries(s.edits)) {
+    const [cx, cz] = chunk.split(',').map(Number);
+    if (Math.abs(cx * 16 - gate.x) > 56 || Math.abs(cz * 16 - gate.z) > 48) continue;
+    const kept = pairs.filter(([i, id]) => {
+      const x = cx * 16 + i % 16, y = Math.floor(i / 256), z = cz * 16 + (i >> 4 & 15);
+      if (!gateProtects(gate, x, z) && !sunwake.shellCells.has(W.key(x, y, z))) return true;
+      valid(id !== D.ids.baseMarker);
+      if (id) displaced.push([W.key(x, y, z), id]);
+      altered = true;
+      return false;
+    });
+    if (kept.length) edits[chunk] = kept;
+    else delete edits[chunk];
+  }
+  if (altered) s.edits = edits;
+  if (displaced.length) {
+    // Set loose blocks safely on the western rim. Walk each candidate once,
+    // without overwriting another edit or separating a chest from its contents.
+    const world = new W.World(s.seed, edits, undefined, 'home', s.homeLayout, s.eventSite);
+    for (const field of ['placed', 'facings', 'crops', 'harvests']) s[field] = { ...s[field] };
+    let n = 0;
+    for (const [from, id] of displaced) {
+      let x, y, z;
+      do {
+        valid(n < 32 * 32 * 48);
+        x = gate.x - 26 - (n % 32);
+        z = gate.z - 16 + (Math.floor(n / 32) % 32);
+        y = world.surfaceHeight(x, z) + 1 + Math.floor(n++ / 1024);
+      } while (world.get(x, y, z) || !world.solid(x, y - 1, z) ||
+        world.edits.get(world.chunkKey(x, z))?.has(world.index(x, y, z)));
+      valid(world.set(x, y, z, id));
+      const to = W.key(x, y, z);
+      for (const field of ['placed', 'facings', 'crops', 'harvests']) {
+        const map = s[field], prefix = field === 'harvests' ? 'chest:' : '';
+        if (!Object.hasOwn(map, prefix + from)) continue;
+        map[prefix + to] = map[prefix + from];
+        delete map[prefix + from];
+      }
+    }
+    s.edits = world.serialize();
+  }
+  if (altered) validateRegion(s, 'home', s.time, W.realms.homeGates(s.homeLayout));
+  let caves;
+  for (const { data } of s.crew) {
+    const p = data.player;
+    if (data.realm !== 'home' || p.boat !== null || p.y < gate.y || p.y > 36) continue;
+    const x = Math.floor(p.x), z = Math.floor(p.z);
+    if (!W.column(x, z, s.seed).sunwake) continue;
+    const [lo, hi] = W.caveColumn(x, z, caves ||= W.caves(s.seed));
+    if (p.y >= lo && p.y < hi) continue;
+    data.player = { ...p, x: gate.x + .5, y: gate.y + .01, z: gate.z + 7.5, yaw: 0, pitch: .3 };
+  }
+}
+
 function validateCircuit(p, world) {
   const q = p.quest, c = q.circuit;
-  exact(c, ['entry', 'wins', 'clears', 'arenaHit', 'deltaHit']);
+  exact(c, ['entry', 'wins', 'clears', 'arenaHit', 'hunts']);
   valid(c.entry === '' || UNDERSTORY.includes(c.entry) && q.wards.includes(c.entry) &&
     world[c.entry].expedition.guardianDefeated);
-  valid(typeof c.arenaHit === 'boolean' && typeof c.deltaHit === 'boolean');
-  list(c.wins, c.entry ? W.realms.challengers.filter(e => !e.locked).map(e => e.id) : []);
+  valid(typeof c.arenaHit === 'boolean');
+  list(c.wins, c.entry ? W.realms.areas : []);
+  list(c.hunts, c.wins);
   list(c.clears, c.wins.filter(id => world[id].expedition.guardianDefeated));
   valid(c.entry || !W.realms.circuit.includes(p.realm));
-  valid(c.wins.includes('delta') || (p.realm !== 'delta' && !c.deltaHit &&
-    !W.realms.caches.delta.some(site => q.finds.includes(site.id))));
-  if (c.arenaHit) valid(c.entry && world.arena.expedition.bout?.id === 'delta');
-  if (c.deltaHit) valid(world.delta.expedition.creatures['deltaCourt:0']?.health > 0);
+  for (const id of W.realms.areas) {
+    if (!c.wins.includes(id)) valid(p.realm !== id && !W.realms.caches[id].some(site => q.finds.includes(site.id)));
+  }
+  if (c.arenaHit) valid(c.entry && W.realms.areas.includes(world.arena.expedition.bout?.id));
 }
 function validateHomestead(p) {
   const h = p.homestead;
@@ -401,7 +479,7 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
     );
     const radius = W.realms.sacredRadius;
     const nearby = gates.filter(
-      g =>
+      g => g.id === W.realms.sunwake.gate.id ||
         g.x + radius >= cx * 16 &&
         g.x - radius <= cx * 16 + 15 &&
         g.z + radius >= cz * 16 &&
@@ -419,7 +497,7 @@ function validateRegion(s, realm, time, gates, maxBlock = D.blocks.length - 1) {
         valid(Math.hypot(x - s.eventSite[0], z - s.eventSite[1]) > W.realms.eventRadius + buffer);
       }
       valid(!W.realms.isProtectedSite(realm, x, z));
-      valid(!nearby.some(g => (g.x - x) ** 2 + (g.z - z) ** 2 <= radius ** 2));
+      valid(!nearby.some(g => W.realms.gateProtects(g, x, z)));
       const cell = [x, Math.floor(index / 256), z].join(',');
       valid(!edits.has(cell) && edits.size < D.C.maxEdits);
       edits.set(cell, id);
@@ -587,15 +665,16 @@ function validate(s, now = Date.now()) {
   if (s?.version === 10) s = addDifficulty(s);
   if (s?.version === 11) s = addUnderstory(s);
   if (s?.version === 12) s = addCircuit(s);
+  const uncover = s?.version === 13;
+  if (uncover) s = addOrrery(s);
   valid(integer(s.statues, 0, D.statues.length));
   exact(s, ['version', 'derby', 'statues', 'seed', 'time', 'edits', ...SHARED, 'homeLayout', 'eventSite', ...EXPEDITIONS, 'crew']);
   valid(s.version === VERSION && integer(s.seed, 0, 2147483647) && finite(s.time, 0, 1e10));
   valid(W.realms.validHomeLayout(s.homeLayout) && W.realms.validEventSite(s.eventSite, s.homeLayout));
-  const homeGates = W.realms.gates.home.map((g, i) => ({
-    x: g.x + s.homeLayout[i][0],
-    z: g.z + s.homeLayout[i][1]
-  }));
-  const markers = validateRegion(s, 'home', s.time, homeGates);
+  const homeGates = W.realms.homeGates(s.homeLayout);
+  // Validate old cells and every reference to them *before* the new gate
+  // takes possession. A v14 save must already respect the entire reserve.
+  const markers = validateRegion(s, 'home', s.time, uncover ? homeGates.slice(0, 1) : homeGates);
   for (const realm of EXPEDITIONS) {
     exact(s[realm], ['edits', ...SHARED]);
     validateRegion(s[realm], realm, s.time, W.realms.gates[realm]);
@@ -721,12 +800,16 @@ function validate(s, now = Date.now()) {
         integer(p.settings.view, 3, 5)
     );
   }
-  const arena = s.arena.expedition, delta = s.delta.expedition.creatures['deltaCourt:0'];
-  const wounded = arena.bout?.id === 'delta' && arena.creatures['bout-delta:0'].health < W.realms.opponent('delta').species.health;
-  valid(!!wounded === s.crew.some(r => r.data.quest.circuit.arenaHit));
-  valid(!!(delta?.health && delta.recoveryAt) === s.crew.some(r => r.data.quest.circuit.deltaHit));
+  const arena = s.arena.expedition, id = arena.bout?.id;
+  const wounded = W.realms.areas.includes(id) && arena.creatures['bout-' + id + ':0'].health < W.realms.opponent(id).species.health;
+  valid(wounded === s.crew.some(r => r.data.quest.circuit.arenaHit));
+  for (const area of W.realms.areas) {
+    const boss = s[area].expedition.creatures[area + 'Court:0'];
+    valid(!!(boss?.health && boss.recoveryAt) === s.crew.some(r => r.data.quest.circuit.hunts.includes(area)));
+  }
   validateDerby(s.derby, s.crew);
   valid(markers.size === 0 && [...numbers].every(n => n <= numbers.size));
+  if (uncover) uncoverSunwake(s);
   return s;
 }
 function encode(s) {
