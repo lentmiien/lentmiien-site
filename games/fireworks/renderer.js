@@ -63,6 +63,15 @@ const FireworksRenderer = (() => {
       gl_Position = vec4(uv*2.-1., 0., 1.);
     }`;
 
+  const atmospherePass = `#version 300 es
+    precision highp float;
+    in vec2 uv;
+    uniform sampler2D mist;
+    out vec4 result;
+    void main() {
+      result = texture(mist, uv);
+    }`;
+
   const composite = `#version 300 es
     precision highp float;
     in vec2 uv;
@@ -137,6 +146,7 @@ const FireworksRenderer = (() => {
       return p;
     };
     const draw = program(vertex, fragment);
+    const upsample = program(screen, atmospherePass);
     const finish = program(screen, composite);
     const resolution = gl.getUniformLocation(draw, 'resolution');
     const time = gl.getUniformLocation(finish, 'time');
@@ -163,7 +173,11 @@ const FireworksRenderer = (() => {
         }
       }
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices, 0, v);
+      gl.enable(gl.BLEND);
+      gl.bindVertexArray(vao);
       gl.drawElements(gl.TRIANGLES, 6 * (end - start) / stride, gl.UNSIGNED_INT, 0);
+      gl.bindVertexArray(null);
+      gl.disable(gl.BLEND);
     }
     for (let i = 0; i < 3; i++) {
       gl.enableVertexAttribArray(i);
@@ -180,6 +194,8 @@ const FireworksRenderer = (() => {
     const mist = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, mist);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const atmosphere = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, atmosphere);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, mist, 0);
@@ -204,25 +220,26 @@ const FireworksRenderer = (() => {
         gl.bindTexture(gl.TEXTURE_2D, target);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       }
-      // Render soft, overlapping clouds at lower resolution before adding fine sparks.
-      gl.bindFramebuffer(gl.FRAMEBUFFER, atmosphere);
-      gl.viewport(0, 0, mw, mh);
-      gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(draw);
       gl.uniform2f(resolution, camera.width, camera.height);
-      gl.enable(gl.BLEND);
-      gl.bindVertexArray(vao);
       if (smoke) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, atmosphere);
+        gl.viewport(0, 0, mw, mh);
+        gl.clear(gl.COLOR_BUFFER_BIT);
         batch(data, 0, smoke);
       }
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, framebuffer);
-      gl.blitFramebuffer(0, 0, mw, mh, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+      // Sparks add light. Always erase the previous frame independently of smoke.
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
       gl.viewport(0, 0, w, h);
-      if (count > smoke) {
-        batch(data, smoke, count);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (smoke) {
+        gl.useProgram(upsample);
+        gl.bindTexture(gl.TEXTURE_2D, mist);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.bindTexture(gl.TEXTURE_2D, target);
+        gl.useProgram(draw);
       }
-      gl.bindVertexArray(null);
-      gl.disable(gl.BLEND);
+      if (count > smoke) batch(data, smoke, count);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.useProgram(finish);
@@ -238,9 +255,9 @@ const FireworksRenderer = (() => {
     const blur = light.getContext('2d');
     return (data, count, camera, t) => {
       const { width, height, horizon } = camera;
-      const scale = ctx.canvas.width / width;
-      ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      ctx.clearRect(0, 0, width, height);
+      ctx.resetTransform();
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.scale(ctx.canvas.width / width, ctx.canvas.height / height);
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
       for (let i = 0; i < count; i += stride) {

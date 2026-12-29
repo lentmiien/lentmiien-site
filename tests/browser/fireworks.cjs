@@ -32,18 +32,43 @@ async function check(browser, software) {
       canvas.width = 600;
       canvas.height = 400;
       const renderer = new FireworksRenderer(canvas);
+      // Isolate the effects from the permanent, randomly placed background stars.
+      renderer.sky.length = 0;
       const camera = new Hanabi.Camera();
       camera.resize(canvas.width, canvas.height);
       const show = new Hanabi.Show(camera, () => {});
+      show.auto = false;
       show.opening();
-      renderer.draw(show);
       const ctx = document.createElement('canvas').getContext('2d');
-      ctx.drawImage(canvas, 0, 0, 300, 150);
-      const bright = ctx.getImageData(0, 0, 300, 150).data.filter((v, i) => i % 4 !== 3 && v > 180).length;
-      return { gpu: renderer.gpu, bright };
+      function litPixels(threshold) {
+        renderer.draw(show);
+        ctx.clearRect(0, 0, 300, 150);
+        ctx.drawImage(canvas, 0, 0, 300, 150);
+        const pixels = ctx.getImageData(0, 0, 300, 150).data;
+        let count = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+          if (Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) > threshold) count++;
+        }
+        return count;
+      }
+      const bright = litPixels(180);
+      // Simulate a driver dropping the scaled framebuffer copy. Old sparks
+      // must disappear even if the smoke pass cannot overwrite them.
+      if (renderer.gpu) canvas.getContext('webgl2').blitFramebuffer = () => {};
+      for (let i = 0; i < 6; i++) {
+        show.update(.1);
+        renderer.draw(show);
+      }
+      show.step(20);
+      const remaining = litPixels(0);
+      show.tap(0, 300, 150);
+      show.step(2.6);
+      return { gpu: renderer.gpu, bright, remaining, next: litPixels(180) };
     });
     assert.equal(details.gpu, !software);
     assert(details.bright > 50, 'Expected luminous particles');
+    assert.equal(details.remaining, 0, 'Old fireworks should clear from the sky and water');
+    assert(details.next > 50, 'Expected a fresh burst after the sky cleared');
     await page.click('#resume');
     await page.click('#audio');
     assert.equal(await page.getAttribute('#audio', 'aria-pressed'), 'true');
