@@ -105,7 +105,7 @@ async function run(browser) {
   await tap('#btn-selection');
 
   await tap('#btn-research');
-  assert.equal(await page.locator('.node').count(), 48);
+  assert.equal(await page.locator('.node').count(), 61);
   assert.equal(await page.locator('#tree-map path').count(),
     await page.evaluate(() => Civ.TECHS.reduce((n, t) => n + t.req.length, 0)));
   await tap('#tree-overview');

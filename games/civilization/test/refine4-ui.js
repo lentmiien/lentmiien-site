@@ -47,7 +47,7 @@ const DIR = path.join(__dirname, '..');
     assert(st.modes.length === 3, 'tech panel has 3 display modes');
     assert(st.modes.find(m => m.mode === 'selectable').active, 'default mode is SELECTABLE');
     assert(st.techBtns > 0, 'SELECTABLE mode lists currently available techs');
-    assert(st.techBtns < 48, 'SELECTABLE mode is not the full tree');
+    assert(st.techBtns < 61, 'SELECTABLE mode is not the full tree');
     assert(st.eraTitles === 0, 'SELECTABLE mode hides era titles');
     const selectableCount = st.techBtns;
     console.log('selectable mode:', JSON.stringify(st));
@@ -77,12 +77,12 @@ const DIR = path.join(__dirname, '..');
     st = await panelState();
     assert(st.techBtns === 0 && st.eraOpen === 0, 'era collapses again');
 
-    // ALL mode: the entire 48-tech tree
+    // ALL mode: the entire 61-tech tree
     await page.click('#techbox button[data-techmode="all"]');
     await page.waitForTimeout(200);
     st = await panelState();
     assert(st.modes.find(m => m.mode === 'all').active, 'switched to ALL mode');
-    assert(st.techBtns === 48, 'ALL mode lists all 48 techs (got ' + st.techBtns + ')');
+    assert(st.techBtns === 61, 'ALL mode lists all 61 techs (got ' + st.techBtns + ')');
     assert(st.eraTitles === 0, 'ALL mode uses era labels, not era buttons');
     console.log('all mode:', JSON.stringify(st));
 

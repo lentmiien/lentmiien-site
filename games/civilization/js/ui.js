@@ -611,6 +611,19 @@ window.Civ = window.Civ || {};
       Civ.ui.refresh();
     },
 
+    resume({ state, view }) {
+      Civ.state = state;
+      Civ.setDifficulty(state.difficulty);
+      const u = state.selected?.kind === 'unit' && Civ.unitById(state.selected.id);
+      state.reachable = u && filters.ready(u) ? Civ.reachable(u) : null;
+      winnerShown = false;
+      overlay(null);
+      showPanel('');
+      Civ.render.cam.zoom = view.zoom;
+      Civ.render.centerOn(view.x - 0.5, view.y - 0.5);
+      this.refresh();
+    },
+
     endTurn() {
       if (!Civ.state || Civ.state.winner) return;
       showPanel('');

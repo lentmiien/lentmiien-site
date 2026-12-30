@@ -52,6 +52,7 @@ window.Civ = window.Civ || {};
 
   const TERRAIN_SPRITES = { ocean: 0, grassland: 1, plains: 2, forest: 3, hills: 4, mountains: 5, desert: 6, tundra: 7 };
   const UNIT_SPRITES = {
+    scout: 2, swordsman: 1, pikeman: 1, dragoon: 3, frigate: 5, tank: 7, destroyer: 5, jet: 6,
     settler: 0, engineer: 0,
     warrior: 1, spearman: 1, phalanx: 1, longswordsman: 1, musketeer: 1, rifleman: 1, paladin: 1,
     archer: 2, longbowman: 2,

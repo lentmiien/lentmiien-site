@@ -63,6 +63,14 @@ window.Civ = window.Civ || {};
   // naval/fly=domain, costCap=never pay more than this per tile,
   // canRoad=may build roads, desc=tooltip
   Civ.UNIT_TYPES = {
+    scout: { name: 'Scout', abbr: 'SCT', cost: 24, mp: 3, atk: 1, def: 1, costCap: 1, req: 'tracking', desc: 'Crosses rough ground for 1 movement per tile.' },
+    swordsman: { name: 'Swordsman', abbr: 'SWD', cost: 37, mp: 2, atk: 6, def: 3, req: 'ironworking', desc: 'Fast assault infantry with light armor.' },
+    pikeman: { name: 'Pikeman', abbr: 'PIK', cost: 48, mp: 1, atk: 4, def: 8, req: 'smithing', desc: 'Slow defensive infantry for holding cities.' },
+    dragoon: { name: 'Dragoon', abbr: 'DRG', cost: 87, mp: 5, atk: 8, def: 4, req: 'logistics', desc: 'Mobile cavalry for fast reinforcements.' },
+    frigate: { name: 'Frigate', abbr: 'FRG', cost: 89, mp: 5, atk: 7, def: 4, naval: true, req: 'shipbuilding', desc: 'Fast escort for transports.' },
+    tank: { name: 'Tank', abbr: 'TNK', cost: 128, mp: 4, atk: 11, def: 7, req: 'combustion', desc: 'Armored land unit for breaking defensive lines.' },
+    destroyer: { name: 'Destroyer', abbr: 'DST', cost: 145, mp: 6, atk: 10, def: 6, naval: true, req: 'turbines', desc: 'Long-range naval patrol ship.' },
+    jet: { name: 'Jet Fighter', abbr: 'JET', cost: 205, mp: 9, atk: 13, def: 6, fly: true, req: 'jetpower', desc: 'Rapid air support across land and sea.' },
     settler:    { name: 'Settler',       abbr: 'SET', cost: 30,  mp: 2, atk: 0,  def: 1,  req: null,            costCap: 2, canRoad: true, desc: 'Founds new cities. Can also build Roads (cheaper movement for land units). Crosses any land terrain.' },
     warrior:    { name: 'Warrior',       abbr: 'WRR', cost: 18,  mp: 2, atk: 3,  def: 2,  req: null,            desc: 'Basic infantry. Balanced, cheap, available from the start.' },
     spearman:   { name: 'Spearman',      abbr: 'SPE', cost: 22,  mp: 1, atk: 3,  def: 4,  req: null,            desc: 'Defensive infantry. Slower but tougher than the Warrior.' },
@@ -97,6 +105,16 @@ window.Civ = window.Civ || {};
   // req=unlocking tech, wonder=one per playthrough (first city to finish
   // claims it; its bonus applies to ALL of that civ's cities)
   Civ.BUILDINGS = {
+    granary: { name: 'Granary', cost: 38, food: 3, req: 'irrigation', desc: '+3 food from stored grain.' },
+    mill: { name: 'Water Mill', cost: 62, food: 2, prod: 2, req: 'rotation', desc: '+2 food and +2 shields.' },
+    greenhouse: { name: 'Greenhouse', cost: 115, food: 5, sci: 1, req: 'agronomy', desc: '+5 food and +1 science.' },
+    vertical_farm: { name: 'Vertical Farm', cost: 185, food: 9, req: 'hydroponics', desc: '+9 food for rapid growth.' },
+    forge: { name: 'Forge', cost: 55, prod: 2, req: 'ironworking', desc: '+2 shields from metal tools.' },
+    armory: { name: 'Armory', cost: 90, prod: 2, def: 3, req: 'smithing', desc: '+2 shields and +3 city defense.' },
+    depot: { name: 'Supply Depot', cost: 110, prod: 3, gold: 2, req: 'logistics', desc: '+3 shields and +2 gold.' },
+    exchange: { name: 'Trade Hall', cost: 72, gold: 3, req: 'commerce', desc: '+3 gold from merchant stalls.' },
+    refinery: { name: 'Refinery', cost: 155, prod: 6, req: 'combustion', desc: '+6 shields from fuel production.' },
+    data_center: { name: 'Data Center', cost: 210, sci: 3, gold: 6, req: 'networks', desc: '+3 science and +6 gold.' },
     farm:        { name: 'Farm',          cost: 25,  food: 2, prod: 0, sci: 0,  gold: 0, def: 0, heal: 0,  req: null,        desc: '+2 food. Speeds up city growth.' },
     monument:    { name: 'Monument',      cost: 35,  food: 0, prod: 0, sci: 1,  gold: 0, def: 0, heal: 0,  req: null,        desc: '+1 science per turn.' },
     barracks:    { name: 'Barracks',      cost: 35,  food: 0, prod: 1, sci: 0,  gold: 0, def: 2, heal: 0,  req: null,        desc: '+1 shield, +2 defense for units defending this city.' },
@@ -145,6 +163,8 @@ window.Civ = window.Civ || {};
   // stacking cities never collapses the tree.
   Civ.TECHS = [
     // --- Era 0 : Ancient ---
+    { id: 'tracking', name: 'Tracking', era: 0, cost: 225, req: ['archery'], unlockU: ['scout'], desc: 'Unlocks the Scout.' },
+    { id: 'ironworking', name: 'Iron Working', era: 0, cost: 650, req: ['bronze'], unlockU: ['swordsman'], unlockB: ['forge'], desc: 'Unlocks the Swordsman and Forge.' },
     { id: 'pottery',      name: 'Pottery',          era: 0, cost: 200,  req: [],                 bonus: { food: 2 },           desc: '+2 food to every city.' },
     { id: 'writing',      name: 'Writing',          era: 0, cost: 275,  req: [],                 bonus: { sci: 1 },            unlockB: ['library'], desc: '+1 science. Unlocks the Library and the Law tech.' },
     { id: 'husbandry',    name: 'Animal Husbandry', era: 0, cost: 200,  req: [],                 bonus: { prod: 1 },           desc: '+1 shield to every city.' },
@@ -162,6 +182,10 @@ window.Civ = window.Civ || {};
     { id: 'bronze',       name: 'Bronze Working',   era: 0, cost: 475,  req: ['mining'],         bonus: { prod: 1 }, unlockU: ['phalanx'], desc: '+1 shield. Unlocks the Phalanx.' },
 
     // --- Era 1 : Medieval ---
+    { id: 'rotation', name: 'Crop Rotation', era: 1, cost: 975, req: ['irrigation'], bonus: { food: 1 }, unlockB: ['mill'], desc: '+1 food. Unlocks the Water Mill.' },
+    { id: 'smithing', name: 'Blacksmithing', era: 1, cost: 1250, req: ['ironworking'], unlockU: ['pikeman'], unlockB: ['armory'], desc: 'Unlocks the Pikeman and Armory.' },
+    { id: 'shipbuilding', name: 'Shipbuilding', era: 1, cost: 1400, req: ['navigation'], unlockU: ['frigate'], desc: 'Unlocks the Frigate.' },
+    { id: 'commerce', name: 'Commerce', era: 1, cost: 1050, req: ['currency'], unlockB: ['exchange'], desc: 'Unlocks the Trade Hall.' },
     { id: 'feudalism',    name: 'Feudalism',        era: 1, cost: 850,  req: ['theology'],       bonus: { food: 1, gold: 1 }, desc: '+1 food, +1 gold.' },
     { id: 'compass',      name: 'Compass',          era: 1, cost: 950,  req: ['sailing'],        bonus: { sci: 1 }, desc: '+1 science. Better navigation.' },
     { id: 'horsebreeding',name: 'Horse Breeding',   era: 1, cost: 950,  req: ['husbandry'],      unlockU: ['horseman', 'knight'], desc: 'Unlocks the Horseman and Knight.' },
@@ -176,6 +200,9 @@ window.Civ = window.Civ || {};
     { id: 'navigation',   name: 'Navigation',       era: 1, cost: 1300, req: ['astrolabe'],      bonus: { sci: 1 }, unlockU: ['carrack'], desc: '+1 science. Unlocks the Carrack (transport ship).' },
 
     // --- Era 2 : Industrial ---
+    { id: 'agronomy', name: 'Agronomy', era: 2, cost: 2050, req: ['rotation'], unlockB: ['greenhouse'], desc: 'Unlocks the Greenhouse.' },
+    { id: 'logistics', name: 'Logistics', era: 2, cost: 2250, req: ['locomotion'], unlockU: ['dragoon'], unlockB: ['depot'], desc: 'Unlocks the Dragoon and Supply Depot.' },
+    { id: 'combustion', name: 'Combustion', era: 2, cost: 2750, req: ['steel', 'smithing'], unlockU: ['tank'], unlockB: ['refinery'], desc: 'Unlocks the Tank and Refinery.' },
     { id: 'medicine',     name: 'Medicine',         era: 2, cost: 1940, req: ['theology'],       unlockB: ['hospital'], desc: 'Faster unit healing. Unlocks the Hospital.' },
     { id: 'economics',    name: 'Economics',        era: 2, cost: 1940, req: ['guilds'],         bonus: { gold: 4 }, desc: '+4 gold.' },
     { id: 'chemistry',    name: 'Chemistry',        era: 2, cost: 2100, req: ['mathematics'],    unlockU: ['rifleman'], desc: 'Unlocks the Rifleman.' },
@@ -190,6 +217,10 @@ window.Civ = window.Civ || {};
     { id: 'accounting',   name: 'Accounting',       era: 2, cost: 2500, req: ['economics'],      bonus: { gold: 2 }, unlockB: ['stock_exchange'], desc: '+2 gold. Unlocks the Stock Exchange.' },
 
     // --- Era 3 : Modern ---
+    { id: 'hydroponics', name: 'Hydroponics', era: 3, cost: 3350, req: ['agronomy'], unlockB: ['vertical_farm'], desc: 'Unlocks the Vertical Farm.' },
+    { id: 'turbines', name: 'Gas Turbines', era: 3, cost: 3650, req: ['shipbuilding', 'combustion'], unlockU: ['destroyer'], desc: 'Unlocks the Destroyer.' },
+    { id: 'jetpower', name: 'Jet Propulsion', era: 3, cost: 4550, req: ['flight', 'turbines'], unlockU: ['jet'], desc: 'Unlocks the Jet Fighter.' },
+    { id: 'networks', name: 'Networking', era: 3, cost: 4750, req: ['computers'], unlockB: ['data_center'], desc: 'Unlocks the Data Center.' },
     { id: 'ballistics',   name: 'Ballistics',       era: 3, cost: 3225, req: ['gunpowder'],      unlockU: ['gunship'], desc: 'Unlocks the Gunship.' },
     { id: 'flight',       name: 'Flight',           era: 3, cost: 3600, req: ['electricity'],    unlockU: ['plane'], desc: 'Unlocks the Plane (air unit, flies over everything).' },
     { id: 'genetics',     name: 'Genetics',         era: 3, cost: 3975, req: ['medicine'],       bonus: { food: 3 }, desc: '+3 food to every city.' },

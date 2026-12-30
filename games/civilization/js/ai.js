@@ -53,7 +53,7 @@ window.Civ = window.Civ || {};
     if (best) civ.currentTech = best.id;
   }
 
-  const BUILDING_PRIORITY = ['library', 'barracks', 'farm', 'market', 'temple', 'university', 'wall', 'hospital', 'factory', 'powerplant', 'monument'];
+  const BUILDING_PRIORITY = ['library', 'barracks', 'farm', 'forge', 'mill', 'granary', 'armory', 'exchange', 'market', 'temple', 'university', 'wall', 'hospital', 'factory', 'powerplant', 'monument'];
 
   function militaryUnitCount(civ) {
     let n = 0;

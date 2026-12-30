@@ -2,7 +2,7 @@
    - production carry-over (absolute shields kept when switching queue;
      over-cost completes at end of turn, excess discarded, value stays
      usable until turn end)
-   - expanded content sizes (48 techs, 27 units, 29 buildings, 7 wonders)
+   - expanded content sizes (61 techs, 35 units, 39 buildings, 7 wonders)
    - era cost scaling (Ancient frozen, later eras slower, weighted late)
    - wiring of new units/buildings (engineer roads, carrack transport,
      museum wonder bonus) + full data integrity
@@ -89,13 +89,31 @@ function setup() {
 /* ------------------------- content sizes ----------------------------- */
 
 {
-  check(Civ.TECHS.length === 48, '48 technologies (got ' + Civ.TECHS.length + ')');
+  check(Civ.TECHS.length === 61, '61 technologies (got ' + Civ.TECHS.length + ')');
   const units = Object.keys(Civ.UNIT_TYPES).length;
-  check(units === 27, '27 unit types (got ' + units + ')');
+  check(units === 35, '35 unit types (got ' + units + ')');
   const B = Object.keys(Civ.BUILDINGS).length;
-  check(B === 29, '29 buildings incl. wonders (got ' + B + ')');
+  check(B === 39, '39 buildings incl. wonders (got ' + B + ')');
   const wonders = Object.keys(Civ.BUILDINGS).filter(k => Civ.BUILDINGS[k].wonder).length;
   check(wonders === 7, '7 world wonders (got ' + wonders + ')');
+}
+
+{
+  const { p, city } = setup();
+  const before = Civ.cityYields(city);
+  check(!Civ.availableUnits(p).includes('tank'), 'tanks require combustion');
+  check(!Civ.availableBuildings(p).includes('forge'), 'forges require iron working');
+  city.buildings.forge = true;
+  check(Civ.cityYields(city).p === before.p + 2, 'forge produces two shields per turn');
+  check(Civ.moveCost({ type: 'scout' }, { terrain: 'hills' }) === 1, 'scouts cross hills cheaply');
+  let options = Civ.availableTechs(p);
+  while (options.length) {
+    for (const tech of options) p.techs[tech.id] = true;
+    options = Civ.availableTechs(p);
+  }
+  check(Object.keys(p.techs).length === Civ.TECHS.length, 'every branch can be researched');
+  check(Civ.availableUnits(p).length === 35 && Civ.availableBuildings(p).length === 39,
+    'the complete tree unlocks every unit and building');
 }
 
 /* ----------------------- cost scaling checks ------------------------- */

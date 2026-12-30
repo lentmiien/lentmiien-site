@@ -16,6 +16,7 @@
   <button id="btn-endturn" title="End Turn (Enter)">End Turn</button>
   <div id="topbuttons">
     <button id="btn-sound" aria-label="Toggle sound" title="Toggle sound">🔊</button>
+    <button id="btn-saves">Saves</button>
     <button id="btn-help">Help</button>
     <button id="btn-newgame">New Game</button>
   </div>
@@ -81,12 +82,20 @@
   </div>
 </dialog>
 
+<dialog id="saves" aria-labelledby="save-title">
+  <header><h2 id="save-title">Saved games</h2><button id="close-saves" autofocus>Close</button></header>
+  <p>Three manual slots on this browser. Clearing site data removes them.</p>
+  <div id="slots"></div>
+  <p role="status" id="save-status"></p>
+</dialog>
+
 <!-- New game overlay -->
 <div id="overlay">
   <div class="dialog">
     <h1>⚔ CIVILIZATION</h1>
     <p class="dim">Build your empire from 4000 BC to the modern age.<br>
     A 4X strategy game inspired by the classics.</p>
+    <button id="btn-resume">Load saved game</button>
     <label>World seed <input type="text" id="seed" inputmode="numeric" maxlength="10"></label>
     <label>Rivals
       <select id="aicount">
@@ -131,6 +140,7 @@
   <div class="dialog">
     <h1>How to Play</h1>
     <ul>
+      <li><b>Save and resume:</b> open Saves (under Empire on phones) to save your current turn. Choose Load saved game at startup on the same browser.</li>
       <li><b>Expand:</b> move a <b>Settler</b> to open land, then press <b>Found City</b> to review the resources in its 3×3 area.</li>
       <li><b>Develop:</b> cities produce food (growth), shields (build units &amp; buildings) and science (research).</li>
       <li><b>Conquer:</b> select a military unit, click a blue tile to move, or click an enemy unit to attack. Attacking starts a war — or declare one in Diplomacy.</li>
@@ -164,6 +174,7 @@
 <script src="js/render.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/research.js"></script>
+<script src="js/saves.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>

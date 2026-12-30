@@ -3,22 +3,24 @@
 (function (Civ) {
   const $ = id => document.getElementById(id);
   const rows = [
-    'pottery irrigation',
+    'pottery irrigation rotation agronomy hydroponics',
     'husbandry thewheel',
     'archery horsebreeding chivalry',
+    '- tracking',
     '- law enlightenment',
     'writing philosophy astronomy banking',
     '- currency guilds economics accounting',
+    '- - commerce',
     '- - mathematics gunpowder ballistics rocketry nuclear missiles',
     '- - - chemistry electricity telegraph computers satellites',
     '- - - - botany flight radio robotics',
-    'theology medicine genetics',
+    'theology medicine genetics - - - - networks',
     '- printing',
     '- feudalism',
-    'mining machinery steam locomotion',
-    '- masonry steel',
-    '- bronze',
-    'sailing compass astrolabe navigation',
+    'mining machinery steam locomotion logistics',
+    '- masonry steel - combustion',
+    '- bronze ironworking smithing - turbines jetpower',
+    'sailing compass astrolabe navigation shipbuilding',
   ];
   const positions = {};
   const width = 150, height = 64, column = 202, row = 84;

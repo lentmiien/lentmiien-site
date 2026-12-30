@@ -1,7 +1,7 @@
 # ⚔ Civilization (1991-style)
 
 A 4X strategy browser game inspired by *Sid Meier's Civilization* (1991).
-Explore a procedurally generated world, found cities, research a 48-tech
+Explore a procedurally generated world, found cities, research a 61-tech
 tree across four eras, build roads and an economy, wage war, race rivals
 to the world wonders, and conquer every other civilization — all in plain
 HTML/CSS/JS, no build step.
@@ -15,6 +15,18 @@ cd civilization
 python3 -m http.server 8000
 # → http://localhost:8000
 ```
+
+## Saving a game
+
+Open **Saves** on desktop or **Empire → Saves** on a phone. Choose one of
+three slots and press **Save**. You can save partway through a turn.
+When you return, open **Load saved game** on the start screen and choose
+**Load**. Loading during play, overwriting and deleting require confirmation.
+
+Saves are manual. Use the same browser profile and site address to resume.
+Clearing site data or ending a private browsing session can erase saves.
+Some browsers restrict storage for local files. Use the HTTP server above
+if storage is unavailable.
 
 ## How to play
 
@@ -80,18 +92,18 @@ python3 -m http.server 8000
 - 8 terrain types (ocean, grassland, plains, forest, hills, mountains,
   desert, tundra) with movement costs and defensive bonuses.
 - 6 bonus resources (wheat, horse, iron, gold, sheep, fish).
-- **27 units** across three domains with attack, defense, HP and
+- **35 units** across three domains with attack, defense, HP and
   movement points; melee combat with mutual damage (Civ-1 style math):
   - **Land** (settler, warrior, spearman, archer, longbowman, chariot,
     phalanx, horseman, knight, longswordsman, paladin, catapult,
-    musketeer, cannon, rifleman, engineer, mech, missile) — cannot enter
+    musketeer, cannon, rifleman, engineer, mech, missile, scout, swordsman, pikeman, dragoon, tank) — cannot enter
     water, blocked by mountains. Settlers and Engineers build roads.
   - **Naval** (ship, transport ship, war galley, carrack, steamship,
-    battleship, gunship) — water only. Ship, Transport Ship, War Galley
+    battleship, gunship, frigate, destroyer) — water only. Ship, Transport Ship, War Galley
     and Carrack are **transports**: they carry one land unit, which
     boards from an adjacent coast tile, rides with the ship and
     disembarks on the far shore (⛴ Board / ⚓ Disembark)
-  - **Air** (plane, rocket) — flies over everything, including mountains
+  - **Air** (plane, rocket, jet fighter) — flies over everything, including mountains
 - **Stacking**: friendly units may share a square (including their own
   city). Clicking such a square selects the topmost unit (a transport
   ship with a passenger aboard is always preferred); use the *Units
@@ -102,13 +114,14 @@ python3 -m http.server 8000
   finish at the end of the turn with the excess shields discarded.
 - **Settlers** cross passable land and build
   roads; the **Engineer** (unlocked by Locomotion) builds roads too.
-- 22 regular buildings (farm, monument, barracks, wall, market, temple,
+- 32 regular buildings (farm, monument, barracks, wall, market, temple,
   library, aqueduct, castle, academy, lighthouse, observatory, university,
   hospital, factory, radio tower, steel mill, power plant, supermarket,
-  stock exchange, hangar, research lab) plus
+  stock exchange, hangar, research lab, granary, water mill, greenhouse,
+  vertical farm, forge, armory, supply depot, trade hall, refinery, data center) plus
   **7 world wonders** (great pyramid, great wall, colossus, hanging
   gardens, moai, lighthouse of alexandria, national museum).
-- 48-technology tree in 4 eras (Ancient → Medieval → Industrial →
+- 61-technology tree in 4 eras (Ancient → Medieval → Industrial →
   Modern), with prerequisites and unlock effects. Tech costs scale by
   era — Ancient ×1, Medieval ×1.25, Industrial ×1.75, Modern ×2.5 — and
   per-city science bonuses are soft-capped (Civ.SCI_BONUS_CAP), so
@@ -144,6 +157,7 @@ Browser integration tests (Playwright + Chromium; screenshots in `test/shots/`):
 
 ```bash
 npm ci                      # install the pinned game dependencies
+npm run test:saves          # save and resume, damaged data, storage failures
 npm run test:mobile         # touch gestures, rotation, navigation, research, founding
 node test/browser-test.js   # start, build, tech, move, gifts, mute
 node test/ui-flow.js        # stacking UI, road action, terrain tooltips
@@ -156,12 +170,13 @@ node test/refine4-ui.js     # tech panel modes (hidden/selectable/all); carrier-
 ```
 index.html      page + overlays (new game / help / victory / tooltip)
 style.css       retro dark UI theme (build grid, rankings, tooltip, ...)
-js/data.js      terrain, resources, 27 units, 29 buildings (7 wonders), 48 techs
+js/data.js      terrain, resources, 35 units, 39 buildings (7 wonders), 61 techs
 js/mapgen.js    seeded value-noise world generation + start spots
 js/game.js      engine: turns, yields, movement (domains/roads), combat, tech, wonders, capture
 js/ai.js        heuristic AI opponents (research/build/expand/war/wonders)
 js/render.js    canvas renderer: tiles, roads, cities, units, camera, hover
 js/research.js  connected technology viewer and research selection
+js/saves.js     browser save slots, snapshot validation and storage
 js/sound.js     tiny WebAudio bleeps (turn / tech / war / win / lose)
 js/ui.js        panels, selection/stacking, build tooltips, rankings, diplomacy, overlays
 test/           headless + browser tests and screenshots
@@ -174,7 +189,11 @@ are public static assets eligible for ordinary static caching. No machine
 principal, capability, object scope, admin override, server mutation, CSRF
 token, upload, private storage, analytics, security log or outbound service
 is involved. The existing map sizes, local rules and fixed technology list
-bound the work. Game state stays in memory until restart or reload. DOM
+bound the work. Three manual slots store game state in this browser's local storage until
+deleted, overwritten or cleared with site data. Saves are versioned and
+bounded to 1.5 million characters each. Validate stored data before restoring
+references or rendering it. Reject corrupt or unsupported saves without
+replacing the active game. No account data or server storage is involved. DOM
 labels use text nodes or escaped local data. Tests cover unavailable actions,
 unexplored tiles, invalid sites and locked technologies. Deployment uses the
 existing static route with no new configuration or migration.

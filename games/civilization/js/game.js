@@ -4,8 +4,7 @@
 window.Civ = window.Civ || {};
 (function (Civ) {
 
-  let uid = 1;
-  function nid() { return uid++; }
+  function nid() { return Civ.state.nextId++; }
 
   /* ------------------------------ setup ----------------------------- */
 
@@ -49,15 +48,14 @@ window.Civ = window.Civ || {};
     return c;
   }
 
-  let cityNamePool = [];
-  let cityNameCount = 0;
   function pickCityName() {
+    const { cityNamePool } = Civ.state;
     if (cityNamePool.length) {
       const i = (Math.random() * cityNamePool.length) | 0;
       return cityNamePool.splice(i, 1)[0];
     }
     // pool exhausted: keep naming so a long game never fails to name a city
-    cityNameCount++;
+    const cityNameCount = ++Civ.state.cityNameCount;
     const base = Civ.CITY_NAMES[(cityNameCount - 1) % Civ.CITY_NAMES.length];
     return base + '-' + (2 + Math.floor((cityNameCount - 1) / Civ.CITY_NAMES.length));
   }
@@ -73,8 +71,15 @@ window.Civ = window.Civ || {};
     }
   }
 
+  Civ.setDifficulty = function (difficulty) {
+    const diff = { easy: { f: 0.65, s: 0.4 }, normal: { f: 0.9, s: 0.6 }, hard: { f: 1.15, s: 0.8 } };
+    if (Civ.ai) {
+      Civ.ai.factor = diff[difficulty] ? diff[difficulty].f : 0.9;
+      Civ.ai.sciFactor = diff[difficulty] ? diff[difficulty].s : 0.6;
+    }
+  };
+
   Civ.newGame = function (opts) {
-    uid = 1; cityNamePool = Civ.CITY_NAMES.slice(); cityNameCount = 0;
     opts = opts || {};
     const W = opts.size || 32, H = W;
     const seed = (opts.seed !== undefined ? opts.seed : (Math.random() * 1e9) | 0);
@@ -85,6 +90,8 @@ window.Civ = window.Civ || {};
     // state must exist before any city/unit is added (explore() uses it)
     Civ.state = {
       W, H, tiles: gen.tiles, seed,
+      nextId: 1, cityNamePool: Civ.CITY_NAMES.slice(), cityNameCount: 0,
+      difficulty: ['easy', 'hard'].includes(opts.difficulty) ? opts.difficulty : 'normal',
       civs: [], turn: 0, winner: null, log: [],
       selected: null, reachable: null, aiCount,
       wonders: {},   // wonderId -> civId that claimed it (once per playthrough)
@@ -122,11 +129,7 @@ window.Civ = window.Civ || {};
       explore(spot.x, spot.y, 3, civ);
     }
 
-    const diff = { easy: { f: 0.65, s: 0.4 }, normal: { f: 0.9, s: 0.6 }, hard: { f: 1.15, s: 0.8 } };
-    if (Civ.ai) {
-      Civ.ai.factor = diff[opts.difficulty] ? diff[opts.difficulty].f : 0.9;
-      Civ.ai.sciFactor = diff[opts.difficulty] ? diff[opts.difficulty].s : 0.6;
-    }
+    Civ.setDifficulty(Civ.state.difficulty);
     Civ.log('A new world awaits. Year 4000 BC.');
     Civ.log('Found cities, research tech, expand your empire!');
     return Civ.state;

@@ -354,3 +354,25 @@ dialog::backdrop { background: rgb(0 0 0 / .75); }
   #selbox h3 { margin: 6px 0; }
   #selbox h4 { font-size: 16px; }
 }
+
+#saves {
+  width: min(94vw, 510px); max-height: 92dvh; margin: auto; padding: 16px;
+  background: var(--surface-1); color: var(--text); border: 1px solid var(--divider); border-radius: 10px;
+  font-size: 14px; overflow: auto;
+}
+#saves[open] { display: flex; flex-direction: column; }
+#slots { overflow-y: auto; overscroll-behavior: contain; }
+#saves header { display: flex; justify-content: space-between; align-items: center; color: var(--accent); }
+#saves p { color: var(--text-secondary); margin: 8px 0; }
+#slots section { border-top: 1px solid var(--divider); padding: 12px 0; }
+#slots h3 { border: 0; padding: 0; }
+#slots button { min-height: 42px; flex: 1; }
+#slots button:first-child, #btn-resume { color: var(--accent); border-color: var(--accent); }
+#saves #save-status { color: var(--accent); }
+#save-status:empty { display: none; }
+#mobile-menu #topbuttons { flex-wrap: wrap; }
+#mobile-menu #btn-newgame { white-space: nowrap; }
+@media (max-height: 550px) {
+  #overlay .dialog #btn-resume { display: inline-block; margin: 0; font-size: 13px; }
+  #overlay .dialog h1 { display: inline-block; margin-right: 10px; }
+}
