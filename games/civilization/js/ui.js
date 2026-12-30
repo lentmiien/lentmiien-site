@@ -27,14 +27,125 @@ window.Civ = window.Civ || {};
 
   /* ----------------------------- selection -------------------------- */
 
+  const compact = matchMedia('(max-width: 1024px), (max-height: 550px)');
+  const filters = {
+    city: () => true, idle: c => !c.queue,
+    unit: () => true, ready: u => !u.moved && u.mp > 0,
+  };
+
+  function showPanel(id) {
+    onTileLeave();
+    $('main').dataset.panel = compact.matches ? id : '';
+    $('btn-selection').setAttribute('aria-expanded', id === 'leftpanel');
+    $('btn-empire').setAttribute('aria-expanded', id === 'rightpanel');
+    if (id) $(id).scrollTop = 0;
+  }
+
+  function layout() {
+    showPanel('');
+    const mobile = compact.matches;
+    $(mobile ? 'mobile-menu' : 'topbar').append($('topbuttons'));
+    (mobile ? $('mobile-history') : document.body).append($('logbar'));
+  }
+
+  function cycleList(mode) {
+    return mode === 'city' || mode === 'idle' ? player().cities : player().units;
+  }
+
+  function cycle(mode, direction = 1) {
+    const list = cycleList(mode);
+    const sel = Civ.state.selected;
+    let i = list.findIndex(item => item.id === sel?.id);
+    if (i < 0 && direction < 0) i = 0;
+    for (let n = 0; n < list.length; n++) {
+      i = (i + direction + list.length) % list.length;
+      const item = list[i];
+      if (!filters[mode](item)) continue;
+      Civ.render.centerOn(item.x, item.y);
+      if (mode === 'city' || mode === 'idle') selectCity(item, mode === 'idle');
+      else selectUnit(item);
+      break;
+    }
+  }
+
+  function updateCommands() {
+    for (const b of $('commands').querySelectorAll('[data-cycle]')) {
+      const mode = b.dataset.cycle;
+      const count = cycleList(mode).filter(filters[mode]).length;
+      b.disabled = !count;
+      b.querySelector('span').textContent = count;
+    }
+    const sel = Civ.state.selected;
+    const btn = $('btn-selection');
+    if (sel?.kind === 'unit') {
+      const u = Civ.unitById(sel.id);
+      btn.textContent = Civ.UNIT_TYPES[u.type].name + ' ' + (player().units.indexOf(u) + 1) + ' · ' +
+        (filters.ready(u) ? u.mp + ' MP' : 'Moved') + ' · Actions ›';
+    } else if (sel?.kind === 'city') {
+      const city = Civ.cityById(sel.id);
+      let label = city.civ.name;
+      if (city.civ === player()) {
+        label = 'Idle';
+        if (city.queue) {
+          const [kind, id] = city.queue.split(':');
+          label = (kind === 'unit' ? Civ.UNIT_TYPES : Civ.BUILDINGS)[id].name;
+        }
+      }
+      btn.textContent = city.name + ' · ' + label + ' ›';
+    } else {
+      btn.textContent = 'Tap a unit or city · Hold to inspect';
+    }
+    btn.disabled = !sel;
+  }
+
+  function resourceBonus(r) {
+    return [r.food && '+' + r.food + ' food', r.prod && '+' + r.prod + ' shields',
+      r.gold && '+' + r.gold + ' gold'].filter(Boolean).join(', ');
+  }
+
+  function resourceList(site) {
+    const counts = new Map();
+    for (const r of site.resources) counts.set(r, (counts.get(r) || 0) + 1);
+    if (!counts.size) return '<p class="dim">No bonus resources in range.</p>';
+    return '<div class="resources">' + Array.from(counts, ([r, n]) =>
+      '<div><b>' + (n > 1 ? n + ' × ' : '') + esc(r.name) + '</b> ' +
+      resourceBonus(r) + (n > 1 ? ' each' : '') + '</div>').join('') + '</div>';
+  }
+
+  function previewCity(u) {
+    const issue = Civ.foundingIssue(u);
+    const dialog = $('found-dialog');
+    $('found-title').textContent = issue ? 'Choose another site' : 'Found city here?';
+    $('confirm-found').hidden = !!issue;
+    if (issue) {
+      $('site-info').textContent = issue;
+    } else {
+      const site = Civ.citySite(u.x, u.y);
+      const y = Civ.cityYields({ x: u.x, y: u.y, civ: u.civ, buildings: {}, pop: 1 });
+      $('site-info').innerHTML = '<p>Resource bonuses per turn in the 3×3 area</p>' + resourceList(site) +
+        '<h3>Starting output per turn</h3><p>' + y.f + ' food · ' + y.p + ' shields · ' +
+        y.s + ' science · ' + y.g + ' gold</p><p class="dim">Includes terrain, resources and empire bonuses. Founding consumes this settler.</p>';
+    }
+    $('confirm-found').onclick = () => {
+      dialog.close();
+      if (Civ.unitById(u.id) !== u || u.civ !== player() || !Civ.foundCity(u)) return;
+      selectCity(Civ.cityAt(u.x, u.y));
+    };
+    dialog.showModal();
+  }
+
   function selectUnit(u) {
+    showPanel('');
+    $('leftpanel').scrollTop = 0;
     const S = Civ.state;
     S.selected = { kind: 'unit', id: u.id };
     S.reachable = (u.mp > 0 && !u.moved) ? Civ.reachable(u) : new Set();
     Civ.ui.refresh();
   }
 
-  function selectCity(c) {
+  function selectCity(c, details = true) {
+    showPanel(details ? 'leftpanel' : '');
+    $('leftpanel').scrollTop = 0;
     const S = Civ.state;
     S.selected = { kind: 'city', id: c.id };
     S.reachable = null;
@@ -44,6 +155,7 @@ window.Civ = window.Civ || {};
   function click(x, y) {
     const S = Civ.state;
     if (!S || S.winner) return;
+    if ($('main').dataset.panel) { showPanel(''); return; }
     const p = player();
     const city = Civ.cityAt(x, y);
     const unitsHere = Civ.unitsOn(x, y);
@@ -54,13 +166,17 @@ window.Civ = window.Civ || {};
       const u = Civ.unitById(sel.id);
       if (u && u.civ === p && u.mp > 0 && !u.moved && S.reachable && S.reachable.has(x + ',' + y)) {
         const ok = Civ.moveUnit(u, x, y);
-        S.selected = { kind: 'unit', id: u.id };
+        if (!Civ.unitById(u.id)) S.selected = null;
         // keep the reachable set if the move was illegal, so the unit stays
         // usable (e.g. it was over water / a wall) instead of getting stuck.
         S.reachable = ok ? new Set() : S.reachable;
         Civ.ui.refresh();
         return;
       }
+    }
+    if (sel?.kind === 'unit' && myUnits.some(v => v.id === sel.id) && compact.matches) {
+      showPanel('leftpanel');
+      return;
     }
     // Selection priority: topmost friendly unit first (stacking), then the
     // city on the tile, then clear. A selected unit on a city tile can be
@@ -74,7 +190,10 @@ window.Civ = window.Civ || {};
       selectUnit(carrier || myUnits[myUnits.length - 1]);
       return;
     }
-    if (city) { selectCity(city); return; }
+    // A miss on impassable terrain should not clear the movement overlay.
+    if (sel?.kind === 'unit' && S.reachable?.size && !city && !myUnits.length && p.explored[Civ.idx(x, y)] &&
+        !Number.isFinite(Civ.moveCost(Civ.unitById(sel.id), Civ.tileAt(x, y)))) return;
+    if (city && p.explored[Civ.idx(x, y)]) { selectCity(city); return; }
     S.selected = null;
     S.reachable = null;
     Civ.ui.refresh();
@@ -111,6 +230,12 @@ window.Civ = window.Civ || {};
   function updateTop() {
     const S = Civ.state;
     $('turninfo').textContent = 'Turn ' + (S.turn + 1) + ' — ' + Civ.yearLabel();
+    updateCommands();
+    const tech = player().currentTech;
+    $('btn-research').textContent = tech ? Civ.TECH_BY_ID[tech].name : 'Research';
+    $('btn-research').style.setProperty('--progress', tech ?
+      Math.min(100, 100 * player().sciProgress / Civ.TECH_BY_ID[tech].cost) + '%' : '0%');
+    $('btn-research').classList.toggle('needed', !tech && !!Civ.availableTechs(player()).length);
     $('btn-endturn').disabled = !!S.winner;
   }
 
@@ -118,17 +243,18 @@ window.Civ = window.Civ || {};
     const S = Civ.state, box = $('selbox');
     const sel = S.selected;
     if (!sel) {
-      box.innerHTML = '<p class="dim">Click one of your units or cities.</p>' +
+      box.innerHTML = '<p class="dim">Select a unit or city on the map or cycle through them above.</p>' +
         '<p class="dim">Blue tiles show where your selected unit can move. Land units cannot enter water, ships cannot enter land, planes fly anywhere.</p>' +
         '<p class="dim">Cross the sea with a transport ship (Ship / Transport Ship / War Galley / Carrack): a land unit on the coast boards a friendly ship on an adjacent water tile, rides across and disembarks on the other shore. With a unit aboard, clicking the stack selects the boat first.</p>' +
-        '<p class="dim">Click an enemy unit to attack (this starts a war!). Hover a tile to see what its terrain does.</p>';
+        '<p class="dim">Click a red target to attack (this starts a war!). Hover a tile to see what its terrain does.</p>';
       return;
     }
     if (sel.kind === 'unit') {
       const u = Civ.unitById(sel.id);
       if (!u) { box.innerHTML = ''; return; }
       const T = Civ.UNIT_TYPES[u.type];
-      let html = '<h4 style="color:' + u.civ.color + '">' + esc(T.name) + '</h4>';
+      let html = '<h4 style="color:' + u.civ.color + '">' + esc(T.name) +
+        ' <small class="dim">' + (u.civ.units.indexOf(u) + 1) + ' / ' + u.civ.units.length + '</small></h4>';
       html += '<table class="kv">';
       html += '<tr><td>HP</td><td>' + u.hp + ' / 100</td></tr>';
       html += '<tr><td>Attack</td><td>' + T.atk + '</td></tr>';
@@ -163,6 +289,22 @@ window.Civ = window.Civ || {};
         }
       }
 
+      if (u.civ === player()) {
+        html += '<div class="btnrow">';
+        if (u.type === 'settler' && !u.aboard) {
+          html += '<button data-act="found" title="Found a new city here (consumes the settler).">Found City</button>';
+        }
+        if (T.canRoad && !u.aboard && !Civ.tileAt(u.x, u.y).road) {
+          html += '<button data-act="road" title="Build a Road here (consumes this turn). Roads cut land movement cost to 1.">⛏ Build Road</button>';
+        }
+        if (filters.ready(u)) html += '<button data-act="skip">Skip turn</button>';
+        html += '<button data-act="disband" class="danger">Disband</button>';
+        html += '</div>';
+      }
+      const onCity = Civ.cityAt(u.x, u.y);
+      if (onCity) {
+        html += '<div class="btnrow"><button data-act="selectcity" data-city="' + onCity.id + '" title="Switch selection to this city.">⬇ City: ' + esc(onCity.name) + '</button></div>';
+      }
       // "Units here" — pick a specific unit out of a stack; list carrier
       // ships first so the boat can be selected directly (boat-first).
       const carrierRank = (v) => (Civ.UNIT_TYPES[v.type].transport && Civ.passengerOf(v)) ? 0 : 1;
@@ -173,28 +315,13 @@ window.Civ = window.Civ || {};
         for (const v of stack) {
           const V = Civ.UNIT_TYPES[v.type];
           const pax = Civ.passengerOf(v);
-          const note = v.aboard ? ' ⛴aboard' : (pax ? ' · carrying ' + Civ.UNIT_TYPES[pax.type].abbr : '');
+          const note = (filters.ready(v) ? ' · ready' : ' · moved') + (v.aboard ? ' ⛴aboard' : (pax ? ' · carrying ' + Civ.UNIT_TYPES[pax.type].abbr : ''));
           const cls = (v.id === u.id ? 'selected' : '');
           html += '<button data-act="selectunit" data-unit="' + v.id + '" class="' + cls + '">' + esc(V.name) + ' · ' + v.hp + 'hp' + note + '</button>';
         }
         html += '</div>';
       }
 
-      if (u.civ === player()) {
-        html += '<div class="btnrow">';
-        if (u.type === 'settler') {
-          html += '<button data-act="found" title="Found a new city here (consumes the settler).">Found City</button>';
-        }
-        if (T.canRoad) {
-          html += '<button data-act="road" title="Build a Road here (consumes this turn). Roads cut land movement cost to 1.">⛏ Build Road</button>';
-        }
-        html += '<button data-act="disband" class="danger">Disband</button>';
-        html += '</div>';
-      }
-      const onCity = Civ.cityAt(u.x, u.y);
-      if (onCity) {
-        html += '<div class="btnrow"><button data-act="selectcity" data-city="' + onCity.id + '" title="Switch selection to this city.">⬇ City: ' + esc(onCity.name) + '</button></div>';
-      }
       box.innerHTML = html;
     } else if (sel.kind === 'city') {
       const c = Civ.cityById(sel.id);
@@ -203,20 +330,23 @@ window.Civ = window.Civ || {};
       let html = '<h4 style="color:' + c.civ.color + '">' + esc(c.name) + '</h4>';
       html += '<table class="kv">';
       html += '<tr><td>Population</td><td>' + c.pop + '</td></tr>';
-      html += '<tr><td>Food</td><td>' + Math.floor(c.food) + ' / ' + Civ.foodNeeded(c.pop) + '</td></tr>';
-      html += '<tr><td>Shields</td><td>' + y.p + '/t <span class="dim">(now ' + c.prod + ')</span></td></tr>';
+      html += '<tr><td>Food (+' + y.f + '/t)</td><td>' + Math.floor(c.food) + ' / ' + Civ.foodNeeded(c.pop) + '</td></tr>';
+      html += '<tr><td>Shields</td><td>' + y.p + '/t</td></tr>';
       html += '<tr><td>Science</td><td>' + y.s + '/t</td></tr>';
       html += '<tr><td>Gold</td><td>' + y.g + '/t</td></tr>';
       html += '</table>';
       if (c.wonder) html += '<p>★ Wonder: <b>' + esc(Civ.BUILDINGS[c.wonder].name) + '</b></p>';
 
       if (c.civ === player()) {
+        html += resourceList(Civ.citySite(c.x, c.y));
+        if (!c.queue) html += '<h3>Idle · Choose production</h3>';
         if (c.queue) {
           const [kind, id] = c.queue.split(':');
           const cost = kind === 'unit' ? Civ.UNIT_TYPES[id].cost : Civ.BUILDINGS[id].cost;
           const name = kind === 'unit' ? Civ.UNIT_TYPES[id].name : Civ.BUILDINGS[id].name;
           const pct = Math.min(100, Math.round(100 * c.progress / cost));
-          html += '<p>Building: <b>' + esc(name) + '</b></p>';
+          const turns = Math.max(1, Math.ceil((cost - c.progress) / y.p));
+          html += '<p>Building: <b>' + esc(name) + '</b> · ' + turns + (turns === 1 ? ' turn' : ' turns') + '</p>';
           html += '<div class="bar"><div style="width:' + pct + '%"></div></div>';
           html += '<p class="dim">' + Math.floor(c.progress) + ' / ' + cost + ' shields' +
             (c.progress >= cost
@@ -226,7 +356,9 @@ window.Civ = window.Civ || {};
         // Build buttons: units, then buildings, then wonders — all with tooltips
         let units = [], buildings = [];
         const maxCities = Civ.MAX_CITIES || 20;
+        const canLaunch = !!Civ.launchTile(c);
         for (const t of Civ.availableUnits(c.civ)) {
+          if (Civ.UNIT_TYPES[t].naval && !canLaunch) continue;
           if (t === 'settler' && c.civ.cities.length >= maxCities) continue;
           units.push(t);
         }
@@ -238,7 +370,8 @@ window.Civ = window.Civ || {};
         for (const t of units) {
           const U = Civ.UNIT_TYPES[t];
           const selq = c.queue === 'unit:' + t;
-          html += '<button data-build="unit:' + t + '" class="' + (selq ? 'selected' : '') + '" title="' + esc(buildTooltip('unit', t)) + '">' + esc(U.name) + ' (' + U.cost + ')</button>';
+          html += '<button data-build="unit:' + t + '" class="' + (selq ? 'selected' : '') + '" title="' + esc(buildTooltip('unit', t)) + '">' + esc(U.name) + ' (' + U.cost + ')' +
+            '<small class="compact">Atk ' + U.atk + ' · Def ' + U.def + ' · MP ' + U.mp + '</small></button>';
         }
         html += '<div class="buildgrid-sep">buildings &amp; wonders</div>';
         for (const b of buildings) {
@@ -247,7 +380,8 @@ window.Civ = window.Civ || {};
           const selq = c.queue === 'building:' + b;
           html += '<button data-build="building:' + b + '" class="' + (selq ? 'selected' : '') + (B.wonder ? ' wonder' : '') + '" ' +
             (claimed ? 'disabled' : '') + ' title="' + esc(buildTooltip('building', b)) + '">' +
-            (claimed ? '✖ ' : (B.wonder ? '★ ' : '')) + esc(B.name) + ' (' + B.cost + ')</button>';
+            (claimed ? '✖ ' : (B.wonder ? '★ ' : '')) + esc(B.name) + ' (' + B.cost + ')' +
+            '<small class="compact">' + esc(B.desc) + '</small></button>';
         }
         html += '</div>';
         if (c.queue) html += '<div class="btnrow"><button data-act="clearqueue" class="dim">Clear queue</button></div>';
@@ -304,7 +438,7 @@ window.Civ = window.Civ || {};
       html += '<div class="bar"><div style="width:' + pct + '%"></div></div>';
       html += '<p class="dim">' + Math.floor(p.sciProgress) + ' / ' + t.cost + ' science</p>';
     } else if (Civ.availableTechs(p).length) {
-      html += '<p class="dim">Choose next tech below →</p>';
+      html += '<p class="dim">Choose your next research.</p>';
     }
     $('statsbox').innerHTML = html;
 
@@ -339,7 +473,7 @@ window.Civ = window.Civ || {};
     } else if (techMode === 'selectable') {
       const list = [];
       if (p.currentTech && Civ.TECH_BY_ID[p.currentTech]) list.push(Civ.TECH_BY_ID[p.currentTech]);
-      for (const t of avail.slice().sort((a, b) => a.cost - b.cost)) list.push(t);
+      for (const t of avail.filter(t => t.id !== p.currentTech).sort((a, b) => a.cost - b.cost)) list.push(t);
       if (!list.length) {
         thtml += '<p class="dim">Every technology has been researched!</p>';
       } else {
@@ -354,7 +488,7 @@ window.Civ = window.Civ || {};
         if (open) thtml += techRowButtons(era);
       });
     }
-    $('techbox').innerHTML = thtml;
+    $('techbox').innerHTML = '<button id="open-tree">Technology tree ›</button>' + thtml;
 
     // diplomacy
     let dhtml = '';
@@ -382,7 +516,7 @@ window.Civ = window.Civ || {};
     const S = Civ.state;
     const list = S.log.slice(-40).reverse();
     $('loglist').innerHTML = list.map(e =>
-      '<div class="logline"><span class="dim">[' + Civ.yearLabel() + ']</span> ' + esc(e.msg) + '</div>'
+      '<div class="logline"><span class="dim">[' + Civ.yearLabel(e.turn) + ']</span> ' + esc(e.msg) + '</div>'
     ).join('');
   }
 
@@ -407,7 +541,7 @@ window.Civ = window.Civ || {};
     } else {
       html += '<br>Water: only ships and planes can enter';
     }
-    if (R) html += '<br>Resource: <b>' + esc(R.name) + '</b>';
+    if (R) html += '<br>Resource: <b>' + esc(R.name) + '</b> · ' + resourceBonus(R);
     const city = Civ.cityAt(x, y);
     if (city) html += '<br>City: <b>' + esc(city.name) + '</b> (' + esc(city.civ.name) + ', pop ' + city.pop + ')' + (city.wonder ? ' · ★ wonder' : '');
     const units = Civ.unitsOn(x, y);
@@ -430,6 +564,12 @@ window.Civ = window.Civ || {};
 
   /* ------------------------------- ui -------------------------------- */
 
+  function overlay(active) {
+    onTileLeave();
+    for (const id of ['overlay', 'helpoverlay', 'winoverlay']) $(id).hidden = id !== active;
+    for (const id of ['topbar', 'commands', 'main', 'logbar']) $(id).inert = !!active;
+  }
+
   Civ.ui = {
     refresh() {
       if (!Civ.state) return;
@@ -442,22 +582,19 @@ window.Civ = window.Civ || {};
       const S = Civ.state;
       if (S && S.winner && !winnerShown) {
         winnerShown = true;
-        const w = $('winoverlay');
         $('wintitle').textContent = S.winner === 'victory' ? '🏆 VICTORY!' : '💀 DEFEAT';
         $('winmsg').textContent = S.winner === 'victory'
           ? 'Your civilization has conquered the known world in ' + Civ.yearLabel() + '.'
           : 'Your civilization has fallen. The tribes scatter to the winds...';
-        w.hidden = false;
+        overlay('winoverlay');
         if (Civ.sound) (S.winner === 'victory' ? Civ.sound.victory() : Civ.sound.defeat());
       }
     },
 
     showNewGame() {
       winnerShown = false;
-      $('overlay').hidden = false;
-      // bug #8: always dismiss the win/lose overlay when starting a new game
-      $('winoverlay').hidden = true;
-      $('helpoverlay').hidden = true;
+      showPanel('');
+      overlay('overlay');
       $('seed').value = (Math.random() * 1e9) | 0;
     },
 
@@ -467,15 +604,16 @@ window.Civ = window.Civ || {};
       const size = parseInt($('mapsize').value, 10);
       const difficulty = $('difficulty').value;
       Civ.newGame({ seed, aiCount, size, difficulty });
-      $('overlay').hidden = true;
-      $('winoverlay').hidden = true;
+      overlay(null);
       winnerShown = false;
+      Civ.render.cam.zoom = compact.matches ? 1.35 : 1;
       Civ.render.centerOnPlayer();
       Civ.ui.refresh();
     },
 
     endTurn() {
       if (!Civ.state || Civ.state.winner) return;
+      showPanel('');
       Civ.endTurn();
       if (Civ.sound) Civ.sound.turn();
       Civ.ui.refresh();
@@ -484,6 +622,17 @@ window.Civ = window.Civ || {};
     /* ------------------------------ events --------------------------- */
 
     initEvents() {
+      layout();
+      compact.addEventListener('change', layout);
+      $('commands').querySelectorAll('[data-cycle]').forEach(b => {
+        b.onclick = e => cycle(b.dataset.cycle, e.shiftKey ? -1 : 1);
+      });
+      $('btn-selection').onclick = () => showPanel($('main').dataset.panel === 'leftpanel' ? '' : 'leftpanel');
+      $('btn-empire').onclick = () => showPanel($('main').dataset.panel === 'rightpanel' ? '' : 'rightpanel');
+      document.querySelectorAll('.back').forEach(b => { b.onclick = () => showPanel(''); });
+      $('cancel-found').onclick = () => $('found-dialog').close();
+      $('btn-research').onclick = () => { showPanel(''); Civ.research.open(); };
+      document.addEventListener('pointerdown', onTileLeave);
       Civ.render.onClick = click;
       Civ.render.onHover = onTileHover;
       Civ.render.onHoverLeave = onTileLeave;
@@ -495,8 +644,8 @@ window.Civ = window.Civ || {};
           Civ.ui.showNewGame();
         }
       };
-      $('btn-help').onclick = () => { $('helpoverlay').hidden = !$('helpoverlay').hidden; };
-      $('help-close').onclick = () => { $('helpoverlay').hidden = true; };
+      $('btn-help').onclick = () => overlay('helpoverlay');
+      $('help-close').onclick = () => overlay(null);
       $('btn-start').onclick = () => Civ.ui.startGame();
       const btnSound = $('btn-sound');
       if (btnSound) {
@@ -537,7 +686,7 @@ window.Civ = window.Civ || {};
             const u = Civ.unitById(sel.id);
             if (u && u.civ === p) {
               if (b.dataset.act === 'disembark') {
-                Civ.disembark(u);
+                if (Civ.disembark(u)) showPanel('');
                 S.selected = (Civ.unitById(u.id)) ? { kind: 'unit', id: u.id } : null;
                 S.reachable = new Set();
                 Civ.ui.refresh();
@@ -546,6 +695,7 @@ window.Civ = window.Civ || {};
               if (b.dataset.act === 'board') {
                 const ship = Civ.unitById(parseInt(b.dataset.ship, 10));
                 if (ship && Civ.board(u, ship)) {
+                  showPanel('');
                   S.selected = { kind: 'unit', id: u.id };
                   S.reachable = new Set();
                 }
@@ -553,17 +703,21 @@ window.Civ = window.Civ || {};
                 return;
               }
               if (b.dataset.act === 'found') {
-                if (Civ.foundCity(u)) { S.selected = null; S.reachable = null; Civ.ui.refresh(); }
-                else Civ.ui.refresh();
-              } else if (b.dataset.act === 'road') {
-                Civ.buildRoad(u);
-                // refreshing recomputes reachable (empty after an action)
+                previewCity(u);
+              } else if (b.dataset.act === 'road' || b.dataset.act === 'skip') {
+                if (b.dataset.act === 'skip') {
+                  u.mp = 0;
+                  u.moved = true;
+                } else if (!Civ.buildRoad(u)) return;
+                showPanel('');
                 S.selected = (Civ.unitById(u.id)) ? { kind: 'unit', id: u.id } : null;
                 S.reachable = new Set();
                 Civ.ui.refresh();
               } else if (b.dataset.act === 'disband') {
-                if (confirm('Disband this ' + Civ.UNIT_TYPES[u.type].name + '?')) {
+                const warning = Civ.passengerOf(u) ? ' Its passenger will also be lost.' : '';
+                if (confirm('Disband this ' + Civ.UNIT_TYPES[u.type].name + '?' + warning)) {
                   Civ.disbandUnit(u);
+                  showPanel('');
                   S.selected = null; S.reachable = null;
                   Civ.ui.refresh();
                 }
@@ -585,6 +739,8 @@ window.Civ = window.Civ || {};
               const B = (kind === 'building') ? Civ.BUILDINGS[id] : null;
               if (B && B.wonder && Civ.wonderClaimed(id)) { Civ.ui.refresh(); return; }
               Civ.setQueue(c, what);
+              showPanel('');
+              $('leftpanel').scrollTop = 0;
               Civ.ui.refresh();
             }
           }
@@ -607,15 +763,7 @@ window.Civ = window.Civ || {};
           Civ.ui.refresh();
           return;
         }
-        if (b.dataset.tech !== undefined) {
-          const p = player();
-          const id = b.dataset.tech;
-          if (Civ.availableTechs(p).some(t => t.id === id)) {
-            p.currentTech = id;
-            Civ.log(p.name + ' begins researching ' + Civ.TECH_BY_ID[id].name + '.');
-            Civ.ui.refresh();
-          }
-        }
+        if (b.id === 'open-tree' || b.dataset.tech) Civ.research.open(b.dataset.tech);
       });
 
       // diplomacy
@@ -646,11 +794,18 @@ window.Civ = window.Civ || {};
       });
 
       window.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-          const ov = $('overlay'), win = $('winoverlay'), help = $('helpoverlay');
-          if (!ov.hidden || !win.hidden || !help.hidden) return;
-          Civ.ui.endTurn();
+        if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
+        if (!$('helpoverlay').hidden) {
+          if (e.key === 'Escape') overlay(null);
+          return;
         }
+        if (!Civ.state || Civ.state.winner || !$('overlay').hidden) return;
+        const key = e.key.toLowerCase();
+        const mode = { c: 'city', i: 'idle', u: 'unit', n: 'ready' }[key];
+        if (mode) cycle(mode, e.shiftKey ? -1 : 1);
+        if (key === 'r') Civ.research.open();
+        if (key === 'escape') showPanel('');
+        if (key === 'enter' && !e.target.closest('button, input, select')) Civ.ui.endTurn();
       });
     },
   };

@@ -40,11 +40,18 @@ const pw = spawn(p, 'warrior', c0.x, c0.y + 1);
 p.gold = 1000;
 
 // snapshots to restore between trials (aiTurn moves/damages units)
+const aiCities = ai.cities.slice();
 const aiSnap = ai.units.map(u => ({ ...u }));
 const pSnap = p.units.map(u => ({ ...u }));
 
 const realRandom = Math.random;
 function reset() {
+  // An adjacent army can now capture the undefended capital during a trial.
+  ai.cities = aiCities.slice();
+  c0.civ = p;
+  p.cities = [c0];
+  p.eliminated = false;
+  S.winner = null;
   ai.units = aiSnap.map(u => ({ ...u, civ: ai }));
   p.units = pSnap.map(u => ({ ...u, civ: p }));
   ai.atWar = {}; p.atWar = {};

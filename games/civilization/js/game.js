@@ -52,7 +52,6 @@ window.Civ = window.Civ || {};
   let cityNamePool = [];
   let cityNameCount = 0;
   function pickCityName() {
-    if (!cityNamePool.length) cityNamePool = Civ.CITY_NAMES.slice();
     if (cityNamePool.length) {
       const i = (Math.random() * cityNamePool.length) | 0;
       return cityNamePool.splice(i, 1)[0];
@@ -60,7 +59,7 @@ window.Civ = window.Civ || {};
     // pool exhausted: keep naming so a long game never fails to name a city
     cityNameCount++;
     const base = Civ.CITY_NAMES[(cityNameCount - 1) % Civ.CITY_NAMES.length];
-    return base + '-' + (cityNameCount - 1);
+    return base + '-' + (2 + Math.floor((cityNameCount - 1) / Civ.CITY_NAMES.length));
   }
 
   function explore(cx, cy, r, civ) {
@@ -75,7 +74,7 @@ window.Civ = window.Civ || {};
   }
 
   Civ.newGame = function (opts) {
-    uid = 1; cityNamePool = [];
+    uid = 1; cityNamePool = Civ.CITY_NAMES.slice(); cityNameCount = 0;
     opts = opts || {};
     const W = opts.size || 32, H = W;
     const seed = (opts.seed !== undefined ? opts.seed : (Math.random() * 1e9) | 0);
@@ -111,7 +110,7 @@ window.Civ = window.Civ || {};
       }
       const minDist = total > 2 ? 8 : 6;
       let spot = Civ.mapgen.findStartSpot(W, H, gen.tiles, nx, ny, minDist, occupiedList);
-      if (!spot) spot = Civ.mapgen.findStartSpot(W, H, gen.tiles, nx, ny, 0, occupiedList);
+      if (!spot) spot = Civ.mapgen.findStartSpot(W, H, gen.tiles, nx, ny, 2, occupiedList);
       if (!spot) { nx = 1 + ((ci * 7) % (W - 2)); ny = 1 + ((ci * 13) % (H - 2)); spot = { x: nx, y: ny }; }
       occupiedList.push(spot);
 
@@ -220,8 +219,8 @@ window.Civ = window.Civ || {};
     return !!(Civ.state && Civ.state.wonders && Civ.state.wonders[id] === civ.id);
   };
 
-  Civ.yearLabel = function () {
-    const year = -4000 + (Civ.state ? Civ.state.turn : 0);
+  Civ.yearLabel = function (turn = Civ.state ? Civ.state.turn : 0) {
+    const year = -4000 + turn;
     return year < 0 ? (-year) + ' BC' : 'AD ' + year;
   };
 
@@ -229,27 +228,31 @@ window.Civ = window.Civ || {};
 
   Civ.foodNeeded = function (pop) { return 20 * pop; };
 
-  Civ.cityYields = function (city) {
-    const S = Civ.state, T = Civ.TERRAIN, R = Civ.RESOURCES;
-    let f = 1, p = 1, g = 0, sBonus = 0;   // base science = population
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const x = city.x + dx, y = city.y + dy;
+  // The preview and actual harvest use the same clipped 3×3 footprint.
+  Civ.citySite = function (cx, cy) {
+    const resources = [];
+    let f = 1, p = 1, g = 0;
+    for (let y = cy - 1; y <= cy + 1; y++) {
+      for (let x = cx - 1; x <= cx + 1; x++) {
         if (!Civ.inB(x, y)) continue;
-        const tile = S.tiles[Civ.idx(x, y)];
-        const tt = T[tile.terrain];
-        if (tt.land) {
-          f += tt.food; p += tt.prod;
-          if (tile.resource) {
-            const r = R[tile.resource];
-            f += r.food || 0; p += r.prod || 0; g += r.gold || 0;
-          }
-        } else if (tile.resource) {
-          const r = R[tile.resource];
-          f += r.food || 0;
-        }
+        const tile = Civ.tileAt(x, y);
+        const terrain = Civ.TERRAIN[tile.terrain];
+        f += terrain.food;
+        p += terrain.prod;
+        if (!tile.resource) continue;
+        const r = Civ.RESOURCES[tile.resource];
+        resources.push(r);
+        f += r.food;
+        p += r.prod;
+        g += r.gold;
       }
     }
+    return { f, p, g, resources };
+  };
+
+  Civ.cityYields = function (city) {
+    let { f, p, g } = Civ.citySite(city.x, city.y);
+    let sBonus = 0;
     for (const b in city.buildings) {
       const B = Civ.BUILDINGS[b];
       f += B.food || 0; p += B.prod || 0; sBonus += B.sci || 0; g += B.gold || 0;
@@ -319,13 +322,21 @@ window.Civ = window.Civ || {};
           const tile = S.tiles[Civ.idx(nx, ny)];
           const c = moveCost(u, tile);
           if (c === Infinity || c > u.mp) continue;
-          if (Civ.enemyOn(u, nx, ny)) continue;
+          const city = Civ.cityAt(nx, ny);
+          if (Civ.enemyOn(u, nx, ny) || (city && city.civ !== u.civ)) continue;
           set.add(nx + ',' + ny);
         }
         return set;
       }
     }
-    const enemyHere = (x, y) => Civ.unitsOn(x, y).some(v => v.civ !== u.civ);
+    // Index blockers once per search, including undefended rival cities.
+    const enemies = new Set();
+    for (const civ of S.civs) {
+      if (civ === u.civ) continue;
+      for (const v of civ.units) enemies.add(Civ.idx(v.x, v.y));
+      for (const city of civ.cities) enemies.add(Civ.idx(city.x, city.y));
+    }
+    const enemyHere = (x, y) => enemies.has(Civ.idx(x, y));
     const impassable = (x, y) => !Civ.inB(x, y) || moveCost(u, S.tiles[Civ.idx(x, y)]) === Infinity;
     const dist = {};
     const start = u.x + ',' + u.y;
@@ -343,7 +354,7 @@ window.Civ = window.Civ || {};
           // this unit AND free of enemy units (a diagonal that would clip a
           // blocked corner is not allowed). Friendly units do not block the
           // corner — you may stack on and cut past your own units.
-          const cornerBlocked = (x, y) => impassable(x, y) || Civ.enemyOn(u, x, y);
+          const cornerBlocked = (x, y) => impassable(x, y) || enemyHere(x, y);
           if (cornerBlocked(cx + dx, cy) || cornerBlocked(cx, cy + dy)) continue;
         }
         const cost = moveCost(u, S.tiles[Civ.idx(nx, ny)]);
@@ -367,7 +378,7 @@ window.Civ = window.Civ || {};
       for (const [dx, dy] of DIRS) {
         const nx = u.x + dx, ny = u.y + dy;
         if (!Civ.inB(nx, ny)) continue;
-        if (Civ.enemyOn(u, nx, ny)) set.add(nx + ',' + ny);
+        if (enemyHere(nx, ny)) set.add(nx + ',' + ny);
       }
     }
     // Boarding: a land unit standing on the coast may step onto an
@@ -386,6 +397,15 @@ window.Civ = window.Civ || {};
     const tile = S.tiles[Civ.idx(tx, ty)];
     const UU = Civ.UNIT_TYPES[u.type];
     const enemy = Civ.enemyOn(u, tx, ty);
+
+    const city = Civ.cityAt(tx, ty);
+    if (!enemy && city && city.civ !== u.civ) {
+      if (u.aboard || !UU.atk || Math.max(Math.abs(tx - u.x), Math.abs(ty - u.y)) !== 1) return false;
+      declareWar(u.civ, city.civ);
+      Civ.captureCity(city, u.civ);
+      u.mp = 0; u.moved = true;
+      return true;
+    }
 
     // Passenger aboard a ship: cannot fight, disembarks onto land.
     if (u.aboard) {
@@ -499,7 +519,8 @@ window.Civ = window.Civ || {};
       const nx = ship.x + dx, ny = ship.y + dy;
       if (!Civ.inB(nx, ny)) continue;
       if (moveCost(u, Civ.tileAt(nx, ny)) === Infinity) continue;
-      if (Civ.enemyOn(u, nx, ny)) continue;
+      const city = Civ.cityAt(nx, ny);
+      if (Civ.enemyOn(u, nx, ny) || (city && city.civ !== u.civ)) continue;
       return Civ.moveUnit(u, nx, ny);
     }
     Civ.log('No open shore nearby — the ' + Civ.UNIT_TYPES[u.type].name + ' stays aboard.');
@@ -533,8 +554,7 @@ window.Civ = window.Civ || {};
     const tt = Civ.TERRAIN[Civ.tileAt(def.x, def.y).terrain];
     defBonus += tt.defend || 0;
     if (city) {
-      if (city.buildings.wall) defBonus += 5;
-      if (city.buildings.barracks) defBonus += 2;
+      for (const id of Object.keys(city.buildings)) defBonus += Civ.BUILDINGS[id].def || 0;
       // Great Wall wonder: +5 defense for the owner's defenders in a city
       if (Civ.civHasWonder(def.civ, 'greatwall')) defBonus += 5;
     }
@@ -551,15 +571,9 @@ window.Civ = window.Civ || {};
 
     if (att.hp <= 0) Civ.killUnit(att);
     if (def.hp <= 0) {
-      const pax = Civ.passengerOf(def);
       Civ.killUnit(def);
-      if (pax) {
-        Civ.killUnit(pax);
-        Civ.log(pax.civ.name + ' ' + Civ.UNIT_TYPES[pax.type].name +
-          ' was lost with the ' + D.name + '.');
-      }
       const city = Civ.cityAt(def.x, def.y);
-      if (city && city.civ === def.civ && att.hp > 0) Civ.captureCity(city, att.civ);
+      if (city && city.civ === def.civ && att.hp > 0 && !Civ.enemyOn(att, city.x, city.y)) Civ.captureCity(city, att.civ);
     }
   };
 
@@ -567,6 +581,11 @@ window.Civ = window.Civ || {};
     const civ = u.civ;
     const i = civ.units.indexOf(u);
     if (i !== -1) civ.units.splice(i, 1);
+    const passenger = Civ.passengerOf(u);
+    if (passenger) {
+      Civ.killUnit(passenger);
+      Civ.log(civ.name + ' ' + Civ.UNIT_TYPES[passenger.type].name + ' was lost with the ship.');
+    }
     Civ.maybeEliminate(civ);
   };
 
@@ -599,19 +618,25 @@ window.Civ = window.Civ || {};
 
   /* --------------------------- city / production -------------------- */
 
-  Civ.foundCity = function (u) {
-    const S = Civ.state;
-    const tile = Civ.tileAt(u.x, u.y);
-    if (u.aboard) { Civ.log('Disembark first — no founding cities at sea.'); return false; }
-    if (!Civ.TERRAIN[tile.terrain].land) { Civ.log('Cannot found a city at sea.'); return false; }
-    if (Civ.cityAt(u.x, u.y)) { Civ.log('There is already a city here.'); return false; }
-    for (const c of S.civs) {
+  Civ.foundingIssue = function (u) {
+    if (u.type !== 'settler') return 'Only settlers can found cities.';
+    if (u.aboard) return 'Disembark before founding a city.';
+    if (u.civ.cities.length >= Civ.MAX_CITIES) return 'City limit reached.';
+    if (!Civ.TERRAIN[Civ.tileAt(u.x, u.y).terrain].cost) return 'Choose passable land.';
+    if (Civ.cityAt(u.x, u.y)) return 'There is already a city here.';
+    for (const c of Civ.state.civs) {
       for (const city of c.cities) {
         const d = Math.max(Math.abs(city.x - u.x), Math.abs(city.y - u.y));
-        if (c === u.civ && d < 3) { Civ.log('Too close to your own city of ' + city.name + '.'); return false; }
-        if (c !== u.civ && d < 2) { Civ.log('Too close to the enemy city of ' + city.name + '.'); return false; }
+        if (d < (c === u.civ ? 3 : 2)) return 'Too close to ' + city.name + '. Move at least ' +
+          (c === u.civ ? 3 : 2) + ' tiles away from it.';
       }
     }
+    return null;
+  };
+
+  Civ.foundCity = function (u) {
+    const issue = Civ.foundingIssue(u);
+    if (issue) { Civ.log(issue); return false; }
     const city = addCity(u.civ, u.x, u.y);
     Civ.killUnit(u); // settler is consumed (but don't let killUnit trigger capture logic issues)
     explore(u.x, u.y, 3, u.civ);
@@ -640,13 +665,21 @@ window.Civ = window.Civ || {};
   }
 
   Civ.disbandUnit = function (u) {
-    const civ = u.civ;
-    const i = civ.units.indexOf(u);
-    if (i !== -1) civ.units.splice(i, 1);
+    Civ.killUnit(u);
     Civ.log(u.civ.name + ' disbanded a ' + Civ.UNIT_TYPES[u.type].name + '.');
   };
 
   /* ------------------------------ end turn -------------------------- */
+
+  Civ.launchTile = function (city) {
+    for (const [dx, dy] of DIRS) {
+      const x = city.x + dx, y = city.y + dy;
+      if (Civ.inB(x, y) && !Civ.TERRAIN[Civ.tileAt(x, y).terrain].land && !Civ.enemyOn(city, x, y)) {
+        return { x, y };
+      }
+    }
+    return null;
+  };
 
   Civ.processCiv = function (civ) {
     const F = (civ.isAI && Civ.ai && Civ.ai.factor) ? Civ.ai.factor : 1;
@@ -668,18 +701,15 @@ window.Civ = window.Civ || {};
           city.progress = 0;
           const [kind, id] = city.queue.split(':');
           if (kind === 'unit') {
-            // spawn on city tile or first free neighbor
-            let sx = city.x, sy = city.y;
-            if (Civ.unitsOn(sx, sy).some(v => v.civ === civ)) {
-              for (const [dx, dy] of DIRS) {
-                if (Civ.inB(city.x + dx, city.y + dy) &&
-                    !Civ.unitsOn(city.x + dx, city.y + dy).some(v => v.civ === civ)) {
-                  sx = city.x + dx; sy = city.y + dy; break;
-                }
-              }
+            // Land and air can stack in their home city. Ships need open water.
+            const spawn = Civ.UNIT_TYPES[id].naval ? Civ.launchTile(city) : city;
+            if (spawn) {
+              addUnit(civ, id, spawn.x, spawn.y);
+              Civ.log(city.name + ' finishes a ' + Civ.UNIT_TYPES[id].name + '.');
+            } else {
+              city.progress = cost;
+              Civ.log(city.name + ' needs open water. Switch production to reuse its shields.');
             }
-            addUnit(civ, id, sx, sy);
-            Civ.log(city.name + ' finishes a ' + Civ.UNIT_TYPES[id].name + '.');
           } else {
             const B = Civ.BUILDINGS[id];
             if (B.wonder) {
@@ -696,7 +726,7 @@ window.Civ = window.Civ || {};
               Civ.log(city.name + ' builds a ' + B.name + '.');
             }
           }
-          city.queue = null;
+          if (!city.progress) city.queue = null;
         }
       }
       civ.sciProgress += y.s * SF;
@@ -737,11 +767,9 @@ window.Civ = window.Civ || {};
     // 4) heal + reset movement
     for (const civ of S.civs) {
       if (civ.eliminated) continue;
-      let healBonus = 0;
-      for (const city of civ.cities) {
-        if (city.buildings.hospital) healBonus = Math.max(healBonus, 10);
-      }
+      const hospitals = new Set(civ.cities.filter(c => c.buildings.hospital).map(c => Civ.idx(c.x, c.y)));
       for (const u of civ.units) {
+        const healBonus = hospitals.has(Civ.idx(u.x, u.y)) ? Civ.BUILDINGS.hospital.heal : 0;
         u.hp = Math.min(100, u.hp + 10 + healBonus);
         u.mp = Civ.UNIT_TYPES[u.type].mp;
         u.moved = false;

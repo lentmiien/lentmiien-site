@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Civilization — 4X Strategy (1991-style)</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -11,24 +11,34 @@
 <div id="topbar">
   <div id="title">⚔ CIVILIZATION</div>
   <div id="turninfo">—</div>
+  <button id="btn-research" title="Technology tree (R)">Research</button>
+  <button class="compact" id="btn-empire" aria-controls="rightpanel">Empire</button>
+  <button id="btn-endturn" title="End Turn (Enter)">End Turn</button>
   <div id="topbuttons">
-    <button id="btn-endturn" title="End Turn (Enter)">End Turn ➤</button>
-    <button id="btn-sound" title="Toggle sound">🔊</button>
+    <button id="btn-sound" aria-label="Toggle sound" title="Toggle sound">🔊</button>
     <button id="btn-help">Help</button>
     <button id="btn-newgame">New Game</button>
   </div>
 </div>
 
+<nav id="commands" aria-label="Cycle selections">
+  <button id="btn-selection" class="compact" aria-controls="leftpanel">Selection</button>
+  <button data-cycle="city" title="Next city (C, Shift+C for previous)">Cities <span></span></button>
+  <button data-cycle="idle" title="Next idle city (I)">Idle <span></span></button>
+  <button data-cycle="unit" title="Next unit (U, Shift+U for previous)">Units <span></span></button>
+  <button data-cycle="ready" title="Next unmoved unit (N)">Unmoved <span></span></button>
+</nav>
 <div id="main">
   <div id="leftpanel">
-    <h3>Selection</h3>
+    <h3>Selection<button class="compact back">Map ×</button></h3>
     <div id="selbox"></div>
   </div>
 
   <div id="mapwrap"><canvas id="map"></canvas></div>
 
   <div id="rightpanel">
-    <h3>Empire</h3>
+    <h3>Empire<button class="compact back">Map ×</button></h3>
+    <div id="mobile-menu"></div>
     <div id="statsbox"></div>
     <h3>World Rankings</h3>
     <div id="rankbox"></div>
@@ -36,10 +46,40 @@
     <div id="techbox"></div>
     <h3>Diplomacy</h3>
     <div id="diplobox"></div>
+    <div id="mobile-history"></div>
   </div>
 </div>
 
 <div id="logbar"><div id="loglist"></div></div>
+
+<dialog id="found-dialog" aria-labelledby="found-title" class="dialog">
+  <h1 id="found-title">Found city here?</h1>
+  <div id="site-info"></div>
+  <div class="btnrow">
+    <button id="cancel-found" autofocus>Cancel</button>
+    <button id="confirm-found">Found City</button>
+  </div>
+</dialog>
+
+<dialog id="research" aria-labelledby="tree-title">
+  <header>
+    <h2 id="tree-title">Technology tree</h2>
+    <span id="tree-progress"></span>
+    <button id="tree-overview" aria-pressed="false">Overview</button>
+    <button id="close-tree" autofocus>Close</button>
+  </header>
+  <div id="tree-tools">
+    <select id="next-tech" aria-label="Available technologies"></select>
+    <select id="browse-tech" aria-label="Find a technology by era"></select>
+    <span id="science-rate"></span>
+  </div>
+  <div id="tree-body">
+    <div id="tree-scroll" tabindex="0" aria-label="Technology connections, scroll to explore">
+      <div id="tree-map"></div>
+    </div>
+    <section id="tech-detail" aria-live="polite"></section>
+  </div>
+</dialog>
 
 <!-- New game overlay -->
 <div id="overlay">
@@ -47,7 +87,7 @@
     <h1>⚔ CIVILIZATION</h1>
     <p class="dim">Build your empire from 4000 BC to the modern age.<br>
     A 4X strategy game inspired by the classics.</p>
-    <label>World seed <input type="text" id="seed"></label>
+    <label>World seed <input type="text" id="seed" inputmode="numeric" maxlength="10"></label>
     <label>Rivals
       <select id="aicount">
         <option value="2">2</option>
@@ -91,10 +131,12 @@
   <div class="dialog">
     <h1>How to Play</h1>
     <ul>
-      <li><b>Expand:</b> move a <b>Settler</b> to open land, then press <b>Found City</b>.</li>
+      <li><b>Expand:</b> move a <b>Settler</b> to open land, then press <b>Found City</b> to review the resources in its 3×3 area.</li>
       <li><b>Develop:</b> cities produce food (growth), shields (build units &amp; buildings) and science (research).</li>
       <li><b>Conquer:</b> select a military unit, click a blue tile to move, or click an enemy unit to attack. Attacking starts a war — or declare one in Diplomacy.</li>
-      <li><b>Research:</b> click an available tech in the Technology panel to research it next. Techs unlock new units and buildings. The panel has three display modes — <b>HIDDEN</b> (only era titles; click one to expand its tech list), <b>SELECTABLE</b> (only the techs you can research now) and <b>ALL</b> (the entire tree).</li>
+      <li><b>Research:</b> open the technology tree (R). Pick a node or use the available list to inspect costs, benefits and connections. Press Research to commit. Stored science carries over.</li>
+      <li><b>Navigation:</b> cycle cities (C), idle cities (I), units (U) and unmoved units (N). Hold Shift to reverse. On phones, tap the selection bar for actions or Empire for diplomacy, history and settings.</li>
+      <li><b>Touch:</b> tap to select or move, drag to pan, pinch to zoom and hold to inspect. Red targets start combat. Tap a selected unit again for its actions.</li>
       <li><b>Win:</b> destroy every other civilization's cities. If you lose all yours, your civilization falls.</li>
       <li><b>Gold</b> flows in from gold resources and markets. While at peace, a rival can be offered a <b>100-gold gift</b> (Diplomacy) — gift-giving makes them considerably less likely to declare war on you.</li>
       <li><b>Domains:</b> land units cannot enter water; ships cannot enter land; only planes fly over everything. Mountains block land &amp; sea — only planes cross them.</li>
@@ -121,6 +163,7 @@
 <script src="js/ai.js"></script>
 <script src="js/render.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/research.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
 </body>

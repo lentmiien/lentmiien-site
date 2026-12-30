@@ -25,7 +25,7 @@ window.Civ = window.Civ || {};
     for (const t of Civ.availableUnits(civ)) {
       if (t === 'settler') continue;
       const U = Civ.UNIT_TYPES[t];
-      if (U.atk <= 0) continue;
+      if (U.atk <= 0 || U.naval) continue;
       if (U.cost <= 70) {
         if (U.atk > bestAtk) { bestAtk = U.atk; best = t; }
       } else if (U.atk > exoticAtk) {
@@ -97,24 +97,11 @@ window.Civ = window.Civ || {};
     }
   }
 
-  function canSettle(u) {
-    if (Civ.cityAt(u.x, u.y)) return false;
-    if (!Civ.TERRAIN[Civ.tileAt(u.x, u.y).terrain].land) return false;
-    for (const c of Civ.state.civs) {
-      for (const city of c.cities) {
-        const d = Math.max(Math.abs(city.x - u.x), Math.abs(city.y - u.y));
-        if (c === u.civ && d < 3) return false;
-        if (c !== u.civ && d < 2) return false;
-      }
-    }
-    return true;
-  }
-
   function aiSettle(civ) {
     if (civ.cities.length >= MAX_CITIES) return;
     for (const u of civ.units.slice()) {
       if (u.type !== 'settler' || u.hp <= 0) continue;
-      if (canSettle(u)) { Civ.foundCity(u); continue; }
+      if (!Civ.foundingIssue(u)) { Civ.foundCity(u); continue; }
       // walk away from own cities toward open land
       let own = null, od = 1e9;
       for (const c of civ.cities) {
@@ -134,7 +121,7 @@ window.Civ = window.Civ || {};
       }
       if (best) {
         Civ.moveUnit(u, best.x, best.y);
-        if (canSettle(u)) Civ.foundCity(u);
+        if (!Civ.foundingIssue(u)) Civ.foundCity(u);
       }
     }
   }
@@ -191,13 +178,7 @@ window.Civ = window.Civ || {};
       if (!target || target.x === undefined) continue;
       const d = Math.abs(target.x - u.x) + Math.abs(target.y - u.y);
       if (d <= 1) {
-        const enemy = Civ.enemyOn(u, target.x, target.y);
-        if (enemy) Civ.moveUnit(u, target.x, target.y); // attacks
-        else if (target.kind === 'city') {
-          // city under attack: strike any defender in the city first
-          const def = Civ.unitsOn(target.x, target.y).find(v => v.civ !== civ);
-          if (def) Civ.doCombat(u, def);
-        }
+        Civ.moveUnit(u, target.x, target.y);
       } else if (d <= 10) {
         stepToward(u, target.x, target.y);
       }
@@ -213,7 +194,8 @@ window.Civ = window.Civ || {};
       let best = null, bestScore = -1;
       for (const k of set) {
         const [x, y] = k.split(',').map(Number);
-        if (Civ.enemyOn(u, x, y)) continue;
+        const city = Civ.cityAt(x, y);
+        if (Civ.enemyOn(u, x, y) || (city && city.civ !== civ)) continue;
         let score = 0;
         for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
           const nx = x + dx, ny = y + dy;

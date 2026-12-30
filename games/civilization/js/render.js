@@ -21,8 +21,8 @@ window.Civ = window.Civ || {};
 
   R.centerOn = function (x, y) {
     const s = tp();
-    R.cam.x = x * s + s / 2 - R.canvas.width / 2;
-    R.cam.y = y * s + s / 2 - R.canvas.height / 2;
+    R.cam.x = x * s + s / 2 - R.width / 2;
+    R.cam.y = y * s + s / 2 - R.height / 2;
   };
 
   R.centerOnPlayer = function () {
@@ -67,7 +67,7 @@ window.Civ = window.Civ || {};
       cell, atlas.height / 2, px, py, s, s);
   }
 
-  function drawDetails(ctx, terrain, res, px, py, s, tx, ty, textured) {
+  function drawDetails(ctx, terrain, px, py, s, tx, ty, textured) {
     const m = s * 0.18;
     if (s > 10) {
       const h = hash2(tx, ty);
@@ -125,8 +125,11 @@ window.Civ = window.Civ || {};
         ctx.fillRect(px + s * 0.55, py + s * 0.6, s * 0.2, s * 0.12);
         break;
     }
+  }
+
+  function drawResource(ctx, res, px, py, s) {
     if (res && s > 14) {
-      const labels = { wheat: 'W', horse: 'H', iron: 'F', gold: 'G', sheep: 'S', fish: '~' };
+      const labels = { wheat: 'W', horse: 'H', iron: 'I', gold: 'G', sheep: 'S', fish: '~' };
       const colors = { wheat: '#ffd54a', horse: '#d2691e', iron: '#c0c0c8', gold: '#ffd700', sheep: '#f5f5f5', fish: '#bfe6ff' };
       ctx.font = 'bold ' + Math.max(8, s * 0.34) + 'px monospace';
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
@@ -136,21 +139,44 @@ window.Civ = window.Civ || {};
     }
   }
 
-  function drawRoad(ctx, px, py, s) {
-    // a simple retro road: asphalt band with a dashed centre line, drawn on
-    // top of the terrain so land units visibly travel along it
-    const band = Math.max(3, Math.round(s * 0.46));
-    const cy = py + s / 2;
-    ctx.fillStyle = 'rgba(74,66,50,0.92)';
-    ctx.fillRect(px, cy - band / 2, s, band);
-    ctx.strokeStyle = 'rgba(235,222,150,0.9)';
-    ctx.lineWidth = Math.max(1, Math.round(s * 0.05));
-    ctx.setLineDash([s * 0.16, s * 0.16]);
+  // Stroke the entire network in layers so diagonals cross tile boundaries
+  // cleanly, and the shoulders never cut through another road at a junction.
+  function drawRoads(ctx, roads, cityMap, s, player) {
+    if (!roads.length) return;
+    ctx.save();
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(px, cy);
-    ctx.lineTo(px + s, cy);
+    for (const { x, y, px, py } of roads) {
+      const cx = px + s / 2, cy = py + s / 2;
+      let linked = false;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy;
+          if ((!dx && !dy) || !Civ.inB(nx, ny) || !player.explored[Civ.idx(nx, ny)]) continue;
+          const road = Civ.tileAt(nx, ny).road;
+          if (!road && !cityMap[nx + ',' + ny]) continue;
+          linked = true;
+          if (road && (dy < 0 || (!dy && dx < 0))) continue;
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + dx * s, cy + dy * s);
+        }
+      }
+      if (!linked) {
+        ctx.moveTo(cx - s * 0.18, cy);
+        ctx.lineTo(cx + s * 0.18, cy);
+      }
+    }
+    ctx.strokeStyle = '#332a20';
+    ctx.lineWidth = s * 0.28;
     ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.strokeStyle = '#856544';
+    ctx.lineWidth = s * 0.2;
+    ctx.stroke();
+    ctx.strokeStyle = '#ffdf99';
+    ctx.lineWidth = Math.max(1, s * 0.04);
+    ctx.setLineDash([s * 0.12, s * 0.13]);
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawCity(ctx, city, px, py, s, playerCiv) {
@@ -198,12 +224,6 @@ window.Civ = window.Civ || {};
     ctx.lineTo(px + s * 0.88, py + s * 0.04);
     ctx.closePath();
     ctx.fill();
-    // name
-    if (s > 16) {
-      ctx.font = 'bold ' + Math.max(7, s * 0.3) + 'px monospace';
-      ctx.fillStyle = 'rgba(0,0,0,0.75)';
-      ctx.fillText(city.name, px + 2, py + s - 2);
-    }
     if (city.wonder) {
       ctx.font = 'bold ' + Math.max(9, s * 0.44) + 'px serif';
       ctx.strokeStyle = 'rgba(0,0,0,0.85)';
@@ -277,8 +297,11 @@ window.Civ = window.Civ || {};
   R.draw = function () {
     const S = Civ.state;
     if (!S || !R.ctx) return;
-    const ctx = R.ctx, W = R.canvas.width, H = R.canvas.height;
+    const ctx = R.ctx, W = R.width, H = R.height;
     const s = tp();
+    // Keep a map edge within reach even after a long swipe.
+    R.cam.x = Math.max(-W / 2, Math.min(S.W * s - W / 2, R.cam.x));
+    R.cam.y = Math.max(-H / 2, Math.min(S.H * s - H / 2, R.cam.y));
     ctx.fillStyle = '#0a1620';
     ctx.fillRect(0, 0, W, H);
     // A faint chart grid gives unexplored space some texture without
@@ -310,6 +333,7 @@ window.Civ = window.Civ || {};
     const x1 = Math.min(S.W - 1, Math.ceil((R.cam.x + W) / s) + 1);
     const y1 = Math.min(S.H - 1, Math.ceil((R.cam.y + H) / s) + 1);
 
+    const visible = [], roads = [];
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
         const tile = S.tiles[y * S.W + x];
@@ -323,43 +347,70 @@ window.Civ = window.Civ || {};
           ctx.fillStyle = Civ.TERRAIN_COLORS[tile.terrain];
           ctx.fillRect(px, py, s, s);
         }
-        drawDetails(ctx, tile.terrain, tile.resource, px, py, s, x, y, textured);
-        if (tile.road) drawRoad(ctx, px, py, s);
+        drawDetails(ctx, tile.terrain, px, py, s, x, y, textured);
+        const cell = { x, y, px, py, tile, key: x + ',' + y };
+        visible.push(cell);
+        if (tile.road) roads.push(cell);
         ctx.strokeStyle = 'rgba(0,0,0,0.09)';
         ctx.lineWidth = 1;
         ctx.strokeRect(px + 0.5, py + 0.5, s - 1, s - 1);
 
-        const key = x + ',' + y;
-        const unit = unitMap[key];
-        const city = cityMap[key];
-        if (S.reachable && S.reachable.has(key)) {
-          ctx.fillStyle = 'rgba(80,150,255,0.35)';
-          ctx.fillRect(px, py, s, s);
-        }
+      }
+    }
 
-        const sel = S.selected;
-        if (city && city.civ === player) drawWorkArea(ctx, px, py, s);
-        if (unit) {
-          // stacked units: stagger so each remains visible (topmost = last);
-          // on a city tile they become small corner markers
-          const n = unit.length;
-          const small = !!city;
-          const off = !small && n > 1 ? Math.min(9, s * 0.28) : (small ? s * 0.09 : 0);
-          for (let i = 0; i < n; i++) {
-            const u = unit[i];
-            const isSel = sel && sel.kind === 'unit' && sel.id === u.id;
-            drawUnit(ctx, u, px - i * off, py - i * off, s, isSel, small);
-          }
-        }
-        // city is drawn last so it always stays visible over stacked units
-        if (city) {
-          drawCity(ctx, city, px, py, s, player);
-          if (sel && sel.kind === 'city' && sel.id === city.id) {
-            ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 2;
-            ctx.strokeRect(px + 1, py + 1, s - 2, s - 2);
-          }
+    drawRoads(ctx, roads, cityMap, s, player);
+    const sel = S.selected;
+    for (const { key, tile, px, py } of visible) {
+      drawResource(ctx, tile.resource, px, py, s);
+      if (S.reachable && S.reachable.has(key)) {
+        const hostile = (cityMap[key] && cityMap[key].civ !== player) ||
+          unitMap[key]?.some(u => u.civ !== player);
+        ctx.fillStyle = hostile ? 'rgba(255,77,79,.46)' : 'rgba(80,150,255,.38)';
+        ctx.fillRect(px, py, s, s);
+        ctx.strokeStyle = hostile ? '#ff7779' : '#88c9ff';
+        ctx.strokeRect(px + 1, py + 1, s - 2, s - 2);
+      }
+    }
+    for (const { key, px, py } of visible) {
+      const city = cityMap[key], units = unitMap[key];
+      if (city) {
+        if (city.civ === player) drawWorkArea(ctx, px, py, s);
+        drawCity(ctx, city, px, py, s, player);
+      }
+      const selected = sel?.kind === 'unit' && units?.find(u => u.id === sel.id);
+      if (units) {
+        // Keep large stacks inside their tile, with the selected unit on top.
+        const top = selected || units[units.length - 1];
+        drawUnit(ctx, top, px, py, s, !!selected, !!city);
+        if (units.length > 1) {
+          ctx.fillStyle = '#101418';
+          ctx.fillRect(px, py, s * 0.38, s * 0.34);
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold ' + s * 0.28 + 'px monospace';
+          ctx.fillText(units.length, px + 1, py + s * 0.28, s * 0.36);
         }
       }
+      if (selected || (city && sel?.kind === 'city' && sel.id === city.id)) {
+        ctx.strokeStyle = '#ffc247';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(px + 1, py + 1, s - 2, s - 2);
+      }
+    }
+    // Keep labels legible over terrain and clear of garrison markers.
+    if (s >= 26) {
+      ctx.font = 'bold ' + Math.max(10, Math.min(16, s * 0.28)) + 'px system-ui';
+      ctx.textAlign = 'center';
+      for (const { key, px, py } of visible) {
+        const city = cityMap[key];
+        if (!city) continue;
+        const cx = px + s / 2, baseline = py + s + 11;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#101418';
+        ctx.strokeText(city.name, cx, baseline);
+        ctx.fillStyle = city.civ === player ? '#ffe3a8' : '#fff';
+        ctx.fillText(city.name, cx, baseline);
+      }
+      ctx.textAlign = 'start';
     }
   };
 
@@ -374,55 +425,91 @@ window.Civ = window.Civ || {};
     R.unitAtlas = new Image();
     R.unitAtlas.onload = function () { R.draw(); };
     R.unitAtlas.src = 'assets/unit-atlas.webp';
-    let dragging = false, lx = 0, ly = 0, moved = 0;
-
-    // terrain hover tooltip (wired by ui.js -> R.onHover / R.onHoverLeave)
-    canvas.addEventListener('mousemove', function (e) {
-      if (dragging) return;                 // no tooltip while panning
-      if (!R.onHover || !Civ.state) return;
+    const pointers = new Map();
+    let origin, gesture, hold, inspecting;
+    function point(e) {
       const r = canvas.getBoundingClientRect();
-      const t = R.screenToTile(e.clientX - r.left, e.clientY - r.top);
-      R.onHover(t.x, t.y, e.clientX, e.clientY);
-    });
-    canvas.addEventListener('mouseleave', function () {
-      if (R.onHoverLeave) R.onHoverLeave();
-    });
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
 
-    canvas.addEventListener('mousedown', function (e) {
-      dragging = true; lx = e.offsetX; ly = e.offsetY; moved = 0;
-    });
-    window.addEventListener('mousemove', function (e) {
-      if (!dragging) return;
-      const r = canvas.getBoundingClientRect();
-      const mx = e.clientX - r.left, my = e.clientY - r.top;
-      const dx = mx - lx, dy = my - ly;
-      moved += Math.abs(dx) + Math.abs(dy);
-      R.cam.x -= dx; R.cam.y -= dy;
-      lx = mx; ly = my;
+    function transform(from, to, scale) {
+      const zoom = Math.max(0.4, Math.min(3, R.cam.zoom * scale));
+      const ratio = zoom / R.cam.zoom;
+      R.cam.x = (R.cam.x + from.x) * ratio - to.x;
+      R.cam.y = (R.cam.y + from.y) * ratio - to.y;
+      R.cam.zoom = zoom;
       R.draw();
-    });
-    window.addEventListener('mouseup', function (e) {
-      if (!dragging) return;
-      dragging = false;
-      if (moved < 6) {
-        const r = canvas.getBoundingClientRect();
-        const t = R.screenToTile(e.clientX - r.left, e.clientY - r.top);
-        if (R.onClick && Civ.state && t.x >= 0 && t.y >= 0 && t.x < Civ.state.W && t.y < Civ.state.H) {
-          R.onClick(t.x, t.y);
-        }
+    }
+
+    function span() {
+      const [a, b] = pointers.values();
+      if (!b) return { ...a, distance: 1 };
+      return {
+        x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
+        distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      };
+    }
+
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('pointerdown', e => {
+      if (!Civ.state || e.button !== 0) return;
+      R.onHoverLeave();
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, point(e));
+      clearTimeout(hold);
+      inspecting = false;
+      gesture = pointers.size > 1;
+      if (gesture) return;
+      origin = point(e);
+      if (e.pointerType !== 'mouse') {
+        hold = setTimeout(() => {
+          inspecting = gesture = true;
+          const t = R.screenToTile(origin.x, origin.y);
+          R.onHover(t.x, t.y, e.clientX, e.clientY);
+        }, 500);
       }
     });
-    canvas.addEventListener('wheel', function (e) {
+
+    canvas.addEventListener('pointermove', e => {
+      const pos = point(e);
+      if (!pointers.has(e.pointerId)) {
+        if (!pointers.size && e.pointerType === 'mouse' && Civ.state) {
+          const t = R.screenToTile(pos.x, pos.y);
+          R.onHover(t.x, t.y, e.clientX, e.clientY);
+        }
+        return;
+      }
+      if ((!gesture || inspecting) && Math.hypot(pos.x - origin.x, pos.y - origin.y) < 7) return;
+      inspecting = false;
+      gesture = true;
+      clearTimeout(hold);
+      R.onHoverLeave();
+      const before = span();
+      pointers.set(e.pointerId, pos);
+      const after = span();
+      transform(before, after, after.distance / before.distance);
+    });
+
+    function finish(e) {
+      if (!pointers.delete(e.pointerId)) return;
+      clearTimeout(hold);
+      if (gesture || e.type !== 'pointerup' || !Civ.state) return;
+      const pos = point(e);
+      if (Math.hypot(pos.x - origin.x, pos.y - origin.y) >= 7) return;
+      const t = R.screenToTile(pos.x, pos.y);
+      if (Civ.inB(t.x, t.y)) R.onClick(t.x, t.y);
+    }
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      canvas.addEventListener(name, finish);
+    }
+    canvas.addEventListener('pointerleave', e => {
+      if (e.pointerType === 'mouse') R.onHoverLeave();
+    });
+    canvas.addEventListener('wheel', e => {
       e.preventDefault();
-      const r = canvas.getBoundingClientRect();
-      const mx = e.clientX - r.left, my = e.clientY - r.top;
-      const oldZoom = R.cam.zoom;
-      const f = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-      const nz = Math.max(0.4, Math.min(3, oldZoom * f));
-      const wx = R.cam.x + mx, wy = R.cam.y + my;
-      R.cam.zoom = nz;
-      R.cam.x = wx - mx; R.cam.y = wy - my;
-      R.draw();
+      R.onHoverLeave();
+      const pos = point(e);
+      transform(pos, pos, e.deltaY < 0 ? 1.15 : 1 / 1.15);
     }, { passive: false });
   };
 

@@ -1,36 +1,26 @@
-/* =====================================================================
- * main.js — boot: canvas sizing, game loop, overlays
- * ===================================================================== */
-window.Civ = window.Civ || {};
-(function (Civ) {
+/* The map is static between commands. Redraw on input, asset load or resize. */
+window.addEventListener('load', function () {
+  const canvas = document.getElementById('map');
+  const wrap = document.getElementById('mapwrap');
+  const render = window.Civ.render;
+  render.init(canvas);
+  window.Civ.ui.initEvents();
 
   function resizeCanvas() {
-    const c = document.getElementById('map');
-    const wrap = document.getElementById('mapwrap');
-    if (c && wrap) {
-      c.width = wrap.clientWidth;
-      c.height = wrap.clientHeight;
-    }
+    const width = wrap.clientWidth, height = wrap.clientHeight;
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    if (render.width === width && render.height === height && render.ratio === ratio) return;
+    // Keep the same world point centered through rotation and browser chrome changes.
+    render.cam.x += ((render.width || width) - width) / 2;
+    render.cam.y += ((render.height || height) - height) / 2;
+    Object.assign(render, { width, height, ratio });
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    render.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    render.draw();
   }
 
-  window.addEventListener('load', function () {
-    const canvas = document.getElementById('map');
-    Civ.render.init(canvas);
-    Civ.ui.initEvents();
-    resizeCanvas();
-    window.addEventListener('resize', function () { resizeCanvas(); if (Civ.state) Civ.render.draw(); });
-    Civ.ui.showNewGame();
-
-    let running = true;
-    function loop() {
-      if (!running) return;
-      if (Civ.state) {
-        Civ.render.draw();
-        Civ.ui.checkWinner();
-      }
-      requestAnimationFrame(loop);
-    }
-    requestAnimationFrame(loop);
-  });
-
-})(window.Civ);
+  resizeCanvas();
+  new ResizeObserver(resizeCanvas).observe(wrap);
+  window.Civ.ui.showNewGame();
+});

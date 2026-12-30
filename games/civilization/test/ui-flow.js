@@ -98,7 +98,6 @@ const DIR = path.join(__dirname, '..');
     assert(after.road === true, 'road built on the settler tile');
     assert(after.mp === 0 && after.moved === true, 'road building consumed the turn');
     console.log('road built:', JSON.stringify(after));
-    await page.screenshot({ path: 'test/shots/10-road-built.png' });
 
     // 4) hover a tile -> terrain tooltip appears; road tile shows the marker
     const hoverInfo = await page.evaluate(() => {
@@ -141,41 +140,53 @@ const DIR = path.join(__dirname, '..');
     // 5) land unit cannot be moved into water via the UI
     const water = await page.evaluate(() => {
       const S = window.Civ.state;
-      const p = S.civs[0];
-      const u = p.units.find(v => v.type === 'warrior' && !v.moved && v.mp > 0);
-      if (!u) return null;
-      // find the closest ocean tile to the warrior
-      let best = null, bd = 1e9;
-      for (const t of S.tiles) {
-        if (t.terrain !== 'ocean') continue;
-        const d = Math.abs(t.x - u.x) + Math.abs(t.y - u.y);
-        if (d < bd) { bd = d; best = t; }
-      }
-      return { ux: u.x, uy: u.y, wx: best.x, wy: best.y, dist: bd };
+      const u = S.civs[0].units.find(v => v.type === 'warrior' && !v.moved && v.mp > 0);
+      const tile = Civ.tileAt(u.x + 1, u.y);
+      tile.terrain = 'ocean';
+      S.selected = { kind: 'unit', id: u.id };
+      S.reachable = Civ.reachable(u);
+      Civ.ui.refresh();
+      return { x: u.x, y: u.y, id: u.id, mp: u.mp };
     });
-    if (water && water.dist <= 1) {
-      const w1 = await posOf(water.wx, water.wy);
-      // ensure the warrior is selected
-      await page.evaluate(() => {
-        const S = window.Civ.state, p = S.civs[0];
-        const u = p.units.find(v => v.type === 'warrior' && !v.moved && v.mp > 0);
-        S.selected = { kind: 'unit', id: u.id };
-        S.reachable = window.Civ.reachable(u);
-      });
-      await page.mouse.click(w1.px, w1.py);
-      await page.waitForTimeout(200);
-      const stuck = await page.evaluate(() => {
-        const S = window.Civ.state;
-        const sel = S.selected;
-        const u = sel && sel.kind === 'unit' ? window.Civ.unitById(sel.id) : null;
-        return u ? { x: u.x, y: u.y, mp: u.mp, moved: u.moved, onWater: S.tiles[window.Civ.idx(u.x, u.y)].terrain === 'ocean' } : null;
-      });
-      assert(stuck && !stuck.onWater, 'warrior did not move onto water');
-      console.log('warrior held on land:', JSON.stringify(stuck));
-    } else {
-      console.log('(no adjacent ocean for the warrior; water-domain UI check skipped)');
-    }
+    const w1 = await posOf(water.x + 1, water.y);
+    await page.mouse.click(w1.px, w1.py);
+    const stuck = await page.evaluate(() => {
+      const u = Civ.unitById(Civ.state.selected.id);
+      return { x: u.x, y: u.y, id: u.id, mp: u.mp, moved: u.moved, onWater: Civ.tileAt(u.x, u.y).terrain === 'ocean' };
+    });
+    assert(!stuck.onWater && !stuck.moved && stuck.id === water.id && stuck.mp === water.mp &&
+      stuck.x === water.x && stuck.y === water.y, 'warrior stayed selected on land without losing movement');
+    console.log('warrior held on land:', JSON.stringify(stuck));
     await page.screenshot({ path: 'test/shots/11-water-blocked.png' });
+
+    // Verify actual canvas output at a junction. Road strokes are sampled
+    // between tile centers, away from resource, flag and stack graphics.
+    const roads = await page.evaluate(() => {
+      const r = Civ.render, p = Civ.state.civs[0], city = p.cities[0];
+      const x = city.x, y = city.y - 1;
+      const s = r.baseTile * r.cam.zoom;
+      const cx = (x + 0.5) * s - r.cam.x, cy = (y + 0.5) * s - r.cam.y;
+      function sample(dx, dy) {
+        const data = r.ctx.getImageData(Math.floor(cx + s * dx * 0.4), Math.floor(cy + s * dy * 0.4), 1, 1);
+        return Array.from(data.data).join(',');
+      }
+      const directions = [[0, -1], [1, -1], [0, 1], [-1, 0], [1, 0]];
+      Civ.state.selected = null;
+      Civ.state.reachable = null;
+      Civ.tileAt(city.x, city.y).road = false;
+      delete p.explored[Civ.idx(x - 1, y)];
+      r.draw();
+      const before = directions.map(([dx, dy]) => sample(dx, dy));
+      Civ.tileAt(x, y).road = true;
+      Civ.tileAt(x, y - 1).road = true;
+      Civ.tileAt(x + 1, y - 1).road = true;
+      Civ.tileAt(x - 1, y).road = true; // unexplored
+      r.draw();
+      return directions.map(([dx, dy], i) => sample(dx, dy) !== before[i]);
+    });
+    assert(roads[0] && roads[1] && roads[2], 'vertical, diagonal and city links are visible');
+    assert(!roads[3] && !roads[4], 'no extensions into fog or unconnected terrain');
+    await page.screenshot({ path: 'test/shots/10-road-built.png' });
 
     console.log('errors:', errors.length ? errors : 'none');
     await browser.close();

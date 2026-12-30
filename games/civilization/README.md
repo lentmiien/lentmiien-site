@@ -18,10 +18,12 @@ python3 -m http.server 8000
 
 ## How to play
 
-- **Expand** — move a **Settler** to open land, select it, *Found City*.
+- **Expand** — move a **Settler** to open land and press *Found City*.
+  Review the resource bonuses and total output from the 3×3 area before
+  consuming the settler. Cancel to compare another site.
   Settlers (and later the **Engineer**) can also **⛏ Build Road** on
-  their tile: roads cut land movement cost to 1, so your army travels
-  faster along them.
+  their tile: roads cut land movement cost to 1 and connect visually to
+  adjacent roads and cities, including diagonals.
 - **Cross the sea** — a land unit standing on the coast next to a friendly
   transport (**Ship**, **Transport Ship**, **War Galley** or **Carrack**)
   gets a
@@ -34,13 +36,15 @@ python3 -m http.server 8000
   - **Science** → research
   Hover any explored tile to see exactly what its terrain does
   (yields, movement cost, defense).
-- **Research** — pick the next tech in the Technology panel (right side).
-  Techs grant per-city yield bonuses and unlock new units/buildings.
-  The panel has three display modes: **HIDDEN** (era titles only — click
-  one to expand its list), **SELECTABLE** (only the techs you can
-  research now) and **ALL** (the entire tree).
+- **Research** — press **Research** or `R` to open the technology tree.
+  Drag or scroll the diagram, use **Overview** to fit the whole tree, or
+  jump to available technologies or a specific era. Select a card to
+  inspect its prerequisites, benefits, research time and successors.
+  Only available technologies can be started. Switching keeps stored science.
+  The Empire panel also has a compact technology index.
 - **Conquer** — select a military unit and click a **blue tile** to move,
-  or click an adjacent **enemy unit** to attack (attacking starts a war).
+  or click a red target to attack (attacking starts a war). Defeat the
+  whole garrison to take a city. Attack an undefended city directly.
   Wipe out every enemy city to win; lose all of yours and you're done.
 - **Diplomacy** — declare war or make peace with any rival. While at peace,
   you may offer a rival a **100-gold gift** (🎁); each gift makes that
@@ -59,7 +63,17 @@ python3 -m http.server 8000
 - **World Rankings** — the right panel shows which civilization is leading
   (cities, units, techs, wonders).
 
-Controls: drag to pan, mouse wheel to zoom, `Enter` to end turn.
+## Controls
+
+- **Phone** — tap to select or move, drag to pan, pinch to zoom and hold
+  to inspect terrain. Tap a selected unit again or open **Actions** for
+  orders and stacked units. **Empire** contains diplomacy, rankings, game
+  controls and the event log. **Map ×** dismisses a panel.
+- **Navigation** — cycle cities (`C`), idle cities (`I`), units (`U`) and
+  unmoved units (`N`). Hold Shift to reverse. Counts update after orders.
+  **Skip turn** leaves a unit in place and removes it from the unmoved list.
+- **Desktop** — drag to pan, use the mouse wheel to zoom at the pointer,
+  press `Enter` to end a turn on the map and `Esc` to close a dialog.
 
 ## Mechanics (Civ-1 inspired)
 
@@ -86,7 +100,7 @@ Controls: drag to pan, mouse wheel to zoom, `Enter` to end turn.
 - **Production carry-over**: switching a city's production keeps the
   shields already invested (absolute, not percentage); over-cost items
   finish at the end of the turn with the excess shields discarded.
-- **Settlers** cross any land terrain (they are never stuck) and build
+- **Settlers** cross passable land and build
   roads; the **Engineer** (unlocked by Locomotion) builds roads too.
 - 22 regular buildings (farm, monument, barracks, wall, market, temple,
   library, aqueduct, castle, academy, lighthouse, observatory, university,
@@ -113,13 +127,14 @@ Controls: drag to pan, mouse wheel to zoom, `Enter` to end turn.
 
 ## Tests
 
-Headless engine tests (no browser needed):
+Run the headless engine checks with `npm test` in this directory. Individual checks and simulations include
 
 ```bash
 node test/smoke.js    [seed] [turns] [easy|normal|hard]   # sanity play N turns
 node test/aggro.js    [seed] [turns] [easy|normal|hard]   # aggressive bot → victory/elimination
 node test/reachable.js                                                # movement / corner-cut / domains
 node test/engine2.js                                                  # domains, costCap, roads, wonders, stacking
+node test/strategy.js                                                 # sites, combat, naval production, healing
 node test/gifts.js                                                    # gold-gift diplomacy
 node test/transport.js                                                # board -> sail -> disembark, sunk carrier
 node test/progress-carry.js                                           # shield carry-over, content sizes, cost scaling
@@ -128,7 +143,8 @@ node test/progress-carry.js                                           # shield c
 Browser integration tests (Playwright + Chromium; screenshots in `test/shots/`):
 
 ```bash
-npm install playwright     # once (Chromium binaries may already be cached)
+npm ci                      # install the pinned game dependencies
+npm run test:mobile         # touch gestures, rotation, navigation, research, founding
 node test/browser-test.js   # start, build, tech, move, gifts, mute
 node test/ui-flow.js        # stacking UI, road action, terrain tooltips
 node test/transport-ui.js   # ⛴ Board button -> aboard -> sail -> ⚓ Disembark; colossal map
@@ -145,7 +161,20 @@ js/mapgen.js    seeded value-noise world generation + start spots
 js/game.js      engine: turns, yields, movement (domains/roads), combat, tech, wonders, capture
 js/ai.js        heuristic AI opponents (research/build/expand/war/wonders)
 js/render.js    canvas renderer: tiles, roads, cities, units, camera, hover
+js/research.js  connected technology viewer and research selection
 js/sound.js     tiny WebAudio bleeps (turn / tech / war / win / lose)
 js/ui.js        panels, selection/stacking, build tooltips, rankings, diplomacy, overlays
 test/           headless + browser tests and screenshots
 ```
+
+## Security contract for the game controls and research viewer
+
+This is a fully public, anonymous, single-browser game. The code and art
+are public static assets eligible for ordinary static caching. No machine
+principal, capability, object scope, admin override, server mutation, CSRF
+token, upload, private storage, analytics, security log or outbound service
+is involved. The existing map sizes, local rules and fixed technology list
+bound the work. Game state stays in memory until restart or reload. DOM
+labels use text nodes or escaped local data. Tests cover unavailable actions,
+unexplored tiles, invalid sites and locked technologies. Deployment uses the
+existing static route with no new configuration or migration.
