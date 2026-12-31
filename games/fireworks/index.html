@@ -16,7 +16,7 @@
 <body>
   <main id="scene">
     <div id="land"></div>
-    <canvas id="sky" aria-label="Fireworks over Lake Kawaguchi. Click the sky to launch, drag to orbit or scroll to zoom."></canvas>
+    <canvas id="sky" aria-label="Fireworks over Lake Kawaguchi. Click the sky to launch or scroll to zoom."></canvas>
   </main>
   <header>
     <div class="identity">
@@ -40,19 +40,26 @@
       <label>Volume <output for="volume"></output><input id="volume" type="range" min="0" max="100" value="65"></label>
       <label>Wind <output for="wind"></output><input id="wind" type="range" min="-10" max="10" value="3"></label>
       <label>Zoom <output for="zoom"></output><input id="zoom" type="range" min="75" max="160" value="100"></label>
-      <label>Camera angle <output for="angle"></output><input id="angle" type="range" min="-35" max="35" value="0"></label>
       <div><button id="pause">Pause show</button><button id="hide">Hide controls</button></div>
-      <p>Tap the sky to launch. Drag to orbit. Double-tap to toggle controls.</p>
+      <p>Scroll through the shells and choose one to launch. Tap the sky to aim. Double-tap to toggle controls.</p>
     </section>
   </header>
   <footer>
     <button id="auto" role="switch" aria-checked="true" title="Toggle automatic launches (A)"><i></i>Auto show</button>
-    <div id="selector" role="group" aria-label="Choose and launch a shell"></div>
+    <div id="picker">
+      <button id="previous" aria-label="Previous shells" aria-controls="selector" disabled>
+        <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <div id="selector" role="group" aria-label="Choose and launch a shell"></div>
+      <button id="next" aria-label="More shells" aria-controls="selector">
+        <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+    </div>
     <button id="finale" title="Launch the grand finale (Enter)">
       <svg viewBox="0 0 24 24"><path d="M11 4c1 7 2 8 9 9-7 1-8 2-9 9-1-7-2-8-9-9 7-1 8-2 9-9Z"/><path d="M19 2v6m-3-3h6M5 3v4M3 5h4"/></svg>
       <span>Finale</span>
     </button>
-    <div id="hint"><svg viewBox="0 0 24 24"><path d="M5 3l15 10-7 1-3 7z"/></svg>Tap sky to launch <b>·</b> Drag to orbit</div>
+    <div id="hint"><svg viewBox="0 0 24 24"><path d="M5 3l15 10-7 1-3 7z"/></svg>Tap sky to launch <b>·</b> Scroll for more shells</div>
   </footer>
   <button hidden id="resume">Resume show</button>
   <div id="notice" role="status"></div>

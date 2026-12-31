@@ -6,10 +6,82 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const url = pathToFileURL(path.resolve(__dirname, '../../games/fireworks/index.html')).href;
 
+async function checkPicker(page, touch) {
+  const strip = page.locator('#selector');
+  const buttons = strip.locator('button');
+  const names = await page.evaluate(() => Hanabi.shells.map(shell => shell.label || shell.name));
+  assert(names.length >= 30);
+  assert.deepEqual(await buttons.allTextContents(), names);
+  assert(await strip.evaluate(s => s.scrollWidth > s.clientWidth));
+  assert(await page.isDisabled('#previous'));
+  await page.click('#next');
+  await page.waitForSelector('#previous:enabled');
+  await page.click('#previous');
+  await page.waitForSelector('#previous:disabled');
+  if (touch) {
+    const portrait = page.viewportSize();
+    await page.setViewportSize({ width: 568, height: 320 });
+    // Fractional thumbnail widths must not cause the edges to drift on later pages.
+    const columns = await strip.evaluate(s => Math.round(s.clientWidth / s.firstElementChild.getBoundingClientRect().width));
+    assert(columns > 0);
+    for (let i = columns; i < names.length; i += columns) {
+      await page.click('#next');
+      assert(await strip.evaluate(s => {
+        const x = s.getBoundingClientRect().left;
+        return [...s.children].some(b => Math.abs(b.getBoundingClientRect().left - x) <= 1);
+      }));
+    }
+    await page.waitForSelector('#next:disabled');
+    await page.setViewportSize(portrait);
+    await buttons.first().focus();
+    await page.waitForSelector('#previous:disabled');
+  }
+  const { x, y, width, height } = await strip.boundingBox();
+  const midY = y + height / 2;
+  await page.mouse.move(x + width * .8, midY);
+  await page.mouse.down();
+  await page.mouse.move(x + width * .2, midY, { steps: 5 });
+  await page.mouse.up();
+  assert(await strip.evaluate(s => s.scrollLeft > s.clientWidth / 2));
+  const before = await strip.evaluate(s => s.scrollLeft);
+  await page.mouse.wheel(0, 120);
+  await page.waitForFunction(left => document.querySelector('#selector').scrollLeft > left, before);
+  if (touch) {
+    const session = await page.context().newCDPSession(page);
+    const start = await strip.evaluate(s => s.scrollLeft);
+    try {
+      for (let i = 0; i <= 8; ++i) {
+        await session.send('Input.dispatchTouchEvent', {
+          type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x: x + width * (.85 - i * .09), y: midY }]
+        });
+      }
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForFunction(left => document.querySelector('#selector').scrollLeft > left, start);
+    } finally {
+      await session.detach();
+    }
+  }
+  assert.equal(await page.inputValue('#zoom'), '100');
+  await buttons.first().focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator(':focus').innerText(), 'Peony');
+  await page.keyboard.press('End');
+  await page.waitForSelector('#next:disabled');
+  assert.equal(await page.locator(':focus').innerText(), names.at(-1));
+  assert.equal(await strip.locator('[aria-pressed=true]').innerText(), 'Bloom');
+  assert(await page.isVisible('#resume'), 'Browsing should not launch a shell');
+  await page.keyboard.press('Enter');
+  assert.equal(await strip.locator('[aria-pressed=true]').innerText(), names.at(-1));
+  assert(await page.isHidden('#resume'));
+  await page.keyboard.press('Home');
+  await page.waitForSelector('#previous:disabled');
+}
+
 async function check(browser, software) {
   const page = await browser.newPage({
     viewport: software ? { width: 360, height: 740 } : { width: 1280, height: 720 },
     reducedMotion: 'reduce',
+    hasTouch: software,
     offline: true
   });
   try {
@@ -26,7 +98,14 @@ async function check(browser, software) {
     });
     await page.goto(url);
     await page.waitForSelector('#resume:visible');
-    assert.equal(await page.locator('#selector button').count(), 6);
+    assert.equal(await page.locator('#angle').count(), 0);
+    const land = await page.locator('#land').boundingBox();
+    await page.mouse.move(120, 200);
+    await page.mouse.down();
+    await page.mouse.move(254, 200);
+    await page.mouse.up();
+    assert.deepEqual(await page.locator('#land').boundingBox(), land);
+    assert(await page.isVisible('#resume'), 'Dragging the sky should not launch a shell');
     const details = await page.evaluate(() => {
       const canvas = document.createElement('canvas');
       canvas.width = 600;
@@ -63,13 +142,23 @@ async function check(browser, software) {
       const remaining = litPixels(0);
       show.tap(0, 300, 150);
       show.step(2.6);
-      return { gpu: renderer.gpu, bright, remaining, next: litPixels(180) };
+      const next = litPixels(180);
+      show.step(20);
+      const type = Hanabi.shells.findIndex(shell => shell.name === 'Ghost');
+      show.burst({ x: 0, y: 180, z: 0, type, size: 1 });
+      show.step(.84);
+      const first = litPixels(180);
+      show.step(.8);
+      const dark = litPixels(180);
+      show.step(.67);
+      return { gpu: renderer.gpu, bright, remaining, next, first, dark, second: litPixels(180) };
     });
     assert.equal(details.gpu, !software);
     assert(details.bright > 50, 'Expected luminous particles');
     assert.equal(details.remaining, 0, 'Old fireworks should clear from the sky and water');
     assert(details.next > 50, 'Expected a fresh burst after the sky cleared');
-    await page.click('#resume');
+    assert(details.first > 50 && details.dark === 0 && details.second > 50, 'Ghost should go dark and reignite');
+    await checkPicker(page, software);
     await page.click('#audio');
     assert.equal(await page.getAttribute('#audio', 'aria-pressed'), 'true');
     await page.keyboard.press('m');
@@ -78,14 +167,14 @@ async function check(browser, software) {
     assert.equal(await page.getAttribute('#auto', 'aria-checked'), 'false');
     await page.click('#selector button:nth-child(4)');
     assert.equal(await page.locator('#selector [aria-pressed=true]').innerText(), 'Palm');
+    await page.keyboard.press('0');
+    assert.equal(await page.locator('#selector [aria-pressed=true]').innerText(), 'Star');
     await page.mouse.move(120, 200);
-    await page.mouse.down();
-    await page.mouse.move(254, 200);
-    await page.mouse.up();
-    assert(Number(await page.inputValue('#angle')) > 0);
+    await page.mouse.wheel(0, -120);
+    await page.waitForFunction(() => document.querySelector('#zoom').value === '105');
     await page.click('#settings');
     await page.click('#reset');
-    assert.equal(await page.inputValue('#angle'), '0');
+    assert.equal(await page.inputValue('#zoom'), '100');
     await page.click('#hide');
     assert(await page.locator('footer').evaluate(footer => footer.inert));
     await page.keyboard.press('h');
@@ -99,7 +188,7 @@ async function check(browser, software) {
           const NativeContext = window.AudioContext;
           try {
             window.AudioContext = function () { return new OfflineAudioContext(2, hz * 2, hz); };
-            const engine = new LakeSound(new Hanabi.Camera());
+            const engine = new LakeSound();
             engine.prepare();
             engine.active = true;
             engine.setVolume(.65);

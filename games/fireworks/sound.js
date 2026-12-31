@@ -1,8 +1,7 @@
 'use strict';
 
 class LakeSound {
-  constructor(camera) {
-    this.camera = camera;
+  constructor() {
     this.active = false;
     this.suspended = false;
     this.volume = .65;
@@ -159,12 +158,9 @@ class LakeSound {
   }
 
   emit(time, type, p, size, extra = 0) {
-    const c = this.camera;
-    const across = p.x * c.cos + p.z * c.sin;
-    const depth = 460 + p.z * c.cos - p.x * c.sin;
-    const distance = Math.hypot(depth, across, p.y);
+    const distance = Math.hypot(Hanabi.cameraDistance + p.z, p.x, p.y);
     if (this.pending.length < 96) {
-      this.pending.push({ when: time + distance / 343 + extra, type, size, distance, pan: Hanabi.clamp(across / distance * 1.45, -.96, .96) });
+      this.pending.push({ when: time + distance / 343 + extra, type, size, distance, pan: Hanabi.clamp(p.x / distance * 1.45, -.96, .96) });
     }
   }
 

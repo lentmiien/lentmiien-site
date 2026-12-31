@@ -43,9 +43,8 @@ describe('Hanabi standalone show', () => {
     expect(vectors.every(v => Math.abs(1 - Math.hypot(...v)) < 1e-6)).toBe(true);
   });
 
-  test('aiming in the rotated view gives the selected impact point', () => {
+  test('zoom preserves the selected impact point on the fixed launch plane', () => {
     const camera = new Camera();
-    camera.angle = -31;
     camera.zoom = 1.15;
     camera.resize(1300, 800);
     const show = new Show(camera, () => {});
@@ -53,9 +52,52 @@ describe('Hanabi standalone show', () => {
     expect(show.tap(2, 334, 253)).toBe(true);
     const rocket = show.rockets[0];
     advance(rocket, rocket.life, show.wind);
+    expect(rocket.z).toBe(0);
     camera.project(rocket.x, rocket.y, rocket.z);
     expect(camera.x).toBeCloseTo(334);
     expect(camera.y).toBeCloseTo(253);
+  });
+
+  test.each(shells.map((shell, i) => [shell.name, i]))('%s launches, burns and clears', (name, type) => {
+    const show = new Show(new Camera(), () => {});
+    show.auto = false;
+    show.density = .12;
+    expect(show.tap(type, 640, 226)).toBe(true);
+    show.step(show.rockets[0].life + .22);
+    expect(show.stars.length).toBeGreaterThan(0);
+    expect(show.stars.every(p => [p.x, p.y, p.z, p.life, ...p.color, ...p.end].every(Number.isFinite))).toBe(true);
+    show.step(20);
+    for (const group of ['rockets', 'stars', 'secondary', 'lights', 'flashes', 'smoke']) expect(show[group]).toHaveLength(0);
+    expect(show.dust.every(p => p.age >= p.life)).toBe(true);
+  });
+
+  test('each Crossette comet splits once into four short-lived stars', () => {
+    const events = [];
+    const show = new Show(new Camera(), type => events.push(type));
+    const type = shells.findIndex(shell => shell.name === 'Crossette');
+    show.burst({ x: 0, y: 180, z: 0, type, size: 1 });
+    const parents = show.stars.filter(p => p.cross).length;
+    expect(parents).toBeGreaterThan(0);
+    show.step(1.2);
+    expect(events.filter(event => event === 'pop')).toHaveLength(parents);
+    expect(show.stars).toHaveLength(parents * 4);
+    expect(show.stars.every(p => !p.cross && !p.split)).toBe(true);
+  });
+
+  test('the automatic show cycles through every new pattern', () => {
+    const show = new Show(new Camera(), () => {});
+    const patterns = shells.filter(shell => shell.layers);
+    const featured = [];
+    for (let i = 0; i < 100 && featured.length < patterns.length; i++) {
+      show.choreograph();
+      for (const cue of show.queue) {
+        if (cue.args && shells[cue.args[0]].layers) featured.push(shells[cue.args[0]]);
+      }
+      show.queue.length = 0;
+      show.time = show.next;
+    }
+    expect(patterns.length).toBeGreaterThanOrEqual(24);
+    expect(featured).toEqual(patterns);
   });
 
   test('rejects invalid shells, coordinates and repeated launches', () => {
@@ -89,9 +131,9 @@ describe('Hanabi standalone show', () => {
     expect(show.dust.every(p => p.age >= p.life)).toBe(true);
   });
 
-  test('audio propagation depends on distance and listening angle, even before enabling sound', () => {
+  test('audio propagation depends on distance and position, even before enabling sound', () => {
     const Sound = vm.runInNewContext(read('sound.js') + '\nLakeSound', { Hanabi });
-    const audio = new Sound(new Camera());
+    const audio = new Sound();
     audio.emit(5, 'burst', { x: -125, y: 180, z: 49 }, 1);
     const event = audio.pending[0];
     expect(event.when).toBeCloseTo(5 + Math.hypot(125, 180, 509) / 343);

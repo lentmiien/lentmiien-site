@@ -15,10 +15,11 @@ The site automatically serves this folder at `/fireworks/` on startup. The stand
 
 | Action | Control |
 | --- | --- |
-| Select and fire a shell | Click its thumbnail or press 1–6 |
+| Browse the 30 shells | Swipe or drag the strip, use the mouse wheel over it, or click either chevron |
+| Browse with the keyboard | Tab to a shell, then use Left, Right, Home or End |
+| Select and fire a shell | Click its thumbnail or press Enter on the focused shell. Keys 1–9 and 0 fire the first ten |
 | Aim the selected shell | Tap or click the sky |
-| Rotate the view | Drag horizontally |
-| Zoom | Scroll or use Settings |
+| Zoom | Scroll over the sky or use Settings |
 | Toggle automatic launches | A |
 | Trigger a 15-second finale | Enter |
 | Toggle sound | M |
@@ -26,14 +27,30 @@ The site automatically serves this folder at `/fireworks/` on startup. The stand
 | Show or hide controls | H or double-tap |
 | Fullscreen when supported | F |
 
-Settings includes volume, wind, zoom and camera angle. The finale runs independently of Auto show. Turning Auto show off lets the current launches finish.
+Settings includes volume, wind and zoom. The view stays pointed at Mount Fuji. Auto show interleaves the 24 new patterns with classic salvos. The finale runs independently of Auto show. Turning Auto show off lets the current launches finish.
 
 ## Simulation
 
-- `show.js` simulates motion in metres and seconds. Stars expand in three dimensions, decelerate in moving air, shed embers, change colour and fall under gravity. The longer-lived willow uses a decreasing drag coefficient. The camera orbits the launch field and converts sky clicks back to world coordinates.
+- `show.js` simulates motion in metres and seconds. Stars expand in three dimensions, decelerate in moving air, shed embers, change colour and fall under gravity. The longer-lived willow uses a decreasing drag coefficient. The camera projects the scene in perspective and converts sky clicks back to world coordinates.
 - `renderer.js` projects the trajectories into a WebGL 2 scene. The shader combines streaks, cooling sparks, a low-resolution pass for illuminated smoke, bloom and a distorted reflection of the current frame. Without WebGL 2 the game uses a simpler Canvas 2D renderer with the same 3D motion. The Mount Fuji backdrop uses a generated panorama.
 - `sound.js` combines short recorded transients, synthesized pressure pulses, filtered noise, whistles and crackling. Each source is panned and delayed by its distance from the camera at 343 m/s. Discrete echoes and a stereo impulse response simulate the surrounding shores. A pause suspends Web Audio and the simulation together.
 - `app.js` handles input, reduced motion, visibility changes and adaptive resolution. The simulation caps the number of live stars at 5,400 and uses a circular pool of 46,000 embers. It allows at most 56 concurrent sound sources.
+
+## Adding a shell
+
+Append a `pattern` to the `shells` array in `show.js`. Each `layer` specifies a star count, a colour and optional settings. Without a shape the stars spread over a sphere. A shape function takes a star index, the count and the burst centre, and returns an initial direction vector scaled by the desired relative speed.
+
+For example, this adds two tilted rings around a central burst.
+
+```js
+pattern('Twins', [
+  layer(84, pink, { shape: circle(.95, .55), end: gold }),
+  layer(84, blue, { shape: circle(.95, -.55), end: silver }),
+  layer(52, lemon, { power: .28, trail: .48, shed: 8 })
+], { whistle: true, preview: 1.1 })
+```
+
+The selector draws a thumbnail by simulating the burst for `preview` seconds. The automatic show cycles through the patterns in order. Keep the six classic shells in place because the opening and finale reference them by index.
 
 ## References and assets
 

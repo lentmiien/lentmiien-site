@@ -6,7 +6,7 @@
   const sky = $('sky');
   let renderer = new FireworksRenderer(sky);
   const camera = new Camera();
-  const audio = new LakeSound(camera);
+  const audio = new LakeSound();
   const show = new Show(camera, (...args) => audio.emit(show.time, ...args));
   const selector = $('selector');
   let selected = 0;
@@ -38,57 +38,72 @@
     const widthPx = Math.max(w * 1.14, w * 1.16 * ratio, h * 1.05 * ratio);
     const offset = Math.min(0, .38 * w - .18 * widthPx);
     land.style.width = widthPx + 'px';
-    land.style.left = (w * (.5 + camera.angle * .17) + offset) + 'px';
+    land.style.left = (w * .5 + offset) + 'px';
     if (paused && !lost) renderer.draw(show);
   }
 
+  // Sample the real burst once, without smoke rendering, sound or loose embers.
+  // Fit the luminous stars and their trails to a small, transparent thumbnail.
   function icon(canvas, type) {
+    const shell = shells[type];
+    const preview = new Show(camera, () => {});
+    preview.density = 0;
+    preview.wind = 0;
+    preview.burst({ x: 0, y: 180, z: 0, size: 1, type, colors: [shell.color, shells[0].color, shells[4].color] });
+    preview.step(shell.preview || .96);
+    const paths = preview.stars.map(star => {
+      const p = { ...star };
+      const dt = -Math.min(p.trail, p.age) / 5;
+      return Array.from({ length: 6 }, (_, j) => {
+        if (j) Hanabi.advance(p, dt, 0);
+        const k = Hanabi.cameraDistance / (Hanabi.cameraDistance + p.z);
+        return [p.x * k, 180 - p.y * k];
+      });
+    });
+    const points = paths.flat();
+    const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+    const left = Math.min(...xs), top = Math.min(...ys);
+    const w = Math.max(...xs) - left, h = Math.max(...ys) - top;
+    const scale = 108 / Math.max(w, h, 1);
     const ctx = canvas.getContext('2d');
     canvas.width = canvas.height = 128;
-    ctx.translate(64, type === 2 || type === 3 ? 50 : 64);
+    ctx.translate(64, 64);
+    ctx.scale(scale, scale);
+    ctx.translate(-left - w / 2, -top - h / 2);
     ctx.globalCompositeOperation = 'lighter';
-    const colors = ['#ffad37', '#ff4c9b', '#ffc05a', '#4bf5be', '#7db3ff', '#ff673d'];
-    const color = colors[type];
-    const ring = type === 4, falling = type === 2 || type === 3;
-    const count = [52, 92, 32, 13, 46, 23][type];
-    for (let i = 0; i < count; i++) {
-      const a = i * Math.PI * 2 / count;
-      const radius = ring ? 49 : random(type === 1 ? 12 : 29, 56);
-      const x = Math.cos(a) * radius;
-      let y = Math.sin(a) * radius;
-      if (falling) y = y * .54 + 29;
-      if (ring) y *= .84;
-      ctx.strokeStyle = color;
-      ctx.fillStyle = i % 4 ? color : '#fff4cc';
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 7;
-      ctx.lineWidth = type === 3 ? 3 : 1.4;
-      if (!ring && type !== 1) {
-        ctx.beginPath();
-        ctx.moveTo(x * .11, y * .11);
-        ctx.quadraticCurveTo(x * .74, y * .44 - (falling ? 54 : 3), x, y);
-        ctx.stroke();
+    paths.forEach((path, i) => {
+      const star = preview.stars[i];
+      const color = star.color.map(v => Math.round(255 * Math.sqrt(v)));
+      const radius = star.width * (paths.length > 175 ? 1.14 : 1.61) / scale;
+      ctx.strokeStyle = ctx.fillStyle = 'rgb(' + color.join(',') + ')';
+      if (star.trail > .2) {
+        ctx.lineWidth = radius * .86;
+        for (let j = 1; j < path.length; j++) {
+          ctx.globalAlpha = (1 - j / path.length) * (paths.length > 100 ? .54 : .92);
+          ctx.beginPath();
+          ctx.moveTo(...path[j - 1]);
+          ctx.lineTo(...path[j]);
+          ctx.stroke();
+        }
       }
-      if (type === 5) {
-        for (let j = 0; j < 8; j++) ctx.fillRect(x + random(-10, 10), y + random(-10, 10), 3, 3);
-      }
+      ctx.globalAlpha = .12;
       ctx.beginPath();
-      ctx.arc(x, y, random(1.4, 3.1), 0, Math.PI * 2);
+      ctx.arc(...path[0], radius * 2.4, 0, Math.PI * 2);
       ctx.fill();
-    }
-    if (ring) {
-      ctx.strokeStyle = '#ffb270';
-      ctx.setLineDash([2, 5]);
-      ctx.lineWidth = 4;
+      ctx.globalAlpha = .89;
       ctx.beginPath();
-      ctx.arc(0, 0, 23, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+      ctx.arc(...path[0], radius, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
 
   function select(index) {
     selected = index;
-    [...selector.children].forEach((button, i) => button.setAttribute('aria-pressed', i === selected));
+    [...selector.children].forEach((button, i) => {
+      button.setAttribute('aria-pressed', i === selected);
+      button.tabIndex = i === selected ? 0 : -1;
+    });
+    selector.children[index].scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (paused) setPaused(false);
     show.tap(index, camera.width * random(.35, .65), camera.height * random(.29, .41));
     $('hint').classList.add('fade');
@@ -99,12 +114,68 @@
     const canvas = document.createElement('canvas');
     icon(canvas, i);
     button.append(canvas, shell.label || shell.name);
-    button.title = shell.name + ' (' + (i + 1) + ')';
+    button.title = i < 10 ? shell.name + ' (' + (i + 1) % 10 + ')' : shell.name;
     button.setAttribute('aria-label', shell.label ? shell.label + ' (' + shell.name + ')' : shell.name);
     button.setAttribute('aria-pressed', i === selected);
+    button.tabIndex = i === selected ? 0 : -1;
     button.onclick = () => select(i);
     selector.append(button);
   });
+
+  function scrollButtons() {
+    $('previous').disabled = selector.scrollLeft < 1;
+    $('next').disabled = selector.scrollLeft + selector.clientWidth >= selector.scrollWidth - 1;
+  }
+  selector.onscroll = scrollButtons;
+  new ResizeObserver(scrollButtons).observe(selector);
+  function pageShells(direction) {
+    // Align to a thumbnail so rounding fractional pixel widths never adds up.
+    const width = selector.scrollWidth / shells.length;
+    const index = Math.round((selector.scrollLeft + direction * selector.clientWidth) / width);
+    selector.scrollTo({
+      left: index * width,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    });
+  }
+  $('previous').onclick = () => pageShells(-1);
+  $('next').onclick = () => pageShells(1);
+  selector.onwheel = e => {
+    if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    const unit = e.deltaMode === 1 ? 24 : e.deltaMode === 2 ? selector.clientWidth : 1;
+    selector.scrollLeft += e.deltaY * unit;
+  };
+
+  // Touch and trackpads scroll natively. Capture mouse drags on the strip
+  // once they move far enough to distinguish them from a button click.
+  let drag;
+  selector.onpointerdown = e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    drag = { x: e.clientX, left: selector.scrollLeft };
+    e.target.setPointerCapture(e.pointerId);
+  };
+  selector.onpointermove = e => {
+    if (!drag || e.pointerType !== 'mouse') return;
+    const dx = drag.x - e.clientX;
+    if (!drag.moved && Math.abs(dx) < 6) return;
+    if (!drag.moved) {
+      selector.setPointerCapture(e.pointerId);
+      selector.classList.add('dragging');
+      drag.moved = true;
+    }
+    selector.scrollLeft = drag.left + dx;
+  };
+  selector.onpointerup = selector.onpointercancel = () => {
+    drag = null;
+    selector.classList.remove('dragging');
+  };
+  selector.onkeydown = e => {
+    const i = [...selector.children].indexOf(e.target);
+    const next = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: shells.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    selector.children[Hanabi.clamp(next, 0, shells.length - 1)].focus();
+  };
 
   function panel(open) {
     $('panel').hidden = !open;
@@ -128,7 +199,6 @@
     };
     audio.setVolume(read('volume', '%') / 100);
     camera.zoom = read('zoom', '%') / 100;
-    camera.angle = read('angle', '°');
     show.wind = read('wind', ' m/s');
     resize();
   }
@@ -173,38 +243,30 @@
   };
   document.onfullscreenchange = () => $('full').setAttribute('aria-pressed', !!document.fullscreenElement);
 
-  let drag;
+  let press;
   let lastTap;
   sky.onpointerdown = e => {
     if (!e.isPrimary || e.button !== 0) return;
     if (!$('panel').hidden) return panel(false);
     sky.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, y: e.clientY, angle: camera.angle, id: e.pointerId };
+    press = { x: e.clientX, y: e.clientY, id: e.pointerId };
   };
   sky.onpointermove = e => {
-    if (!drag || drag.id !== e.pointerId) return;
-    const dx = e.clientX - drag.x;
-    if (drag.moved || Math.hypot(dx, e.clientY - drag.y) > 6) {
-      drag.moved = true;
-      $('angle').value = drag.angle + dx * 87 / camera.width;
-      settings();
-    }
+    if (press?.id === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) press = null;
   };
-  sky.onpointercancel = () => { drag = null; };
+  sky.onpointercancel = () => { press = null; };
   sky.onpointerup = e => {
-    if (!drag || drag.id !== e.pointerId) return;
-    if (!drag.moved) {
-      if (lastTap && e.timeStamp - lastTap.time < 300 &&
-        Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24) {
-        controls(!clean);
-        lastTap = null;
-      } else {
-        lastTap = { time: e.timeStamp, x: e.clientX, y: e.clientY };
-        if (paused) setPaused(false);
-        show.tap(selected, e.clientX, e.clientY);
-      }
+    if (press?.id !== e.pointerId) return;
+    press = null;
+    if (lastTap && e.timeStamp - lastTap.time < 300 &&
+      Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24) {
+      controls(!clean);
+      lastTap = null;
+    } else {
+      lastTap = { time: e.timeStamp, x: e.clientX, y: e.clientY };
+      if (paused) setPaused(false);
+      show.tap(selected, e.clientX, e.clientY);
     }
-    drag = null;
     $('hint').classList.add('fade');
   };
   sky.onwheel = e => {
@@ -225,7 +287,7 @@
       return;
     }
     if (e.target.tagName === 'INPUT' || (e.target.tagName === 'BUTTON' && (k === ' ' || k === 'enter'))) return;
-    if (/^[1-6]$/.test(k)) select(Number(k) - 1);
+    if (/^[0-9]$/.test(k)) select((Number(k) + 9) % 10);
     else if (k === ' ') setPaused(!paused);
     else if (k === 'h') controls(!clean);
     else {

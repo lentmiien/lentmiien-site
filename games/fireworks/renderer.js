@@ -336,7 +336,12 @@ const FireworksRenderer = (() => {
       if (c.depth < 42 || x < -c.width || x > c.width * 2 || y < -c.height) return;
       const u = p.age / p.life;
       const scale = clamp(c.k * .49 * Math.min(1, .53 + p.size * .61), .61, 1.75);
-      const fade = rocket ? 1 : Math.min(1, (1 - u) * 4.6);
+      let fade = rocket ? 1 : Math.min(1, (1 - u) * 4.6);
+      if (p.ghost) {
+        // A dark interval separates the two compositions in a ghost star.
+        fade *= clamp((Math.abs(u - .49) - .11) * 13, 0, 1);
+        if (!fade) return;
+      }
       const flicker = Math.sin(p.seed + p.age * 29);
       const strobe = p.strobe && u > .47 ? .19 + .81 * Math.max(0, Math.sin(p.age * 24 + p.seed)) : 1;
       const heat = (1 + flicker * .22) * fade * strobe;
@@ -405,7 +410,7 @@ const FireworksRenderer = (() => {
       }
       const smoke = this.count;
       for (const [u, v, r, phase] of this.sky) {
-        const x = ((u + c.angle * .003 + 1) % 1) * c.width;
+        const x = u * c.width;
         const y = v * c.height;
         const f = phase * (.22 + .09 * Math.sin(phase * 121 + show.time)) * (1 - v);
         this.add(x, y, x, y, f * .8, f * .87, f, r);
