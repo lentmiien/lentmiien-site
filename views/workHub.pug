@@ -156,6 +156,8 @@ block content
     if tab === 'knowledge'
       .wh-row.wh-between
         h2= entry ? 'Versions of ' + entry.title : 'Knowledge base'
+        unless entry
+          a(href="?tab=ask") Ask this hub →
         if entry
           if entry.archivedAt
             span.wh-tag Archived
@@ -186,6 +188,36 @@ block content
                     input(type="hidden" name="id" value=row._id)
                     p This keeps the version history and removes the entry from nightly suggestions and pending reviews.
                     button.secondary Archive
+    if tab === 'ask'
+      section#hub-ask(aria-labelledby="hub-ask-title")
+        .wh-card
+          h2#hub-ask-title Ask this hub
+          if hasKnowledge
+            p Describe a situation for advice based on past experience, or ask a factual question. The local model checks every active #[a(href="?tab=knowledge") knowledge entry].
+            form#hub-question(method="post" action=base + '/ask' autocomplete="off")
+              +csrf
+              label Your question
+                textarea(name="question" rows="5" required maxlength=questionLimit placeholder="What happened, what have you tried, and what do you need to decide?")
+              .wh-row
+                button#ask-submit(disabled) Ask
+                button#ask-stop.secondary(type="button" hidden) Stop
+                small#ask-status(role="status") Only you see the answer until you save it.
+            noscript Please enable JavaScript to ask a question.
+          else
+            p There are no active knowledge entries yet. #[a(href="?tab=review") Review suggestions] to publish knowledge for this hub.
+        if hasKnowledge
+          article#ask-result.wh-card(hidden aria-labelledby="ask-answer-title")
+            h2#ask-answer-title(tabindex="-1") Answer
+            .wh-text#ask-answer
+            details#ask-sources
+              summary
+              ul
+            .wh-save
+              p#ask-save-status(role="status") Save within an hour to share both messages with hub members and include them in daily summaries.
+              .wh-row
+                button#ask-save(type="button") Save to hub
+                a#ask-thread(hidden) View saved thread →
+                button#ask-discard.secondary(type="button") Discard
     if tab === 'review'
       h2 Knowledge review
       p Compare the evidence, edit the proposed entry if needed, and approve it to publish a version.
@@ -272,6 +304,8 @@ block content
           a(href=nextPage) Next →
 
 block script
+  if tab === 'ask' && hasKnowledge
+    script(src=formAssetUrl('work_hub_ask.js') defer)
   if tab === 'tasks'
     script(src=formAssetUrl('mypage_tasks.js') defer)
     script(src=formAssetUrl('account_dashboard.js') defer)

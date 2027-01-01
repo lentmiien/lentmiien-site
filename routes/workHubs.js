@@ -1,4 +1,5 @@
 const express = require('express');
+const { rateLimit } = require('express-rate-limit');
 const { createRequireCapabilities, PRIVATE_NO_STORE } = require('../middleware/requireCapabilities');
 const { createSessionCsrf } = require('../middleware/sessionCsrf');
 const { resolveLocalRedirect } = require('../utils/localRedirect');
@@ -9,6 +10,8 @@ const { allows, SECTIONS } = require('../services/accountSurfacePolicy');
 const { ongoingOrOverdueFilter } = require('../utils/scheduleTaskDates');
 const { Hub, Knowledge, Message, Report, Suggestion } = require('../models/work_hub');
 const { USE, MANAGE, roleCapabilityBundles, allowed, choices, isMember, objectId, HubError } = require('../services/workHubAccess');
+const { streamInquiry } = require('../controllers/workHubInquiryController');
+const { saveInquiry, QUESTION_LIMIT, ANSWER_LIMIT } = require('../services/workHubInquiry');
 const { historyQuery } = require('../services/workHubHistory');
 const { archive, review, reviewQueue } = require('../services/workHubReview');
 const { renderTranscriptMarkdown } = require('../utils/codexTranscriptPresentation');
@@ -19,7 +22,7 @@ const guard = capability => createRequireCapabilities({ capabilities: [capabilit
 const root = '/work-hubs';
 const size = 20;
 const taskSection = SECTIONS.find(section => section.id === 'tasks');
-const sharedTabs = { history: 'History', summaries: 'Daily summaries', knowledge: 'Knowledge', review: 'Review' };
+const sharedTabs = { history: 'History', summaries: 'Daily summaries', knowledge: 'Knowledge', ask: 'Ask', review: 'Review' };
 const invalid = () => new HubError(400, 'Check the submitted fields and try again.');
 function fields(input, keys) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
@@ -167,6 +170,10 @@ router.get('/:hubId', async (req, res) => {
       rows = await list(Knowledge.find({ hubId }).select('-embedding').sort({ archivedAt: 1, updatedAt: -1, _id: -1 }));
     }
   }
+  if (tab === 'ask') {
+    data.questionLimit = QUESTION_LIMIT;
+    data.hasKnowledge = !!await Knowledge.exists({ hubId, archivedAt: null });
+  }
   if (tab === 'review') {
     rows = await reviewQueue(hubId).skip(offset).limit(size + 1);
     const legacyIds = rows.filter(row => !row.topic).map(row => row.reportId);
@@ -195,6 +202,19 @@ post('/:hubId/messages', ['sender', 'title', 'text', 'parentId'], async (req, re
   message.threadId = parent?.threadId || message._id;
   await message.save();
   res.redirect(303, req.hubPath + (parent ? '?thread=custom:' + message.threadId : ''));
+});
+router.post('/:hubId/ask', rateLimit({
+  windowMs: 60000, limit: 6, keyGenerator: req => String(req.user._id),
+  standardHeaders: 'draft-8', legacyHeaders: false,
+  message: { error: 'Too many questions. Please wait a minute and try again.' },
+}));
+post('/:hubId/ask', ['question'], (req, res) => streamInquiry(req, res, value(req.body.question, QUESTION_LIMIT)));
+post('/:hubId/ask/save', ['threadId', 'replyId', 'question', 'answer', 'signature'], async (req, res) => {
+  const threadId = await saveInquiry(req.hub._id, req.user, {
+    threadId: req.body.threadId, replyId: req.body.replyId, signature: req.body.signature,
+    question: value(req.body.question, QUESTION_LIMIT), answer: value(req.body.answer, ANSWER_LIMIT),
+  });
+  res.json({ threadId });
 });
 post('/:hubId/links', ['label', 'url'], async (req, res) => {
   const link = { label: value(req.body.label, 60), url: linkUrl(req.body.url) };
@@ -241,6 +261,9 @@ router.use((error, req, res, next) => {
   if (!(error instanceof HubError)) {
     logger.error('Work hub operation failed', { category: 'work_hub', metadata: { operation: req.route?.path, errorName: error.name } });
     error = new HubError(503, 'Work hub temporarily unavailable. Please try again.');
+  }
+  if (req.route?.path === '/:hubId/ask' || req.route?.path === '/:hubId/ask/save') {
+    return res.status(error.status).type('json').json({ error: error.message });
   }
   res.status(error.status).render('accessDenied', { title: 'Work hub', message: error.message, user: req.user });
 });

@@ -85,3 +85,8 @@
 .wh-markdown table { border-collapse: collapse; }
 .wh-markdown :is(th,td) { padding: .4rem .7rem; border: 1px solid var(--border); }
 .wh-markdown th { background: var(--surface-2); }
+
+#hub-ask [hidden] { display: none; }
+#hub-ask textarea { resize: vertical; }
+#hub-ask button:disabled { opacity: .65; cursor: wait; }
+#hub-ask .wh-save { border-top: 1px solid var(--divider); margin-top: 1rem; padding-top: .5rem; }

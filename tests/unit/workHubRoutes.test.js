@@ -13,19 +13,24 @@ const { Hub, Message, Report, Suggestion, Knowledge } = require('../../models/wo
 const { processDay, midnight } = require('../../services/workHubNightly');
 const { resolveLink } = require('../../services/workHubAccess');
 const router = require('../../routes/workHubs');
+const { createInference } = require('../../services/workHubInference');
+jest.mock('../../services/workHubInference', () => ({
+  ...jest.requireActual('../../services/workHubInference'), createInference: jest.fn(),
+}));
 jest.mock('../../utils/logger', () => ({ warning: jest.fn(), error: jest.fn() }));
 
 const id = () => new mongoose.Types.ObjectId();
 const session = { csrfToken: 'x'.repeat(43) };
-let server, actor;
+let server, actor, expired;
 beforeAll(async () => {
   const app = express();
   app.set('view engine', 'pug');
   app.locals.formAssetUrl = require('../../utils/formAssets').createFormAssets().url;
-  app.use(express.urlencoded({ extended: false }), async (req, res, next) => {
+  app.use(express.urlencoded({ extended: false }), express.json(), async (req, res, next) => {
     req.user = typeof actor === 'string' ? await User.findById(actor) : actor;
     req.isAuthenticated = () => !!req.user;
     req.session = session;
+    req.sessionStore = { get: (_, callback) => callback(null, expired ? null : { passport: { user: req.user._id } }) };
     req.accountSurfacePolicy = await resolvePolicy(req.user, {
       findOne: ({ type }) => type === 'user' ? { permissions: req.user.permissions } : null,
     });
@@ -39,9 +44,13 @@ afterAll(async () => {
   await new Promise(resolve => server.close(resolve));
 });
 async function request(path, body, expected = 200) {
+  const input = path.includes('/ask') ? {
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrfToken },
+    body: JSON.stringify(body),
+  } : { body: new URLSearchParams({ _csrf: session.csrfToken, ...body }) };
   const response = await fetch('http://127.0.0.1:' + server.address().port + '/work-hubs' + path, {
     redirect: 'manual',
-    ...(body && { method: 'POST', body: new URLSearchParams({ _csrf: session.csrfToken, ...body }) }),
+    ...(body && { method: 'POST', ...input }),
   });
   const html = await response.text();
   expect(response.status).toBe(expected);
@@ -97,6 +106,81 @@ test('task tab requires membership and account access and counts only the viewer
     expect(await request(path + '?tab=settings')).not.toContain('hub-task-count');
     expect(require('../../utils/logger').warning).toHaveBeenCalledWith('Work hub personal task count unavailable', expect.any(Object));
   } finally {
+    jest.restoreAllMocks();
+  }
+});
+
+test('asking and saving enforce the hub policy, request shape, CSRF and rate limit before generation', async () => {
+  const hub = new Hub({ name: 'Studio' });
+  const path = '/' + hub.id + '/ask';
+  const input = { question: 'What should I do?' };
+  try {
+    jest.spyOn(Hub, 'findById').mockReturnValue({ select: () => ({ lean: async () => hub }) });
+    for (const url of [path, path + '/save']) {
+      actor = null;
+      await request(url, input, 401);
+      actor = { _id: id(), name: 'Member', type_user: 'other', workHubIds: [hub._id] };
+      await request(url, input, 403);
+      actor.type_user = 'family';
+      await request(url, { ...input, _csrf: '' }, 403);
+      await request(url, { ...input, userId: id() }, 400);
+      actor.type_user = 'admin';
+      actor.workHubIds = [];
+      await request(url, input, 404);
+    }
+    actor = { _id: id(), name: 'Member', type_user: 'user', workHubIds: [hub._id] };
+    for (const question of [undefined, ['nested'], '', '  ', 'x'.repeat(4001)]) await request(path, { question }, 400);
+    await request(path, { ...input, model: 'override' }, 400);
+    await request(path, input, 429);
+    expect(createInference).not.toHaveBeenCalled();
+  } finally {
+    jest.restoreAllMocks();
+  }
+});
+
+test('withholds private answers on lost membership or session, and logs only safe failure diagnostics', async () => {
+  const hub = new Hub({ name: 'Studio' });
+  actor = { _id: id(), name: 'Member', type_user: 'family', workHubIds: [hub._id] };
+  const path = '/' + hub.id + '/ask';
+  const input = { question: 'Private question' };
+  try {
+    jest.spyOn(Hub, 'findById').mockReturnValue({ select: () => ({ lean: async () => hub }) });
+    jest.spyOn(Knowledge, 'find').mockReturnValue({ limit: () => ({ maxTimeMS: () => ({ lean: async () => [{ _id: id(), version: 1 }] }) }) });
+    jest.spyOn(Knowledge, 'findOne').mockReturnValue({ maxTimeMS: () => ({ lean: async () => ({ title: 'Private title', text: 'Private entry' }) }) });
+    const lookup = jest.spyOn(User, 'findOne').mockReturnValue({ select: () => ({ maxTimeMS: () => ({ lean: async () => null }) }) });
+    const chat = jest.fn(async (system, prompt, opts) => opts.format ? '{"evidence":"Private facts"}' : 'Private answer');
+    createInference.mockReturnValue({ chat });
+    const started = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    chat.mockImplementationOnce(() => {
+      started.resolve();
+      return release.promise;
+    });
+    const first = request(path, input);
+    await started.promise;
+    try {
+      await request(path, input, 429);
+      expect(chat).toHaveBeenCalledTimes(1);
+    } finally {
+      release.resolve('{"evidence":"Private facts"}');
+    }
+    const denied = await first;
+    expect(denied).toContain('"stage":"error"');
+    expect(denied).not.toContain('Private');
+    expect(lookup).toHaveBeenCalledWith({ _id: actor._id, workHubIds: hub._id });
+    expired = true;
+    const timedOut = await request(path, input);
+    expect(timedOut).toContain('Session expired');
+    expect(timedOut).not.toContain('Private');
+    expired = false;
+    chat.mockRejectedValueOnce(new Error('Private payload'));
+    const failure = await request(path, input);
+    expect(failure).not.toContain('Private');
+    const logs = require('../../utils/logger').error.mock.calls;
+    expect(logs).toHaveLength(1);
+    expect(JSON.stringify(logs)).not.toContain('Private');
+  } finally {
+    expired = false;
     jest.restoreAllMocks();
   }
 });
@@ -220,6 +304,70 @@ const uri = process.env.WORK_HUB_TEST_MONGO_URI;
     await assign(other, 'none');
     expect((await User.findById(actor)).primaryWorkHubId).toBeUndefined();
     await request('/' + other.id, null, 404);
+  } finally {
+    if (mongoose.connection.name === dbName) await mongoose.connection.dropDatabase();
+    await mongoose.disconnect();
+  }
+}, 30000);
+
+(uri ? test : test.skip)('questions only use active knowledge, and an explicit save creates a single thread for the nightly report', async () => {
+  const dbName = 'work_hub_ask_test_' + randomUUID().replaceAll('-', '');
+  await mongoose.connect(uri, { dbName });
+  try {
+    const hub = await Hub.create({ name: 'Studio' });
+    const other = await Hub.create({ name: 'Other' });
+    const member = await User.create({ name: 'Sam', type_user: 'user', email: 'test@example.invalid', hash_password: 'unused',
+      workHubIds: [hub._id, other._id] });
+    actor = String(member._id);
+    const path = '/' + hub.id;
+    expect(await request(path + '?tab=ask')).toContain('no active knowledge entries');
+    const add = (hubId, text, archivedAt) => Knowledge.create({
+      hubId, version: 1, title: text, text, lastSuggestionId: id(), archivedAt,
+    });
+    await add(other._id, 'Foreign');
+    await add(hub._id, 'Archived', new Date());
+    await add(hub._id, 'Unrelated');
+    const relevant = await add(hub._id, 'Precedent');
+    const page = await request(path + '?tab=ask');
+    expect(page).toContain('work_hub_ask.js');
+    expect(page).toContain('Save to hub');
+    const question = 'What should we do now?';
+    const answer = 'Review the order. <script>bad()</script>';
+    const chat = jest.fn(async (system, prompt, options) => {
+      if (options.format) return JSON.stringify({ evidence: prompt.includes('Precedent') ? 'Check details' : '' });
+      return answer;
+    });
+    createInference.mockReturnValue({ chat });
+    const events = (await request(path + '/ask', { question })).trim().split('\n').map(line => JSON.parse(line));
+    expect(events.map(e => e.stage)).toEqual(['extract', 'extract', 'answer', 'done']);
+    const { pair, sources } = events.at(-1);
+    expect(pair).toMatchObject({ question, answer });
+    expect(sources).toEqual([{ id: relevant.id, title: 'Precedent', version: 1 }]);
+    expect(JSON.stringify(chat.mock.calls)).not.toMatch(/Archived|Foreign/);
+    await request(path + '/ask/save', { ...pair, answer: 'Changed' }, 400);
+    await request('/' + other.id + '/ask/save', pair, 400);
+    expect(await Message.countDocuments()).toBe(0);
+    for (let i = 0; i < 2; i++) {
+      expect(JSON.parse(await request(path + '/ask/save', pair))).toEqual({ threadId: pair.threadId });
+    }
+    expect(await Message.countDocuments()).toBe(2);
+    const messages = await Message.find({ workHubId: hub._id, createdBy: member._id, threadId: pair.threadId }).sort({ _id: 1 });
+    expect(messages[0]).toMatchObject({ sender: 'Sam', text: question });
+    expect(messages[1]).toMatchObject({ sender: 'Work hub assistant', text: answer, parentId: messages[0]._id });
+    const history = await request(path + '?thread=custom:' + pair.threadId);
+    expect(history).toContain(question);
+    expect(history).toContain('Review the order. &lt;script&gt;');
+    const nightly = jest.fn(async (system, prompt, options) => {
+      if (options?.format?.properties.topics) return JSON.stringify({ topics: ['Orders', 'Checks', 'Reviews'] });
+      if (options?.format) return JSON.stringify({ target: 0, title: 'Title', text: 'Draft' });
+      return 'Report';
+    });
+    await processDay(hub, midnight(messages[0].createdAt), {
+      chat: nightly, threshold: 0.7, embed: async () => ({ embedding: [1], embeddingModel: 'test' }),
+    });
+    expect(nightly.mock.calls[0][1]).toContain(question);
+    expect(nightly.mock.calls[0][1]).toContain(answer);
+    expect(nightly.mock.calls[0][1].indexOf(question)).toBeLessThan(nightly.mock.calls[0][1].indexOf(answer));
   } finally {
     if (mongoose.connection.name === dbName) await mongoose.connection.dropDatabase();
     await mongoose.disconnect();

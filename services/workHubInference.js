@@ -57,22 +57,24 @@ function contextError(error) {
 function createInference(env = process.env, client = axios) {
   const { baseURL, model, fallback, threshold } = settings(env);
 
-  async function request(path, timeout, data) {
+  async function request(path, timeout, data, signal) {
+    const deadline = AbortSignal.timeout(timeout);
     try {
       const response = await client.request({
         method: data ? 'POST' : 'GET', baseURL, url: path, data,
-        timeout, signal: AbortSignal.timeout(timeout), proxy: false, maxRedirects: 0,
+        timeout, signal: signal ? AbortSignal.any([signal, deadline]) : deadline, proxy: false, maxRedirects: 0,
         maxBodyLength: 1024 * 1024, maxContentLength: 4 * 1024 * 1024,
       });
       return response.data;
     } catch (error) {
+      signal?.throwIfAborted();
       if (path === '/llm/chat' && contextError(error)) throw new NightlyError('context_limit');
       throw new NightlyError(path === '/embed/nomic' ? 'embedding_unavailable' : 'gateway_unavailable');
     }
   }
 
-  async function generate(id, messages, maxTokens, format) {
-    const catalog = await request('/llm/models', 10000);
+  async function generate(id, messages, maxTokens, format, signal) {
+    const catalog = await request('/llm/models', 10000, undefined, signal);
     const entries = Array.isArray(catalog?.models) ? catalog.models.filter(entry => entry?.id === id) : [];
     const card = entries[0];
     if (entries.length !== 1 || card.provider !== 'ollama' || !localModel(card.upstream_model)) {
@@ -92,7 +94,7 @@ function createInference(env = process.env, client = axios) {
       model: id, messages, max_tokens: max, temperature: 0.2, stream: false,
       think: /^qwen4[-:]/i.test(id) ? 'low' : false,
       ...(format ? { format } : {}),
-    });
+    }, signal);
     if (data?.error && contextError({ response: { data } })) throw new NightlyError('context_limit');
     const result = data?.message?.content;
     // Never include provider-supplied reasons or partial text in diagnostics.
@@ -105,16 +107,16 @@ function createInference(env = process.env, client = axios) {
     return result.trim();
   }
 
-  async function chat(system, prompt, { maxTokens = 8192, format } = {}) {
+  async function chat(system, prompt, { maxTokens = 8192, format, signal } = {}) {
     const messages = [{ role: 'system', content: system }, { role: 'user', content: prompt }];
     try {
-      return await generate(model, messages, maxTokens, format);
+      return await generate(model, messages, maxTokens, format, signal);
     } catch (error) {
       if (error.message !== 'context_limit' || model === fallback) throw error;
       logger.warning('Work hub context exceeded the primary model limit. Retrying with the local fallback.', {
         category: 'work_hub',
       });
-      return generate(fallback, messages, maxTokens, format);
+      return generate(fallback, messages, maxTokens, format, signal);
     }
   }
 

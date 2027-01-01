@@ -96,3 +96,15 @@ test.each([
   await expect(createInference({}, { request }).chat('system', 'private')).rejects.toMatchObject({ message: reason });
   expect(request).toHaveBeenCalledTimes(2);
 });
+
+test('an inquiry can cancel an in-flight local generation without a fallback', async () => {
+  const controller = new AbortController();
+  const request = jest.fn().mockResolvedValueOnce(catalog).mockImplementationOnce(async ({ signal }) => {
+    controller.abort(new Error('search_stopped'));
+    expect(signal.aborted).toBe(true);
+    throw new Error('private provider failure');
+  });
+  await expect(createInference({}, { request }).chat('system', 'question', { signal: controller.signal }))
+    .rejects.toThrow('search_stopped');
+  expect(request).toHaveBeenCalledTimes(2);
+});
