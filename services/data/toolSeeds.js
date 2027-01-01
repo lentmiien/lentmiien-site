@@ -800,7 +800,7 @@ module.exports = [
           },
           model_provider: {
             type: 'string',
-            enum: ['openai', 'ollama', 'venice', 'vllm', 'runpod-qwen', 'runpod-glm'],
+            enum: ['openai', 'ollama', 'venice', 'vllm', 'radiance', 'runpod-qwen', 'runpod-glm'],
             description: 'An available model provider returned by the fetch tool.',
           },
           mode: {

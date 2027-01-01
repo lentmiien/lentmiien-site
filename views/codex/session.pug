@@ -19,7 +19,7 @@ block content
   - const localModelOptions = config.localModelOptions || [];
   - const modelProviderOptions = config.modelProviderOptions || [];
   - const sessionProvider = session.modelProvider || 'openai';
-  - const sessionProviderLabel = session.modelProviderLabel || ({ venice: 'Venice', ollama: 'Ollama', vllm: 'vLLM (local)' }[sessionProvider] || 'OpenAI');
+  - const sessionProviderLabel = session.modelProviderLabel || ({ venice: 'Venice', ollama: 'Ollama', vllm: 'vLLM (local)', radiance: 'Qwen4 · Radiance (local)' }[sessionProvider] || 'OpenAI');
   - const veniceModelOptions = config.veniceModelOptions || [];
   - const sessionProviderAvailable = sessionProvider === 'venice' ? veniceModelOptions.length > 0 : !session.runpodBacked || modelProviderOptions.some((provider) => provider.value === sessionProvider);
   - const latestTurn = turns.length ? turns[turns.length - 1] : {};
@@ -137,7 +137,7 @@ block content
                     span= turn.permissionMode
                     if turn.requestProfileName || turn.profile
                       span= 'Profile ' + (turn.requestProfileName || turn.profile)
-                    span= 'Provider ' + (turn.modelProviderLabel || ({ venice: 'Venice', ollama: 'Ollama', vllm: 'vLLM (local)' }[turn.modelProvider] || 'OpenAI'))
+                    span= 'Provider ' + (turn.modelProviderLabel || ({ venice: 'Venice', ollama: 'Ollama', vllm: 'vLLM (local)', radiance: 'Qwen4 · Radiance (local)' }[turn.modelProvider] || 'OpenAI'))
                     if turn.model
                       span= 'Model ' + turn.model
                     if turn.reasoningEffort
@@ -204,9 +204,9 @@ block content
                     option(value='', selected, disabled) Choose an available Venice model
                   each model in veniceModelOptions
                     option(value=model.value, selected=model.value === session.model)= model.label
-            else if sessionProvider === 'vllm'
+            else if ['vllm', 'radiance'].includes(sessionProvider)
               .codex-field
-                label Local vLLM model
+                label= sessionProvider === 'radiance' ? 'Local Radiance model' : 'Local vLLM model'
                 strong= session.model
             else if sessionProvider === 'openai'
               .codex-field
@@ -226,8 +226,8 @@ block content
                 label Runpod model provider
                 strong= sessionProviderLabel
                 small.codex-field-help= `Provider is locked to the ${sessionProviderLabel} profile for this session. Its Runpod pod must remain running.`
-            if sessionProvider === 'vllm' || sessionProvider === 'ollama'
-              - const showImageLimits = sessionProvider === 'vllm' || selectedLocalModel === 'qwen3.8:27b-vllm';
+            if ['vllm', 'radiance', 'ollama'].includes(sessionProvider)
+              - const showImageLimits = ['vllm', 'radiance'].includes(sessionProvider) || selectedLocalModel === 'qwen3.8:27b-vllm';
               +vllmImageLimitsNotice(showImageLimits)
             .codex-field
               .codex-field-label-row

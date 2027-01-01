@@ -29,6 +29,8 @@ const APP_SERVER_CLIENT_INFO = Object.freeze({
   title: 'Lentmiien Codex worker',
   version: '1.0.0',
 });
+// Per-call max_output_tokens for the local Qwen4 entries in the AI Gateway.
+const LOCAL_QWEN4_OUTPUT_LIMIT = 32768;
 const OPTED_OUT_NOTIFICATION_METHODS = Object.freeze([
   'item/agentMessage/delta',
   'item/commandExecution/outputDelta',
@@ -448,6 +450,9 @@ class CodexLocalRunner {
           target,
           { remoteTimeoutMs: runnerConfig.remoteValidationTimeoutMs }
         );
+        if (launchSettings.modelProvider === 'radiance' && profileConfig?.model_provider !== 'local_radiance') {
+          throw new Error('The Radiance Codex profile must select the local_radiance model provider.');
+        }
       } catch (error) {
         await Promise.resolve(logger.error('Failed to load Codex profile for App Server turn', {
           category: 'codex_tool',
@@ -485,6 +490,7 @@ class CodexLocalRunner {
     let codexTurnId = '';
     let finalAssistantMessage = '';
     let usage = null;
+    let lastGeneration = null;
     let timedOut = false;
     let cancelled = false;
     let childError = null;
@@ -494,7 +500,7 @@ class CodexLocalRunner {
     let terminalTurn = null;
     let childClosed = false;
     const trackBatchProcessGroup = process.env.LOCAL_AI_BATCH_ENABLED === 'true'
-      && ['ollama', 'vllm'].includes(turn.modelProvider) && process.platform === 'linux' && target?.type !== 'remote-ssh-linux';
+      && ['ollama', 'vllm', 'radiance'].includes(turn.modelProvider) && process.platform === 'linux' && target?.type !== 'remote-ssh-linux';
     let timeoutHandle = null;
     let cancelInterval = null;
     let killTimer = null;
@@ -641,6 +647,10 @@ class CodexLocalRunner {
           }
         }
         if (method === 'thread/tokenUsage/updated') {
+          lastGeneration = {
+            turnId: params?.turnId,
+            outputTokens: params?.tokenUsage?.last?.outputTokens,
+          };
           const total = params?.tokenUsage?.total;
           if (total && typeof total === 'object') {
             // Preserve Codex's cumulative thread total. The service layer
@@ -881,16 +891,30 @@ class CodexLocalRunner {
         rejectPendingRequests();
         closeChild();
         const terminalStatus = terminalTurn?.status || '';
+        // The app-server can report completion when Qwen4 spends the entire
+        // last call on reasoning. Ollama can report zero reasoning tokens here.
+        const localQwen4 = launchSettings.modelProvider === 'radiance' ||
+          (launchSettings.modelProvider === 'ollama' && /^qwen4(?:[-:]|$)/i.test(launchSettings.model));
+        const exhaustedWithoutReply = localQwen4 && !finalAssistantMessage &&
+          terminalStatus === 'completed' && !!codexTurnId && terminalTurn.id === codexTurnId &&
+          lastGeneration?.turnId === codexTurnId && lastGeneration.outputTokens === LOCAL_QWEN4_OUTPUT_LIMIT;
         const status = timedOut
           ? 'timed_out'
           : cancelled || terminalStatus === 'interrupted'
             ? 'cancelled'
-            : terminalStatus === 'completed'
+            : terminalStatus === 'completed' && !exhaustedWithoutReply
               ? 'succeeded'
               : 'failed';
         const stderrText = stripVTControlCharacters(stderrChunks.join('')).trim();
         const terminalError = terminalTurn?.error?.message || '';
         let errorMessage = terminalError || stderrText || childError?.message || '';
+        if (status === 'failed' && exhaustedWithoutReply) {
+          errorMessage = 'Qwen4 generated 32,768 tokens without a final response. Check the workspace and test results before retrying.';
+          Promise.resolve(logger.error('Local Qwen4 reached the output limit without a response', {
+            category: 'codex_tool',
+            metadata: { turnId: runKey, modelProvider: launchSettings.modelProvider },
+          })).catch(() => {});
+        }
         if (status === 'failed' && resumingThread && (resumeWriterConflict || stderrText.includes(writerConflictText))) {
           errorMessage = `Codex could not resume thread ${session.codexThreadId} because another process holds its writer lock on the execution target. The prompt was not sent. Close the session in the owning client (including ChatGPT Desktop), then retry. On Linux, use lslocks to identify the owner.`;
           Promise.resolve(logger.error('Codex thread resume blocked by an active writer on the execution target', {

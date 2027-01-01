@@ -353,6 +353,7 @@
     yoloEnabled: 'YOLO enabled',
     ollamaReservation: 'Ollama GPU reservation',
     vllmReservation: 'vLLM GPU reservation',
+    radianceReservation: 'Radiance GPU reservation',
     held: 'Held',
     service: 'Service',
     reservationId: 'Reservation ID',
@@ -408,6 +409,7 @@
     if (provider === 'ollama') return 'Ollama';
     if (provider === 'venice') return 'Venice';
     if (provider === 'vllm') return 'vLLM (local)';
+    if (provider === 'radiance') return 'Qwen4 · Radiance (local)';
     if (provider === 'runpod-qwen') return 'Qwen (Runpod)';
     if (provider === 'runpod-glm') return 'GLM-5.3 Flash (Runpod)';
     return 'OpenAI';
@@ -1437,7 +1439,7 @@
     if (!provider) return;
     const model = form.querySelector('[name="model"]');
     const notice = form.querySelector('[data-vllm-image-limits]');
-    if (notice) notice.hidden = !(provider.value === 'vllm'
+    if (notice) notice.hidden = !(['vllm', 'radiance'].includes(provider.value)
       || (provider.value === 'ollama' && model?.value === 'qwen3.8:27b-vllm'));
     if (!provider.matches('[data-codex-model-provider]')) return;
     const selectedOption = provider.options[provider.selectedIndex];

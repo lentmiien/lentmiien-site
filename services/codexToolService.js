@@ -51,6 +51,7 @@ const MODEL_PROVIDERS = Object.freeze({
   OLLAMA: 'ollama',
   VENICE: 'venice',
   VLLM: 'vllm',
+  RADIANCE: 'radiance',
   RUNPOD_QWEN: 'runpod-qwen',
   RUNPOD_GLM: 'runpod-glm',
 });
@@ -90,6 +91,15 @@ const MODEL_PROVIDER_DEFINITIONS = Object.freeze([
     usageProvider: MODEL_PROVIDERS.OLLAMA,
     codexProfile: 'vllm',
     fixedModel: 'qwen3.8:27b-vllm',
+  }),
+  Object.freeze({
+    value: MODEL_PROVIDERS.RADIANCE,
+    label: 'Qwen4 · Radiance (local)',
+    description: 'Runs Qwen4 35B-A3B with DFlash2 on the local GPU.',
+    controlMode: 'fixed-profile',
+    usageProvider: MODEL_PROVIDERS.OLLAMA,
+    codexProfile: 'radiance',
+    fixedModel: 'qwen4-35b-a3b-radiance',
   }),
   Object.freeze({
     value: MODEL_PROVIDERS.RUNPOD_QWEN,
@@ -463,6 +473,7 @@ async function getAvailableModelProviderOptions({ user, localModelOptions = [], 
   }
   if (veniceModelOptions.length) options.push(getModelProviderDefinition(MODEL_PROVIDERS.VENICE));
   options.push(MODEL_PROVIDER_DEFINITION_BY_VALUE.get(MODEL_PROVIDERS.VLLM));
+  options.push(MODEL_PROVIDER_DEFINITION_BY_VALUE.get(MODEL_PROVIDERS.RADIANCE));
   let authorized = false;
   try {
     authorized = await canUseRunpodModelProviders(user);
@@ -1991,6 +2002,9 @@ async function resolveTurnRequestOptions(payload = {}, workspace = {}, options =
   const modelProvider = normalizeModelProvider(payload.modelProvider, fallbackProvider);
   if (options.requiredModelProvider && modelProvider !== normalizeModelProvider(options.requiredModelProvider)) {
     throw createHttpError(409, 'A Codex session cannot switch model providers. Start a new session to change providers.');
+  }
+  if (modelProvider === MODEL_PROVIDERS.RADIANCE) {
+    await assertCodexCapability(options.user, CODEX_CAPABILITIES.sessionWrite, 'You cannot start a local Radiance turn.');
   }
   await assertRunpodModelProviderAuthorized(modelProvider, options.user);
   if (getModelProviderCodexProfile(modelProvider)) {

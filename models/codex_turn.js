@@ -41,7 +41,7 @@ const CodexTurnSchema = new Schema({
   requestProfileName: { type: String, default: '', trim: true, maxlength: 80 },
   modelProvider: {
     type: String,
-    enum: ['openai', 'ollama', 'venice', 'vllm', 'runpod-qwen', 'runpod-glm'],
+    enum: ['openai', 'ollama', 'venice', 'vllm', 'radiance', 'runpod-qwen', 'runpod-glm'],
     default: 'openai',
     index: true,
   },

@@ -25,10 +25,10 @@ function getCodexGpuReservationConfig(overrides = {}) {
     baseUrl: normalizeBaseUrl(overrides.baseUrl ?? process.env.AI_GATEWAY_BASE_URL),
     adminToken: String(overrides.adminToken ?? process.env.LLM_ADMIN_TOKEN ?? '').trim(),
   };
-  if (overrides.provider === 'vllm') {
+  if (['vllm', 'radiance'].includes(overrides.provider)) {
     return {
       ...common,
-      containerId: 'vllm',
+      containerId: overrides.provider,
       idleTimeoutSec: 1800,
       requestTimeoutMs: positiveInteger(overrides.requestTimeoutMs, DEFAULT_REQUEST_TIMEOUT_MS),
     };

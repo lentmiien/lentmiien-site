@@ -525,6 +525,74 @@ describe('CodexLocalRunner', () => {
       await expect(resultPromise).resolves.toMatchObject({ status: 'succeeded' });
     });
 
+    test.each(['question', 'followup_question'])('uses the Radiance profile and fixed model for %s', async (kind) => {
+      const child = createFakeChild();
+      spawn.mockReturnValue(child);
+      const profileConfig = { model_provider: 'local_radiance' };
+      const profileLoader = jest.fn().mockResolvedValue(profileConfig);
+      const runner = new CodexLocalRunner({ binaryPath: 'codex-test', profileLoader, completionExitGraceMs: 10 });
+      const input = createRunInput({ turn: { kind, modelProvider: 'radiance' }, session: { codexThreadId: 'thread-123' } });
+      const { resultPromise, threadRequest, turnRequest } = await startAppServerTurn(runner, child, input, {
+        resume: kind === 'followup_question',
+      });
+      expect(profileLoader).toHaveBeenCalledWith('radiance', input.target, expect.any(Object));
+      expect(threadRequest.params).toMatchObject({
+        config: profileConfig, model: 'qwen4-35b-a3b-radiance', modelProvider: 'local_radiance',
+      });
+      expect(turnRequest.params.model).toBe('qwen4-35b-a3b-radiance');
+      notify(child, 'turn/completed', {
+        threadId: 'thread-123', turn: { id: 'codex-turn-123', status: 'completed', items: [] },
+      });
+      await expect(resultPromise).resolves.toMatchObject({ status: 'succeeded' });
+    });
+
+    test.each([
+      ['radiance', '', 32768, 'codex-turn-123', '', 'failed'],
+      ['ollama', 'qwen4:35b-a3b-r9700', 32768, 'codex-turn-123', '', 'failed'],
+      ['ollama', 'qwen3.8:27b-codex', 32768, 'codex-turn-123', '', 'succeeded'],
+      ['radiance', '', 32767, 'codex-turn-123', '', 'succeeded'],
+      ['radiance', '', 32768, 'previous-turn', '', 'succeeded'],
+      ['radiance', '', 32768, 'codex-turn-123', 'Tests passed.', 'succeeded'],
+    ])('checks the last Qwen4 call for %s %s at %i tokens on %s with reply "%s"', async (
+      modelProvider, model, outputTokens, turnId, reply, status
+    ) => {
+      const child = createFakeChild();
+      spawn.mockReturnValue(child);
+      const errorSpy = jest.spyOn(logger, 'error').mockResolvedValue();
+      const runner = new CodexLocalRunner({
+        binaryPath: 'codex-test',
+        ollamaProfile: 'ollama',
+        profileLoader: jest.fn().mockResolvedValue({ model_provider: `local_${modelProvider}` }),
+        completionExitGraceMs: 10,
+      });
+      const { resultPromise } = await startAppServerTurn(runner, child, createRunInput({
+        turn: { modelProvider, model },
+      }));
+      notify(child, 'thread/tokenUsage/updated', {
+        threadId: 'thread-123', turnId,
+        tokenUsage: { total: { outputTokens: 65000 }, last: { outputTokens } },
+      });
+      notify(child, 'turn/completed', {
+        threadId: 'thread-123',
+        turn: {
+          id: 'codex-turn-123', status: 'completed',
+          items: reply ? [{ type: 'agentMessage', text: reply }] : [],
+        },
+      });
+      await expect(resultPromise).resolves.toMatchObject({
+        status, finalResponse: reply, usage: { output_tokens: 65000 },
+        errorMessage: status === 'failed' ? expect.stringContaining('32,768 tokens') : '',
+      });
+      expect(errorSpy).toHaveBeenCalledTimes(status === 'failed' ? 1 : 0);
+    });
+
+    test('rejects a mismatched Radiance profile before starting a thread', async () => {
+      const profileLoader = jest.fn().mockResolvedValue({ model_provider: 'openai' });
+      const runner = new CodexLocalRunner({ binaryPath: 'codex-test', profileLoader });
+      const input = createRunInput({ turn: { kind: 'question', modelProvider: 'radiance' } });
+      await expect(runner.runTurn(input)).rejects.toThrow(/local_radiance/);
+    });
+
     test.each(['question', 'followup_question'])('preserves the selected Venice model for %s', async (kind) => {
       const child = createFakeChild();
       spawn.mockReturnValue(child);

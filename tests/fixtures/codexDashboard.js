@@ -9,6 +9,7 @@ function dashboardFixture(admin = true, workHub) {
       modelProviderOptions: [
         { value: 'openai', label: 'OpenAI', controlMode: 'openai-profile' },
         { value: 'vllm', label: 'vLLM (local)', controlMode: 'fixed-profile' },
+        { value: 'radiance', label: 'Qwen4 · Radiance (local)', controlMode: 'fixed-profile' },
         { value: 'venice', label: 'Venice', controlMode: 'venice-model' },
       ],
       veniceModelOptions: [{ value: 'venice/first', label: 'First model' }, { value: 'venice/second', label: 'Second model' }],

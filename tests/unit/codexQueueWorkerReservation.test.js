@@ -28,7 +28,7 @@ describe('Codex queue worker GPU reservation lifecycle', () => {
     return { reservation, worker };
   }
 
-  test.each(['ollama', 'vllm'])('holds %s until its last turn completes', async (provider) => {
+  test.each(['ollama', 'vllm', 'radiance'])('holds %s until its last turn completes', async (provider) => {
     const { worker, reservation } = createWorker(provider);
     const exists = jest.spyOn(CodexTurn, 'exists').mockReturnValueOnce({
       exec: jest.fn().mockResolvedValue({ _id: 'turn-2' }),
@@ -43,15 +43,15 @@ describe('Codex queue worker GPU reservation lifecycle', () => {
     expect(reservation.release).toHaveBeenCalledTimes(1);
   });
 
-  test('hands the GPU to vLLM only after the active Ollama turn finishes', async () => {
+  test.each(['vllm', 'radiance'])('hands the GPU to %s only after the active Ollama turn finishes', async (provider) => {
     const { worker, reservation } = createWorker();
     worker.activeTurns.set('running-turn', { modelProvider: 'ollama' });
-    await expect(worker.canClaimGpuProvider('vllm')).resolves.toBe(false);
+    await expect(worker.canClaimGpuProvider(provider)).resolves.toBe(false);
     expect(reservation.release).not.toHaveBeenCalled();
 
     worker.activeTurns.clear();
     jest.spyOn(CodexTurn, 'exists').mockReturnValue({ exec: jest.fn().mockResolvedValue(null) });
-    await expect(worker.canClaimGpuProvider('vllm')).resolves.toBe(true);
+    await expect(worker.canClaimGpuProvider(provider)).resolves.toBe(true);
     expect(CodexTurn.exists).toHaveBeenCalledWith({ modelProvider: 'ollama', status: 'running' });
     expect(reservation.release).toHaveBeenCalledTimes(1);
   });
@@ -64,20 +64,22 @@ describe('Codex queue worker GPU reservation lifecycle', () => {
     expect(logger.notice).not.toHaveBeenCalled();
   });
 
-  test.each([true, false])('runs the vLLM worker only with a confirmed reservation (granted=%s)', async granted => {
-    const turn = { _id: 't', sessionId: 's', modelProvider: 'vllm' };
+  test.each([
+    ['vllm', true], ['vllm', false], ['radiance', true], ['radiance', false],
+  ])('runs the %s worker only with a confirmed reservation (granted=%s)', async (provider, granted) => {
+    const turn = { _id: 't', sessionId: 's', modelProvider: provider };
     const trace = [];
-    const vllmReservation = {
+    const reservation = {
       reserve: async () => {
         trace.push('reserve');
         if (!granted) throw new Error('Gateway unavailable');
-        return { service: 'vllm', idleTimeoutSec: 1800 };
+        return { service: provider, idleTimeoutSec: 1800 };
       },
       getStatus: () => ({ held: granted }),
       release: async () => { trace.push('release'); return { released: true }; },
     };
     const runner = { runTurn: async () => { trace.push('run'); return { status: 'succeeded' }; } };
-    const worker = new CodexQueueWorker({ runner, vllmReservation });
+    const worker = new CodexQueueWorker({ runner, [`${provider}Reservation`]: reservation });
     const query = value => ({ lean() { return this; }, exec: jest.fn().mockResolvedValue(value) });
     jest.spyOn(CodexSession, 'findById').mockReturnValue(query({}));
     jest.spyOn(CodexWorkspaceLock, 'updateOne').mockReturnValue(query({ matchedCount: 1 }));

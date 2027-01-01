@@ -194,6 +194,7 @@ class CodexQueueWorker {
     this.gpuReservations = new Map([
       ['ollama', options.ollamaReservation || new CodexGpuReservation()],
       ['vllm', options.vllmReservation || new CodexGpuReservation({ provider: 'vllm' })],
+      ['radiance', options.radianceReservation || new CodexGpuReservation({ provider: 'radiance' })],
     ]);
     this.databaseReady = options.databaseReady || (() => true);
     this.started = false;
@@ -275,6 +276,7 @@ class CodexQueueWorker {
       lastError: this.lastError,
       ollamaReservation: this.gpuReservations.get('ollama').getStatus(),
       vllmReservation: this.gpuReservations.get('vllm').getStatus(),
+      radianceReservation: this.gpuReservations.get('radiance').getStatus(),
     };
   }
 

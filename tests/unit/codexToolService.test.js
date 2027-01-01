@@ -279,6 +279,7 @@ describe('codexToolService Runpod model provider availability', () => {
       'openai',
       'ollama',
       'vllm',
+      'radiance',
       'runpod-qwen',
     ]);
     expect(config.modelProviderOptions).toContainEqual(expect.objectContaining({
@@ -312,6 +313,7 @@ describe('codexToolService Runpod model provider availability', () => {
       'openai',
       'ollama',
       'vllm',
+      'radiance',
     ]);
   });
 
@@ -324,6 +326,7 @@ describe('codexToolService Runpod model provider availability', () => {
       'openai',
       'ollama',
       'vllm',
+      'radiance',
     ]);
     expect(RunpodPod.find).not.toHaveBeenCalled();
   });
@@ -342,6 +345,7 @@ describe('codexToolService Runpod model provider availability', () => {
       'openai',
       'ollama',
       'vllm',
+      'radiance',
       'runpod-glm',
     ]);
   });
@@ -357,6 +361,7 @@ describe('codexToolService Runpod model provider availability', () => {
       'openai',
       'ollama',
       'vllm',
+      'radiance',
     ]);
   });
 });
@@ -1321,6 +1326,26 @@ describe('codexToolService local model request options', () => {
       modelProvider: 'vllm', model: 'other', profile: 'other', reasoningEffort: 'high',
     })).resolves.toMatchObject({
       modelProvider: 'vllm', model: 'qwen3.8:27b-vllm', profile: 'vllm', reasoningEffort: '',
+    });
+  });
+
+  test('requires session write access before resolving a Radiance turn', async () => {
+    await expect(codexToolService.resolveTurnRequestOptions(
+      { modelProvider: 'radiance' }, {}, { user: { _id: 'reader-1', name: 'Reader', type_user: 'other' } }
+    )).rejects.toMatchObject({ statusCode: 403 });
+  });
+
+  test('prevents switching an existing session to Radiance', async () => {
+    await expect(codexToolService.resolveTurnRequestOptions(
+      { modelProvider: 'radiance' }, {}, { requiredModelProvider: 'vllm' }
+    )).rejects.toMatchObject({ statusCode: 409 });
+  });
+
+  test('pins Radiance requests to the configured local profile and model', async () => {
+    await expect(codexToolService.resolveTurnRequestOptions({
+      modelProvider: 'radiance', model: 'other', profile: 'other', reasoningEffort: 'high',
+    }, {}, { user: { _id: 'writer-1', name: 'Writer', type_user: 'user' } })).resolves.toMatchObject({
+      modelProvider: 'radiance', model: 'qwen4-35b-a3b-radiance', profile: 'radiance', reasoningEffort: '',
     });
   });
 

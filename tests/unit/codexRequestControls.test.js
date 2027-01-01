@@ -132,6 +132,7 @@ describe('Codex request prompt controls', () => {
     expect(html).toContain('<option value="ollama"');
     expect(html).toContain('Ollama (local)</option>');
     expect(html).toContain('vLLM (local)</option>');
+    expect(html).toContain('Qwen4 · Radiance (local)</option>');
     expect(html).toContain('id="codex-local-model"');
     expect(html).toContain('value="qwen3.6:27b"');
     expect(html).toContain('value="llama4:scout"');
@@ -345,6 +346,19 @@ describe('Codex request prompt controls', () => {
     const html = renderCodexView('session', state);
     expect(html).toContain('name="modelProvider" value="vllm"');
     expect(html).toContain('qwen3.8:27b-vllm');
+    expect(html).toContain('Local AI cost $0.1500');
+    expect(html).not.toContain('Runpod model provider');
+    expect(html).not.toContain('id="codex-followup-profile"');
+  });
+
+  test('shows the fixed Radiance follow-up model and Local AI turn cost', () => {
+    const state = {
+      session: { id: 's', codexThreadId: 'thread', modelProvider: 'radiance', model: 'qwen4-35b-a3b-radiance' },
+      turns: [{ id: 't', kind: 'question', sequence: 1, status: 'succeeded', modelProvider: 'radiance', usageProvider: 'ollama', costEstimate: { total: 0.15 } }],
+    };
+    const html = renderCodexView('session', state);
+    expect(html).toContain('name="modelProvider" value="radiance"');
+    expect(html).toContain('qwen4-35b-a3b-radiance');
     expect(html).toContain('Local AI cost $0.1500');
     expect(html).not.toContain('Runpod model provider');
     expect(html).not.toContain('id="codex-followup-profile"');

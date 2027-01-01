@@ -4,6 +4,7 @@ describe('CodexGpuReservation', () => {
   test.each([
     ['ollama', 21600],
     ['vllm', 1800],
+    ['radiance', 1800],
   ])('reserves and releases %s with its provider timeout', async (provider, timeout) => {
     const httpClient = {
       get: jest.fn().mockResolvedValue({
