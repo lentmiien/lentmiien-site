@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Civilization · River of Ages (v2)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="topbar">
+  <div id="title">Civilization <small>V2</small></div>
+  <div id="turninfo">—</div>
+  <button id="btn-plan" title="Empire approach (P)">Plan</button>
+  <button id="btn-research" title="Technology tree (R)">Research</button>
+  <button class="compact" id="btn-empire" aria-controls="rightpanel">Empire</button>
+  <button id="btn-endturn" title="End Turn (Enter)">End Turn</button>
+  <div id="topbuttons">
+    <button id="btn-sound" aria-label="Toggle sound" title="Toggle sound">🔊</button>
+    <button id="btn-saves">Saves</button>
+    <button id="btn-help">Help</button>
+    <button id="btn-newgame">New Game</button>
+  </div>
+</div>
+
+<nav id="commands" aria-label="Cycle selections">
+  <button id="btn-selection" aria-live="polite" class="compact" aria-controls="leftpanel">Selection</button>
+  <button data-cycle="city" title="Next city (C, Shift+C for previous)">Cities <span></span></button>
+  <button data-cycle="idle" title="Next idle city (I)">Idle <span></span></button>
+  <button data-cycle="unit" title="Next unit (U, Shift+U for previous)">Units <span></span></button>
+  <button data-cycle="ready" title="Next unit awaiting orders (N)">Ready <span></span></button>
+</nav>
+<div id="main">
+  <div id="leftpanel">
+    <h3><span id="selection-heading">Council</span><button class="compact back">Map ×</button></h3>
+    <div id="selbox"></div>
+  </div>
+
+  <div id="mapwrap">
+    <canvas id="map"></canvas>
+    <div id="world-view" hidden>
+      <canvas id="world" width="448" height="448" tabindex="0" aria-label="Known world. Tap or use arrow keys to pan the main map."></canvas>
+      <span id="chart-label"></span>
+    </div>
+    <div id="map-tools">
+      <button id="btn-world" aria-label="World map" aria-expanded="false" aria-controls="world-view" title="World map (M)">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+          <path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/>
+        </svg>
+      </button>
+      <button id="home" aria-label="Center on selection or capital" title="Center map">⌖</button>
+      <button id="out" aria-label="Zoom out">−</button>
+      <button id="in" aria-label="Zoom in">+</button>
+    </div>
+  </div>
+
+  <div id="rightpanel">
+    <h3>Empire<button class="compact back">Map ×</button></h3>
+    <div id="mobile-menu"></div>
+    <div id="statsbox"></div>
+    <button id="open-tree">Technology tree ›</button>
+    <h3>City projects</h3>
+    <div id="projects"></div>
+    <details><summary>World rankings</summary><div id="rankbox"></div></details>
+    <h3>Diplomacy</h3>
+    <div id="diplobox"></div>
+    <div id="mobile-history"></div>
+  </div>
+</div>
+
+<div id="logbar"><div id="loglist"></div></div>
+
+<dialog id="found-dialog" aria-labelledby="found-title" class="dialog">
+  <h1 id="found-title">Found city here?</h1>
+  <div id="site-info"></div>
+  <div class="btnrow">
+    <button id="cancel-found" autofocus>Cancel</button>
+    <button id="confirm-found">Found City</button>
+  </div>
+</dialog>
+
+<dialog id="research" aria-labelledby="tree-title">
+  <header>
+    <h2 id="tree-title">Technology tree</h2>
+    <span id="tree-progress"></span>
+    <button id="tree-overview" aria-pressed="false">Overview</button>
+    <button id="close-tree" autofocus>Close</button>
+  </header>
+  <div id="tree-tools">
+    <label>Approach<select id="tree-style" aria-label="Research approach"></select></label>
+    <select id="next-tech" aria-label="Available technologies"></select>
+    <select id="browse-tech" aria-label="Find a technology by era"></select>
+    <span id="science-rate"></span>
+  </div>
+  <div id="tree-body">
+    <div id="tree-scroll" tabindex="0" aria-label="Technology connections, scroll to explore">
+      <div id="tree-map"></div>
+    </div>
+    <section id="tech-detail" aria-live="polite"></section>
+  </div>
+</dialog>
+
+<dialog id="saves" aria-labelledby="save-title">
+  <header><h2 id="save-title">Saved games</h2><button id="close-saves" autofocus>Close</button></header>
+  <p>Three manual slots on this browser. Clearing site data removes them.</p>
+  <div id="slots"></div>
+  <p role="status" id="save-status"></p>
+</dialog>
+
+<dialog id="plan" aria-labelledby="plan-title">
+  <div class="eyebrow">Council</div>
+  <h2 id="plan-title">Empire approach</h2>
+  <label>Research<select id="study"></select></label>
+  <p id="study-note"></p>
+  <div id="forecast"></div>
+  <label>City production<select id="production"></select></label>
+  <p id="production-note"></p>
+  <p class="dim">Your orders finish first. Cities with their own priorities keep them. Choose Manual to make each new decision yourself.</p>
+  <div class="btnrow"><button id="plan-cancel">Cancel</button><button id="apply-plan" class="primary">Apply approach</button></div>
+</dialog>
+
+<!-- New game overlay -->
+<div id="overlay">
+  <div class="dialog">
+    <div class="eyebrow">Version 2 &nbsp; / &nbsp; River of Ages</div>
+    <h1>Civilization</h1>
+    <p>Choose a course for your empire. Let the council manage research and city projects. Take over at any time.</p>
+    <label>Opening approach<select id="approach"></select></label>
+    <p id="approach-note"></p>
+    <div id="opening-path"></div>
+    <details id="world-options"><summary>World settings</summary>
+    <label>World seed <input type="text" id="seed" inputmode="numeric" maxlength="10"></label>
+    <label>Rivals
+      <select id="aicount">
+        <option value="2">2</option>
+        <option value="3" selected>3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </label>
+    <label>Difficulty
+      <select id="difficulty">
+        <option value="easy">Easy — gentle rivals</option>
+        <option value="normal" selected>Normal</option>
+        <option value="hard">Hard — aggressive rivals</option>
+      </select>
+    </label>
+    <label>Map size
+      <select id="mapsize">
+        <option value="24">Small (24×24)</option>
+        <option value="32" selected>Standard (32×32)</option>
+        <option value="44">Large (44×44)</option>
+        <option value="56">Giant (56×56)</option>
+        <option value="64">Colossal (64×64)</option>
+      </select>
+    </label>
+    </details>
+    <button id="btn-start">Begin a new empire →</button>
+    <button id="btn-resume">Load saved game</button>
+    <a href="../civilization/index.html">Play version 1</a>
+  </div>
+</div>
+
+<!-- Victory / defeat overlay -->
+<div id="winoverlay" hidden>
+  <div class="dialog">
+    <h1 id="wintitle">VICTORY!</h1>
+    <p id="winmsg"></p>
+    <button id="btn-win-newgame">New Game</button>
+  </div>
+</div>
+
+<!-- Help overlay -->
+<div id="helpoverlay" hidden>
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <header><h1 id="help-title">How to play</h1><button id="help-close">Close</button></header>
+    <details open>
+      <summary>Your first turn</summary>
+      <ol>
+        <li>Choose <b>Ready</b> to select your settler. Tap a blue tile to move. Leave one warrior in your capital with <b>Hold position</b> and send another to <b>Auto-explore</b>.</li>
+        <li>Choose <b>End Turn</b> when you’re ready. Your cities collect food, production, science and gold. The council follows your approach while you play.</li>
+        <li>Move the settler at least three tiles from your capital, then choose <b>Found City</b>. Review its resources before confirming.</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Using the map</summary>
+      <p>Drag to pan. Pinch, scroll or use + and − to zoom. Hold or hover over a tile to inspect it. Use the folded map (M) to jump across the world. The crosshair centers on your selection or capital.</p>
+      <p>On phones, tap the selection bar for actions or the latest turn recap. Tap <b>Empire</b> for projects, rankings, diplomacy, history, sound and saves.</p>
+      <p>Multiple units can share a tile. Select the tile, then choose a unit or city from the list. A ship carrying a passenger is selected first.</p>
+    </details>
+    <details>
+      <summary>Planning and research</summary>
+      <p>Open <b>Plan</b> (P) to set research and production independently. Choose Manual to make each new decision yourself. Your direct orders take priority over a change of approach.</p>
+      <p>Open the <b>technology tree</b> (R) to see known and available discoveries. Select any advance to inspect its cost, benefits, prerequisites and successors.</p>
+      <p>Research an available advance now or set a locked one as a goal. The council researches its prerequisites first. Your approach resumes afterward. <b>Release goal</b> returns to your approach immediately. Stored science carries over.</p>
+    </details>
+    <details>
+      <summary>Settlements, projects and wonders</summary>
+      <p>A gold ring shows the council’s suggested site within one move, based on your production approach and visible land. You choose whether to settle. The surrounding 3×3 area contributes food, shields and resource bonuses.</p>
+      <p>Open a city to change its priority or give it a single project. After that project the council follows the city’s priority again. Cities without useful automatic projects will recheck for new options each turn.</p>
+      <p>Switch projects to carry over invested shields. When you have enough, the project finishes at the end of the turn and excess shields are discarded. Stopping production discards the investment and sets the city to Manual.</p>
+      <p>Choose wonders yourself. Only the first city to complete each wonder claims it. Its benefits apply across that civilization.</p>
+    </details>
+    <details>
+      <summary>Movement, roads and standing orders</summary>
+      <p>Blue tiles show legal destinations. Red targets start combat. Land units cannot enter water and ships cannot enter land. Only aircraft can cross mountains.</p>
+      <p>A settler or engineer can use <b>Build Road</b> on its tile. Roads lower the movement cost of land to one point.</p>
+      <p><b>Auto-explore</b> heads toward unseen territory at the end of your turn. It stops when it cannot find a route. <b>Hold position</b> keeps a unit in place. Use <b>Units</b> to find them again. Move by hand or cancel the order to take over.</p>
+    </details>
+    <details>
+      <summary>Ships and passengers</summary>
+      <p>A Ship, Transport Ship, War Galley or Carrack can carry one land unit. Select a unit on the coast next to the ship and choose <b>Board</b> or tap the highlighted ship. Sail to another coast, select the passenger, and tap a highlighted shore or choose <b>Disembark</b>.</p>
+      <p>Passengers cannot fight or found cities. A passenger is lost if the ship sinks.</p>
+    </details>
+    <details>
+      <summary>Diplomacy and victory</summary>
+      <p>Attacking a rival starts a war. You can also declare war or make peace from <b>Empire</b>. While at peace, a 100-gold gift makes that rival less likely to attack. Markets and gold resources add to your treasury.</p>
+      <p>Capture every rival city to win. Losing your last city ends your game.</p>
+    </details>
+    <details>
+      <summary>Saving and keyboard shortcuts</summary>
+      <p>Open <b>Saves</b> and choose one of three slots. Use <b>Load saved game</b> on the opening screen in the same browser. Clearing site data can erase saves. Version 1 has its own slots.</p>
+      <p>Press C for cities, I for idle cities, U for all units or N for units awaiting orders. Hold Shift to go backward. P opens Plan, R opens Research, M toggles the world map and Enter ends the turn when no control has focus.</p>
+    </details>
+  </section>
+</div>
+
+<!-- terrain hover tooltip -->
+<div id="tooltip" style="display:none"></div>
+
+<script src="js/data.js"></script>
+<script src="js/mapgen.js"></script>
+<script src="js/council.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/render.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/research.js"></script>
+<script src="js/saves.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

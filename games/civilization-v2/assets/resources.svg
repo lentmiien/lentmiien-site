@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="64" viewBox="0 0 384 64">
+  <!-- Wheat, horse, iron, gold, sheep and fish, in 64px cells. -->
+  <g transform="rotate(30 32 32)" fill="#ffca54">
+    <path d="M30 26h4v32h-4zM32 24Q21 16 32 4q11 12 0 20Z"/>
+    <path d="M30 34Q14 32 16 17q15 4 14 17M30 48Q14 46 16 31q15 4 14 17M34 34q16-2 14-17-15 4-14 17M34 48q16-2 14-17-15 4-14 17" fill="#ffe181"/>
+  </g>
+  <g transform="translate(64)">
+    <path d="M51 51Q57 16 35 12L23 7l1 8L9 34l6 8 16-8q-3 8-14 17Z" fill="#e7904d"/>
+    <path d="M24 9l4 9-15 18-4-2 15-19M46 51q0-28-13-37 26 4 21 37Z" fill="#ffda9e"/>
+    <circle cx="26" cy="23" r="3" fill="#18212c"/>
+  </g>
+  <g transform="translate(128)">
+    <path d="M7 40l12-22 21-8 12 11 4 21-19 11-23-2Z" fill="#8696ad"/>
+    <path d="M7 40l12-22 21-8-8 18Z" fill="#f2fbff"/>
+    <path d="M32 28l8-18 12 11-9 11-6 21Z" fill="#bed7df"/>
+    <path d="M14 51L7 40l25-12 5 25-10-14Z" fill="#60748c"/>
+  </g>
+  <g transform="translate(192)" stroke="#5c3316" stroke-width="2" stroke-linejoin="round">
+    <path d="M6 45l5-15 13-6 8 8-3 16H9Zm26 3V31l13-7 8 6 5 15-4 3Z" fill="#ffb21e"/>
+    <path d="M17 32l6-15 17-3 6 17-4 3H20Z" fill="#ffec8a"/>
+    <path d="M26 24h13l3 10H20Z" fill="#ffbf1c"/>
+    <path d="M11 33h13M37 33h14" stroke="#fff7ab" stroke-width="5"/>
+  </g>
+  <g transform="translate(256)">
+    <path d="M17 37h6v16h-6zm20 0h6v16h-6z" fill="#cbc2ad"/>
+    <path d="M10 39q-8-7 0-14-2-10 9-9 7-12 16-2 10-4 13 7 12 3 3 15-2 9-11 7-9 8-17 1Q13 48 10 39" fill="#fff7db"/>
+    <path d="M30 24l8 1q7-5 14 0l8-1q-2 7-7 8-2 11-8 11t-8-11q-5-2-7-8" fill="#46444b"/>
+    <circle cx="41" cy="30" r="2" fill="white"/><circle cx="49" cy="30" r="2" fill="white"/>
+  </g>
+  <g transform="translate(320)">
+    <path d="M6 19l16 10q22-22 37 3-17 23-37 3L6 45l4-13Z" fill="#66daed"/>
+    <path d="M22 35q18 8 37-3-17 23-37 3" fill="#e5f6ff"/>
+    <path d="M26 26l-1-11q15 2 16 6" fill="#87c3fa"/>
+    <circle cx="47" cy="30" r="3.5" fill="#0b2231"/>
+  </g>
+</svg>
