@@ -103,6 +103,7 @@ export async function world(canvas) {
     pos.set(x, height(x, z), z);
     companions.place();
     hero.ribbon.visible = !!state.facts.home;
+    hero.letter.visible = !!facts.dispatch && !facts.ada;
     yaw = wrap(a);
     if (snap) hero.root.rotation.y = Math.PI - yaw;
     stop();
@@ -253,7 +254,8 @@ export async function world(canvas) {
       );
     if (focus && !soft) {
       const other = vector(focus.x, height(focus.x, focus.z), focus.z);
-      const subject = other.clone().add(vector(0, people.has(focus.id) ? 1.04 : 0.57, 0));
+      const tall = people.has(focus.id) || ['post', 'lamp', 'board', 'rail', 'staff', 'flag'].includes(focus.kind);
+      const subject = other.clone().add(vector(0, tall ? 1.04 : 0.57, 0));
       const along = other.clone().sub(pos).setY(0).normalize();
       if (!along.length()) along.z = -1;
       const across = vector(-along.z, 0, along.x);
@@ -270,7 +272,11 @@ export async function world(canvas) {
       } else if (cue === 'flight') {
         aim.copy(event.shipPosition).add(vector(0, 0.68, 0));
         eye = aim.clone().add(vector(1, 1.67, camera.aspect < 1 ? 8 : 5.2));
-      } else if (['gate', 'ignite', 'eclipse', 'fall', 'break'].includes(cue)) {
+      } else if (cue === 'circles') {
+        const [x, z] = field.circle;
+        aim.set(x, height(x, z) + 2.2, z);
+        eye = aim.clone().add(vector(field.zone === 'willow' ? -4.8 : 1.2, 0.85, camera.aspect < 1 ? 16 : 12));
+      } else if (['gate', 'ignite', 'eclipse', 'fall', 'break', 'answer'].includes(cue)) {
         const [x, z] = field.circle;
         aim.set(x, 2.72, z);
         eye = aim.clone().add(vector(2, 0.52, camera.aspect < 1 ? 16 : 13));
@@ -278,6 +284,9 @@ export async function world(canvas) {
           aim.set(x, 0.11, z + 4.5);
           eye = aim.clone().add(vector(6.9, 4.5, 5.5));
         }
+      } else if (cue === 'drain') {
+        aim.set(-10, -0.34, -1.1);
+        eye = aim.clone().add(vector(-7, 6.8, 5.5).multiplyScalar(camera.aspect < 1 ? 1.3 : 1));
       } else if (cue === 'boats' || cue === 'turn') {
         aim.set(field.zone === 'green' ? -11 : 10, 0.38, 2);
         eye = aim.clone().add(vector(3, 3, 8));
@@ -289,7 +298,21 @@ export async function world(canvas) {
     // Pull forward rather than looking through trunks, walls or steep slopes.
     if (
       !focus ||
-      !['launch', 'flight', 'gate', 'fall', 'ignite', 'eclipse', 'break', 'boats', 'turn', 'smoke'].includes(cue)
+      ![
+        'launch',
+        'flight',
+        'gate',
+        'fall',
+        'ignite',
+        'eclipse',
+        'break',
+        'boats',
+        'turn',
+        'smoke',
+        'answer',
+        'circles',
+        'drain',
+      ].includes(cue)
     ) {
       const span = eye.distanceTo(aim);
       for (let d = 0.48; d < span; d += 0.15) {

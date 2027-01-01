@@ -134,6 +134,7 @@
     for (const [kind, x, z] of layout[zone]) {
       add(kind === 'house' && zone !== facts.first && ['green', 'ash'].includes(zone) ? 'ruin' : kind, x, z);
     }
+    if (zone === 'ash') block(-10, -3.4, 1.1, 1.14, 1.3); // Mill steps and rail
     if (hasRiver(zone)) {
       for (const sign of [-1, 1]) block(16 * sign, 2, 14, 2.25, 0);
       for (const sign of [-1, 1]) block(2 * sign, 2, 0.11, 2.8, 1);

@@ -13,6 +13,7 @@
     keeper: 'Iven · Seed keeper',
     nell: 'Nell · Miller',
     owen: 'Owen · Ferryman',
+    ada: 'Ada Reed · Baker',
     field: 'Field notes',
   };
   const endings = {
@@ -32,13 +33,25 @@
       'Veyra gives moonleaf under one condition: Edric abdicates. Elara survives. Lucen becomes king. The gate remains open beneath a two-world council, and the seven circles share their gentle cost again.',
     ],
   };
+  const places = {
+    wood: ['Birchwood', 'Home before dark', 87, 39],
+    willow: ['Willowmere', 'Names in ash', 82, 47],
+    green: ['Greenwake', 'The reed ferry', 82, 76],
+    ash: ['Ashfinger', 'The mill bell', 67, 29],
+    cinder: ['Cinder Thumb', 'The fifth circle', 17, 67],
+    city: ['Crown City', 'The missing reply', 47, 48],
+    frost: ['Frostcrown Isle', 'Ninety heartbeats', 47, 9],
+    veyra: ['Veyra', 'A basket of soil'],
+  };
   const say = (speaker, text, extra) => ({ speaker, text, ...extra });
   const aren = (text, extra) => say('aren', text, extra);
   const field = (text, extra) => say('field', text, extra);
   const reply = (id, label, next, set, extra) => ({ id, label, next, set, ...extra });
   const ask = (speaker, text, ...options) => say(speaker, text, { options });
+  const decide = (notice, ...args) => ({ ...ask(...args), notice });
   const voice = (text, id, extra) => aren(text, { voice: 'aren_' + id, ...extra });
-  const cross = (text, zone, cue) => field(text, { set: { zone }, cue });
+  const cross = (text, zone, cue) =>
+    field(text, { set: { zone }, cue, continueLabel: 'Travel to ' + places[zone][0] });
   const scenes = {
     copper: {
       start: [
@@ -57,7 +70,7 @@
           { cue: 'gather' }
         ),
         field(
-          'Inside the basket, a folded notice. “Winter couriers wanted. No horse required.” Tomas has underlined that last bit twice.'
+          'Inside the basket, a folded notice. “Winter couriers wanted. No horse required.” Dad has underlined that last bit twice.'
         ),
       ],
     },
@@ -66,7 +79,7 @@
         aren('Fox-ears! And the handle held. Dad’s new willow is still green enough to smell.', { cue: 'gather' }),
         ask(
           'aren',
-          'When they ask about the courier road tonight, what do I tell them?',
+          'The winter post would take me away from Willowmere for months. What do I tell Mum and Dad tonight?',
           reply('yes', 'I’ll put my name down tomorrow.', 'promise', { courier: true }),
           reply('stay', 'I’d like one more winter at home.', 'hearth')
         ),
@@ -112,7 +125,7 @@
       start: [
         voice('Mum. Dad. I came home. I was only— I was in the woods.', 'after_fire'),
         field(
-          'Two strips of linen on the memorial rail. Nessa Vale. Tomas Vale. The corner of his has a thumbprint in flour.'
+          'Every strip on this rail names someone who died in the fire. Side by side, Nessa Vale and Tomas Vale. His still has a thumbprint in flour.'
         ),
         aren((f) =>
           f.courier
@@ -127,7 +140,24 @@
         field(
           'A brass tag inside the scorched banner records two deliveries. Mossreach, then Willowmere. Each marked “Circle restored. Civil costs pending.”'
         ),
-        aren('Civil costs. I know exactly how much flour was in that tin and they couldn’t even count the people.'),
+        aren(
+          'I’ll keep the tag. Somewhere in the king’s books there ought to be a list of what those two words cost.'
+        ),
+      ],
+    },
+    dispatch: {
+      start: [
+        field(
+          'A letter sticks out of the village post box. “Ada Reed, North Oven, Crown City.” A child has drawn a loaf in place of a stamp.'
+        ),
+        field(
+          'The flap won’t stay shut. “Ada, all six of us got out of the cellar. We’re in the orchard. Please come. Kit.”'
+        ),
+        aren((f) =>
+          f.courier
+            ? 'My first letter, then. Sorry about the corner, Kit. I’ll keep it dry from here.'
+            : 'I can take one letter. I don’t need a winter contract for that.'
+        ),
       ],
     },
     bram: {
@@ -140,7 +170,12 @@
         aren('You wrote the names on the rail. Were you with them?'),
         say(
           'bram',
-          'Your mother got six people into the root cellar. Went back for Tomas. The crystal warden came through the floor before they could get out.'
+          'Your mother got six children into the root cellar. She went back for Tomas. That was when the soldiers put the crystal back in the circle.'
+        ),
+        say('bram', (f) =>
+          f.dispatch
+            ? 'Kit and the others crawled out through the coal chute. Your parents were still inside when the warden, that great stone beast, tore up the floor.'
+            : 'A great stone beast tore up the floor. The soldiers called it a warden. The children crawled out through the coal chute. Your parents never made it out.'
         ),
         ask(
           'bram',
@@ -170,9 +205,9 @@
       farm: [
         say(
           'bram',
-          'There’s a wounded knight at Rowanstead. Knows the stones by name. Let’s hear him before we go looking for a man to hurt.'
+          'King Edric’s taking more crystals up the road. A wounded knight called Cael is at Rowanstead. He knows where they’re going. Maybe we can get there first.'
         ),
-        aren('I’ll walk with you. Don’t ask me to forgive anyone yet.'),
+        aren('Mum got six out. If we can do that for the next village, I’ll walk with you.'),
       ],
     },
     cael: {
@@ -184,15 +219,26 @@
         aren('Then why did he come looking under our house?'),
         say(
           'cael',
-          'Seven crystals used to hold a door open between Asterra and Veyra. I scattered them. Edric is putting them back. When a stone returns, its warden wakes.'
+          'See the two lights on that ring? There used to be seven. Together they opened a gate from Asterra to a world called Veyra. I scattered the stones. Edric is putting them back.',
+          { cue: 'circles' }
         ),
-        say('bram', 'You might have put that on a sign.', { next: 'questions' }),
+        say(
+          'bram',
+          'Each time a stone goes back, a warden wakes. Mossreach first, now Willowmere. Where’s the next one?',
+          { next: 'questions' }
+        ),
       ],
       questions: [
         ask(
           'cael',
-          'His men have split between two fingers of the Hand. I have a map. What else do you need?',
-          reply('how', 'What happens if we leave one alone?', 'thirst', { thirst: true }, { when: (f) => !f.thirst }),
+          'Two patrols. Two more villages. We need to warn them before the wardens wake. What else do you need to know?',
+          reply(
+            'how',
+            'What happens if he only puts some of them back?',
+            'thirst',
+            { thirst: true },
+            { when: (f) => !f.thirst }
+          ),
           reply(
             'who',
             'Which side of the door are you from?',
@@ -207,7 +253,7 @@
         say('cael', (f) =>
           f.sigil
             ? 'That verse you found is literal. A single circle takes the whole cost of the gate. First the wells, then the roots.'
-            : 'A lone stone will drain the land around it. Seven spread the cost. None would let the land heal.'
+            : 'The circles draw water from the land. Seven share the cost. A lone stone will drain every well for miles.'
         ),
         aren('So stopping him halfway could starve us.', { next: 'questions' }),
       ],
@@ -219,15 +265,26 @@
         aren('You’ve given me a colour.', { next: 'questions' }),
       ],
       fork: [
-        ask(
+        decide(
+          'Choose which village gets a warning',
           'bram',
-          'Greenwake can still empty its canals. Ashfinger’s mill bell is already ringing. Whichever road we take, we’ll be late to the other.',
+          'We can reach both villages, but we can only warn one in time. Do we head for the canals at Greenwake or the mill at Ashfinger?',
           reply('green', 'Warn Greenwake before the army arrives.', 'green', { first: 'green' }),
           reply('ash', 'Get the mill families out of Ashfinger.', 'ash', { first: 'ash' })
         ),
       ],
-      green: [say('cael', 'Take the reed ferry. Tell Mira the water will rise before the stone shines.')],
-      ash: [say('cael', 'Take the mill road. The west sluice still works if you can find its wheel.')],
+      green: [
+        say(
+          'cael',
+          'Take the reed ferry. Tell Mira the water will rise before the stone shines. Check the tide staff on the way.'
+        ),
+      ],
+      ash: [
+        say(
+          'cael',
+          'Take the mill road. Look for the sluice wheel on the near bank. If it still turns, Nell can empty the lane.'
+        ),
+      ],
     },
     reed: {
       start: [cross('The reed ferry threads the southern canals. There is still washing on the lines.', 'green')],
@@ -247,12 +304,15 @@
           'mira',
           'If you’ve come to requisition boats, they’ve all got holes in. If you’ve come to help, grab an oar. Mira Fen. I keep the locks.'
         ),
-        aren('The wardens will come up through the beds. We have to move everyone.'),
+        aren(
+          'The king’s men are bringing a crystal. Its warden will tear up the canal bed. We have to move everyone.'
+        ),
         say(
           'mira',
           'My brother can’t walk the bank. The ferry takes twelve and I’ve got thirty-one. I keep getting to twelve and starting again.'
         ),
-        ask(
+        decide(
+          'Choose how to evacuate Greenwake',
           'mira',
           'Where do I put the others?',
           reply(
@@ -260,7 +320,7 @@
             'Tow the grain barges on the reversed tide.',
             'boats',
             { crew: true },
-            { require: (f) => f.gauge, hint: 'Read the tide staff' }
+            { source: 'gauge', require: (f) => f.gauge, hint: 'Read the tide staff' }
           ),
           reply('bank', 'We’ll carry him. Take the children first.', 'bank')
         ),
@@ -297,9 +357,17 @@
           'owen',
           'The lock keeper pushed us off with a broom. Made a joke about my rowing. I went back as soon as I could.'
         ),
-        aren('What was her name?'),
-        say('owen', 'Mira. Write that I went back. Her brother will ask.'),
-        aren('I’ll write what she said about your rowing, too. He’ll know it’s her.'),
+        aren((f) => (f.refuge ? 'Was that Mira? We found her message.' : 'What was her name?')),
+        say('owen', (f) =>
+          f.refuge
+            ? 'She got out? Tell her I went back. Tell her I went back as soon as I could.'
+            : 'Mira. Write that I went back. Her brother will ask.'
+        ),
+        aren((f) =>
+          f.refuge
+            ? 'She left a note. Nineteen at the lime kiln. Go on, Owen. Tell her yourself.'
+            : 'I’ll write what she said about your rowing, too. He’ll know it’s her.'
+        ),
       ],
     },
     sluice: {
@@ -317,7 +385,8 @@
           'Don’t pull the bell rope! It’s tied round my waist. If I let go the men below will think we’ve got out.'
         ),
         voice('We are not here to win their battle. We are here to get everyone out of it.', 'rescue_line'),
-        ask(
+        decide(
+          'Choose how to free the mill families',
           'bram',
           'The warden’s between us and the lane. We can move the water or we can move the soldiers.',
           reply(
@@ -325,15 +394,16 @@
             'Wedge the pin and drain the spillway.',
             'drain',
             { clear: true },
-            { require: (f) => f.sluice, hint: 'Check the sluice wheel' }
+            { source: 'sluice', require: (f) => f.sluice, hint: 'Check the sluice wheel' }
           ),
           reply('rope', 'Ring the bell from the empty yard.', 'decoy')
         ),
       ],
       drain: [
-        say('nell', 'I can see the steps! Come on, one hand on the rail. Even you, Gran.', { cue: 'turn' }),
+        say('nell', 'I can see the steps! Come on, one hand on the rail. Even you, Gran.', { cue: 'drain' }),
         say('bram', 'Last one across has a sack of seed on his back. Reckons there’ll be a spring.', {
           set: { saved: 'Ashfinger' },
+          cue: 'turn',
         }),
       ],
       decoy: [
@@ -350,7 +420,11 @@
         field(
           'The bell rope ends in a loop just big enough to fit a waist. The fibres have worn through one by one.'
         ),
-        aren('Somebody held on for a long time.'),
+        aren((f) =>
+          f.refuge
+            ? 'Nell must have held on until the last of them got up to the quarry. How high did the water get?'
+            : 'Somebody held on for a long time. Look, there’s a flood mark across the river.'
+        ),
       ],
     },
     marker: {
@@ -359,9 +433,32 @@
         aren((f) =>
           f.crew ? 'Mira, can you get a boat under the beams?' : 'I have a lock key. Can we open the spillway?'
         ),
-        say('bram', 'Too late for the houses. We can still give the river back its course. Give me a hand.', {
-          cue: 'turn',
-        }),
+        say(
+          'bram',
+          'Too late for the houses. We can still clear the spillway so the river won’t take the farms. Give me a hand.',
+          {
+            cue: 'drain',
+          }
+        ),
+      ],
+    },
+    refuge: {
+      start: [
+        field((f) =>
+          f.first === 'green'
+            ? 'On the back of a flour board, in chalk. “Mill families at the quarry. Nine so far. Send bread. Nell.”'
+            : 'A ferry timetable, turned over. “Lock families at the lime kiln. Nineteen here. No food left. Mira.”'
+        ),
+        aren((f) =>
+          f.first === 'green'
+            ? f.rope
+              ? 'The miller got out. That loop in the rope was hers.'
+              : 'Someone made it out of the mill. There’s still time to help.'
+            : f.silt
+              ? 'Twelve on the ferry. Nineteen here. Mira got the rest up the hill.'
+              : 'Someone made it up the hill. There’s still time to help.'
+        ),
+        say('bram', 'Take a rubbing. The next baker we find will want to know where to send a cart.'),
       ],
     },
     secondAsh: {
@@ -370,7 +467,11 @@
     secondGreen: { start: [cross('The road runs downhill to a ferry floating loose in the reeds.', 'green')] },
     fire: {
       start: [
-        aren('I’ve made too much stew. I thought I was cooking for six.'),
+        aren((f) =>
+          f.dispatch
+            ? 'Kit drew a loaf on this letter. One of Mum’s, with the three cuts. I’ve gone and made enough stew for six.'
+            : 'I’ve made too much stew. I thought I was cooking for six.'
+        ),
         say('bram', (f) =>
           f.close
             ? 'Sella used to freeze the rest in a pail. You’d be surprised how often I go out back to fetch it.'
@@ -398,10 +499,14 @@
         say('bram', 'Third morning. Had to pretend to snore for the other four.', { next: 'night' }),
       ],
       night: [
-        say('bram', (f) =>
+        say(
+          'bram',
+          'Look west. Two villages behind us and both circles lit. That makes four. Edric is taking the fifth stone to Cinder Thumb.'
+        ),
+        aren((f) =>
           f.crew
-            ? 'Mira’s found us a road through the basalt. Pack up before she starts charging us for the guide.'
-            : 'Look west. Red sky under the clouds. Edric is taking the fifth stone to Cinder Thumb.'
+            ? 'Mira found a way through the basalt. This time we go straight to Edric. I want to hear why he thinks this is worth it.'
+            : 'No more following him from one ruin to the next. At Cinder Thumb I’ll ask him myself. What’s on the other side that’s worth all this?'
         ),
       ],
     },
@@ -410,17 +515,29 @@
     },
     vents: {
       start: [
-        field(
-          'Two short breaths of steam. A pause long enough to cross. Under the hiss, a man is repeating a woman’s name.'
+        field((f) =>
+          f.king
+            ? 'Two short breaths of steam. A pause long enough to cross. Half a red sash hangs from the rock.'
+            : 'Two short breaths of steam. A pause long enough to cross. Under the hiss, a man is repeating a woman’s name.'
         ),
-        aren('Elara. That’s the queen.'),
+        aren((f) =>
+          f.king ? 'He lost three engineers here. Did anyone ask their names?' : 'Elara. That’s the queen.'
+        ),
       ],
     },
     king: {
       start: [
         say('edric', 'You there. Get off the seam. I’ve lost three engineers to it today.'),
-        aren('You lost my parents on Tuesday. Did anyone tell you?'),
-        say('edric', 'Willowmere. Yes. They told me the houses were empty.'),
+        aren((f) =>
+          f.orders
+            ? 'I heard your men at Willowmere. “No witnesses.” My parents died there. Did you give that order?'
+            : 'You lost my parents on Tuesday. Did anyone tell you?'
+        ),
+        say('edric', (f) =>
+          f.orders
+            ? 'I ordered them to clear the village. My officers swore to me the houses were empty.'
+            : 'Willowmere. Yes. They told me the houses were empty.'
+        ),
         ask(
           'bram',
           'He’s bringing the stone down. Aren, I’m stuck!',
@@ -429,7 +546,7 @@
             'Count two breaths and cross to Edric.',
             'steam',
             { audience: true },
-            { require: (f) => f.vents, hint: 'Study the vents' }
+            { source: 'vents', require: (f) => f.vents, hint: 'Study the vents' }
           ),
           reply('shield', 'Pull Bram clear behind the basalt.', 'rock', { shield: true })
         ),
@@ -453,7 +570,10 @@
         field('The fifth crystal seats itself. In the glare, the king’s carriage breaks for the coast.', {
           cue: 'ignite',
         }),
-        say('bram', 'His son sent a rider under a white flag. Wants us at the archive in Crown City.'),
+        say(
+          'bram',
+          'A rider brought this under a white flag. Prince Lucen wants us at the archive in Crown City. Says he can get us ahead of his father.'
+        ),
       ],
     },
     palm: {
@@ -470,17 +590,60 @@
         ),
         say(
           'lucen',
-          'Mother is dying. Father asked Veyra for moonleaf, and the gate closed before an answer came. He called that a declaration of war.'
+          'My mother, Queen Elara, is dying. Only moonleaf can save her, and it grows in Veyra. Father asked for some. The gate closed before an answer came.'
         ),
-        ask(
+        say(
           'lucen',
-          'I can get you into one locked room before the watch changes. Which?',
+          'He took the silence for a declaration of war. He’s on his way to the last circle on Frostcrown Isle. If we can show him he’s wrong, he might stop.'
+        ),
+        decide(
+          'Only one room will open',
+          'lucen',
+          'We have time to open one room. Mother’s letters might change his mind. The vault will tell you what the gate costs us.',
           reply('desk', 'Open the royal study. I want the letters.', 'desk', { key: 'desk' }),
           reply('vault', 'Open the vault. I want the gate ledger.', 'vault', { key: 'vault' })
         ),
       ],
       desk: [say('lucen', 'Mother writes in the margins when she disagrees with him. Some pages are nearly black.')],
       vault: [say('lucen', 'Take a rubbing. The figures were cut into the cover so nobody could tear them out.')],
+    },
+    ada: {
+      start: [
+        say(
+          'ada',
+          'You’ve got willow ash on your coat. Was it bad? My little brother Kit was there for the harvest.'
+        ),
+        aren((f) =>
+          f.dispatch
+            ? 'Ada Reed? I have a letter for you. Kit and five other children made it to the orchard.'
+            : 'My mother saved six children. I never got their names. Try the orchard, that’s where we used to wait out fires.'
+        ),
+        say('ada', (f) =>
+          f.dispatch
+            ? 'That backwards K. We practised that in flour on the kitchen table all summer. I’ll take the first cart home.'
+            : 'Six chances are better than I had this morning. I’ll take the first cart home.'
+        ),
+        ask(
+          'ada',
+          'I’ve got a second cart full of bread. Who needs it most?',
+          reply(
+            'camp',
+            'Show her the directions the survivors left.',
+            'camp',
+            { relief: true },
+            { source: 'refuge', when: (f) => f.refuge }
+          ),
+          reply('home', 'Take it to Willowmere. Feed the children.', 'home')
+        ),
+      ],
+      camp: [
+        say('ada', (f) =>
+          f.first === 'green'
+            ? 'The quarry above Ashfinger. The driver knows that road. They’ll have warm bread by morning.'
+            : 'The lime kiln above Greenwake. We used to buy our whitewash there. I’ll send the driver now.'
+        ),
+      ],
+      home: [say('ada', 'I’ll take some dough, too. Let them shape their own. Kit makes very good hedgehogs.')],
     },
     desk: {
       start: [
@@ -489,7 +652,7 @@
           '“Edric, you sent a request on the day their river froze. When I was a girl it took six weeks to get a letter across our own river.”'
         ),
         say('elara', '“Ask again. And this time, please sign my name. It is my life you’re writing to them about.”'),
-        aren('It’s still folded inside his journal. He never sent it.'),
+        aren('He never sent her second request. Cael closed the gate. He might know what happened to the first one.'),
       ],
     },
     vault: {
@@ -497,7 +660,7 @@
         field(
           'Seven rings draw a cup apiece. Six draw a barrel. One drains an aquifer. During total eclipse the flow reverses for ninety heartbeats.'
         ),
-        aren('There’s a second column. They pay exactly as much on the other side.'),
+        aren('Veyra pays exactly as much as we do. Did Cael know this when he shut the gate? I need to ask him.'),
       ],
     },
     truth: {
@@ -507,16 +670,25 @@
             ? 'You asked which side I came from. Veyra. The garden I described grows moonleaf.'
             : 'I was born in Veyra. I was the keeper at the other end of this gate.'
         ),
-        aren('Was there a letter for the queen?'),
+        aren('Edric thinks Veyra refused to help Elara. Did anyone answer his request?'),
         say(
           'cael',
-          'In my saddlebag. Our seer saw an army in the garden. I took the stones before I delivered the reply. I thought if nobody could cross, nobody would die.'
+          'A courier was coming with a reply. Then our seer saw an army in the garden. I scattered the stones before the courier could cross. I thought if nobody could cross, nobody would die.'
         ),
         say('bram', 'And when the first warden woke?'),
         say('cael', 'I hid. I have tried to find a kinder word for it.'),
-        ask(
+        say(
           'cael',
-          'Only in total eclipse can we break all seven through the last one. Help me, and neither world can ever bleed the other dry.',
+          (f) =>
+            f.vault
+              ? 'You saw the figures. With six circles lit, wells on both sides are running dry. Either all seven share the cost or we must put them all out.'
+              : 'The circles draw water from both worlds. Seven share the cost safely. Six will drain the wells. We have to open the gate all the way or destroy it.',
+          { cue: 'circles' }
+        ),
+        decide(
+          'Your tool opens one ledge on Frostcrown',
+          'cael',
+          'At the eclipse, one blow on Frostcrown can shatter all seven forever. Or you can tune the last stone and keep the door open. Which tool will you take?',
           reply('seal', 'Help Cael. Take the glassbreaker.', 'seal', { oath: 'seal' }),
           reply('open', 'Keep the gate intact. Take the tuning fork.', 'open', { oath: 'open' })
         ),
@@ -526,11 +698,19 @@
           'I will help seal the gate. Not because you hid the choice well, Cael—because one starving circle could become another Willowmere.',
           'cael_seal'
         ),
+        say(
+          'cael',
+          'We need to reach the western ledge on Frostcrown ahead of him. Mara’s airship is our only chance.'
+        ),
       ],
       open: [
         voice(
           'You decided for two worlds and called it necessity. I will stop Edric, but I will not destroy the only door before both sides can speak.',
           'cael_open'
+        ),
+        say(
+          'cael',
+          'Listen for the other side on Frostcrown’s eastern ledge. Mara’s airship can get us there before the eclipse.'
         ),
       ],
     },
@@ -545,9 +725,10 @@
           'mara',
           'First working airship on the Hand, and he spots the boat. Yes. I built her for a flood. Then the water kept getting higher.'
         ),
-        ask(
+        decide(
+          'Choose what leaves Crown City',
           'mara',
-          'The watch is at the winch. We need to shed weight. The records or the spare fuel?',
+          'We’re too heavy to clear the wall. Bring the records to sway Edric, or keep enough fuel for a second flight?',
           reply('proof', 'Keep the evidence. Fly on the wind.', 'wind', { proof: true }),
           reply('fuel', 'Hide the records here. Keep the fuel.', 'fuel', { fuel: true }),
           reply(
@@ -555,7 +736,12 @@
             'Let Mira float the records out below.',
             'both',
             { proof: true, fuel: true },
-            { require: (f) => f.crew, hint: 'Mira must be travelling with you' }
+            {
+              source: 'mira',
+              when: (f) => f.mira,
+              require: (f) => f.crew,
+              hint: 'Mira stayed with her brother',
+            }
           )
         ),
       ],
@@ -597,6 +783,18 @@
         aren('There’s somebody there. Someone’s counting with us.'),
       ],
     },
+    beacon: {
+      start: [
+        field(
+          'An old courier lamp faces the gate. A brass plate gives two signals. One flash asks “Is anyone there?” Three mean “A reply is waiting.”'
+        ),
+        aren('The wick is still good. One flash, then.', { cue: 'signal' }),
+        field(
+          'A pinprick of light in the ice. Once. Twice. A third time. Someone has been keeping watch on the other side.',
+          { cue: 'answer' }
+        ),
+      ],
+    },
     eclipse: {
       start: [
         say('edric', (f) =>
@@ -612,16 +810,23 @@
             'Read Elara’s unsent letter aloud.',
             'letter',
             {},
-            { require: (f) => f.desk && f.proof, hint: 'Bring the royal journal' }
+            { when: (f) => f.desk, require: (f) => f.proof, hint: 'You left the letter in Crown City' }
           ),
           reply(
             'cost',
             'Show both columns of the ledger.',
             'cost',
             {},
-            { require: (f) => f.vault && f.proof, hint: 'Bring the gate ledger' }
+            { when: (f) => f.vault, require: (f) => f.proof, hint: 'You left the ledger in Crown City' }
           ),
-          reply('divert', 'Signal the Starling to draw them away.', 'divert')
+          reply(
+            'signal',
+            'Show Edric the keeper’s answering light.',
+            'signal',
+            { answered: true },
+            { source: 'beacon', when: (f) => f.beacon }
+          ),
+          reply('divert', 'Signal the Starling to draw the guards away.', 'divert')
         ),
       ],
       letter: [
@@ -631,6 +836,14 @@
       ],
       cost: [
         say('edric', 'I was told we alone paid the cost. Captain, stand down. Let me see that.', { next: 'last' }),
+      ],
+      signal: [
+        aren('Watch the ice. Three flashes. The courier code for a reply waiting.', { cue: 'answer' }),
+        say(
+          'edric',
+          'I used to hold the lamp while Elara worked the shutter. Captain, let him pass. I want to see it again.',
+          { next: 'last' }
+        ),
       ],
       divert: [
         say(
@@ -648,9 +861,13 @@
           'frostcrown_choice',
           { cue: 'eclipse' }
         ),
-        ask(
+        decide(
+          'Decide the fate of the gate',
           'bram',
-          'The ledge is cracking under him. If you stop him now he’ll fall. If you let him cross, we follow.',
+          (f) =>
+            f.oath === 'seal'
+              ? 'A blow will break the gate and the ice under Edric. Elara will lose her only cure. Or we let him cross and go after him.'
+              : 'Turn the stone and we control the gate, but the ice under Edric will give way. Or we let him cross and go after him.',
           reply(
             'break',
             'Strike the seam. Sever the worlds forever.',
@@ -694,11 +911,24 @@
         aren('They had it ready. All this time.'),
       ],
     },
+    outbox: {
+      start: [
+        field(
+          'The mail rack is full. A wedding invitation. A bill for a rowing boat. A child asking whether a dog will remember him.'
+        ),
+        aren((f) =>
+          f.dispatch && f.ada
+            ? 'I wish they could have seen Ada reading Kit’s letter. No one here should have to wait another winter.'
+            : 'One answer for a queen, and all these other people waiting for theirs. I can make room in my bag.'
+        ),
+      ],
+    },
     keeper: {
       start: [
-        say(
-          'keeper',
-          'That man in the red cloak pulled three plants out by the roots. I let him. In an hour they’ll be useless.'
+        say('keeper', (f) =>
+          f.answered
+            ? 'You saw my lamp! Your king ran straight past it. He tore three plants out of the ground. In an hour they’ll be useless.'
+            : 'That man in the red cloak pulled three plants out by the roots. I let him. In an hour they’ll be useless.'
         ),
         aren('Can you still save them?'),
         say(
@@ -706,7 +936,10 @@
           'With soil and a good box. My daughter packed one when your letter came. She’s been taking it to the gate every morning.'
         ),
         aren('I’ve got a basket. Will that do?'),
-        say('keeper', 'Willow? Even better. But I want his seal in exchange. No soldiers through my garden again.'),
+        say(
+          'keeper',
+          'Willow? Even better. But Edric must give up his crown. Bring me his royal seal and a promise that no army will ever cross here.'
+        ),
       ],
     },
     mercy: {
@@ -732,22 +965,18 @@
       ],
       accord: [
         say('edric', 'Take my seal. Lucen is king. Tell the keeper that no one will cross without her leave.'),
-        aren('Write it down. I’ll carry it.', { set: { ending: 'open' } }),
+        aren(
+          (f) =>
+            f.outbox
+              ? 'Write it down. I’ll carry it. There’s a whole bag of letters going home today.'
+              : 'Write it down. I’ll carry it.',
+          { set: { ending: 'open' } }
+        ),
       ],
     },
   };
 
   // Coordinates are metres, with north along -Z. A route remains visible while locked.
-  const places = {
-    wood: ['Birchwood', 'The supper errand', 87, 39],
-    willow: ['Willowmere', 'Names in ash', 82, 47],
-    green: ['Greenwake', 'The reed ferry', 82, 76],
-    ash: ['Ashfinger', 'The mill bell', 67, 29],
-    cinder: ['Cinder Thumb', 'The fifth circle', 17, 67],
-    city: ['Crown City', 'The unsent letter', 47, 48],
-    frost: ['Frostcrown Isle', 'Ninety heartbeats', 47, 9],
-    veyra: ['Veyra', 'A basket of soil'],
-  };
   const site = (id, label, kind, x, z, lock = () => '', show = () => true) => ({ id, label, kind, x, z, lock, show });
   const need = (id, hint) => (f) => !f[id] && hint;
   const late = (f) => f.zone !== f.first;
@@ -771,6 +1000,7 @@
       need('nell', 'Rescue the mill families'),
       (f) => early(f) && f.zone === 'ash'
     ),
+    site('refuge', 'Chalk message', 'board', 10, -6, undefined, late),
     site('fire', 'Camp with Bram', 'bram', -6, -12, (f) => !(f.marker || f.owen) && 'Look for survivors', late),
     site('west', 'West to Cinder Thumb', 'sign', 4, -20, need('fire', 'Rest with Bram'), late),
   ];
@@ -792,10 +1022,25 @@
     willow: [
       site('home', 'Memorial rail', 'rail', -4, 9),
       site('banner', 'Scorched banner', 'flag', 8, 6),
+      site('dispatch', 'Village post box', 'post', -9.5, 2),
       site('bram', 'Bram Alder', 'bram', 2, 1, need('home', 'Read the memorial')),
       site('cael', 'Sir Cael · Rowanstead', 'cael', -4, -10, need('bram', 'Speak to Bram')),
-      site('reed', 'Reed ferry', 'sign', 11, -18, (f) => f.first !== 'green' && 'Choose the reed ferry with Cael'),
-      site('mill', 'Mill road', 'sign', -11, -18, (f) => f.first !== 'ash' && 'Choose the mill road with Cael'),
+      site(
+        'reed',
+        'Reed ferry',
+        'sign',
+        11,
+        -18,
+        (f) => f.first !== 'green' && (f.first ? 'You chose Ashfinger first' : 'Choose a road with Cael')
+      ),
+      site(
+        'mill',
+        'Mill road',
+        'sign',
+        -11,
+        -18,
+        (f) => f.first !== 'ash' && (f.first ? 'You chose Greenwake first' : 'Choose a road with Cael')
+      ),
     ],
     green: [
       site('gauge', 'Tide staff', 'staff', -7, 7, undefined, early),
@@ -818,14 +1063,30 @@
     ],
     city: [
       site('lucen', 'Prince Lucen', 'lucen', 0, 10),
-      site('desk', 'Royal study', 'book', -12, 0, (f) => f.key !== 'desk' && 'Requires the study key'),
-      site('vault', 'Gate vault', 'book', 12, 0, (f) => f.key !== 'vault' && 'Requires the vault key'),
+      site('ada', 'Ada · North Oven', 'ada', -8, 9),
+      site(
+        'desk',
+        'Royal study',
+        'book',
+        -12,
+        0,
+        (f) => f.key !== 'desk' && (f.key ? 'You chose the vault key' : 'Ask Lucen for a key')
+      ),
+      site(
+        'vault',
+        'Gate vault',
+        'book',
+        12,
+        0,
+        (f) => f.key !== 'vault' && (f.key ? 'You chose the study key' : 'Ask Lucen for a key')
+      ),
       site('truth', 'Sir Cael', 'cael', -3, -7, (f) => !(f.desk || f.vault) && 'Read the royal evidence'),
-      site('mara', 'Mara · Starling', 'mara', 6, -16, need('truth', 'Hear Cael’s confession')),
+      site('mara', 'Mara · Starling', 'mara', 6, -16, need('truth', 'Speak to Cael')),
     ],
     frost: [
-      site('anchor', 'Fracture ledge', 'sigil', -11, 2, (f) => f.oath !== 'seal' && 'Requires the glassbreaker'),
-      site('chime', 'Resonance ledge', 'crystal', 11, 2, (f) => f.oath !== 'open' && 'Requires the tuning fork'),
+      site('beacon', 'Courier lamp', 'lamp', 4, 10),
+      site('anchor', 'Fracture ledge', 'sigil', -11, 2, (f) => f.oath !== 'seal' && 'You took the tuning fork'),
+      site('chime', 'Resonance ledge', 'crystal', 11, 2, (f) => f.oath !== 'open' && 'You took the glassbreaker'),
       site(
         'eclipse',
         'Edric · Seventh circle',
@@ -837,11 +1098,23 @@
     ],
     veyra: [
       site('leaf', 'Moonleaf', 'leaf', -6, 7),
+      site('outbox', 'Waiting letters', 'post', 10, -7),
       site('keeper', 'Iven', 'keeper', 6, -2, need('leaf', 'Inspect the moonleaf')),
       site('mercy', 'Edric', 'edric', -3, -15, need('keeper', 'Talk to Iven')),
     ],
   };
-  const optional = new Set(['sigil', 'banner', 'gauge', 'sluice', 'vents']);
+  const optional = new Set([
+    'sigil',
+    'banner',
+    'dispatch',
+    'gauge',
+    'sluice',
+    'refuge',
+    'vents',
+    'ada',
+    'beacon',
+    'outbox',
+  ]);
   function sites(f) {
     return zones[f.zone]
       .filter((s) => s.show(f))
@@ -852,15 +1125,16 @@
         optional: optional.has(s.id),
       }));
   }
-  function objective(f) {
-    const remaining = sites(f).filter((s) => !s.locked && !s.done && !s.optional);
-    if (f.zone === 'wood' && remaining[0]?.kind === 'cap')
-      return 'Gather mushrooms · ' + (3 - remaining.length) + ' / 3';
-    const next = remaining[0];
-    if (!next) return endings[f.ending]?.[0] || 'Check your journal';
-    if (next.id === 'fire') return 'Rest with Bram by the fire';
-    if (next.kind === 'sign') return 'Travel · ' + next.label;
-    return (cast[next.kind] ? 'Talk to ' : 'Inspect ') + next.label;
+  // Count the stones Edric has returned, not the sites the player has visited.
+  function crystals(f) {
+    if (f.ending === 'severed') return 0;
+    if (f.eclipse) return 7;
+    if (f.palm) return 6;
+    if (f.king) return 5;
+    if (f.secondAsh || f.secondGreen) return 4;
+    if (f.saved) return 3;
+    if (f.ridge) return 2;
+    return 0;
   }
   function epilogue(f) {
     const letters = [
@@ -877,12 +1151,35 @@
           ? 'Bram has replaced that strap three times. I think he likes knowing I’ll be back for the fourth.'
           : 'Bram and I put up a rail at Mossreach. This time he lets me write the names.',
       f.courier
-        ? 'I signed on for the winter road. My first letter is addressed to Nessa and Tomas Vale. I know where to leave it.'
+        ? 'I signed on for the winter road. One letter is addressed to Nessa and Tomas Vale. I know where to leave it.'
         : 'I kept my promise. One winter at home, putting a roof on the first house in Willowmere. There’s room for twelve.',
     ];
-    return letters.join(' ');
+    if (f.ada) {
+      const reunion = f.dispatch
+        ? 'Kit and Ada send me a loaf with a backwards K baked into the crust.'
+        : 'Ada finds Kit in the orchard on her third morning home.';
+      const cart = f.relief
+        ? ' Her second cart reaches the ' +
+          (f.first === 'green' ? 'quarry above Ashfinger' : 'lime kiln above Greenwake') +
+          ' before the snow.'
+        : ' Six little bread hedgehogs come back from the orchard.';
+      letters.splice(1, 0, reunion + cart);
+    } else if (f.dispatch) {
+      letters.splice(
+        1,
+        0,
+        'I sent Kit’s letter on with a winter courier. I still look for an answer when I hear the cart.'
+      );
+    }
+    if (f.outbox)
+      letters.splice(
+        -1,
+        0,
+        'The first reply to Veyra is three muddy paw prints and a very short note. “He remembers.”'
+      );
+    return letters.join('\n');
   }
-  const api = { cast, endings, scenes, sites, places, objective, epilogue };
+  const api = { cast, endings, scenes, sites, places, crystals, epilogue };
   if (typeof module !== 'undefined') module.exports = api;
   else root.AdventureStory = api;
 })(globalThis);

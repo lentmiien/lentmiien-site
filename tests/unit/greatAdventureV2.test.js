@@ -5,6 +5,7 @@ const express = require('express');
 const gzip = require('express-static-gzip');
 const { guardStaticMedia } = require('../../services/gptImageStorageService');
 const story = require('../../games/lentmanc_game_v2/js/story');
+const chapters = require('../../games/lentmanc_game_v2/js/chapters');
 const dialogue = require('../../games/lentmanc_game_v2/js/dialogue');
 const journey = require('../../games/lentmanc_game_v2/js/journey');
 const field = require('../../games/lentmanc_game_v2/js/field');
@@ -37,6 +38,181 @@ function villages(route, clues = true) {
       );
 }
 
+describe('Story guidance and optional deliveries', () => {
+  const summary = (state) =>
+    chapters
+      .recap(state.facts)
+      .map((entry) => entry.text)
+      .join(' ');
+
+  test('the opening explains Aren’s errand and updates in any gathering order without revealing later events', () => {
+    const start = journey.fresh();
+    const guide = chapters.guide(start.facts);
+    expect(guide).toMatchObject({ number: 1, place: 'Birchwood', speaker: 'aren' });
+    expect(guide.reason).toContain('courier');
+    expect(guide.main.map((p) => p.id)).toEqual(['copper', 'bell', 'fox']);
+    expect(guide.optional.map((p) => p.id)).toEqual(['sigil']);
+    expect(guide.reason + summary(start)).not.toMatch(/fire|died|warden|Edric|Veyra|queen/i);
+    const partial = play(start, 'fox/stay', 'sigil', 'bell');
+    expect(chapters.guide(partial.facts).objective).toContain('2/3');
+    expect(chapters.guide(partial.facts).main.map((p) => p.id)).toEqual(['copper']);
+    expect(chapters.guide(partial.facts).optional).toEqual([]);
+    expect(chapters.guide(play(partial, 'copper').facts).main[0].id).toBe('ridge');
+    const arriving = play(partial, 'copper', 'ridge/watch');
+    expect(summary(arriving)).not.toMatch(/died|warden|Veyra/);
+    expect(summary(play(arriving, 'home'))).toContain('Nessa and Tomas');
+  });
+
+  test.each(['green', 'ash'])('chapter order, losses and the running gate count follow the %s road', (route) => {
+    const second = route === 'green' ? 'ash' : 'green';
+    const start = villages(route, false);
+    expect(chapters.route(start.facts)).toEqual(['wood', 'willow', route, second]);
+    expect(chapters.guide(start.facts)).toMatchObject({ number: 4, title: 'What the water left' });
+    expect(summary(start)).toContain('only warn ' + story.places[route][0]);
+    expect(summary(start)).toContain(story.places[second][0] + ' too late');
+    expect(summary(start)).not.toMatch(/moonleaf|Elara|eclipse|airship/);
+    const ending = play(
+      start,
+      'fire/listen',
+      'west',
+      'king/shield',
+      'palm',
+      'lucen/desk',
+      'desk',
+      'truth/seal',
+      'mara/fuel',
+      'anchor',
+      'eclipse/divert/follow',
+      'leaf',
+      'keeper',
+      'mercy/face'
+    );
+    let state = journey.fresh();
+    const counts = [];
+    for (const event of ending.events) {
+      const current = chapters.guide(state.facts);
+      expect(current.main.map((p) => p.id)).toContain(event[0]);
+      expect(current.reason.length).toBeGreaterThan(20);
+      expect(fs.existsSync(path.join(game, 'assets', current.speaker + '.webp'))).toBe(true);
+      expect(current.optional.every((p) => p.optional && p.hint && !p.done && !p.locked)).toBe(true);
+      state = journey.commit(state, event);
+      counts.push(story.crystals(state.facts));
+      const restored = journey.restore(journey.encode(state));
+      expect(chapters.recap(restored.facts)).toEqual(chapters.recap(state.facts));
+      expect(chapters.guide(restored.facts).objective).toBe(chapters.guide(state.facts).objective);
+    }
+    expect([...new Set(counts)]).toEqual([0, 2, 3, 4, 5, 6, 7]);
+    expect(chapters.guide(state.facts)).toMatchObject({
+      label: 'Coda',
+      main: [],
+      optional: [],
+      objective: 'The Open Sky',
+    });
+    expect(chapters.recap(state.facts).map((entry) => entry.zone)).toEqual(chapters.route(state.facts));
+  });
+
+  test('the letter, shelter directions and courier signal have independent, reversible consequences', () => {
+    const village = play(fork, 'dispatch', 'cael/go/green', 'reed', 'mira/bank', 'secondAsh');
+    expect(summary(village)).toContain('Kit, for his sister Ada');
+    const withNote = play(village, 'refuge', 'rope', 'marker');
+    const city = play(withNote, 'fire/tell', 'west', 'king/shield', 'palm');
+    expect(chapters.guide(city.facts).optional[0].hint).toContain('Deliver Kit');
+    const sent = play(city, 'ada/camp');
+    expect(sent.facts).toMatchObject({ dispatch: true, relief: true, ada: true });
+    expect(chapters.guide(sent.facts).objective).toBe(chapters.guide(city.facts).objective);
+    expect(sent.history.at(-1).lines.some((line) => line.text.includes('backwards K'))).toBe(true);
+    expect(story.epilogue(sent.facts)).toContain('quarry above Ashfinger');
+    expect(story.epilogue(play(city, 'ada/home').facts)).toContain('bread hedgehogs');
+    const ordinary = play(villages('green'), 'fire/tell', 'west', 'king/shield', 'palm');
+    expect(() => play(ordinary, 'ada/camp')).toThrow('Unavailable reply');
+    expect(summary(ordinary)).not.toContain('Kit');
+    expect(
+      play(ordinary, 'ada/home')
+        .history.at(-1)
+        .lines.some((line) => line.text.includes('backwards K'))
+    ).toBe(false);
+    const ready = play(sent, 'lucen/vault', 'vault', 'truth/open', 'mara/fuel', 'chime');
+    expect(() => play(ready, 'eclipse/signal/follow')).toThrow('Unavailable reply');
+    const beyond = play(ready, 'beacon', 'eclipse/signal/follow');
+    expect(summary(beyond)).toContain('answering light');
+    const end = play(beyond, 'outbox', 'leaf', 'keeper', 'mercy/honest');
+    expect(summary(end)).toContain('a bag of letters');
+    expect(story.epilogue(end.facts)).toContain('He remembers');
+    expect(journey.restore(journey.encode(end))).toEqual(end);
+    const rewound = end.events.slice(0, city.events.length).reduce(journey.commit, journey.fresh());
+    expect(rewound).toEqual(city);
+    expect(summary(rewound)).not.toMatch(/answering light|cart of bread|moonleaf/);
+    expect(chapters.guide(rewound.facts).optional.map((p) => p.id)).toEqual(['ada']);
+    expect(story.crystals(play(ready, 'beacon', 'eclipse/signal/tune').facts)).toBe(7);
+  });
+
+  test.each([
+    ['desk', 'letter', 'cost'],
+    ['vault', 'cost', 'letter'],
+  ])('the final audience remembers the evidence from the %s and whether it made the flight', (room, kept, other) => {
+    const city = play(villages('green', false), 'fire/tell', 'west', 'king/shield', 'palm');
+    const dock = play(city, 'lucen/' + room, room, 'truth/open');
+    const ship = dialogue.open(story.scenes.mara, dock.facts);
+    while (!ship.read().options.length) ship.advance();
+    expect(ship.read().options.find((opt) => opt.id === 'barge').locked).toMatch(/stayed with her brother/);
+    for (const cargo of ['fuel', 'proof']) {
+      const ready = play(dock, 'mara/' + cargo, 'chime');
+      const { options } = dialogue.open(story.scenes.eclipse, ready.facts).advance();
+      expect(options.map((opt) => opt.id)).toEqual([kept, 'divert']);
+      if (cargo === 'fuel') expect(options[0].locked).toMatch(/left the .* in Crown City/);
+      else expect(options[0].locked).toBeNull();
+      expect(() => play(ready, 'eclipse/' + other + '/follow')).toThrow('Unavailable reply');
+    }
+  });
+
+  test('an old save still works without detours, and visiting a clue late does not undo a rescue', () => {
+    const oldSave = JSON.stringify({
+      version: 1,
+      position: [0, 18, 0],
+      events: [
+        ['bell'],
+        ['copper'],
+        ['fox', 'stay'],
+        ['ridge', 'watch'],
+        ['home'],
+        ['bram', 'road'],
+        ['cael', 'go', 'ash'],
+        ['mill'],
+        ['nell', 'rope'],
+      ],
+    });
+    const saved = journey.restore(oldSave);
+    expect(saved.facts.saved).toBe('Ashfinger');
+    expect(chapters.guide(saved.facts).optional[0].hint).not.toMatch(/free the millers/);
+    const late = play(saved, 'sluice');
+    expect(chapters.guide(late.facts).objective).toBe(chapters.guide(saved.facts).objective);
+    expect(summary(late)).toContain('leave the seed');
+    expect(() => play(late, 'nell/water')).toThrow();
+    const severed = play(
+      late,
+      'secondGreen',
+      'silt',
+      'refuge',
+      'owen',
+      'fire/listen',
+      'west',
+      'king/shield',
+      'palm',
+      'lucen/desk',
+      'desk',
+      'truth/seal',
+      'mara/proof',
+      'anchor',
+      'eclipse/letter/break'
+    );
+    expect(story.crystals(severed.facts)).toBe(0);
+    expect(chapters.route(severed.facts)).not.toContain('veyra');
+    expect(summary(severed)).toContain('nineteen reached the lime kiln');
+    const owen = severed.history.find((entry) => entry.id === 'owen');
+    expect(owen.lines.map((line) => line.text).join(' ')).toContain('We found her message');
+  });
+});
+
 describe('Across the Hand', () => {
   test('branches are transactional, topics are single-use, and logs include the selected reply', () => {
     const session = dialogue.open(story.scenes.cael, fork.facts, 'courier');
@@ -53,6 +229,7 @@ describe('Across the Hand', () => {
     session.advance();
     const result = session.result();
     expect(result.facts).toMatchObject({ first: 'ash', suspicious: true });
+    expect(result.lastReply).toBe('Get the mill families out of Ashfinger.');
     expect(result.transcript).toContainEqual({ speaker: 'courier', text: 'Which side of the door are you from?' });
     expect(dialogue.replay(story.scenes.cael, fork.facts, result.selections, 'courier')).toEqual(result);
   });
@@ -214,7 +391,10 @@ describe('Across the Hand', () => {
         }
         const choices = line.options || [];
         expect(new Set(choices.map((o) => o.id)).size).toBe(choices.length);
-        for (const option of choices) expect(graph[option.next]).toBeDefined();
+        for (const option of choices) {
+          expect(graph[option.next]).toBeDefined();
+          if (option.source) expect(story.scenes[option.source]).toBeDefined();
+        }
       }
     }
     for (const name of ['aren', 'bram', 'cael', 'mira', 'mara', 'elara', 'edric', 'lucen']) {

@@ -22,7 +22,13 @@
     if (state.facts.ending || !point || point.locked || point.done) throw new Error('Invalid destination');
     const result = dialogue.replay(story.scenes[id], state.facts, choices, 'aren');
     const facts = { ...result.facts, [id]: true };
-    const entry = { zone: state.facts.zone, label: point.label, lines: result.transcript };
+    const entry = {
+      id,
+      zone: state.facts.zone,
+      label: point.label,
+      reply: result.lastReply,
+      lines: result.transcript,
+    };
     return {
       facts,
       events: [...state.events, event],

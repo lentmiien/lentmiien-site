@@ -30,6 +30,7 @@
     const selections = [];
     let id = 'start',
       index = 0,
+      lastReply = '',
       closed = false;
 
     function read() {
@@ -41,6 +42,7 @@
         .map((option) => ({
           id: option.id,
           label: option.label,
+          source: option.source,
           locked: option.require && !option.require(draft) ? option.hint : null,
         }));
       if (line.options && !options.some((o) => !o.locked)) throw new Error('No available reply');
@@ -49,6 +51,8 @@
         text: typeof line.text === 'function' ? line.text(draft) : line.text,
         voice: line.voice,
         cue: line.cue,
+        notice: line.notice,
+        continueLabel: line.continueLabel,
         options,
       };
     }
@@ -66,6 +70,7 @@
       const selected = option && line.options.find((item) => item.id === choice);
       if (selected) {
         selections.push(choice);
+        lastReply = option.label;
         transcript.push({ speaker: player, text: option.label });
         Object.assign(draft, selected.set);
       }
@@ -80,7 +85,7 @@
     const history = () => transcript.map((entry) => ({ ...entry }));
     function result() {
       if (!closed) throw new Error('Unfinished dialogue');
-      return { facts: { ...draft }, transcript: history(), selections: selections.slice() };
+      return { facts: { ...draft }, transcript: history(), selections: selections.slice(), lastReply };
     }
     return { read, advance, result, history };
   }

@@ -62,6 +62,77 @@ function warden(scene, maps, x, y, z) {
   return body;
 }
 
+// Water backs up in the low ground behind the mill. The shallow lane stays
+// walkable. Both the early rescue and the late repair can open this sluice.
+function spillway(scene, maps, base) {
+  const gate = group(scene, -10, 0, 0.26);
+  const planks = new Batch(maps);
+  for (let i = 0; i < 4; i++) planks.box(0xb7713b, 0, 0.25 * i - 0.15, 0, 3.7, 0.24, 0.14);
+  for (const sign of [-1, 1]) {
+    planks.box(0x343942, sign * 1.47, 0.22, 0.09, 0.14, 1.03, 0.09);
+    planks.beam(0x75502c, [sign * 1.42, 0.61, 0.12], [0, -0.15, 0.12], 0.083);
+    base.box(0x8e613d, -10 + sign * 1.93, 0.64, 0.26, 0.32, 2.89, 0.44);
+    base.box(brass, -10 + sign * 1.93, 1.73, 0.26, 0.35, 0.2, 0.47);
+    base.box(0x9c917d, -10 + sign * 4.43, 0.01, 0.26, 4.89, 1.14, 0.46, null, 'stone');
+    base.box(0xb9b19e, -10 + sign * 4.43, 0.63, 0.26, 4.93, 0.13, 0.53);
+  }
+  base.box(0x906343, -10, 1.98, 0.26, 4.52, 0.27, 0.42);
+  base.box(0x56351d, -10, 1.42, -4.45, 1.63, 2.22, 0.27);
+  base.box(0x875834, -10, 2.54, -4.41, 1.94, 0.2, 0.31);
+  base.put('ball', brass, -10.55, 1.35, -4.24, 0.079, 0.079, 0.079);
+  for (const sign of [-1, 1]) base.box(0x90572c, -10 + sign * 0.79, 1.45, -4.4, 0.12, 2.12, 0.28);
+  base.beam(0x885733, [-9, 0.96, -2.5], [-9, 1.29, -4.28], 0.057);
+  for (let i = 0; i < 5; i++) {
+    base.box(0xb9b19e, -10, 0.04 + i * 0.083, -2.52 - i * 0.44, 2.2, 0.11, 0.45);
+    if (i % 2 === 0) base.pole(0x885733, -9, 0.5 + i * 0.083, -2.52 - i * 0.44, 0.052, 0.97);
+  }
+  planks.finish(gate);
+
+  // Lower the water through the actual sloping terrain, so the shoreline
+  // retreats from the mill stairs towards the river as the boards rise.
+  const sheet = new T.PlaneGeometry(17, 12, 68, 48).rotateX(-Math.PI / 2);
+  const vertices = sheet.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i),
+      z = vertices.getZ(i);
+    const rim = Math.hypot(x / 8.5, (z - 4) / 10);
+    vertices.setY(i, -0.6 * T.MathUtils.smoothstep(rim, 0.61, 1));
+  }
+  const water = mesh(
+    scene,
+    sheet,
+    new T.ShaderMaterial({
+      transparent: true,
+      uniforms: { time: { value: 0 } },
+      vertexShader: `
+      varying vec3 p;
+      void main() {
+        p = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+      }`,
+      fragmentShader: `
+      varying vec3 p;
+      uniform float time;
+      void main() {
+        float wave = sin(p.z * 15. - time + sin(p.x * 2.1)) + sin(p.x * 5. - time + p.z * 12.);
+        float foam = smoothstep(1.59, 1.95, wave);
+        vec3 water = mix(vec3(.018,.116,.13), vec3(.23,.49,.5), .37 + wave*.17);
+        gl_FragColor = vec4(water + foam * .43, .82 + foam * .18);
+        #include <colorspace_fragment>
+      }`,
+    }),
+    -10,
+    0.32,
+    -5.69
+  );
+  return (t, age) => {
+    gate.position.y = T.MathUtils.smoothstep(age, 0.32, 1.8) * 1.03;
+    water.material.uniforms.time.value = t * 1.4 + Math.min(3, age) * 4;
+    water.position.y = 0.36 - 0.4 * T.MathUtils.smoothstep(age, 0.77, 3.4);
+    water.visible = age < 3.4;
+  };
+}
+
 export function events(scene, maps, field, people, makeActor) {
   const { zone, circle } = field;
   const rand = random(535);
@@ -126,6 +197,31 @@ export function events(scene, maps, field, people, makeActor) {
     });
   }
   for (const p of field.props) if (p.kind === 'fire') flames(p.x, p.z);
+  if (zone === 'city') {
+    const cart = field.props.find((p) => p.kind === 'cart');
+    const bread = group(scene, cart.x, 1.33, cart.z);
+    const basket = new Batch(maps);
+    basket.box(0xffebc3, 0, -0.02, 0, 1.93, 0.08, 1.19);
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        basket.put('ball', 0xcd7128, i * 0.6, 0.07, j * 0.4, 0.28, 0.17, 0.19);
+        for (let k = -1; k <= 1; k++)
+          basket.put(
+            'ball',
+            0xffd892,
+            i * 0.6 + k * 0.097,
+            0.23 - Math.abs(k) * 0.013,
+            j * 0.4,
+            0.015,
+            0.019,
+            0.08,
+            [0, 0.5, 0]
+          );
+      }
+    }
+    basket.finish(bread);
+    changing.push(() => (bread.visible = !facts.ada));
+  }
   for (const p of field.sites) {
     const y = height(p.x, p.z);
     if (AdventureStory.cast[p.kind]) {
@@ -149,6 +245,27 @@ export function events(scene, maps, field, people, makeActor) {
     const batch = new Batch(maps);
     prop(batch, p, 0, 0, 0);
     batch.finish(obj);
+    if (p.kind === 'post') {
+      const letters = group(obj, 0, 1.46, 0.38);
+      const mail = new Batch(maps);
+      for (let i = 0; i < (p.id === 'dispatch' ? 1 : 3); i++) {
+        mail.box(i === 1 ? 0xd2ba91 : 0xffedbc, 0.05 * (i - 1), 0.04 * i, i * 0.044, 0.47, 0.028, 0.31, [
+          0.42 + 0.16 * i,
+          0.28 * (1 - i),
+          0,
+        ]);
+      }
+      mail.finish(letters);
+      changing.push(() => (letters.visible = !facts[p.id]));
+    }
+    if (p.kind === 'lamp') {
+      const lamp = new T.PointLight(0xffaf38, 0, 6);
+      lamp.position.y = 1.44;
+      obj.add(lamp);
+      effects.push((t) => {
+        lamp.intensity = facts.beacon ? 4 : 1 + Math.sin(clamp(elapsed('signal', t)) * Math.PI) * 16;
+      });
+    }
     if (p.kind === 'cap') changing.push(() => (obj.visible = !facts[p.id]));
     if (p.kind === 'wheel')
       effects.push((t) => {
@@ -177,21 +294,32 @@ export function events(scene, maps, field, people, makeActor) {
     const frame = new Batch(maps);
     frame.put('ring', brass, 0, 3.54, 0, 3.68, 3.68, 3.68);
     frame.put('ring', 0x30445a, 0, 3.54, 0, 3.15, 3.15, 2.13);
+    // The sockets in the arch mirror the lights in the journal. The fifth
+    // and seventh can light up on camera before their scene is committed.
+    const sockets = new T.InstancedMesh(new T.OctahedronGeometry(), new T.MeshBasicMaterial(), 7);
+    const socket = new T.Object3D();
+    socket.scale.set(0.36, 0.75, 0.33);
     for (let i = 0; i < 7; i++) {
       const a = (i * tau) / 7;
-      frame.put(
-        'gem',
-        0x74f6fd,
-        Math.sin(a) * 3.43,
-        3.54 + Math.cos(a) * 3.43,
-        0.26,
-        0.32,
-        0.69,
-        0.32,
-        [0, 0, -a],
-        'light'
-      );
+      socket.position.set(Math.sin(a) * 3.43, 3.54 + Math.cos(a) * 3.43, 0.26);
+      socket.rotation.z = -a;
+      socket.updateMatrix();
+      sockets.setMatrixAt(i, socket.matrix);
     }
+    arch.add(sockets);
+    const dark = new T.Color(0x213348);
+    const lit = new T.Color(0x89faff);
+    let previous = -1;
+    effects.push(() => {
+      let count = AdventureStory.crystals(facts);
+      if (triggered.has('ignite')) count = 5;
+      if (triggered.has('gate') || triggered.has('fall')) count = 7;
+      if (triggered.has('break')) count = 0;
+      if (previous === count) return;
+      for (let i = 0; i < 7; i++) sockets.setColorAt(i, i < count ? lit : dark);
+      sockets.instanceColor.needsUpdate = true;
+      previous = count;
+    });
     frame.finish(arch);
     const fragments = group(scene, x, y + 2.61, z);
     const shardBatch = new Batch(maps);
@@ -273,10 +401,10 @@ export function events(scene, maps, field, people, makeActor) {
       const ridge = zone === 'wood';
       effects.push((t, dt) => {
         const sentry = soldier.root;
-        const retreat = elapsed('launch', t);
+        const retreat = Math.max(elapsed('launch', t), elapsed('eclipse', t));
         sentry.visible = ridge
           ? !!(facts.copper && facts.fox && facts.bell)
-          : !facts.king && !triggered.has('ignite');
+          : (zone === 'frost' || !facts.king) && !triggered.has('ignite');
         const z = ridge ? -22 + Math.sin(t * 0.58) * 1.4 : -9 + Math.sin(t * 0.52) * 1.6;
         const x = ridge ? side * 1.3 : side * (4.9 + Math.min(retreat * 3, 12));
         sentry.position.set(x, height(x, z), z);
@@ -289,11 +417,15 @@ export function events(scene, maps, field, people, makeActor) {
     const smoke = particles(1, 3, -24, 1.04, 0x544743, 97, 15, 3.12);
     effects.push(() => (smoke.visible = !!(facts.copper && facts.fox && facts.bell)));
   }
+  if (zone === 'ash') {
+    const drain = spillway(scene, maps, base);
+    effects.push((t) => drain(t, facts.clear || facts.marker ? Infinity : elapsed('drain', t)));
+  }
   if (zone === 'green' || zone === 'ash') {
     const ferry = ship(scene, maps, false);
     ferry.scale.setScalar(0.79);
     for (let i = 0; i < 3; i++) {
-      const extra = makeActor(['owen', 'nell', 'bram'][i]);
+      const extra = makeActor(['fisher', 'weaver', 'farmer'][i]);
       extra.root.position.set(i * 1.69 - 1.69, 0.68, 0);
       ferry.add(extra.root);
       population.push(extra);
@@ -313,7 +445,10 @@ export function events(scene, maps, field, people, makeActor) {
   if (zone === 'ash' || zone === 'cinder') {
     const beast = warden(scene, maps, zone === 'ash' ? -7 : 6, 2, -1.4);
     effects.push((t) => {
-      beast.visible = zone === 'ash' ? facts.first === 'ash' && !facts.nell : !facts.king && !triggered.has('ignite');
+      beast.visible =
+        zone === 'ash'
+          ? facts.first === 'ash' && !facts.nell && !triggered.has('turn')
+          : !facts.king && !triggered.has('ignite');
       beast.position.y = 2.2 + Math.cos(t * 2) * 0.34;
       beast.rotation.y = Math.sin(t) * 0.25;
     });
@@ -345,6 +480,23 @@ export function events(scene, maps, field, people, makeActor) {
     });
   }
   if (zone === 'frost') {
+    const reply = mesh(
+      scene,
+      new T.OctahedronGeometry(1),
+      new T.MeshBasicMaterial({ color: 0xffed91 }),
+      0,
+      5.4,
+      -14.5
+    );
+    const glow = new T.PointLight(0xffd158, 0, 10);
+    glow.position.set(0, 3, -12.5);
+    scene.add(glow);
+    effects.push((t) => {
+      const age = elapsed('answer', t);
+      const light = age < 3 ? Math.sin(Math.PI * (age % 1)) : 0;
+      reply.scale.set(0.8, 1.12, 0.8).multiplyScalar(light);
+      glow.intensity = light * 74;
+    });
     // Separate the two ice lips along a shared fault. Recompute the surface
     // height as the edges move so the sloping snow cannot cover the opening.
     const sections = 34;

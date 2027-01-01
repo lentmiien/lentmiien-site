@@ -176,6 +176,7 @@ function meadow(scene, field, rand, maps) {
     const x = rand() * 60 - 30,
       z = rand() * 60 - 30;
     if (trailDistance(zone, x, z) < 1.22 + rand() * 0.81 || (hasRiver(zone) && Math.abs(z - 2) < 2.5)) continue;
+    if (zone === 'ash' && Math.abs(x + 10) < 1.4 && z > -5 && z < -2) continue;
     const y = terrain(zone, x, z) - 0.037;
     const cluster = 0.76 + 0.24 * Math.sin(x * 0.9 + z) * Math.cos(z * 0.5);
     const h = (rand() * 0.26 + 0.15) * cluster;

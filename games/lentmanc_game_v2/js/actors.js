@@ -53,8 +53,12 @@ const costumes = {
   mara: ['Long', 0xbcb7ae, 0x83838a, 0xc45522, 'female coat'],
   nell: ['Long', 0x7a4629, 0xe4be80, 0x857048, 'female'],
   owen: ['Buzzed', 0x918882, 0x7a9577, 0x663f26, 'beard'],
+  ada: ['Buns', 0x744625, 0x9c482c, 0xf4d297, 'female'],
   keeper: ['Buns', 0xe3dfcd, 0xac89be, 0x683e81, 'female'],
   guard: ['Buzzed', 0x402617, 0xa66050, 0xa02826, 'coat'],
+  fisher: ['Buzzed', 0x4a3721, 0x466683, 0xeeb56f],
+  weaver: ['Buns', 0xc4a689, 0x777056, 0x772547, 'female'],
+  farmer: ['SimpleParted', 0xb5a292, 0x806c3b, 0x989789, 'beard'],
 };
 
 export async function actors() {
@@ -97,7 +101,7 @@ export async function actors() {
       bone.add(part);
       return part;
     }
-    let ribbon;
+    let ribbon, letter;
     for (let i = 0; i < 3; i++) {
       const fold = new T.TorusGeometry(0.146 + i * 0.034, 0.035, 8, 24);
       fold.scale(1, 0.81, 1);
@@ -134,6 +138,13 @@ export async function actors() {
       wear('spine_01', new T.BoxGeometry(0.272, 0.21, 0.116), 0x60381e, 0.108, 1.033, -0.179, -0.08);
       wear('spine_01', new T.BoxGeometry(0.278, 0.117, 0.028), 0x995a2a, 0.108, 1.076, -0.245, -0.08);
       wear('spine_01', new T.BoxGeometry(0.044, 0.054, 0.02), 0xdfa848, 0.108, 1.027, -0.266, -0.08);
+      // Tuck a corner of Kit’s letter behind the flap until it reaches Ada.
+      letter = wear('spine_01', new T.BoxGeometry(0.208, 0.142, 0.012), 0xffedbc, 0.13, 1.16, -0.219, 0.18);
+      const seal = new T.Mesh(new T.CircleGeometry(0.022, 10), new T.MeshStandardMaterial({ color: 0xb62716 }));
+      seal.position.z = -0.008;
+      seal.rotation.y = Math.PI;
+      letter.add(seal);
+      letter.visible = false;
     }
     const root = new T.Group();
     root.add(body);
@@ -157,6 +168,6 @@ export async function actors() {
       if (footprint) footprint(typeof zone === 'function' ? zone() : zone);
     }
     update(0.01, 'Idle_Loop');
-    return { root, update, name, ribbon };
+    return { root, update, name, ribbon, letter };
   };
 }

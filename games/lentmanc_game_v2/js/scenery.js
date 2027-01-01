@@ -349,6 +349,50 @@ export function prop(b, p, x, y, z) {
         }
       }
       break;
+    case 'post': {
+      // The two postal systems use the same brass wing on different boxes.
+      const paint = p.id === 'dispatch' ? 0xb23820 : 0x187a79;
+      b.pole(timber, x, y + 0.5, z, 0.135, 1.2, 1, 'wood');
+      b.box(paint, x, y + 1.28, z, 0.88, 0.88, 0.56);
+      b.box(0x331e15, x, y + 1.47, z + 0.284, 0.65, 0.11, 0.03);
+      for (const side of [-1, 1]) {
+        b.box(0x633829, x + side * 0.25, y + 1.83, z, 0.62, 0.09, 0.74, [0, 0, -side * 0.42]);
+        for (let i = 0; i < 3; i++)
+          b.box(brass, x + side * (0.18 - i * 0.025), y + 1.24 - i * 0.07, z + 0.29, 0.27 - i * 0.06, 0.044, 0.03, [
+            0,
+            0,
+            side * 0.27,
+          ]);
+      }
+      b.put('gem', brass, x, y + 1.17, z + 0.31, 0.09, 0.13, 0.06);
+      b.box(brass, x, y + 0.89, z, 0.94, 0.06, 0.62);
+      break;
+    }
+    case 'board':
+      for (const sign of [-1, 1]) b.pole(timber, x + sign * 0.42, y + 0.79, z, 0.064, 1.94);
+      b.box(0x965c39, x, y + 1.25, z, 1.34, 1, 0.14);
+      b.box(0x243535, x, y + 1.25, z + 0.084, 1.21, 0.88, 0.04);
+      for (let i = 0; i < 4; i++) {
+        const length = [0.87, 0.71, 1, 0.46][i];
+        b.box(0xeee8d4, x - 0.5 + length / 2, y + 1.52 - i * 0.12, z + 0.11, length, 0.032, 0.013, [
+          0,
+          0,
+          i % 2 ? -0.043 : 0.014,
+        ]);
+      }
+      b.box(0xeee8d4, x + 0.26, y + 0.96, z + 0.11, 0.47, 0.04, 0.015);
+      for (const sign of [-1, 1])
+        b.box(0xeee8d4, x + 0.41, y + 0.96 + sign * 0.065, z + 0.11, 0.21, 0.04, 0.015, [0, 0, -sign * 0.65]);
+      break;
+    case 'lamp':
+      b.pole(0x454152, x, y + 0.52, z, 0.24, 1.32, 0.47);
+      for (const h of [1.06, 1.78]) b.pole(brass, x, y + h, z, 0.47, 0.08);
+      for (let i = 0; i < 6; i++)
+        b.pole(brass, x + Math.sin((i * tau) / 6) * 0.38, y + 1.43, z + Math.cos((i * tau) / 6) * 0.38, 0.033, 0.71);
+      b.pole(0x3f4755, x, y + 1.96, z, 0.54, 0.34, 0.12);
+      b.put('ring', brass, x, y + 2.21, z, 0.15, 0.15, 0.15);
+      b.put('ball', 0xffc651, x, y + 1.42, z, 0.23, 0.32, 0.23, null, 'light');
+      break;
     case 'book':
       b.box(timber, x, y + 0.53, z, 1.3, 1.06, 0.86, null, 'wood');
       for (const sign of [-1, 1])
