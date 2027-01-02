@@ -54,6 +54,10 @@ function sourceId(id) {
   if (!/^[a-f0-9]{24}$/i.test(id)) throw new FormError('Source not found.', 404);
   return new Types.ObjectId(id);
 }
+async function saveModel(llmModel) {
+  await initialize();
+  await Settings.updateOne({ _id: WATCH }, { $set: { llmModel } });
+}
 async function saveRules(rules) {
   await initialize();
   await Settings.updateOne({ _id: WATCH }, { $set: { rules } });
@@ -86,4 +90,4 @@ async function removeSource(id) {
   if (!result.matchedCount) throw new FormError('Source not found.', 404);
 }
 
-module.exports = { FormError, initialize, readSettings, fields, sourceInput, rulesInput, sourceId, saveRules, addSource, editSource, removeSource };
+module.exports = { FormError, initialize, readSettings, fields, sourceInput, rulesInput, sourceId, saveModel, saveRules, addSource, editSource, removeSource };

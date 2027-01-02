@@ -54,6 +54,7 @@ PUSHOVER_USER_KEY=
 HARDWARE_WATCH_ENABLED=true
 # Test-only: HARDWARE_WATCH_TEST_LIVE_GATEWAY=true opts into two priority-3 fixture jobs
 # with HARDWARE_WATCH_TEST_MONGO_URI on disposable MongoDB. See documentation/hardware-watch.md.
+# HARDWARE_WATCH_TEST_MODEL=qwen4-35b-a3b-radiance
 STARTUP_MIN_DISK_MB=
 STARTUP_REQUIRED_ENV_VARS=
 STARTUP_SKIP_MONGO_CHECK=
@@ -356,7 +357,8 @@ EXPERIMENTAL_MODELS_TIMEOUT_MS=2000000
 # Multi-box Packer: private parcel worker HTTP(S) origin (no path/credentials).
 MULTI_BOX_PACKING_URL=http://192.168.0.20:8094
 
-# Work hub automation uses the local AI Gateway's Ollama catalog and /embed/nomic.
+# Work hubs default to local Gateway chat. Embeddings always use /embed/nomic.
+# Hub managers can select local models or OpenAI (OPENAI_API_KEY) in Settings.
 # Optional origin override. Only loopback or private IPv4 addresses are accepted.
 # Defaults to OLLAMA_BASE_URL, then AI_GATEWAY_BASE_URL, then http://192.168.0.20:8080.
 # WORK_HUB_GATEWAY_URL=http://192.168.0.20:8080

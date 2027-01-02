@@ -68,6 +68,7 @@ suite('Hardware Watch on disposable MongoDB', () => {
       { ...article('outlook')[0], title: 'Monthly GPU industry hiring outlook', excerpt: 'Analysts expect hiring to grow. No products were mentioned.' },
     ];
     await ingestArticles(rows, source, at);
+    if (process.env.HARDWARE_WATCH_TEST_MODEL) await settings.saveModel(process.env.HARDWARE_WATCH_TEST_MODEL);
     const gateway = createGateway();
     let verifiedReplay = false;
     const sender = { ...gateway, async submit(job, signal) {
@@ -257,6 +258,7 @@ suite('Hardware Watch on disposable MongoDB', () => {
     }
   }, 30000);
   test('replays a lost submission receipt with the exact saved bytes and key across workers', async () => {
+    await settings.saveModel('qwen4-35b-a3b-radiance');
     await ingestArticles(article('lost'), source, at);
     const gateway = gatewayFixture();
     const accept = gateway.submit.getMockImplementation();
@@ -265,6 +267,8 @@ suite('Hardware Watch on disposable MongoDB', () => {
       throw new JobQueueError('gateway_unreachable');
     });
     await submitReports(signal, { gateway, now, log });
+    expect(gateway.prepare.mock.calls[0][2]).toBe('qwen4-35b-a3b-radiance');
+    await settings.saveModel('');
     const original = gateway.submit.mock.calls[0][0];
     const saved = await Report.findOne().select('+gatewayJob').lean();
     expect(saved).toMatchObject({ state: 'submitting', attempts: 0, gatewayJob: { key: original.key, body: original.body } });

@@ -4,13 +4,14 @@ const Role = require('../models/role');
 const { createRequireCapabilities, PRIVATE_NO_STORE } = require('../middleware/requireCapabilities');
 const { createSessionCsrf } = require('../middleware/sessionCsrf');
 const { hasCapabilities } = require('../utils/authorization');
-const { READ, MANAGE, ROLE_BUNDLES, STAGES, TYPES, SPECS, KINDS, MAX_SOURCES } = require('../services/hardwareWatch/definitions');
+const { modelOptions } = require('../services/hardwareWatch/gateway');
+const { MODEL, READ, MANAGE, ROLE_BUNDLES, STAGES, TYPES, SPECS, KINDS, MAX_SOURCES } = require('../services/hardwareWatch/definitions');
 const settings = require('../services/hardwareWatch/settings');
 const dashboard = require('../services/hardwareWatch/dashboard');
 const { publicUrl } = require('../services/hardwareWatch/feeds');
 const logger = require('../utils/logger');
 const base = '/hardware-watch';
-const notices = { rules: 'Alert settings saved.', added: 'Source added.', updated: 'Source updated.', removed: 'Source removed.' };
+const notices = { model: 'Extraction model saved.', rules: 'Alert settings saved.', added: 'Source added.', updated: 'Source updated.', removed: 'Source removed.' };
 
 function createHardwareWatchRouter({ roleModel = Role, store = settings, data = dashboard } = {}) {
   const router = express.Router();
@@ -53,11 +54,21 @@ function createHardwareWatchRouter({ roleModel = Role, store = settings, data = 
   router.use('/settings', requireCap(MANAGE));
   router.get('/settings', async (req, res) => {
     const notice = typeof req.query.saved === 'string' && Object.hasOwn(notices, req.query.saved) ? notices[req.query.saved] : '';
-    res.render('hardwareWatch/settings', { tab: 'Settings', settings: await store.readSettings(), notice });
+    res.render('hardwareWatch/settings', { tab: 'Settings', settings: await store.readSettings(), notice,
+      localModels: await modelOptions(), defaultModel: MODEL });
   });
   const writes = rateLimit({ windowMs: 60000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false });
   const form = [writes, express.urlencoded({ extended: false, limit: '8kb', parameterLimit: 32, inflate: false }), csrf.requireToken];
   const saved = (res, name, anchor) => res.redirect(303, base + '/settings?saved=' + name + '#' + anchor);
+  router.post('/settings/model', ...form, async (req, res) => {
+    settings.fields(req.body, ['llmModel']);
+    const { llmModel } = req.body;
+    if (typeof llmModel !== 'string' || llmModel.length > 182 || (llmModel && !(await modelOptions()).includes(llmModel))) {
+      throw new settings.FormError('Choose an available local extraction model.');
+    }
+    await store.saveModel(llmModel);
+    saved(res, 'model', 'model');
+  });
   router.post('/settings/rules', ...form, async (req, res) => {
     await store.saveRules(settings.rulesInput(req.body));
     saved(res, 'rules', 'alert-settings');

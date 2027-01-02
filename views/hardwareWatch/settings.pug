@@ -24,6 +24,15 @@ block content
       p.watch-sub Manage the announcements that reach Pushover and the feeds that supply the catalogue.
   if notice
     p.watch-notice(role='status')= notice
+  section#model.watch-panel
+    .watch-panel-heading
+      h2 Report analysis
+    form.watch-inset(method='post' action=base + '/settings/model')
+      +token()
+      p New extraction jobs use this local model. Jobs already prepared keep their current model.
+      - const currentModel = settings.llmModel
+      include ../partials/chatModelSelect
+      button(type='submit') Save model
   section#alert-settings.watch-panel
     .watch-panel-heading
       h2 Alert thresholds

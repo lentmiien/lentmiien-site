@@ -16,6 +16,10 @@ const { historyQuery } = require('../services/workHubHistory');
 const { archive, review, reviewQueue } = require('../services/workHubReview');
 const { renderTranscriptMarkdown } = require('../utils/codexTranscriptPresentation');
 
+const { settings: inferenceSettings } = require('../services/workHubInference');
+const { localOptions } = require('../services/aiGateway/localChatModels');
+const { openAIOptions } = require('../services/workHubOpenAI');
+
 const router = express.Router();
 const csrf = createSessionCsrf();
 const guard = capability => createRequireCapabilities({ capabilities: [capability], roleCapabilityBundles });
@@ -115,7 +119,7 @@ post('/admin/assign', ['hub', 'account', 'role'], async (req, res) => {
 router.use('/:hubId', async (req, res, next) => {
   const id = objectId(req.params.hubId);
   if (!isMember(req.user, id)) throw new HubError();
-  req.hub = found(await Hub.findById(id).select('name workflows links processedThrough').lean());
+  req.hub = found(await Hub.findById(id).select('name workflows links processedThrough llmModel').lean());
   req.hubPath = root + '/' + id;
   next();
 });
@@ -148,6 +152,11 @@ router.get('/:hubId', async (req, res) => {
   }
   let rows = [];
   const list = cursor => cursor.skip(offset).limit(size + 1).lean();
+  if (tab === 'settings' && data.canManage) {
+    const { baseURL, model } = inferenceSettings(process.env);
+    data.defaultModel = model;
+    [data.localModels, data.openAIModels] = await Promise.all([localOptions(baseURL), openAIOptions()]);
+  }
   if (tab === 'history') {
     if (query.reply) {
       data.reply = found(await Message.findOne({ _id: objectId(query.reply), workHubId: hubId }).select('sender title').lean());
@@ -182,6 +191,19 @@ router.get('/:hubId', async (req, res) => {
   }
   const pageUrl = n => '?' + new URLSearchParams({ ...query, page: String(n) });
   res.render('workHub', { ...data, rows: rows.slice(0, size), previous: page && pageUrl(page - 1), nextPage: rows.length > size && pageUrl(page + 1) });
+});
+
+router.post('/:hubId/model', guard(MANAGE), rateLimit({ windowMs: 60000, limit: 30 }));
+post('/:hubId/model', ['llmModel'], async (req, res) => {
+  const { llmModel } = req.body;
+  if (typeof llmModel !== 'string' || llmModel.length > 207) throw invalid();
+  if (llmModel) {
+    const choices = llmModel.startsWith('openai/') ? await openAIOptions()
+      : await localOptions(inferenceSettings(process.env).baseURL);
+    if (!choices.includes(llmModel)) throw new HubError(400, 'Choose an available chat model.');
+  }
+  found((await Hub.updateOne({ _id: req.hub._id }, { $set: { llmModel } })).matchedCount);
+  res.redirect(303, req.hubPath + '?tab=settings#model');
 });
 
 post('/:hubId/preferences', ['primary', 'redirect'], async (req, res) => {

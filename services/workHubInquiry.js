@@ -1,7 +1,7 @@
 const { createHmac, randomBytes, timingSafeEqual } = require('node:crypto');
 const { Types } = require('mongoose');
 const { Knowledge, Message } = require('../models/work_hub');
-const { createInference, NightlyError } = require('./workHubInference');
+const { createInference, NightlyError, forHub } = require('./workHubInference');
 const { HubError, objectId } = require('./workHubAccess');
 
 const ENTRY_LIMIT = 5000;
@@ -46,7 +46,8 @@ async function extract(ai, entry, question, signal) {
   return result.evidence.trim();
 }
 
-async function ask({ hubId, question, signal, progress }, ai = createInference()) {
+async function ask({ hubId, question, signal, progress, llmModel }, inference = createInference()) {
+  const ai = forHub(inference, llmModel);
   const scope = { hubId, archivedAt: null };
   // Pin the active versions without keeping all bodies or a Mongo cursor
   // open during inference. Never silently sample or skip a changed entry.

@@ -2,15 +2,12 @@ const { isIPv4 } = require('node:net');
 const axios = require('axios');
 const logger = require('../utils/logger');
 
-const MODEL_ID = /^[a-z0-9][a-z0-9_.-]{0,100}(:[a-z0-9_.-]{1,80})?$/i;
+const { localModel, fetchLocalCards, chatOptions } = require('./aiGateway/localChatModels');
+const { generateOpenAI } = require('./workHubOpenAI');
 const LOCAL_IPV4 = /^(?:127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/;
 const CHAT_TIMEOUT = 15 * 60 * 1000;
 
 class NightlyError extends Error {}
-
-function localModel(id) {
-  return typeof id === 'string' && MODEL_ID.test(id) && !/(?:^|[-:.])cloud(?:$|[-:.])/i.test(id);
-}
 
 function settings(env) {
   let url;
@@ -74,15 +71,16 @@ function createInference(env = process.env, client = axios) {
   }
 
   async function generate(id, messages, maxTokens, format, signal) {
-    const catalog = await request('/llm/models', 10000, undefined, signal);
-    const entries = Array.isArray(catalog?.models) ? catalog.models.filter(entry => entry?.id === id) : [];
-    const card = entries[0];
-    if (entries.length !== 1 || card.provider !== 'ollama' || !localModel(card.upstream_model)) {
-      throw new NightlyError('local_catalog_entry_required');
+    let cards;
+    try {
+      cards = await fetchLocalCards(baseURL, client, signal);
+    } catch {
+      signal?.throwIfAborted();
+      throw new NightlyError('gateway_unavailable');
     }
+    const card = cards.find(entry => entry.id === id);
+    if (!card) throw new NightlyError('local_catalog_entry_required');
     const limits = card.limits;
-    if (!Number.isSafeInteger(limits?.max_context_tokens) || !Number.isSafeInteger(limits.max_prompt_chars)
-      || !Number.isSafeInteger(limits.max_output_tokens)) throw new NightlyError('invalid_catalog_limits');
     const max = Math.min(maxTokens, limits.max_output_tokens);
     // Reserve room for the entire output and role templates, even for inputs
     // that tokenize poorly. Ollama can otherwise silently drop older text.
@@ -92,8 +90,7 @@ function createInference(env = process.env, client = axios) {
     }
     const data = await request('/llm/chat', CHAT_TIMEOUT, {
       model: id, messages, max_tokens: max, temperature: 0.2, stream: false,
-      think: /^qwen4[-:]/i.test(id) ? 'low' : false,
-      ...(format ? { format } : {}),
+      ...chatOptions(card, format, 'work_hub'),
     }, signal);
     if (data?.error && contextError({ response: { data } })) throw new NightlyError('context_limit');
     const result = data?.message?.content;
@@ -101,14 +98,30 @@ function createInference(env = process.env, client = axios) {
     if (data?.error) throw new NightlyError('generation_error');
     if (data?.done_reason === 'length') throw new NightlyError('generation_truncated');
     if (data?.message?.tool_calls?.length) throw new NightlyError('generation_tool_calls');
+    return validated(result);
+  }
+
+  function validated(result) {
     if (typeof result !== 'string') throw new NightlyError('generation_invalid_content');
     if (result.length > 64000) throw new NightlyError('generation_oversized');
     if (!result.trim()) throw new NightlyError('generation_empty');
     return result.trim();
   }
 
-  async function chat(system, prompt, { maxTokens = 8192, format, signal } = {}) {
+  async function chat(system, prompt, { maxTokens = 8192, format, signal, selection } = {}) {
     const messages = [{ role: 'system', content: system }, { role: 'user', content: prompt }];
+    if (selection?.startsWith('openai/')) {
+      let result;
+      try {
+        result = await generateOpenAI({ selection, client, apiKey: env.OPENAI_API_KEY,
+          messages, maxTokens, format, signal, timeout: CHAT_TIMEOUT });
+      } catch (error) {
+        signal?.throwIfAborted();
+        throw new NightlyError(contextError(error) ? 'context_limit' : 'openai_generation_failed');
+      }
+      return validated(result);
+    }
+    if (selection) return generate(selection, messages, maxTokens, format, signal);
     try {
       return await generate(model, messages, maxTokens, format, signal);
     } catch (error) {
@@ -142,4 +155,10 @@ function createInference(env = process.env, client = axios) {
   return { chat, embed, threshold };
 }
 
-module.exports = { createInference, NightlyError };
+// Bind once per question or claimed day. Never mutate the shared scheduler client.
+function forHub(ai, selection) {
+  if (!selection) return ai;
+  return { ...ai, chat: (system, prompt, options) => ai.chat(system, prompt, { ...options, selection }) };
+}
+
+module.exports = { createInference, NightlyError, settings, forHub };

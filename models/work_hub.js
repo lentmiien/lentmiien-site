@@ -22,6 +22,7 @@ function defaultWorkflows() {
 }
 
 const hub = new Schema({
+  llmModel: { type: String, maxlength: 207 },
   name: string(80),
   links: [{ label: string(60), url: string(2048) }],
   workflows: { type: [workflow], default: defaultWorkflows },

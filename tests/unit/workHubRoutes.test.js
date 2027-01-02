@@ -12,6 +12,11 @@ const Turn = require('../../models/codex_turn');
 const { Hub, Message, Report, Suggestion, Knowledge } = require('../../models/work_hub');
 const { processDay, midnight } = require('../../services/workHubNightly');
 const { resolveLink } = require('../../services/workHubAccess');
+jest.mock('../../services/aiGateway/localChatModels', () => ({
+  ...jest.requireActual('../../services/aiGateway/localChatModels'),
+  localOptions: async () => ['qwen4-35b-a3b-radiance'],
+}));
+jest.mock('../../services/workHubOpenAI', () => ({ openAIOptions: async () => ['openai/gpt-test'] }));
 const router = require('../../routes/workHubs');
 const { createInference } = require('../../services/workHubInference');
 jest.mock('../../services/workHubInference', () => ({
@@ -185,6 +190,32 @@ test('withholds private answers on lost membership or session, and logs only saf
   }
 });
 
+test('model changes require manager membership, CSRF and a catalog match', async () => {
+  const hub = new Hub({ name: 'Test' });
+  const path = '/' + hub.id + '/model';
+  const body = { llmModel: 'openai/gpt-test' };
+  actor = { _id: id(), name: 'Manager', type_user: 'admin', workHubIds: [] };
+  try {
+    jest.spyOn(Hub, 'findById').mockReturnValue({ select: () => ({ lean: async () => hub }) });
+    const update = jest.spyOn(Hub, 'updateOne').mockResolvedValue({ matchedCount: 1 });
+    await request(path, body, 404);
+    actor.workHubIds = [hub._id];
+    actor.type_user = 'family';
+    await request(path, body, 403);
+    actor.type_user = 'admin';
+    await request(path, { ...body, _csrf: '' }, 403);
+    for (const llmModel of ['venice/remote', 'openai/nonexistent', 'x'.repeat(208)]) {
+      await request(path, { llmModel }, 400);
+    }
+    expect(update).not.toHaveBeenCalled();
+    await request(path, body, 303);
+    expect(update).toHaveBeenCalledWith({ _id: hub._id }, { $set: body });
+    await request(path, { llmModel: '' }, 303);
+  } finally {
+    jest.restoreAllMocks();
+  }
+});
+
 const uri = process.env.WORK_HUB_TEST_MONGO_URI;
 (uri ? test : test.skip)('scoped history, settings, daily processing and approval lifecycle on disposable Mongo', async () => {
   const dbName = 'work_hub_test_' + randomUUID().replaceAll('-', '');
@@ -202,6 +233,11 @@ const uri = process.env.WORK_HUB_TEST_MONGO_URI;
     await request(path, null, 404);
     await assign(hub, 'primary');
     await assign(other, 'primary');
+    await request(path + '/model', { llmModel: 'qwen4-35b-a3b-radiance' }, 303);
+    await request('/' + other.id + '/model', { llmModel: 'openai/gpt-test' }, 303);
+    expect((await Hub.findById(other.id)).llmModel).toBe('openai/gpt-test');
+    expect((await Hub.findById(hub.id)).llmModel).toBe('qwen4-35b-a3b-radiance');
+    expect(await request(path + '?tab=settings')).toMatch(/value="qwen4-35b-a3b-radiance" selected/);
     await request(path + '/preferences', { primary: other.id, redirect: 'on' }, 303);
     const user = await User.findById(actor);
     expect(user.workHubIds).toHaveLength(2);
@@ -314,7 +350,7 @@ const uri = process.env.WORK_HUB_TEST_MONGO_URI;
   const dbName = 'work_hub_ask_test_' + randomUUID().replaceAll('-', '');
   await mongoose.connect(uri, { dbName });
   try {
-    const hub = await Hub.create({ name: 'Studio' });
+    const hub = await Hub.create({ name: 'Studio', llmModel: 'qwen4-35b-a3b-radiance' });
     const other = await Hub.create({ name: 'Other' });
     const member = await User.create({ name: 'Sam', type_user: 'user', email: 'test@example.invalid', hash_password: 'unused',
       workHubIds: [hub._id, other._id] });
@@ -344,6 +380,7 @@ const uri = process.env.WORK_HUB_TEST_MONGO_URI;
     expect(pair).toMatchObject({ question, answer });
     expect(sources).toEqual([{ id: relevant.id, title: 'Precedent', version: 1 }]);
     expect(JSON.stringify(chat.mock.calls)).not.toMatch(/Archived|Foreign/);
+    for (const [, , options] of chat.mock.calls) expect(options.selection).toBe(hub.llmModel);
     await request(path + '/ask/save', { ...pair, answer: 'Changed' }, 400);
     await request('/' + other.id + '/ask/save', pair, 400);
     expect(await Message.countDocuments()).toBe(0);
@@ -365,6 +402,7 @@ const uri = process.env.WORK_HUB_TEST_MONGO_URI;
     await processDay(hub, midnight(messages[0].createdAt), {
       chat: nightly, threshold: 0.7, embed: async () => ({ embedding: [1], embeddingModel: 'test' }),
     });
+    for (const [, , options] of nightly.mock.calls) expect(options.selection).toBe(hub.llmModel);
     expect(nightly.mock.calls[0][1]).toContain(question);
     expect(nightly.mock.calls[0][1]).toContain(answer);
     expect(nightly.mock.calls[0][1].indexOf(question)).toBeLessThan(nightly.mock.calls[0][1].indexOf(answer));

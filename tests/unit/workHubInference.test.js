@@ -108,3 +108,44 @@ test('an inquiry can cancel an in-flight local generation without a fallback', a
     .rejects.toThrow('search_stopped');
   expect(request).toHaveBeenCalledTimes(2);
 });
+
+test('Radiance remains selectable while running and uses its schema protocol without model fallback', async () => {
+  const id = 'qwen4-35b-a3b-radiance';
+  const radiance = { ...card, id, upstream_model: id, provider: 'radiance', gpu_service: 'radiance', installed: false };
+  const request = jest.fn().mockResolvedValueOnce({ data: { models: [radiance] } }).mockResolvedValueOnce(success);
+  const { forHub } = require('../../services/workHubInference');
+  const ai = forHub(createInference({}, { request }), id);
+  const format = { type: 'object' };
+  await expect(ai.chat('system', 'prompt', { format })).resolves.toBe('visible');
+  expect(request.mock.calls[1][0].data).toMatchObject({ model: id, response_format: { json_schema: { schema: format } } });
+  request.mockResolvedValueOnce({ data: { models: [radiance] } }).mockRejectedValueOnce({ response: { status: 413 } });
+  await expect(ai.chat('system', 'prompt')).rejects.toThrow('context_limit');
+  expect(request).toHaveBeenCalledTimes(4);
+});
+
+test('OpenAI selections require active text cards and use private, bounded Responses calls', async () => {
+  const Card = require('../../models/ai_model_card');
+  const { forHub } = require('../../services/workHubInference');
+  const find = jest.spyOn(Card, 'find');
+  const rows = [{ api_model: 'gpt-test', deprecation_date: null }];
+  const query = { limit: () => query, maxTimeMS: () => query, lean: async () => rows };
+  find.mockReturnValue(query);
+  const request = jest.fn().mockResolvedValue({ data: { status: 'completed', output: [
+    { type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: 'visible' }] },
+  ] } });
+  try {
+    const ai = forHub(createInference({ OPENAI_API_KEY: 'fixture' }, { request }), 'openai/gpt-test');
+    const format = { type: 'object' };
+    await expect(ai.chat('system', 'secret', { format })).resolves.toBe('visible');
+    expect(request).toHaveBeenCalledWith(expect.objectContaining({
+      url: 'https://api.openai.com/v1/responses', maxRedirects: 0,
+      data: expect.objectContaining({ model: 'gpt-test', store: false, max_output_tokens: 8192,
+        text: { format: { type: 'json_schema', name: 'work_hub', strict: true, schema: format } } }),
+    }));
+    rows[0].deprecation_date = new Date(0);
+    await expect(ai.chat('system', 'secret')).rejects.toThrow('openai_generation_failed');
+    expect(request).toHaveBeenCalledTimes(1);
+  } finally {
+    find.mockRestore();
+  }
+});

@@ -68,6 +68,8 @@ block content
             span.wh-tag= reviewCount
           if key === 'tasks' && Number.isInteger(taskCount)
             span#hub-task-count.wh-tag(title="Ongoing and overdue tasks" aria-live="polite")= taskCount
+    if hub.llmModel && hub.llmModel.startsWith('openai/')
+      p.wh-card This hub sends messages, questions and knowledge to OpenAI (#{hub.llmModel.slice(7)}) for processing.
     if tab === 'tasks'
       section#hub-tasks.wh-card(data-section="tasks" aria-labelledby="hub-task-title")
         .wh-row.wh-between
@@ -98,7 +100,7 @@ block content
                 button= reply ? 'Post reply' : 'Post to hub'
                 if reply
                   a(href=base) Cancel
-          p Shared with all hub members. Daily reports use local models and Tokyo time.
+          p Shared with all hub members. Daily reports use Tokyo time.
           unless primary
             p New Chat5 and Codex sessions follow your #[a(href="?tab=settings") primary setting]. Select this hub in the tool to share here.
         section
@@ -193,7 +195,7 @@ block content
         .wh-card
           h2#hub-ask-title Ask this hub
           if hasKnowledge
-            p Describe a situation for advice based on past experience, or ask a factual question. The local model checks every active #[a(href="?tab=knowledge") knowledge entry].
+            p Describe a situation for advice based on past experience, or ask a factual question. The hub model checks every active #[a(href="?tab=knowledge") knowledge entry].
             form#hub-question(method="post" action=base + '/ask' autocomplete="off")
               +csrf
               label Your question
@@ -261,6 +263,19 @@ block content
     if tab === 'settings'
       .wh-split
         aside
+          section.wh-card#model
+            h2 Hub AI
+            p This model powers Ask, daily summaries and knowledge suggestions for everyone in this hub.
+            if canManage
+              form(method='post' action=base + '/model')
+                +csrf
+                - const currentModel = hub.llmModel
+                include partials/chatModelSelect
+                p Choosing OpenAI sends hub messages, linked conversations, knowledge and questions to OpenAI and may incur charges. Embeddings stay local.
+                button Save model
+            else
+              p Current model · #{hub.llmModel || 'Local default'}
+              p A hub manager can change this setting.
           section.wh-card
             h2 My preferences
             form(method="post" action=base + '/preferences')

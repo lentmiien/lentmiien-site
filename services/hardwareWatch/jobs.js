@@ -1,9 +1,9 @@
 const { randomUUID } = require('node:crypto');
-const { Report } = require('../../models/hardware_watch');
+const { Report, Settings } = require('../../models/hardware_watch');
 const { JobQueueError } = require('../aiGateway/jobQueue');
 const logger = require('../../utils/logger');
 const { InvalidAnalysis } = require('./analysis');
-const { DAY } = require('./definitions');
+const { DAY, WATCH } = require('./definitions');
 
 const POLL_INTERVAL = 5000;
 const LEASE_MS = 60000;
@@ -60,7 +60,10 @@ async function submit(report, signal, context) {
   const replay = Boolean(job?.replayUntil);
   try {
     if (!replay) {
-      job ||= await gateway.prepare(report, signal);
+      if (!job) {
+        const settings = await Settings.findById(WATCH, 'llmModel').lean();
+        job = await gateway.prepare(report, signal, settings?.llmModel);
+      }
       // The Gateway forgets both the result and the retry key after retention.
       // Count from the earliest possible acceptance when a response may have been lost.
       job.replayUntil = new Date(+now() + job.retentionMs - Math.min(15000, job.retentionMs / 10));

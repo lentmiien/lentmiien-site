@@ -13,6 +13,7 @@ const rules = embedded({
   enabled: Boolean, minScore: Number, minMemoryGB: Number, stages: [String], types: [String],
 });
 const settings = new Schema({
+  llmModel: { type: String, maxlength: 207 },
   _id: String,
   sources: [{ name: String, url: String, kind: { type: String, enum: KINDS }, enabled: Boolean,
     checkedAt: Date, lastSuccessAt: Date, nextTryAt: Date, failures: Number, outcome: String,

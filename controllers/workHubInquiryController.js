@@ -52,7 +52,7 @@ async function streamInquiry(req, res, question) {
       stage = event.stage;
       if (!res.writableNeedDrain) res.write(JSON.stringify(event) + '\n');
     };
-    const { answer, sources } = await ask({ hubId, question, signal, progress });
+    const { answer, sources } = await ask({ hubId, question, signal, progress, llmModel: req.hub.llmModel });
     signal.throwIfAborted();
     await checkAccess(req);
     signal.throwIfAborted();
@@ -63,7 +63,7 @@ async function streamInquiry(req, res, question) {
     if (signal.aborted) error = signal.reason;
     if (!(error instanceof HubError)) {
       const reason = error instanceof NightlyError ? error.message : 'processing_failed';
-      logger.error('Work hub inquiry failed. Check local inference and database availability.', {
+      logger.error('Work hub inquiry failed. Check inference and database availability.', {
         category: 'work_hub', metadata: { stage, reason },
       });
       const message = ['context_limit', 'answer_too_long'].includes(reason)

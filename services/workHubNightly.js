@@ -1,6 +1,6 @@
 const { Report, TopicPlan, Suggestion, Knowledge } = require('../models/work_hub');
 const { history } = require('./workHubHistory');
-const { NightlyError } = require('./workHubInference');
+const { NightlyError, forHub } = require('./workHubInference');
 
 const DAY = 24 * 60 * 60 * 1000;
 const TOKYO = 9 * 60 * 60 * 1000;
@@ -190,7 +190,8 @@ async function suggest(hubId, plan, topic, today, ai) {
   } }, { upsert: true, runValidators: true });
 }
 
-async function processDay(hub, start, ai) {
+async function processDay(hub, start, inference) {
+  const ai = forHub(inference, hub.llmModel);
   const hubId = hub._id;
   const day = tokyoDay(start);
   const end = new Date(+start + DAY);

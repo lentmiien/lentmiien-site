@@ -54,7 +54,7 @@ async function catchUp(ai, now = new Date()) {
         { $set: { processedThrough }, $unset: { leaseToken: 1, leaseUntil: 1, failedDay: 1 } }, { timestamps: false });
       if (!result.matchedCount) throw new NightlyError('lease_lost');
     } catch (error) {
-      logger.error('Work hub daily processing failed. Check local inference and database availability. The day will retry.', diagnostics(error, start));
+      logger.error('Work hub daily processing failed. Check inference and database availability. The day will retry.', diagnostics(error, start));
       await Hub.updateOne(claim, {
         $set: { leaseUntil: new Date(Date.now() + 30 * MINUTE), failedDay: start }, $unset: { leaseToken: 1 },
       }, { timestamps: false });

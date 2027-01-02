@@ -188,3 +188,20 @@ test('validates alert thresholds and requires fresh, matching, sufficiently evid
   expect(nextMonday(new Date('2026-11-08T23:59:59Z'))).toEqual(at);
   expect(nextMonday(at)).toEqual(new Date('2026-11-16'));
 });
+
+test('freezes the selected local model with the correct decoder and rejects incompatible or remote cards', async () => {
+  const limits = { max_context_tokens: 8192, max_output_tokens: 2600, max_prompt_chars: 50000 };
+  const model = (id, provider) => ({ id, upstream_model: id, provider, limits });
+  const radiance = model('qwen4-35b-a3b-radiance', 'radiance');
+  const catalog = { data: { models: [radiance, model('local', 'ollama'), model('remote', 'openai'),
+    { ...model('small', 'ollama'), limits: { ...limits, max_context_tokens: 4096 } }] } };
+  const request = jest.fn().mockResolvedValueOnce(catalog).mockResolvedValueOnce(discovery).mockResolvedValue(catalog);
+  const gateway = createGateway({ client: { request }, baseUrl: origin });
+  const draft = await gateway.prepare(report, signal, radiance.id);
+  expect(JSON.parse(draft.body)).toMatchObject({ model: radiance.id, think: 'none', response_format: { type: 'json_schema' } });
+  const local = await gateway.prepare(report, signal, 'local');
+  expect(JSON.parse(local.body)).toMatchObject({ model: 'local', format: { type: 'object' } });
+  for (const id of ['remote', 'missing', 'small']) {
+    await expect(gateway.prepare(report, signal, id)).rejects.toThrow('selected_model_unavailable');
+  }
+});

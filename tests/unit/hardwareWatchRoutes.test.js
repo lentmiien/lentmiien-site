@@ -5,7 +5,8 @@ const { READ, MANAGE, defaultRules } = require('../../services/hardwareWatch/def
 const { resolvePolicy, navigationFor } = require('../../services/accountSurfacePolicy');
 
 const roleModel = { findOne: jest.fn() };
-const store = { readSettings: jest.fn(), addSource: jest.fn(), editSource: jest.fn(), removeSource: jest.fn(), saveRules: jest.fn() };
+jest.mock('../../services/hardwareWatch/gateway', () => ({ modelOptions: async () => ['qwen4-35b-a3b-radiance'] }));
+const store = { saveModel: jest.fn(), readSettings: jest.fn(), addSource: jest.fn(), editSource: jest.fn(), removeSource: jest.fn(), saveRules: jest.fn() };
 const data = { overview: jest.fn(), catalogue: jest.fn(), productDetail: jest.fn(), digests: jest.fn(), alerts: jest.fn() };
 const token = 'a'.repeat(43);
 const sourceId = 'b'.repeat(24);
@@ -111,7 +112,7 @@ test('read-only explicit grants see catalogue and navigation, while source chang
   expect(store.addSource).toHaveBeenCalledWith({ name: feed.name, url: feed.url, enabled: true, kind: 'news' });
 });
 test('all browser mutations are POST-only, CSRF-protected and validate their entire input', async () => {
-  const routes = ['/settings/sources', '/settings/sources/' + sourceId, '/settings/sources/' + sourceId + '/remove', '/settings/rules'];
+  const routes = ['/settings/sources', '/settings/sources/' + sourceId, '/settings/sources/' + sourceId + '/remove', '/settings/rules', '/settings/model'];
   for (const url of routes) {
     expect((await fetch(base + url)).status).toBe(404);
     expect((await post(url, {})).status).toBe(403);
@@ -128,4 +129,18 @@ test('all browser mutations are POST-only, CSRF-protected and validate their ent
   expect((await post(routes[2], { _csrf: token })).status).toBe(303);
   expect((await post(routes[3], { minScore: '94', stages: 'announced', types: 'GPU', _csrf: token })).status).toBe(303);
   expect(store.saveRules).toHaveBeenCalledWith({ enabled: false, minScore: 94, minMemoryGB: null, stages: ['announced'], types: ['GPU'] });
+});
+
+test('only saves available local models and allows reset', async () => {
+  const llmModel = 'qwen4-35b-a3b-radiance';
+  store.readSettings.mockResolvedValue({ ...settings, llmModel });
+  const html = await (await fetch(base + '/settings')).text();
+  expect(html).toMatch(/value="qwen4-35b-a3b-radiance" selected/);
+  const save = value => post('/settings/model', { llmModel: value, _csrf: token });
+  expect((await save('openai/gpt-test')).status).toBe(400);
+  expect((await save('x'.repeat(183))).status).toBe(400);
+  expect(store.saveModel).not.toHaveBeenCalled();
+  expect((await save(llmModel)).status).toBe(303);
+  expect(store.saveModel).toHaveBeenCalledWith(llmModel);
+  expect((await save('')).status).toBe(303);
 });

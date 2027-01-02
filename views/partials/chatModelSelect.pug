@@ -1,0 +1,15 @@
+label Language model
+  select(name='llmModel')
+    option(value='' selected=!currentModel) Local default · #{defaultModel}
+    if currentModel && !localModels.includes(currentModel) && !(openAIModels || []).includes(currentModel)
+      option(value=currentModel selected disabled) Unavailable · #{currentModel}
+    if localModels.length
+      optgroup(label='Local Gateway')
+        each id in localModels
+          option(value=id selected=id === currentModel)= id
+    if openAIModels && openAIModels.length
+      optgroup(label='OpenAI · paid cloud')
+        each id in openAIModels
+          option(value=id selected=id === currentModel)= id.slice(7)
+if !localModels.length
+  p No compatible local models are available. Check the Gateway and refresh this page.
